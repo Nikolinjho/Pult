@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
@@ -9,7 +10,11 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { Button } from "@pult/shared-ui/button";
 import { COARSE_POINTER_HEADER_ICON_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { Icon } from "@pult/shared-ui/icon";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import { setCompactSidebarDrawerShowing } from "./sidebar-mobile-drawer-visibility.js";
 import {
   isCompactSecondaryPanelSwipeOpening,
@@ -1133,6 +1138,7 @@ const SidebarTrigger = React.forwardRef<
   React.ComponentRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, "aria-expanded": ariaExpanded, ...props }, ref) => {
+  const t = useTranslate();
   const { isCompactViewport, open, openMobile, toggleSidebar } = useSidebar();
 
   return (
@@ -1154,7 +1160,7 @@ const SidebarTrigger = React.forwardRef<
       {...props}
     >
       <Icon name="PanelLeft" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">{t("Toggle Sidebar")}</span>
     </Button>
   );
 });

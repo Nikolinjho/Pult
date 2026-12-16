@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useAtom } from "jotai";
 import { Switch } from "@pult/shared-ui/switch";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
@@ -10,6 +11,7 @@ export const featureBadgeAtom =
   createSyncedPreferenceAtom("features.showBadge");
 
 export function FeatureBadgeSetting() {
+  const t = useTranslate();
   const [enabled, setEnabled] = useAtom(featureBadgeAtom);
   return (
     <SettingsWithControl
@@ -19,7 +21,7 @@ export function FeatureBadgeSetting() {
       <Switch
         checked={enabled}
         onCheckedChange={setEnabled}
-        aria-label={FEATURE_BADGE_LABEL}
+        aria-label={t(FEATURE_BADGE_LABEL)}
       />
     </SettingsWithControl>
   );

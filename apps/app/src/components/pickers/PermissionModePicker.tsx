@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useMemo } from "react";
 import type { PermissionMode } from "@pult/domain";
 import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
@@ -19,11 +20,14 @@ function getPermissionModeCompactLabel(value: PermissionMode): string {
 
 function addPermissionModeCompactLabels(
   options: readonly PermissionModeOption[],
+  t: (text: string) => string,
 ): PermissionModeOption[] {
   return options.map((option) => ({
     ...option,
-    compactLabel:
+    label: t(option.label),
+    compactLabel: t(
       option.compactLabel ?? getPermissionModeCompactLabel(option.value),
+    ),
   }));
 }
 
@@ -63,9 +67,10 @@ export function PermissionModePicker({
   showChevronWhenDisabled,
   showWhenSingleOption = false,
 }: PermissionModePickerProps) {
+  const t = useTranslate();
   const compactOptions = useMemo(
-    () => addPermissionModeCompactLabels(options),
-    [options],
+    () => addPermissionModeCompactLabels(options, t),
+    [options, t],
   );
   if (
     !supported ||
@@ -76,7 +81,7 @@ export function PermissionModePicker({
   }
   return (
     <OptionPicker
-      label="Permission mode"
+      label={t("Permission mode")}
       value={value}
       options={compactOptions}
       onChange={onChange}

@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import {
   ThreadCreationPlacementScope,
   useThreadCreationPlacement,
@@ -1818,6 +1819,7 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
   onToggleThreadCollapsed,
   onToggleEnvironmentCollapsed,
 }: ProjectThreadTreeProps) {
+  const t = useTranslate();
   const projectThreads =
     threadListState.status === "ready"
       ? threadListState.threads
@@ -1851,8 +1853,8 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
       <ThreadListEmptyState
         message={
           threadListState.status === "unavailable"
-            ? "Threads unavailable"
-            : undefined
+            ? t("Threads unavailable")
+            : t("No threads")
         }
         className={PROJECT_THREAD_TREE_EMPTY_STATE_CLASS}
       />
@@ -1899,6 +1901,7 @@ export const ChronologicalSectionThreadSections = memo(
     pinnedThreads,
     onReorderPinnedThread,
   }: ChronologicalSectionThreadSectionsProps) {
+    const t = useTranslate();
     const threads =
       threadListState.status === "ready"
         ? threadListState.threads
@@ -1974,8 +1977,8 @@ export const ChronologicalSectionThreadSections = memo(
       <ThreadListEmptyState
         message={
           threadListState.status === "unavailable"
-            ? "Threads unavailable"
-            : undefined
+            ? t("Threads unavailable")
+            : t("No threads")
         }
         className={PROJECT_THREAD_TREE_EMPTY_STATE_CLASS}
       />
@@ -2023,7 +2026,7 @@ export const ChronologicalSectionThreadSections = memo(
     const visibilityGroups: ThreadListVisibilityGroup[] = [
       {
         id: "threads",
-        title: "Threads",
+        title: t("Threads"),
         threads: looseThreads,
         onNewThread: onCreateThread,
         renderContent: (close: () => void) => (
@@ -2111,7 +2114,7 @@ export const ChronologicalSectionThreadSections = memo(
         groups={visibilityGroups}
         order={fullSectionOrder}
         onOrderChange={onTopLevelSectionOrderChange}
-        label="Sections"
+        label={t("Sections")}
         selectedThreadId={selectedThreadId}
       >
         {sectionDnd ? (

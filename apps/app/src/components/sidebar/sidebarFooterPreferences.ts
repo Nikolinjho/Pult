@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { type RefObject, useLayoutEffect } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
@@ -63,13 +64,16 @@ export function footerPreferenceKey(item: {
 }
 
 export function useSidebarFooterPreferences() {
+  const t = useTranslate();
   const sidebarFooterItems = usePluginSlotKind("sidebarFooterItems");
   const [order, setOrder] = useAtom(sidebarFooterOrderAtom);
   const [hidden, setHidden] = useAtom(sidebarFooterHiddenAtom);
   const capacity = useAtomValue(sidebarFooterCapacityAtom);
   const hasRail = useSidebarNavigationPlacement() === "rail";
   const items: FooterItem[] = [
-    ...(hasRail ? [] : [SETTINGS_FOOTER_ITEM]),
+    ...(hasRail
+      ? []
+      : [{ ...SETTINGS_FOOTER_ITEM, label: t(SETTINGS_FOOTER_ITEM.label) }]),
     {
       kind: "builtin",
       id: "mobile",

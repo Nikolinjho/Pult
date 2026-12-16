@@ -213,6 +213,7 @@ function createUiPreferences(): UiPreferenceEntries {
       "threadContextCard.collapsedSections",
     ),
     "threads.snoozePresets": uiPreferenceEntry("threads.snoozePresets"),
+    "appearance.language": uiPreferenceEntry("appearance.language"),
     "appearance.interfaceFontSize": uiPreferenceEntry(
       "appearance.interfaceFontSize",
     ),

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -196,6 +197,7 @@ export function SidebarNavigationRegion({
   className?: string;
   children: ReactNode;
 }) {
+  const t = useTranslate();
   const isRail = placement === "rail";
   const { isCustomizing, setCustomizing, containerRef, focusReturnRef } =
     customize;
@@ -204,7 +206,7 @@ export function SidebarNavigationRegion({
       <PopoverAnchor asChild>
         <nav
           ref={containerRef}
-          aria-label="Sidebar navigation"
+          aria-label={t("Sidebar navigation")}
           data-testid={
             isRail ? "sidebar-navigation-rail" : "sidebar-navigation-region"
           }

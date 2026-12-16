@@ -1,3 +1,4 @@
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import {
   TOOL_TIMELINE_DETAIL_LEVELS,
   TOOL_TIMELINE_KINDS,
@@ -48,6 +49,12 @@ export function ToolTimelineSetting({
   onChange,
   value,
 }: ToolTimelineSettingProps) {
+  const t = useTranslate();
+  const language = useLanguage();
+  const levelLabel = (level: ToolTimelineDetailLevel) =>
+    language === "ru" && level === "full"
+      ? "Всё"
+      : t(TOOL_TIMELINE_LEVEL_LABELS[level]);
   return (
     <SettingsWithControl
       label={TOOL_TIMELINE_SETTING_LABEL}
@@ -59,7 +66,7 @@ export function ToolTimelineSetting({
           <SettingsDetailRow key={kind} label={TOOL_TIMELINE_KIND_LABELS[kind]}>
             <ToggleGroup
               type="single"
-              aria-label={TOOL_TIMELINE_KIND_LABELS[kind]}
+              aria-label={t(TOOL_TIMELINE_KIND_LABELS[kind])}
               value={value[kind]}
               disabled={disabled}
               onValueChange={(next) => {
@@ -73,14 +80,14 @@ export function ToolTimelineSetting({
                 <ToggleGroupItem
                   key={level}
                   value={level}
-                  aria-label={`${TOOL_TIMELINE_KIND_LABELS[kind]}: ${TOOL_TIMELINE_LEVEL_LABELS[level]}`}
+                  aria-label={`${t(TOOL_TIMELINE_KIND_LABELS[kind])}: ${levelLabel(level)}`}
                   className={cn(
                     "h-6 min-w-0 whitespace-nowrap rounded-sm px-2 text-xs font-normal text-muted-foreground shadow-none hover:bg-state-hover hover:text-foreground data-[state=on]:bg-state-active data-[state=on]:text-foreground data-[state=on]:hover:bg-state-active",
                     "max-md:pointer-coarse:h-9 max-md:pointer-coarse:text-sm",
                     LIST_HOVER_TRANSITION,
                   )}
                 >
-                  {TOOL_TIMELINE_LEVEL_LABELS[level]}
+                  {levelLabel(level)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>

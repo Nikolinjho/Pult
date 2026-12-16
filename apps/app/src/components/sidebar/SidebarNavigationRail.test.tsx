@@ -11,6 +11,8 @@ import {
 import { useSyncExternalStore } from "react";
 import type { ExperimentalBadge } from "@pult/plugin-sdk";
 import { experimental_useSidebarNavigation } from "@pult/plugin-sdk/app";
+import { LanguageProvider } from "@/lib/LanguageProvider";
+import { languageAtom } from "@/lib/appearance/appearance-preferences";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,6 +113,7 @@ vi.mock("@/components/tools/ResourceSidebar", () => ({
 }));
 
 vi.mock("@/hooks/queries/system-queries", () => ({
+  useUiPreferences: () => ({ data: undefined }),
   useSystemProviders: () => ({ data: [] }),
   useSystemConfig: () => ({ data: undefined }),
 }));
@@ -201,6 +204,7 @@ function RailHarness({
 function renderRail(
   initialPath: string,
   options: {
+    language?: "en" | "ru";
     visibleKeys?: string[];
     isCompactViewport?: boolean;
     isFramed?: boolean;
@@ -209,23 +213,29 @@ function renderRail(
   } = {},
 ) {
   const store = createStore();
+  if (options.language) store.set(languageAtom, options.language);
   if (options.visibleKeys) {
     store.set(pluginNavPanelOrderAtom, ALL_KEYS);
     store.set(pluginNavVisiblePanelKeysAtom, options.visibleKeys);
   }
   return render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={[initialPath]}>
-        <CompactViewportOverrideProvider
-          isCompactViewport={options.isCompactViewport ?? false}
-        >
-          <TooltipProvider>
-            <SidebarProvider framed={options.isFramed ?? false}>
-              <RailHarness useLayout={options.useLayout} slot={options.slot} />
-            </SidebarProvider>
-          </TooltipProvider>
-        </CompactViewportOverrideProvider>
-      </MemoryRouter>
+      <LanguageProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <CompactViewportOverrideProvider
+            isCompactViewport={options.isCompactViewport ?? false}
+          >
+            <TooltipProvider>
+              <SidebarProvider framed={options.isFramed ?? false}>
+                <RailHarness
+                  useLayout={options.useLayout}
+                  slot={options.slot}
+                />
+              </SidebarProvider>
+            </TooltipProvider>
+          </CompactViewportOverrideProvider>
+        </MemoryRouter>
+      </LanguageProvider>
     </Provider>,
   );
 }
@@ -339,6 +349,14 @@ afterEach(() => {
 });
 
 describe("Rail", () => {
+  it("использует один язык для кнопок приложения и встроенной навигации", () => {
+    renderRail(THREAD_PATH, { language: "ru" });
+    expect(railButton("Главная")).toBeTruthy();
+    expect(railButton("Плагины")).toBeTruthy();
+    expect(railButton("Ещё")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Настройки" })).toBeTruthy();
+  });
+
   it.each([{ metaKey: true }, { ctrlKey: true }])(
     "opens Settings in a browser tab with %j even when already active",
     (modifier) => {

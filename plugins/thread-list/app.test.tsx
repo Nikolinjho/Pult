@@ -207,6 +207,21 @@ describe("thread-list plugin", () => {
     expect(threadIds()).toEqual([]);
   });
 
+  it("переводит встроенные разделы, сохраняя пользовательские названия и треды", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    renderList(
+      { organizationMode: "chronological" },
+      { uiPreferences: { "appearance.language": "ru" } },
+    );
+    await screen.findByText("Pinned thread");
+    expect(sectionHeaders()).toEqual([
+      "Закреплённые",
+      "Later",
+      "Review",
+      "Треды",
+    ]);
+  });
+
   it("renders pinned, custom sections, and loose threads in chronological mode", async () => {
     setPreferencesMirrorStorageForTest(null);
     const { rpcCalls } = renderList({ organizationMode: "chronological" });

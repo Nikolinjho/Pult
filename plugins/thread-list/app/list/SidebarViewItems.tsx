@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   DropdownMenuGroup,
@@ -59,13 +60,14 @@ export const SIDEBAR_VIEW_PAGES: readonly ListViewMenuPage[] = [
 ];
 
 function SidebarFilterItems() {
+  const t = useTranslate();
   const [lifecycles, setLifecycles] = useAtom(sidebarThreadLifecyclesAtom);
   const organization = useAtomValue(sidebarOrganizationModeAtom);
   const [showEmptyProjects, setShowEmptyProjects] = useAtom(
     sidebarShowEmptyProjectsAtom,
   );
   return (
-    <DropdownMenuGroup aria-label="Filter">
+    <DropdownMenuGroup aria-label={t("Filter")}>
       {(["active", "archived"] as const).map((lifecycle) => {
         const checked = lifecycles.includes(lifecycle);
         const required = checked && lifecycles.length === 1;
@@ -73,7 +75,9 @@ function SidebarFilterItems() {
           <ListViewMenuCheckItem
             key={lifecycle}
             checked={checked}
-            title={required ? "Keep at least one filter selected" : undefined}
+            title={
+              required ? t("Keep at least one filter selected") : undefined
+            }
             onToggle={() => {
               if (required) return;
               setLifecycles(
@@ -83,7 +87,7 @@ function SidebarFilterItems() {
               );
             }}
           >
-            {lifecycle === "active" ? "Active" : "Archived"}
+            {t(lifecycle === "active" ? "Active" : "Archived")}
           </ListViewMenuCheckItem>
         );
       })}
@@ -92,7 +96,7 @@ function SidebarFilterItems() {
           checked={showEmptyProjects}
           onToggle={() => setShowEmptyProjects(!showEmptyProjects)}
         >
-          Empty projects
+          {t("Empty projects")}
         </ListViewMenuCheckItem>
       )}
     </DropdownMenuGroup>
@@ -100,6 +104,7 @@ function SidebarFilterItems() {
 }
 
 function SidebarOrganizeItems() {
+  const t = useTranslate();
   const [organization, setOrganization] = useAtom(sidebarOrganizationModeAtom);
   const setEnvironmentGrouping = useSetAtom(sidebarEnvironmentGroupingAtom);
   const groupByEnvironment = useAtomValue(sidebarGroupThreadsByEnvironmentAtom);
@@ -114,19 +119,19 @@ function SidebarOrganizeItems() {
   );
   return (
     <>
-      <ListViewMenuSection label="Sections">
+      <ListViewMenuSection label={t("Sections")}>
         {SIDEBAR_ORGANIZE_OPTIONS.map((option) => (
           <ListViewMenuRadioItem
             key={option.mode}
             checked={organization === option.mode}
             onSelect={() => setOrganization(option.mode)}
           >
-            {option.label}
+            {t(option.label)}
           </ListViewMenuRadioItem>
         ))}
       </ListViewMenuSection>
       <DropdownMenuSeparator />
-      <ListViewMenuSection label="Groups">
+      <ListViewMenuSection label={t("Groups")}>
         <ListViewMenuCheckItem
           checked={groupByEnvironment}
           onToggle={() => {
@@ -134,28 +139,28 @@ function SidebarOrganizeItems() {
             if (!groupByEnvironment) setGroupByReadStatus(false);
           }}
         >
-          By environment
+          {t("By environment")}
         </ListViewMenuCheckItem>
         <ListViewMenuCheckItem
           checked={groupByReadStatus}
           onToggle={() => setGroupByReadStatus(!groupByReadStatus)}
         >
-          By read status
+          {t("By read status")}
         </ListViewMenuCheckItem>
       </ListViewMenuSection>
       <DropdownMenuSeparator />
-      <ListViewMenuSection label="Rows">
+      <ListViewMenuSection label={t("Rows")}>
         <ListViewMenuCheckItem
           checked={showProviderIcons}
           onToggle={() => setShowProviderIcons(!showProviderIcons)}
         >
-          Provider icons
+          {t("Provider icons")}
         </ListViewMenuCheckItem>
         <ListViewMenuCheckItem
           checked={showRowMetadata}
           onToggle={() => setShowRowMetadata(!showRowMetadata)}
         >
-          Metadata
+          {t("Metadata")}
         </ListViewMenuCheckItem>
       </ListViewMenuSection>
     </>
@@ -163,11 +168,15 @@ function SidebarOrganizeItems() {
 }
 
 function SidebarSortItems() {
+  const t = useTranslate();
   const [sort, setSort] = useAtom(sidebarChronologicalSortAtom);
   const [savedDirection, setDirection] = useAtom(sidebarSortDirectionAtom);
   return (
     <ListViewSortItems
-      options={SIDEBAR_SORT_OPTIONS}
+      options={SIDEBAR_SORT_OPTIONS.map((option) => ({
+        ...option,
+        label: t(option.label),
+      }))}
       value={sort === "none" ? "updated" : sort}
       direction={savedDirection}
       onChange={(value, direction) => {

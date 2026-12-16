@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import { memo, useMemo } from "react";
 import type {
   AttentionSectionId,
@@ -58,6 +59,7 @@ function AttentionSection({
   onToggleThreadCollapsed,
   onToggleEnvironmentCollapsed,
 }: AttentionSectionProps) {
+  const t = useTranslate();
   const rootItems = useMemo(
     () => buildProjectThreadGroups(threads, compareThreads, false),
     [compareThreads, threads],
@@ -69,7 +71,7 @@ function AttentionSection({
   if (threads.length === 0) return null;
   return (
     <TopLevelSidebarSection
-      label={SECTION_LABELS[sectionId]}
+      label={t(SECTION_LABELS[sectionId])}
       sectionId={sectionId}
       collapsedThreads={threads}
       collapseControl={{

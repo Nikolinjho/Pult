@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   memo,
   useCallback,
@@ -269,9 +270,11 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
   onComposerLayoutChange,
   onFocusCommand,
 }: DefaultNewThreadComposerProps) {
+  const t = useTranslate();
   const isProjectlessPrompt = project?.value === null;
   const placeholder =
-    placeholderOverride ?? getNewThreadPromptPlaceholder(isProjectlessPrompt);
+    placeholderOverride ??
+    t(getNewThreadPromptPlaceholder(isProjectlessPrompt));
   const { permissionDisplayOverride, permissionPickerDisabledByPlanMode } =
     usePromptModePermissionDisplay({
       execution,
@@ -322,7 +325,7 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
           isSubmitting,
           disabled,
           disabledReason,
-          title: submitTitle,
+          title: t(submitTitle),
         }}
         autoFocus={autoFocus}
         onFocusCommand={onFocusCommand}

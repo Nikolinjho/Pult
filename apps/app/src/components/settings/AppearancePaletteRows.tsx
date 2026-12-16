@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useRef } from "react";
 import { useAtom } from "jotai";
 import {
@@ -58,11 +59,12 @@ export function DarkPaletteSetting({
   pluginThemes: readonly PluginThemeMeta[];
   disabled: boolean;
 }) {
+  const t = useTranslate();
   const [darkPalette, setDarkPalette] = useAtom(darkPaletteAtom);
   const entries = paletteEntries(customThemes, pluginThemes);
   const selectedName =
     darkPalette === null
-      ? "Same as palette"
+      ? t("Same as palette")
       : (entries.find((entry) => entry.id === darkPalette)?.name ??
         darkPalette);
   return (
@@ -73,7 +75,7 @@ export function DarkPaletteSetting({
       <div className="flex w-full min-w-0 items-center justify-end gap-2 @min-[36rem]/settings:w-auto">
         {darkPalette !== null ? (
           <SettingResetButton
-            label="Reset dark palette to default"
+            label={t("Reset dark palette to default")}
             onReset={() => setDarkPalette(null)}
           />
         ) : null}
@@ -83,7 +85,7 @@ export function DarkPaletteSetting({
               variant="outline"
               size="sm"
               className={TRIGGER_CLASS}
-              aria-label="Dark palette"
+              aria-label={t("Dark palette")}
               disabled={disabled}
             >
               <span className="min-w-0 truncate">{selectedName}</span>
@@ -98,7 +100,7 @@ export function DarkPaletteSetting({
             className="min-w-[var(--radix-dropdown-menu-trigger-width)]"
           >
             <DropdownMenuItem onSelect={() => setDarkPalette(null)}>
-              Same as palette
+              {t("Same as palette")}
               <CheckMark active={darkPalette === null} />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -145,6 +147,7 @@ export function PaletteFileSetting({
   onActivate: (themeId: string) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const t = useTranslate();
   const createPalette = useCreatePalette();
   const css = resolveAppThemeCss(appearance);
   const sourceName =
@@ -180,7 +183,7 @@ export function PaletteFileSetting({
           onClick={() => downloadPaletteFile(sourceName, css)}
         >
           <Icon name="Download" className="size-3.5" />
-          Export
+          {t("Export")}
         </Button>
         <Button
           variant="outline"
@@ -190,7 +193,7 @@ export function PaletteFileSetting({
           onClick={() => fileInputRef.current?.click()}
         >
           <Icon name="Upload" className="size-3.5" />
-          Import
+          {t("Import")}
         </Button>
         <Button
           variant="outline"
@@ -210,14 +213,14 @@ export function PaletteFileSetting({
           }
         >
           <Icon name="Copy" className="size-3.5" />
-          Duplicate
+          {t("Duplicate")}
         </Button>
         <input
           ref={fileInputRef}
           type="file"
           accept=".css,text/css"
           className="hidden"
-          aria-label="Import palette file"
+          aria-label={t("Import palette file")}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";

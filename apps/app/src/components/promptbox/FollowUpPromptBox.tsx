@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { flushSync } from "react-dom";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { Button } from "@pult/shared-ui/button";
@@ -406,12 +407,16 @@ function FollowUpPromptBoxWithComposer({
     : isEditorExpanded
       ? null
       : "narrow";
+  const t = useTranslate();
   const compactConfig = useMemo(
     () =>
       compactWhen === null
         ? undefined
-        : { when: compactWhen, placeholder: composer.compactPromptPlaceholder },
-    [compactWhen, composer.compactPromptPlaceholder],
+        : {
+            when: compactWhen,
+            placeholder: t(composer.compactPromptPlaceholder),
+          },
+    [compactWhen, composer.compactPromptPlaceholder, t],
   );
   const setInteractionExpanded = useCallback((nextExpanded: boolean) => {
     if (interactionExpandedRef.current === nextExpanded) return;
@@ -801,10 +806,10 @@ function FollowUpPromptBoxWithComposer({
         scrollToBottomOnSubmit={submitMode.kind !== "queue"}
         history={composer.history}
         focusEndKey={focusEndKey}
-        placeholder={composer.promptPlaceholder}
+        placeholder={t(composer.promptPlaceholder)}
         mentionMenuPlacement="top"
         submission={{
-          label: composer.submitLabel,
+          label: composer.submitLabel && t(composer.submitLabel),
           icon: composer.submitIcon,
           onStop: onStopRuntime,
           isSubmitting: composer.isFollowUpSubmitting,

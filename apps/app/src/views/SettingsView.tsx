@@ -12,6 +12,12 @@ import {
 } from "@/components/settings/experiment-definitions";
 import { ApplicationLinkApprovalsSettings } from "@/components/settings/ApplicationLinkApprovalsSettings";
 import { MobileAppSection } from "@/components/settings/MobileAppSection";
+import { useLanguage } from "@/lib/i18n";
+import {
+  SETTINGS_DROPDOWN_CONTENT_CLASS,
+  SETTINGS_DROPDOWN_TRIGGER_CLASS,
+} from "@/components/settings/settings-dropdown";
+import { useSettingsTranslate } from "@/components/settings/settings-i18n";
 import { RemoteAccessSettingsSection } from "@/components/settings/RemoteAccessSettingsSection";
 import { MachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
 import { MachineAccessSettings } from "@/components/settings/MachineAccessSettings";
@@ -78,6 +84,7 @@ import { SidebarFooterSettings } from "@/components/settings/SidebarFooterSettin
 import { SplitDimmingSetting } from "@/components/settings/SplitDimmingSetting";
 import {
   ChatWidthSetting,
+  InterfaceLanguageSetting,
   ContrastSetting,
   FontSmoothingSetting,
   InterfaceFontSetting,
@@ -288,11 +295,6 @@ const FAVICON_COLOR_LABELS: Record<FaviconColorPreference, string> = {
   yellow: "Yellow",
 };
 
-const SETTINGS_DROPDOWN_TRIGGER_CLASS =
-  "h-7 w-full justify-between border-border/60 bg-card px-2 text-xs @min-[36rem]/settings:w-36";
-const SETTINGS_DROPDOWN_CONTENT_CLASS =
-  "min-w-[var(--radix-dropdown-menu-trigger-width)]";
-
 const CREATE_CUSTOM_PALETTE_PROMPT =
   "Create a custom Pult palette. First run `pult theme dir` to find the custom theme directory. Ask me for the palette name and visual direction, then create `<theme-dir>/<name>/theme.css` with light and dark theme variables compatible with Pult's theme tokens.";
 interface PaletteMenuItemProps {
@@ -349,6 +351,7 @@ function FaviconColorSettingsControl({
   faviconColor,
   onFaviconColorChange,
 }: FaviconColorSettingsControlProps) {
+  const t = useSettingsTranslate();
   return (
     <SettingsWithControl
       label="Favicon color"
@@ -360,13 +363,13 @@ function FaviconColorSettingsControl({
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label="Favicon color"
+            aria-label={t("Favicon color")}
             disabled={disabled}
           >
             <span className="flex min-w-0 items-center gap-2">
               <FaviconColorPreview value={faviconColor} />
               <span className="min-w-0 truncate">
-                {FAVICON_COLOR_LABELS[faviconColor]}
+                {t(FAVICON_COLOR_LABELS[faviconColor])}
               </span>
             </span>
             <Icon
@@ -385,7 +388,7 @@ function FaviconColorSettingsControl({
               onSelect={() => onFaviconColorChange(option.value)}
             >
               <FaviconColorPreview value={option.value} />
-              {option.label}
+              {t(option.label)}
               <Icon
                 name="Check"
                 className={cn(
@@ -626,6 +629,8 @@ function ManagedBranchPrefixSetting({
   onChange,
   value,
 }: ManagedBranchPrefixSettingProps) {
+  const t = useSettingsTranslate();
+  const language = useLanguage();
   const [draft, setDraft] = useState(value);
   const [committedValue, setCommittedValue] = useState(value);
   if (value !== committedValue) {
@@ -649,10 +654,14 @@ function ManagedBranchPrefixSetting({
       label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
       description={
         valid ? (
-          `Pult puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
+          language === "ru" ? (
+            `Pult добавляет префикс к имени каждой новой ветки для рабочего дерева, например ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Оставь поле пустым, чтобы не использовать префикс.`
+          ) : (
+            `Pult puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
+          )
         ) : (
           <span className="text-destructive" role="alert">
-            This prefix cannot start a valid git branch name.
+            {t("This prefix cannot start a valid git branch name.")}
           </span>
         )
       }
@@ -660,10 +669,10 @@ function ManagedBranchPrefixSetting({
     >
       <Input
         value={draft}
-        aria-label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
+        aria-label={t(MANAGED_BRANCH_PREFIX_SETTING_LABEL)}
         aria-invalid={!valid}
         disabled={disabled}
-        placeholder="No prefix"
+        placeholder={t("No prefix")}
         className={cn(
           "h-8 font-mono text-xs",
           !valid && "border-destructive focus-visible:ring-destructive",
@@ -699,6 +708,7 @@ export function AppearanceSettingsSection({
   onThemePreferenceChange,
   themePreference,
 }: AppearanceSettingsSectionProps) {
+  const t = useSettingsTranslate();
   const paletteSelectedRef = useRef(false);
   const previewPalette = (themeId: string | null) => {
     if (themeId === null && paletteSelectedRef.current) return;
@@ -719,9 +729,9 @@ export function AppearanceSettingsSection({
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label="Theme"
+                  aria-label={t("Theme")}
                 >
-                  {THEME_PREFERENCE_LABELS[themePreference]}
+                  {t(THEME_PREFERENCE_LABELS[themePreference])}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -737,7 +747,7 @@ export function AppearanceSettingsSection({
                     key={option.value}
                     onSelect={() => onThemePreferenceChange(option.value)}
                   >
-                    {option.label}
+                    {t(option.label)}
                     <Icon
                       name="Check"
                       className={cn(
@@ -775,7 +785,7 @@ export function AppearanceSettingsSection({
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label="Palette"
+                  aria-label={t("Palette")}
                   disabled={appearanceDisabled}
                 >
                   <span className="min-w-0 truncate">
@@ -833,7 +843,7 @@ export function AppearanceSettingsSection({
                     name="Plus"
                     className={COARSE_POINTER_ICON_SIZE_CLASS}
                   />
-                  Create
+                  {t("Create")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -861,6 +871,7 @@ export function AppearanceSettingsSection({
       </SettingsSection>
       <SettingsSection title="Interface">
         <div className="space-y-5">
+          <InterfaceLanguageSetting />
           <ChatWidthSetting />
           <ContrastSetting />
           <PanelAnimationSetting />
@@ -913,8 +924,10 @@ export function GeneralSettingsSection({
   rewriteLocalhostLinks,
   followUpBehavior,
 }: GeneralSettingsSectionProps) {
+  const t = useSettingsTranslate();
   const localhostRewriteDescription = localhostLinkRewriteDescription(
     typeof window === "undefined" ? undefined : window.location.hostname,
+    useLanguage(),
   );
   return (
     <>
@@ -926,7 +939,7 @@ export function GeneralSettingsSection({
             <Switch
               checked={navigateToThreadAfterCreate}
               onCheckedChange={onNavigateToThreadAfterCreateChange}
-              aria-label={NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL}
+              aria-label={t(NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL)}
             />
           </SettingsWithControl>
 
@@ -943,9 +956,9 @@ export function GeneralSettingsSection({
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
                   disabled={generalSettingsDisabled}
-                  aria-label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
+                  aria-label={t(FOLLOW_UP_BEHAVIOR_SETTING_LABEL)}
                 >
-                  {followUpBehaviorLabel(followUpBehavior)}
+                  {t(followUpBehaviorLabel(followUpBehavior))}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -963,9 +976,9 @@ export function GeneralSettingsSection({
                     onSelect={() => onFollowUpBehaviorChange(option.value)}
                   >
                     <span className="min-w-0">
-                      <span className="block">{option.label}</span>
+                      <span className="block">{t(option.label)}</span>
                       <span className="block text-2xs leading-snug text-subtle-foreground">
-                        {option.description}
+                        {t(option.description)}
                       </span>
                     </span>
                     <Icon
@@ -990,7 +1003,7 @@ export function GeneralSettingsSection({
               checked={confirmThreadArchive}
               disabled={generalSettingsDisabled}
               onCheckedChange={onConfirmThreadArchiveChange}
-              aria-label="Thread archive confirmation"
+              aria-label={t("Thread archive confirmation")}
             />
           </SettingsWithControl>
 
@@ -1006,7 +1019,7 @@ export function GeneralSettingsSection({
               checked={keepHistoryAfterContextClear}
               disabled={generalSettingsDisabled}
               onCheckedChange={onKeepHistoryAfterContextClearChange}
-              aria-label="Show messages from before a context clear"
+              aria-label={t("Show messages from before a context clear")}
             />
           </SettingsWithControl>
 
@@ -1020,7 +1033,7 @@ export function GeneralSettingsSection({
               checked={resumeThreadsAfterRestart}
               disabled={generalSettingsDisabled}
               onCheckedChange={onResumeThreadsAfterRestartChange}
-              aria-label="Resume interrupted threads after a restart"
+              aria-label={t("Resume interrupted threads after a restart")}
             />
           </SettingsWithControl>
 
@@ -1041,7 +1054,7 @@ export function GeneralSettingsSection({
               disabled={generalSettingsDisabled}
               onClick={onReplaySetupGuide}
             >
-              Show setup guide
+              {t("Show setup guide")}
             </Button>
           </SettingsWithControl>
         </div>
@@ -1058,7 +1071,7 @@ export function GeneralSettingsSection({
               <Switch
                 checked={openLinksInAppBrowser}
                 onCheckedChange={onOpenLinksInAppBrowserChange}
-                aria-label={IN_APP_BROWSER_LINK_SETTING_LABEL}
+                aria-label={t(IN_APP_BROWSER_LINK_SETTING_LABEL)}
               />
             </SettingsWithControl>
           ) : null}
@@ -1075,7 +1088,7 @@ export function GeneralSettingsSection({
               <Switch
                 checked={rewriteLocalhostLinks}
                 onCheckedChange={onRewriteLocalhostLinksChange}
-                aria-label={REWRITE_LOCALHOST_LINKS_SETTING_LABEL}
+                aria-label={t(REWRITE_LOCALHOST_LINKS_SETTING_LABEL)}
               />
             </SettingsWithControl>
           ) : null}
@@ -1102,7 +1115,7 @@ export function GeneralSettingsSection({
             checked={terminalCopyOnSelect}
             disabled={generalSettingsDisabled}
             onCheckedChange={onTerminalCopyOnSelectChange}
-            aria-label="Copy on select"
+            aria-label={t("Copy on select")}
           />
         </SettingsWithControl>
       </SettingsSection>
@@ -1126,6 +1139,7 @@ export function PrivacySettingsSection({
   streamerMode,
   onStreamerModeChange,
 }: PrivacySettingsSectionProps) {
+  const t = useSettingsTranslate();
   return (
     <SettingsSection title="Privacy & diagnostics">
       <div className="space-y-5">
@@ -1137,7 +1151,7 @@ export function PrivacySettingsSection({
             checked={streamerMode}
             disabled={disabled}
             onCheckedChange={onStreamerModeChange}
-            aria-label={STREAMER_MODE_SETTING_LABEL}
+            aria-label={t(STREAMER_MODE_SETTING_LABEL)}
           />
         </SettingsWithControl>
 
@@ -1149,7 +1163,7 @@ export function PrivacySettingsSection({
             checked={enabled}
             disabled={disabled}
             onCheckedChange={onEnabledChange}
-            aria-label={DIAGNOSTIC_EVENTS_SETTING_LABEL}
+            aria-label={t(DIAGNOSTIC_EVENTS_SETTING_LABEL)}
           />
         </SettingsWithControl>
       </div>

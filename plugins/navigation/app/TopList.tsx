@@ -9,6 +9,7 @@ import { observeSharedResize } from "@/lib/shared-resize-observer";
 import {
   experimental_SidebarNavigationIcon as SidebarNavigationIcon,
   experimental_useSidebarNavigation,
+  experimental_useUiPreference,
   experimental_useSidebarNavigationSplit,
   type ExperimentalSidebarNavigationItem,
   type ExperimentalSidebarNavigationProps,
@@ -234,6 +235,8 @@ function useScrollOverflow(itemCount: number) {
 export function TopList({
   isCompactViewport,
 }: ExperimentalSidebarNavigationProps) {
+  const russian = experimental_useUiPreference("appearance.language") === "ru";
+  const more = russian ? "Ещё" : "More";
   const { items } = experimental_useSidebarNavigation();
   const visible = items.filter((item) => item.isVisible);
   const hidden = items.filter((item) => !item.isVisible);
@@ -280,12 +283,14 @@ export function TopList({
               <ListRowButton
                 aria-label={
                   hiddenBadgeLabels.length > 0
-                    ? `More, ${hiddenBadgeLabels.join(", ")}`
+                    ? `${more}, ${hiddenBadgeLabels.join(", ")}`
                     : undefined
                 }
               >
                 <Icon name="MoreHorizontal" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-left">More</span>
+                <span className="min-w-0 flex-1 truncate text-left">
+                  {more}
+                </span>
                 {hiddenBadgeTone !== null ? (
                   <NavigationBadgeMark
                     badge={{ tone: hiddenBadgeTone }}

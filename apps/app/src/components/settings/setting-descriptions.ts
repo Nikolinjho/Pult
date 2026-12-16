@@ -76,6 +76,8 @@ export const settingDescriptions = {
   Contrast: "Strengthen or soften fills, borders, and surfaces.",
   "Panel animations":
     "How fast the sidebar and side panels open and close. Slide to the left to turn animations off.",
+  "Interface language":
+    "Applies to all your windows and devices. Agent replies are unchanged.",
   "Interface font":
     "Everything outside code and the terminal. The size scales the whole interface.",
   "Prompt font":

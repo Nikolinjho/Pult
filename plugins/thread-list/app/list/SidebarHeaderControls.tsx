@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import { createContext, useContext, type ReactNode } from "react";
 import type { SidebarSectionId } from "../model/sidebar-section-id.js";
 import { Icon } from "@/components/ui/icon";
@@ -41,6 +42,7 @@ export function SidebarHeaderControls({
   onOpenChange?: (open: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  const t = useTranslate();
   const creation = useContext(HeaderCreationContext);
   const selection = useThreadSelectionStore();
   return (
@@ -58,7 +60,10 @@ export function SidebarHeaderControls({
     >
       <ListViewMenu
         label={label}
-        pages={SIDEBAR_VIEW_PAGES}
+        pages={SIDEBAR_VIEW_PAGES.map((page) => ({
+          ...page,
+          label: t(page.label),
+        }))}
         open={open}
         onOpenChange={onOpenChange}
         onCloseAutoFocus={onCloseAutoFocus}
@@ -70,11 +75,11 @@ export function SidebarHeaderControls({
               onSelect={() => creation.onNewSection?.(sectionId)}
             >
               <Icon name="SectionAdd" />
-              New section
+              {t("New section")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => selection.startSelecting()}>
               <Icon name="CircleCheck" />
-              Select threads
+              {t("Select threads")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
@@ -101,12 +106,13 @@ export function SidebarSectionMenuItems({
   onRename?: () => void;
   onRemove?: () => void;
 }) {
+  const t = useTranslate();
   return (
     <>
       {onRename && (
         <DropdownMenuItem onSelect={onRename}>
           <Icon name="Edit" />
-          Rename
+          {t("Rename")}
         </DropdownMenuItem>
       )}
       <ThreadListVisibilityMenuItems />
@@ -115,7 +121,7 @@ export function SidebarSectionMenuItems({
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={onRemove}>
             <Icon name="Trash2" />
-            Remove
+            {t("Remove")}
           </DropdownMenuItem>
         </>
       )}

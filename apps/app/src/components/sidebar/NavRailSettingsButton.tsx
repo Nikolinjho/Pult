@@ -1,8 +1,13 @@
+import { useTranslate } from "@/lib/i18n";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import { SIDEBAR_RAIL_BUTTON_CLASS } from "@pult/shared-ui/sidebar-row-classes";
 import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
 
@@ -14,10 +19,11 @@ export function NavRailSettingsButton({
   settingsRoutePath: string;
 }) {
   const navigate = useNavigate();
+  const t = useTranslate();
   const settingsShortcut = useAppCommandShortcut("settings.open");
   const label = settingsShortcut
-    ? `Settings (${settingsShortcut.label})`
-    : "Settings";
+    ? `${t("Settings")} (${settingsShortcut.label})`
+    : t("Settings");
   return (
     <Tooltip>
       <TooltipTrigger asChild>

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -13,7 +14,11 @@ import { useAtom, useAtomValue, useStore } from "jotai";
 import { isMacKeyboardPlatform } from "@pult/domain";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@pult/shared-ui/icon";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { useThreadListEntryStatus } from "@/hooks/useThreadListEntryStatus";
 import {
@@ -104,6 +109,7 @@ export function ThreadSearchPaletteMode({
   onExit: () => void;
   runAfterClose: (run: () => void) => void;
 }) {
+  const t = useTranslate();
   const listId = useId();
   const optionIdPrefix = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -415,7 +421,7 @@ export function ThreadSearchPaletteMode({
           ? `Use ${splitModifier}+Enter to open in split. Use Escape to return to commands.`
           : "Use Escape to return to commands."
       }
-      inputLabel={THREAD_SEARCH_INPUT.label}
+      inputLabel={t(THREAD_SEARCH_INPUT.label)}
       inputAccessory={
         <div className="max-w-[45%] shrink-0">
           <PaletteThreadViewMenu
@@ -433,9 +439,9 @@ export function ThreadSearchPaletteMode({
       }
       inputRef={inputRef}
       listId={listId}
-      listLabel="Threads"
+      listLabel={t("Threads")}
       listRef={listRef}
-      modeChip={threadSearchModeChip(onExit, isCompact)}
+      modeChip={threadSearchModeChip(onExit, isCompact, t)}
       onInputChange={(value) => {
         setQuery(value);
         setHighlightedIndex(0);
@@ -445,7 +451,7 @@ export function ThreadSearchPaletteMode({
         if (listRef.current !== null) listRef.current.scrollTop = 0;
       }}
       onInputKeyDown={handleInputKeyDown}
-      placeholder={THREAD_SEARCH_INPUT.placeholder}
+      placeholder={t(THREAD_SEARCH_INPUT.placeholder)}
       value={query}
     >
       {emptyMessage === null ? (
@@ -487,8 +493,8 @@ export function ThreadSearchPaletteMode({
                         option.row !== null
                           ? undefined
                           : lifecycle === "archived"
-                            ? "Show more archived threads"
-                            : "Show more threads"
+                            ? t("Show more archived threads")
+                            : t("Show more threads")
                       }
                       className={cn(
                         "flex min-w-0 flex-1 items-center rounded-md px-2 py-1.5",
@@ -513,7 +519,7 @@ export function ThreadSearchPaletteMode({
                     {option.row !== null && splitAvailable ? (
                       <button
                         type="button"
-                        aria-label="Open in split"
+                        aria-label={t("Open in split")}
                         aria-hidden={
                           index !== activeIndex || !canSplit || undefined
                         }
@@ -542,11 +548,11 @@ export function ThreadSearchPaletteMode({
       ) : showThreadListEmptyState ||
         emptyMessage === NO_MATCHING_THREADS_MESSAGE ? (
         <ThreadListEmptyState
-          message={emptyMessage}
+          message={t(emptyMessage)}
           className="justify-center px-3 py-4"
         />
       ) : (
-        <PaletteStatusMessage>{emptyMessage}</PaletteStatusMessage>
+        <PaletteStatusMessage>{t(emptyMessage)}</PaletteStatusMessage>
       )}
     </PaletteShell>
   );

@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import {
   ThreadListVisibility,
   ThreadListMore,
@@ -458,6 +459,7 @@ export function ProjectListShell({
   dropTarget,
   showActiveThreads = true,
 }: ProjectListShellProps) {
+  const t = useTranslate();
   const giveArchivePriority = !showActiveThreads && archivedSection != null;
   return (
     <ThreadRowNavigationProvider>
@@ -466,7 +468,7 @@ export function ProjectListShell({
         className="flex min-h-0 flex-1 flex-col max-md:pointer-coarse:gap-4"
       >
         <ProjectListScrollArea
-          label="Threads"
+          label={t("Threads")}
           dropTarget={archivedSection != null ? "threads" : undefined}
           highlighted={dropTarget === "threads"}
           className={giveArchivePriority ? "max-h-[40%] shrink-0" : "flex-1"}
@@ -475,7 +477,7 @@ export function ProjectListShell({
         </ProjectListScrollArea>
         {archivedSection != null && (
           <ProjectListScrollArea
-            label="Archived"
+            label={t("Archived")}
             dropTarget="archived"
             highlighted={dropTarget === "archived"}
             className={giveArchivePriority ? "flex-1" : "max-h-[40%] shrink-0"}
@@ -853,10 +855,11 @@ function ProjectModeSections({
     },
   };
 
+  const t = useTranslate();
   const visibilityGroups: ThreadListVisibilityGroup[] = [
     {
       id: "threads",
-      title: "Threads",
+      title: t("Threads"),
       threads: personalThreads,
       onNewThread:
         personalProjectId === null
@@ -917,7 +920,7 @@ function ProjectModeSections({
       groups={visibilityGroups}
       order={persistedOrder}
       onOrderChange={onOrderChange}
-      label="Projects"
+      label={t("Projects")}
       selectedThreadId={selectedThreadId}
     >
       <ReorderableSidebarSectionOrderList order={order} threadDnd={threadDnd}>
@@ -1317,10 +1320,11 @@ export function MachineModeSections({
     },
   };
 
+  const t = useTranslate();
   const visibilityGroups: ThreadListVisibilityGroup[] = [
     {
       id: "threads",
-      title: "Threads",
+      title: t("Threads"),
       threads: nonPinnedThreads,
       onNewThread: onCreateThread,
       renderContent: (close: () => void) => (
@@ -1373,7 +1377,7 @@ export function MachineModeSections({
       groups={visibilityGroups}
       order={persistedOrder}
       onOrderChange={onOrderChange}
-      label="Machines"
+      label={t("Machines")}
       selectedThreadId={selectedThreadId}
     >
       <ReorderableSidebarSectionOrderList order={order} threadDnd={threadDnd}>
@@ -1825,6 +1829,7 @@ function ProjectListComponent({
     [pinnedSidebarState.rootNodes],
   );
   const hasPinnedSection = pinnedSidebarState.rootNodes.length > 0;
+  const t = useTranslate();
   const attentionSectionsEnabled =
     experimental_useUiPreference("sidebar.attentionSections") === true;
   const attentionGroups = useMemo(
@@ -1895,14 +1900,14 @@ function ProjectListComponent({
   );
   const pinnedSection: BuiltInSidebarSectionOptions = {
     collapsedThreads: pinnedSectionThreads,
-    label: "Pinned",
+    label: t("Pinned"),
     content: pinnedSectionContent,
-    actions: renderSectionDisplayOptions("pinned", "Pinned"),
+    actions: renderSectionDisplayOptions("pinned", t("Pinned")),
     actionsOpen: isSectionDisplayOptionsOpen("pinned"),
   };
   const threadsSection = {
-    label: "Threads",
-    actions: renderSectionDisplayOptions("threads", "Threads"),
+    label: t("Threads"),
+    actions: renderSectionDisplayOptions("threads", t("Threads")),
     actionsOpen: isSectionDisplayOptionsOpen("threads"),
   } satisfies Omit<BuiltInSidebarSectionOptions, "content">;
   const sectionCreateDialog = (
@@ -1921,9 +1926,9 @@ function ProjectListComponent({
     >
       {sectionDeleteDialog.target ? (
         <ConfirmDeleteDialogContent
-          title="Remove section?"
-          description="Threads in this section will move back to Threads."
-          confirmLabel="Remove section"
+          title={t("Remove section?")}
+          description={t("Threads in this section will move back to Threads.")}
+          confirmLabel={t("Remove section")}
           pending={isDeleteThreadSectionPending}
           onConfirm={handleConfirmRemoveThreadSection}
           onCancel={sectionDeleteDialog.onClose}
@@ -1948,7 +1953,7 @@ function ProjectListComponent({
         archived.hasNextPage));
   const archivedSection = showArchivedSection ? (
     <TopLevelSidebarSection
-      label="Archived"
+      label={t("Archived")}
       sectionId="archived"
       collapseControl={{
         isCollapsed: collapsedSidebarSectionIds.has("archived"),
@@ -1976,8 +1981,8 @@ function ProjectListComponent({
           {status === "ready" && archived.status !== "ready" && (
             <div role="status">
               {archived.status === "error"
-                ? "Archived threads unavailable"
-                : "Loading archived threads…"}
+                ? t("Archived threads unavailable")
+                : t("Loading archived threads…")}
             </div>
           )}
           {archived.hasNextPage && (
@@ -1986,13 +1991,13 @@ function ProjectListComponent({
               size="sm"
               disabled={archived.isFetchingNextPage}
               onClick={() => void archived.fetchNextPage()}
-              aria-label="Load more archived threads"
+              aria-label={t("Load more archived threads")}
             >
               {archived.isFetchingNextPage
-                ? "Loading…"
+                ? t("Loading…")
                 : archived.isFetchNextPageError
-                  ? "Retry loading"
-                  : "Show more"}
+                  ? t("Retry loading")
+                  : t("Show more")}
             </Button>
           )}
         </>
@@ -2003,7 +2008,7 @@ function ProjectListComponent({
   const snoozedSection =
     showActiveThreads && snoozedItems.length > 0 ? (
       <TopLevelSidebarSection
-        label="Snoozed"
+        label={t("Snoozed")}
         sectionId="snoozed"
         collapsedThreads={snoozedThreads}
         collapseControl={{

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useId, useState, type ReactNode } from "react";
 import { useAtom } from "jotai";
 import {
@@ -5,6 +6,8 @@ import {
   APPEARANCE_FONT_SIZE_LIMITS,
   APPEARANCE_PANEL_ANIMATION_LIMITS,
   CHAT_WIDTHS,
+  INTERFACE_LANGUAGES,
+  type InterfaceLanguage,
   getUiPreferenceDefault,
   type ChatWidth,
 } from "@pult/domain";
@@ -23,9 +26,11 @@ import {
 import { cn } from "@pult/shared-ui/lib/utils";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { SettingsWithControl } from "@/components/ui/settings-section";
+import { ChoiceDropdownSetting } from "./ChoiceDropdownSetting";
 import { settingDescription } from "@/components/settings/setting-descriptions";
 import {
   chatWidthAtom,
+  languageAtom,
   codeFontSizeAtom,
   contrastAtom,
   fontSmoothingAtom,
@@ -162,6 +167,7 @@ export function FontFamilyInput({
   value: string | null;
   onCommit: (value: string | null) => void;
 }) {
+  const t = useTranslate();
   const listId = useId();
   const [draft, setDraft] = useState(value ?? "");
   const [families, setFamilies] = useState<readonly string[]>([]);
@@ -214,7 +220,7 @@ export function FontFamilyInput({
       ) : null}
       {missing ? (
         <span className="text-2xs text-warning-text">
-          Not installed on this device
+          {t("Not installed on this device")}
         </span>
       ) : null}
     </div>
@@ -239,6 +245,7 @@ function FontRow({
     onChange: (value: number | null) => void;
   };
 }) {
+  const t = useTranslate();
   const familyChanged = familyValue !== undefined && familyValue !== null;
   const changed = familyChanged || size.value !== size.defaultValue;
   return (
@@ -259,7 +266,7 @@ function FontRow({
         {onFamilyChange !== undefined && familyValue !== undefined ? (
           <FontFamilyInput
             label={`${label} family`}
-            placeholder={familyPlaceholder ?? "Default"}
+            placeholder={t(familyPlaceholder ?? "Default")}
             value={familyValue}
             onCommit={onFamilyChange}
           />
@@ -300,6 +307,7 @@ export function InterfaceFontSetting() {
 }
 
 export function PromptFontSetting() {
+  const t = useTranslate();
   const [family, setFamily] = useAtom(promptFontFamilyAtom);
   const [size, setSize] = useAtom(promptFontSizeAtom);
   return (
@@ -309,7 +317,7 @@ export function PromptFontSetting() {
       familyPlaceholder="Interface font"
       onFamilyChange={setFamily}
       size={{
-        options: sizeOptions(APPEARANCE_FONT_SIZE_LIMITS.prompt, "Auto"),
+        options: sizeOptions(APPEARANCE_FONT_SIZE_LIMITS.prompt, t("Auto")),
         value: size,
         defaultValue: null,
         onChange: setSize,
@@ -365,6 +373,7 @@ function SwitchSetting({
   defaultValue: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const t = useTranslate();
   return (
     <SettingsWithControl label={label} description={settingDescription(label)}>
       <ControlGroup
@@ -380,7 +389,7 @@ function SwitchSetting({
         <Switch
           checked={checked}
           onCheckedChange={onChange}
-          aria-label={label}
+          aria-label={t(label)}
         />
       </ControlGroup>
     </SettingsWithControl>
@@ -417,7 +426,38 @@ const CHAT_WIDTH_LABELS: Record<ChatWidth, string> = {
   full: "Full",
 };
 
+const LANGUAGE_OPTIONS = {
+  en: { key: "en", title: "English", description: "Английский" },
+  ru: { key: "ru", title: "Русский", description: "Russian" },
+} satisfies {
+  [Key in InterfaceLanguage]: { key: Key; title: string; description: string };
+};
+
+export function InterfaceLanguageSetting() {
+  const t = useTranslate();
+  const [language, setLanguage] = useAtom(languageAtom);
+  const defaultLanguage = getUiPreferenceDefault("appearance.language");
+  return (
+    <ChoiceDropdownSetting
+      label="Interface language"
+      description={settingDescription("Interface language")}
+      triggerAriaLabel="Interface language"
+      options={INTERFACE_LANGUAGES.map((key) => LANGUAGE_OPTIONS[key])}
+      selected={LANGUAGE_OPTIONS[language]}
+      onSelect={setLanguage}
+    >
+      {language !== defaultLanguage ? (
+        <SettingResetButton
+          label={t("Reset interface language to default")}
+          onReset={() => setLanguage(defaultLanguage)}
+        />
+      ) : null}
+    </ChoiceDropdownSetting>
+  );
+}
+
 export function ChatWidthSetting() {
+  const t = useTranslate();
   const [chatWidth, setChatWidth] = useAtom(chatWidthAtom);
   const defaultValue = getUiPreferenceDefault("appearance.chatWidth");
   return (
@@ -429,7 +469,7 @@ export function ChatWidthSetting() {
         reset={
           chatWidth !== defaultValue ? (
             <SettingResetButton
-              label="Reset chat width to default"
+              label={t("Reset chat width to default")}
               onReset={() => setChatWidth(defaultValue)}
             />
           ) : null
@@ -441,9 +481,9 @@ export function ChatWidthSetting() {
               variant="outline"
               size="sm"
               className={CHOICE_TRIGGER_CLASS}
-              aria-label="Chat width"
+              aria-label={t("Chat width")}
             >
-              {CHAT_WIDTH_LABELS[chatWidth]}
+              {t(CHAT_WIDTH_LABELS[chatWidth])}
               <Icon
                 name="ChevronDown"
                 className="size-3.5 text-muted-foreground"
@@ -460,8 +500,8 @@ export function ChatWidthSetting() {
                 onSelect={() => setChatWidth(width)}
               >
                 {width === defaultValue
-                  ? `${CHAT_WIDTH_LABELS[width]} (default)`
-                  : CHAT_WIDTH_LABELS[width]}
+                  ? `${t(CHAT_WIDTH_LABELS[width])} (${t("default")})`
+                  : t(CHAT_WIDTH_LABELS[width])}
                 <Icon
                   name="Check"
                   className={cn(
@@ -496,6 +536,7 @@ function SliderSetting({
   onChange: (value: number) => void;
   preview?: ReactNode;
 }) {
+  const t = useTranslate();
   const [draft, setDraft] = useState(value);
   const [adoptedValue, setAdoptedValue] = useState(value);
   if (adoptedValue !== value) {
@@ -519,7 +560,7 @@ function SliderSetting({
           {format(draft)}
         </output>
         <Slider
-          aria-label={label}
+          aria-label={t(label)}
           className="w-36"
           min={limits.min}
           max={limits.max}
@@ -552,6 +593,7 @@ export function ContrastSetting() {
 }
 
 export function PanelAnimationSetting() {
+  const t = useTranslate();
   const [duration, setDuration] = useAtom(panelAnimationMsAtom);
   return (
     <SliderSetting
@@ -559,7 +601,7 @@ export function PanelAnimationSetting() {
       value={duration}
       defaultValue={APPEARANCE_PANEL_ANIMATION_LIMITS.default}
       limits={APPEARANCE_PANEL_ANIMATION_LIMITS}
-      format={(value) => (value === 0 ? "Off" : `${value} ms`)}
+      format={(value) => (value === 0 ? t("Off") : `${value} ${t("ms")}`)}
       onChange={setDuration}
       preview={<PanelAnimationPreview durationMs={duration} />}
     />
@@ -567,6 +609,7 @@ export function PanelAnimationSetting() {
 }
 
 export function PanelAnimationPreview({ durationMs }: { durationMs: number }) {
+  const t = useTranslate();
   const [open, setOpen] = useState(true);
   const transition = {
     transitionDuration: `${durationMs}ms`,
@@ -574,7 +617,7 @@ export function PanelAnimationPreview({ durationMs }: { durationMs: number }) {
   return (
     <button
       type="button"
-      aria-label="Replay panel animation preview"
+      aria-label={t("Replay panel animation preview")}
       className="flex h-8 w-20 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border bg-background p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
       onClick={() => setOpen((current) => !current)}
     >

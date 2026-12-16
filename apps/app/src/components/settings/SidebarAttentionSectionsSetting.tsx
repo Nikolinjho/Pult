@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useAtom } from "jotai";
 import { Switch } from "@pult/shared-ui/switch";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
@@ -11,6 +12,7 @@ export const sidebarAttentionSectionsAtom = createSyncedPreferenceAtom(
 );
 
 export function SidebarAttentionSectionsSetting() {
+  const t = useTranslate();
   const [enabled, setEnabled] = useAtom(sidebarAttentionSectionsAtom);
   return (
     <SettingsWithControl
@@ -20,7 +22,7 @@ export function SidebarAttentionSectionsSetting() {
       <Switch
         checked={enabled}
         onCheckedChange={setEnabled}
-        aria-label={SIDEBAR_ATTENTION_SECTIONS_LABEL}
+        aria-label={t(SIDEBAR_ATTENTION_SECTIONS_LABEL)}
       />
     </SettingsWithControl>
   );

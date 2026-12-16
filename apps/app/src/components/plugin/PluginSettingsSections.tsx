@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   usePluginSlotKind,
   type PluginSettingsSectionSlot,
@@ -43,6 +44,7 @@ function PluginSettingsSectionList({
 }: {
   sections: readonly PluginSettingsSectionSlot[];
 }) {
+  const t = useTranslate();
   return (
     <div className="space-y-6" data-testid="plugin-settings-sections">
       {sections.map((section) => {
@@ -55,12 +57,12 @@ function PluginSettingsSectionList({
           >
             {section.title === undefined ? null : (
               <h3 className="text-xs font-medium text-foreground">
-                {section.title}
+                {t(section.title)}
               </h3>
             )}
             {section.description === undefined ? null : (
               <p className="text-xs leading-snug text-subtle-foreground/75">
-                {section.description}
+                {t(section.description)}
               </p>
             )}
             <PluginSlotMount

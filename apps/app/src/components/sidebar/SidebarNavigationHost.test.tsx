@@ -52,6 +52,11 @@ import { SidebarVisibilityCustomize } from "./SidebarVisibilityControls";
 
 const mocks = vi.hoisted(() => ({ toastError: vi.fn() }));
 
+vi.mock("@/hooks/queries/system-queries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/queries/system-queries")>()),
+  useUiPreferences: () => ({ data: undefined }),
+}));
+
 vi.mock("@/components/commands/AppCommandProvider", () => ({
   useAppCommandRunner: () => ({
     dispatch: () => {},

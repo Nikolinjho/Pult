@@ -69,6 +69,9 @@ export const APPEARANCE_PANEL_ANIMATION_LIMITS = {
 } as const;
 const APPEARANCE_FONT_FAMILY_MAX_LENGTH = 200;
 
+export const INTERFACE_LANGUAGES = ["en", "ru"] as const;
+export type InterfaceLanguage = (typeof INTERFACE_LANGUAGES)[number];
+
 export const CHAT_WIDTHS = ["narrow", "medium", "full"] as const;
 export type ChatWidth = (typeof CHAT_WIDTHS)[number];
 
@@ -149,6 +152,7 @@ export const UI_PREFERENCE_KEYS = [
   "features.showBadge",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
+  "appearance.language",
   "appearance.interfaceFontSize",
   "appearance.codeFontSize",
   "appearance.terminalFontSize",
@@ -373,6 +377,11 @@ export const uiPreferenceDefinitions = {
     z.boolean(),
     true,
     "Whether the What's in Pult navigation entry shows a badge counting New features you have not explored.",
+  ),
+  "appearance.language": defineUiPreference(
+    z.enum(INTERFACE_LANGUAGES),
+    "en",
+    "Interface language across windows and devices. English (en, default) or Russian (ru). Does not change the language of agent replies.",
   ),
   "appearance.interfaceFontSize": defineUiPreference(
     boundedIntegerSchema(APPEARANCE_FONT_SIZE_LIMITS.interface),

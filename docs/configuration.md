@@ -1109,6 +1109,14 @@ the document root (`--font-sans`, `--font-mono`, `--font-terminal`,
 `--pult-code-font-size`, `--pult-prompt-font-size`, `--pult-prompt-font-family`)
 only when a value differs from its default, so they override palette CSS.
 
+Settings → Appearance → Interface language uses `appearance.language` in the
+same registry. Choose `en` (default) or `ru` with
+`pult settings ui set appearance.language ru`. The choice applies immediately
+across windows and devices, including the document language. Untranslated
+labels stay in English. Agent instructions, replies and user content are unchanged.
+SDK clients read `sdk.system.uiPreferences.list()` and pass the current
+`expectedRevision`, `key` and `value` to `sdk.system.uiPreferences.set()`.
+
 A legacy `__builtin__` thread list selection resolves to the bundled plugin.
 A provider key whose plugin is disabled or uninstalled behaves as
 `__automatic__` until the plugin returns.

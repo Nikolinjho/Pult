@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -257,6 +258,7 @@ export function PluginSidebarFooterItems({
     useBindPluginActionContext(),
     useAppNavigationHost(),
   );
+  const t = useTranslate();
   const preferences = useSidebarFooterPreferences();
   const isCompactViewport = useIsCompactViewport();
   const previousHidden = useRef(preferences.hidden);
@@ -422,18 +424,18 @@ export function PluginSidebarFooterItems({
                 <SidebarMenuButton
                   ref={moreRef}
                   id={SIDEBAR_FOOTER_MORE_ID}
-                  aria-label="More footer actions"
-                  tooltip={{ children: "More", hidden: false, side: "top" }}
+                  aria-label={t("More footer actions")}
+                  tooltip={{ children: t("More"), hidden: false, side: "top" }}
                   className={SIDEBAR_FOOTER_ACTION_CLASS}
                 >
                   <Icon name="MoreHorizontal" />
-                  <span className="sr-only">More</span>
+                  <span className="sr-only">{t("More")}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 side="top"
                 align="start"
-                mobileTitle="More footer actions"
+                mobileTitle={t("More footer actions")}
                 onCloseAutoFocus={handleCloseAutoFocus}
               >
                 {hidden.map((item) => (

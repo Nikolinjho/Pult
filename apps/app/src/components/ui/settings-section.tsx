@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { useSettingsTranslate } from "@/components/settings/settings-i18n";
 import { cn } from "@pult/shared-ui/lib/utils";
 
 interface SettingsSectionProps {
@@ -20,6 +21,7 @@ export function SettingsSection({
   title,
   bodyClassName,
 }: SettingsSectionProps) {
+  const t = useSettingsTranslate();
   return (
     <section
       data-settings-anchor={typeof title === "string" ? title : undefined}
@@ -42,12 +44,12 @@ export function SettingsSection({
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
             <h2 className="min-w-0 text-sm font-semibold text-foreground">
-              {title}
+              {typeof title === "string" ? t(title) : title}
             </h2>
           </div>
           {description ? (
             <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-              {description}
+              {t(description)}
             </p>
           ) : null}
         </div>
@@ -104,10 +106,11 @@ export function SettingsDetailRow({
   label: string;
   children: ReactNode;
 }) {
+  const t = useSettingsTranslate();
   return (
     <div className="@container/settings w-full min-w-0 py-2.5 first:pt-0 last:pb-0">
       <SettingsRow className="flex-col py-0 items-stretch gap-1.5 @min-[36rem]/settings:flex-row @min-[36rem]/settings:items-center @min-[36rem]/settings:gap-3">
-        <span className="shrink-0 text-foreground">{label}</span>
+        <span className="shrink-0 text-foreground">{t(label)}</span>
         <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 text-left text-subtle-foreground @min-[36rem]/settings:ml-auto @min-[36rem]/settings:justify-end @min-[36rem]/settings:text-right">
           {children}
         </div>
@@ -141,6 +144,7 @@ export function SettingsWithControl({
   controlPlacement = "inline",
   children,
 }: SettingsWithControlProps) {
+  const t = useSettingsTranslate();
   const inline = controlPlacement === "inline";
   const trailing = controlPlacement === "trailing";
   return (
@@ -166,13 +170,13 @@ export function SettingsWithControl({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <p className="min-w-0 text-sm font-normal text-foreground">
-              {label}
+              {t(label)}
             </p>
             {labelBadge ? <SettingsBadge>{labelBadge}</SettingsBadge> : null}
           </div>
           {description ? (
             <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-              {description}
+              {typeof description === "string" ? t(description) : description}
             </p>
           ) : null}
         </div>

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useProjectDefaultBranchStatuses } from "@/hooks/queries/project-git-queries";
 import { summarizeDefaultBranchFreshness } from "./ProjectGitSettingsSection";
@@ -234,6 +235,7 @@ function SortableProjectRow({
 }
 
 export function ProjectsSettingsSection() {
+  const t = useTranslate();
   const sidebarNavigationQuery = useSidebarNavigation();
   const hostsQuery = useHosts();
   const updateProject = useUpdateProject();
@@ -317,20 +319,21 @@ export function ProjectsSettingsSection() {
             onClick={quickCreateProject.openCreateDialog}
           >
             <Icon name="Plus" className="size-3.5" />
-            Add a project
+            {t("Add a project")}
           </Button>
         }
       >
         {sidebarNavigationQuery.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            Couldn't load projects.
+            {t("Couldn't load projects.")}
           </p>
         ) : projects === undefined ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
         ) : projects.length === 0 ? (
           <p className="text-sm text-subtle-foreground">
-            No projects yet. Add a project to start running threads in a
-            repository.
+            {t(
+              "No projects yet. Add a project to start running threads in a repository.",
+            )}
           </p>
         ) : (
           <SortableSettingsRowList

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { PluginActionContextProvider } from "./lib/plugin-action-context-provider";
+import { LanguageProvider } from "./lib/LanguageProvider";
 import { App } from "./App";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { ApplicationUrlDialog } from "./components/ApplicationUrlDialog";
@@ -53,13 +54,15 @@ createRoot(document.getElementById("root")!, {
   <StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={appQueryClient}>
-        <BrowserRouter>
-          <PluginActionContextProvider>
-            <App />
-          </PluginActionContextProvider>
-          <AppToaster />
-          <ApplicationUrlDialog />
-        </BrowserRouter>
+        <LanguageProvider>
+          <BrowserRouter>
+            <PluginActionContextProvider>
+              <App />
+            </PluginActionContextProvider>
+            <AppToaster />
+            <ApplicationUrlDialog />
+          </BrowserRouter>
+        </LanguageProvider>
       </QueryClientProvider>
     </AppErrorBoundary>
   </StrictMode>,

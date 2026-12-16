@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useCallback } from "react";
 import type { AppCommandId } from "@pult/domain";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -86,6 +87,7 @@ export function SidebarHistoryNavigationControls({
     goBack(onNavigate);
   }, [canGoBack, goBack, onNavigate]);
 
+  const t = useTranslate();
   const handleForward = useCallback(() => {
     if (!canGoForward) {
       return;
@@ -104,14 +106,14 @@ export function SidebarHistoryNavigationControls({
         <SidebarHistoryNavButton
           command="history.back"
           icon="ChevronLeft"
-          label="Go back"
+          label={t("Go back")}
           disabled={!canGoBack}
           onClick={handleBack}
         />
         <SidebarHistoryNavButton
           command="history.forward"
           icon="ChevronRight"
-          label="Go forward"
+          label={t("Go forward")}
           disabled={!canGoForward}
           onClick={handleForward}
         />

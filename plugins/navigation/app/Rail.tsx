@@ -2,6 +2,7 @@ import { forwardRef, type ComponentProps, type ReactNode } from "react";
 import {
   experimental_SidebarNavigationIcon as SidebarNavigationIcon,
   experimental_useSidebarNavigation,
+  experimental_useUiPreference,
   experimental_useSidebarNavigationSplit,
   type ExperimentalSidebarNavigationItem,
 } from "@pult/plugin-sdk/app";
@@ -115,6 +116,8 @@ function RailItem({ item }: { item: ExperimentalSidebarNavigationItem }) {
 }
 
 export function Rail() {
+  const russian = experimental_useUiPreference("appearance.language") === "ru";
+  const more = russian ? "Ещё" : "More";
   const { items, isHomeActive, actions } = experimental_useSidebarNavigation();
 
   const destinations = items.filter(
@@ -135,7 +138,7 @@ export function Rail() {
       >
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto py-0.5 [scrollbar-width:none]">
           <RailButton
-            label="Home"
+            label={russian ? "Главная" : "Home"}
             active={isHomeActive}
             onClick={(event) =>
               actions.goHome({
@@ -153,8 +156,8 @@ export function Rail() {
               <RailButton
                 label={
                   hiddenBadgeLabels.length > 0
-                    ? `More, ${hiddenBadgeLabels.join(", ")}`
-                    : "More"
+                    ? `${more}, ${hiddenBadgeLabels.join(", ")}`
+                    : more
                 }
               >
                 <Icon name="MoreHorizontal" aria-hidden="true" />

@@ -40,6 +40,7 @@ function createAppearanceAtom<Key extends UiPreferenceKey>(
   });
 }
 
+export const languageAtom = createAppearanceAtom("appearance.language");
 export const interfaceFontSizeAtom = createAppearanceAtom(
   "appearance.interfaceFontSize",
 );
@@ -109,10 +110,15 @@ export function startAppearanceRootSync(
       root,
       resolveAppearanceRootStyle(readRootValues(store)),
     );
+  const applyLanguage = () => {
+    root.lang = store.get(languageAtom);
+  };
+  applyLanguage();
   apply();
   const unsubscribers = Object.values(rootStyleAtoms).map((valueAtom) =>
     store.sub(valueAtom, apply),
   );
+  unsubscribers.push(store.sub(languageAtom, applyLanguage));
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();
   };

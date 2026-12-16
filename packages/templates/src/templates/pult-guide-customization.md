@@ -74,6 +74,9 @@ every window and device. Each Settings row has a reset button; from the CLI use
 
 appearance.darkPalette Palette id used while the app is dark; null (default)
 uses the main palette in light and dark
+appearance.language Interface language, en (English, default) or ru (Russian).
+  Run `pult settings ui set appearance.language ru` or
+  `pult settings ui reset appearance.language`. Agent replies are unchanged.
 appearance.chatWidth narrow (760px, default), medium (1000px), or full
 appearance.contrast Fill, border, and surface contrast, 50-200 in steps of 5
 (default 100)

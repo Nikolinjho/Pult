@@ -1,3 +1,4 @@
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import {
@@ -18,7 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@pult/shared-ui/select";
-import { snoozePresetLabel } from "@pult/shared-ui/lib/snooze-time";
+import {
+  resolveSnoozePreset,
+  snoozePresetLabel,
+} from "@pult/shared-ui/lib/snooze-time";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
@@ -119,6 +123,7 @@ function DurationFields({
   index: number;
   onChange: (minutes: number) => void;
 }) {
+  const t = useTranslate();
   const unit = unitFor(minutes);
   const amount = minutes / unitMinutes(unit);
   const [draft, setDraft] = useState<string | null>(null);
@@ -161,7 +166,7 @@ function DurationFields({
         <SelectContent>
           {UNITS.map((candidate) => (
             <SelectItem key={candidate.id} value={candidate.id}>
-              {candidate.label}
+              {t(candidate.label)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -183,8 +188,12 @@ function SnoozePresetRow({
   onChange: (preset: SnoozePreset) => void;
   onRemove: () => void;
 }) {
+  const t = useTranslate();
+  const language = useLanguage();
   const [lastAt, setLastAt] = useState<SnoozePreset & { kind: "at" }>(
-    preset.kind === "at" ? preset : { kind: "at", day: "tomorrow", time: "09:00" },
+    preset.kind === "at"
+      ? preset
+      : { kind: "at", day: "tomorrow", time: "09:00" },
   );
   const [lastAfter, setLastAfter] = useState<SnoozePreset & { kind: "after" }>(
     preset.kind === "after" ? preset : { kind: "after", minutes: 60 },
@@ -221,10 +230,10 @@ function SnoozePresetRow({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={AFTER}>In</SelectItem>
+          <SelectItem value={AFTER}>{t("In")}</SelectItem>
           {SNOOZE_PRESET_DAYS.map((day) => (
             <SelectItem key={day} value={day}>
-              {DAY_LABELS[day]}
+              {t(DAY_LABELS[day])}
             </SelectItem>
           ))}
         </SelectContent>
@@ -249,7 +258,15 @@ function SnoozePresetRow({
         />
       )}
       <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
-        {snoozePresetLabel(preset, now)}
+        {language === "ru"
+          ? new Intl.DateTimeFormat("ru", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }).format(resolveSnoozePreset(preset, now))
+          : snoozePresetLabel(preset, now)}
       </span>
       <Button
         size="icon"
@@ -265,6 +282,7 @@ function SnoozePresetRow({
 }
 
 export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
+  const t = useTranslate();
   const [presets, setPresets] = useAtom(snoozePresetsAtom);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -285,7 +303,7 @@ export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
             Only Pick a time… is offered.
           </p>
         ) : (
-          <ul aria-label={SETTING_LABEL} className="divide-y divide-border">
+          <ul aria-label={t(SETTING_LABEL)} className="divide-y divide-border">
             {presets.map((preset, index) => (
               <SnoozePresetRow
                 key={index}
@@ -324,7 +342,7 @@ export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
             }}
           >
             <Icon name="Plus" className="size-3.5" />
-            Add option
+            {t("Add option")}
           </Button>
           {isDefault ? null : (
             <Button
@@ -333,7 +351,7 @@ export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
               size="sm"
               onClick={() => setPresets([...DEFAULT_SNOOZE_PRESETS])}
             >
-              Reset
+              {t("Reset")}
             </Button>
           )}
           {atLimit ? (

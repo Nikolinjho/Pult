@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@pult/shared-ui/button";
@@ -116,6 +117,7 @@ export function SectionSidebar({
   testIdPrefix: string;
   title: string;
 }) {
+  const t = useTranslate();
   const isFramed = useIsSidebarFramed();
   const closeOnMobile = useCloseMobileSidebar();
   return (
@@ -138,7 +140,11 @@ export function SectionSidebar({
       />
       {backTo === null ? null : (
         <div className="shrink-0 px-2 py-2">
-          <SectionSidebarRow active={false} label="Back to app" to={backTo}>
+          <SectionSidebarRow
+            active={false}
+            label={t("Back to app")}
+            to={backTo}
+          >
             <SectionSidebarIcon name="ChevronLeft" />
           </SectionSidebarRow>
         </div>
@@ -152,7 +158,7 @@ export function SectionSidebar({
           )}
         >
           {backTo === null ? null : (
-            <SectionSidebarLabel>{title}</SectionSidebarLabel>
+            <SectionSidebarLabel>{t(title)}</SectionSidebarLabel>
           )}
           <RouteNavigationCallbackContext.Provider value={closeOnMobile}>
             {children}

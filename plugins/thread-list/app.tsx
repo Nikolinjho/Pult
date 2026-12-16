@@ -4,6 +4,7 @@ import {
 } from "@pult/plugin-sdk/app";
 import { CompactViewportOverrideProvider } from "@/components/ui/hooks/use-compact-viewport";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThreadListLanguage } from "./app/language.js";
 import { PreferencesSync } from "./app/preferences/PreferencesSync.js";
 import { ProjectList } from "./app/list/ProjectList.js";
 import { useSidebarThreadReveal } from "./app/list/useSidebarThreadReveal.js";
@@ -19,15 +20,17 @@ function ThreadList({
   useSidebarThreadReveal();
   return (
     <CompactViewportOverrideProvider isCompactViewport={isCompactViewport}>
-      <TooltipProvider>
-        <PreferencesSync />
-        <ThreadSelectionProvider activeThreadId={activeThreadId}>
-          <ProjectList
-            activeThreadId={activeThreadId}
-            onProjectSelect={onNavigate}
-          />
-        </ThreadSelectionProvider>
-      </TooltipProvider>
+      <ThreadListLanguage>
+        <TooltipProvider>
+          <PreferencesSync />
+          <ThreadSelectionProvider activeThreadId={activeThreadId}>
+            <ProjectList
+              activeThreadId={activeThreadId}
+              onProjectSelect={onNavigate}
+            />
+          </ThreadSelectionProvider>
+        </TooltipProvider>
+      </ThreadListLanguage>
     </CompactViewportOverrideProvider>
   );
 }
@@ -47,6 +50,10 @@ export default definePluginApp((app) => {
     title: "Thread rows",
     description:
       "Choose what each sidebar thread row shows: provider icon, branch, updated time, diff size, and pull request.",
-    component: ThreadRowLayoutSettings,
+    component: () => (
+      <ThreadListLanguage>
+        <ThreadRowLayoutSettings />
+      </ThreadListLanguage>
+    ),
   });
 });

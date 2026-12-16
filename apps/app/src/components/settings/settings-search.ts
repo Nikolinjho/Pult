@@ -282,6 +282,17 @@ export const SETTINGS_SEARCH_INDEX: Record<
         title: "Palette file",
         keywords: ["export", "import", "duplicate", "copy", "css"],
       },
+      {
+        title: "Interface language",
+        keywords: [
+          "English",
+          "Russian",
+          "locale",
+          "язык интерфейса",
+          "русский",
+          "английский",
+        ],
+      },
       { title: "Fade inactive splits", keywords: ["dim", "panes", "focus"] },
       {
         title: "Chat width",
@@ -610,6 +621,7 @@ export interface SettingsSearchCatalog {
 }
 
 interface BuildSettingsSearchItemsArgs extends SettingsSearchCatalog {
+  translate?: (text: string) => string;
   commands?: readonly Pick<
     PluginCommandPaletteActionSlot,
     "title" | "id" | "pluginId"
@@ -628,6 +640,7 @@ interface BuildSettingsSearchItemsArgs extends SettingsSearchCatalog {
 export function buildSettingsSearchItems(
   args: BuildSettingsSearchItemsArgs,
 ): SettingsSearchItem[] {
+  const t = args.translate ?? ((text: string) => text);
   return [
     ...args.sections.flatMap((section) => {
       const indexed = SETTINGS_SEARCH_INDEX[section.id];
@@ -647,10 +660,14 @@ export function buildSettingsSearchItems(
         for (const custom of args.customSections ?? []) {
           if (custom.experimental_page !== "appearance") continue;
           dynamicSettings.push({
-            title: custom.title ?? custom.id.replace(/[-_]/gu, " "),
+            title: custom.title
+              ? t(custom.title)
+              : custom.id.replace(/[-_]/gu, " "),
             anchor: custom.id,
             keywords: [
+              custom.title ?? "",
               custom.description ?? "",
+              t(custom.description ?? ""),
               custom.pluginId,
               "sidebar",
               "thread list",
@@ -686,31 +703,45 @@ export function buildSettingsSearchItems(
           context: null,
           icon,
           id: `section:${section.id}`,
-          keywords: indexed.keywords,
-          title: section.label,
+          keywords: [section.label, ...indexed.keywords],
+          title: t(section.label),
           to,
         },
-        ...[...indexed.settings, ...dynamicSettings]
-          .filter(
-            (setting) =>
-              setting.when === undefined || args.conditions.has(setting.when),
-          )
-          .map((setting) => ({
-            anchor:
-              setting.anchor === undefined ? setting.title : setting.anchor,
-            context: section.label,
-            icon,
-            id: `setting:${section.id}:${setting.to ?? setting.anchor ?? setting.title}`,
-            keywords: [
-              ...setting.keywords,
-              setting.anchor === null ? "" : settingDescription(setting.title),
-              ...(args.optionKeywords?.[section.id]?.[
-                setting.anchor ?? setting.title
-              ] ?? []),
-            ],
-            title: setting.title,
-            to: setting.to ?? to,
-          })),
+        ...[...indexed.settings, ...dynamicSettings].flatMap(
+          (setting, index) => {
+            if (
+              setting.when !== undefined &&
+              !args.conditions.has(setting.when)
+            )
+              return [];
+            const description =
+              setting.anchor === null ? "" : settingDescription(setting.title);
+            return [
+              {
+                anchor:
+                  setting.anchor === undefined ? setting.title : setting.anchor,
+                context: t(section.label),
+                icon,
+                id: `setting:${section.id}:${setting.to ?? setting.anchor ?? setting.title}`,
+                keywords: [
+                  setting.title,
+                  section.label,
+                  ...setting.keywords,
+                  description,
+                  t(description),
+                  ...(args.optionKeywords?.[section.id]?.[
+                    setting.anchor ?? setting.title
+                  ] ?? []),
+                ],
+                title:
+                  index < indexed.settings.length
+                    ? t(setting.title)
+                    : setting.title,
+                to: setting.to ?? to,
+              },
+            ];
+          },
+        ),
       ];
     }),
     ...args.pluginEntries.flatMap((plugin) => {

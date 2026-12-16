@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -124,6 +125,7 @@ export function AppSidebar({
     THREAD_JUMP_APP_COMMAND_IDS,
   );
   const isAppCommandModifierHeld = useIsAppCommandModifierHeld();
+  const t = useTranslate();
   const settingsShortcut = useAppCommandShortcut("settings.open");
   const pluginSidebarFooter = usePluginSidebarFooterDisclosure();
 
@@ -299,8 +301,8 @@ export function AppSidebar({
                     id: "settings" as const,
                     href: settingsRoutePath,
                     ariaLabel: settingsShortcut
-                      ? `Settings (${settingsShortcut.label})`
-                      : "Settings",
+                      ? `${t("Settings")} (${settingsShortcut.label})`
+                      : t("Settings"),
                     ariaKeyShortcuts: settingsShortcut?.ariaKeyshortcuts,
                     onActivate: () => {
                       closeOnMobile();

@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import { useId, type ReactNode } from "react";
 import { useAtom } from "jotai";
 import {
@@ -27,7 +28,10 @@ import {
   sidebarShowRowMetadataAtom,
   sidebarShowRowUpdatedAtAtom,
 } from "../preferences/atoms.js";
-import { ThreadRowBranch, ThreadRowUpdatedAt } from "../rows/ThreadRowDetails.js";
+import {
+  ThreadRowBranch,
+  ThreadRowUpdatedAt,
+} from "../rows/ThreadRowDetails.js";
 
 const PREVIEW_NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 const MINUTE_MS = 60_000;
@@ -141,6 +145,7 @@ function PreviewRow({
   layout: ThreadRowPreviewLayout;
   provider: PluginProvidersState["providers"][number] | undefined;
 }) {
+  const t = useTranslate();
   const showProvider = layout.providerIcon && provider !== undefined;
   const below = layout.placement === "below";
   const title = (
@@ -154,13 +159,15 @@ function PreviewRow({
           />
         </span>
       ) : null}
-      <span className="pult-thread-title min-w-0 truncate">{thread.title}</span>
+      <span className="pult-thread-title min-w-0 truncate">
+        {t(thread.title)}
+      </span>
     </span>
   );
   return (
     <div
       role="listitem"
-      aria-label={thread.title}
+      aria-label={t(thread.title)}
       data-thread-row-preview=""
       className={cn(
         SIDEBAR_ROW_BASE_CLASS,
@@ -231,6 +238,7 @@ function ToggleRow({
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
+  const t = useTranslate();
   const id = useId();
   return (
     <div
@@ -239,17 +247,17 @@ function ToggleRow({
     >
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="text-sm text-foreground">
-          {label}
+          {t(label)}
         </label>
         <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-          {description}
+          {t(description)}
         </p>
       </div>
       <Switch
         id={id}
         checked={checked}
         onCheckedChange={onCheckedChange}
-        aria-label={label}
+        aria-label={t(label)}
       />
     </div>
   );
@@ -271,6 +279,7 @@ export function ThreadRowLayoutSettings() {
   const [pullRequest, setPullRequest] = useAtom(sidebarShowRowMetadataAtom);
   const [placement, setPlacement] = useAtom(sidebarRowMetadataPlacementAtom);
   const { providers } = experimental_useProviders();
+  const t = useTranslate();
   const placementId = useId();
   const layout: ThreadRowPreviewLayout = {
     providerIcon,
@@ -317,7 +326,7 @@ export function ThreadRowLayoutSettings() {
           />
           <div data-settings-anchor="Metadata position" className="space-y-2">
             <p id={placementId} className="text-sm text-foreground">
-              Metadata position
+              {t("Metadata position")}
             </p>
             <RadioGroup
               aria-labelledby={placementId}
@@ -334,7 +343,7 @@ export function ThreadRowLayoutSettings() {
                   className="flex items-center gap-2 text-sm text-foreground"
                 >
                   <RadioGroupItem value={option.value} />
-                  {option.label}
+                  {t(option.label)}
                 </label>
               ))}
             </RadioGroup>

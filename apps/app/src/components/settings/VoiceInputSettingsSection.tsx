@@ -1,9 +1,14 @@
+import { useTranslate } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { Popover, PopoverTrigger } from "@pult/shared-ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@pult/shared-ui/tooltip";
 import {
   SettingsSection,
   SettingsWithControl,
@@ -53,21 +58,24 @@ function selectedMicrophoneLabel({
   );
 }
 
-function microphoneSettingDescription({
-  devices,
-  errorMessage,
-  isLoading,
-  isSupported,
-  preferredDeviceId,
-  onRequestAccess,
-}: {
-  devices: readonly AudioInputDeviceOption[];
-  onRequestAccess: () => void;
-  errorMessage: string | null;
-  isLoading: boolean;
-  isSupported: boolean;
-  preferredDeviceId: PreferredAudioInputDeviceId;
-}): ReactNode {
+function microphoneSettingDescription(
+  t: (text: string) => string,
+  {
+    devices,
+    errorMessage,
+    isLoading,
+    isSupported,
+    preferredDeviceId,
+    onRequestAccess,
+  }: {
+    devices: readonly AudioInputDeviceOption[];
+    onRequestAccess: () => void;
+    errorMessage: string | null;
+    isLoading: boolean;
+    isSupported: boolean;
+    preferredDeviceId: PreferredAudioInputDeviceId;
+  },
+): ReactNode {
   if (!isSupported) {
     return "This browser does not expose microphone devices.";
   }
@@ -85,9 +93,9 @@ function microphoneSettingDescription({
           className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           onClick={onRequestAccess}
         >
-          Check microphone access
+          {t("Check microphone access")}
         </button>{" "}
-        to see available devices.
+        {t("to see available devices.")}
       </>
     );
   }
@@ -108,6 +116,7 @@ export function VoiceInputSettingsSectionContent({
   onRefresh,
   preferredDeviceId,
 }: VoiceInputSettingsSectionContentProps) {
+  const t = useTranslate();
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const triggerLabel = selectedMicrophoneLabel({
     devices,
@@ -128,9 +137,9 @@ export function VoiceInputSettingsSectionContent({
               className="size-7 text-muted-foreground hover:text-foreground"
               disabled={!isSupported || isLoading}
               onClick={() => onRefresh(true)}
-              aria-label={
-                isLoading ? "Loading microphones" : "Load microphones"
-              }
+              aria-label={t(
+                isLoading ? "Loading microphones" : "Load microphones",
+              )}
             >
               <Icon
                 name="RotateCcw"
@@ -138,13 +147,13 @@ export function VoiceInputSettingsSectionContent({
               />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom">Load microphones</TooltipContent>
+          <TooltipContent side="bottom">{t("Load microphones")}</TooltipContent>
         </Tooltip>
       }
     >
       <SettingsWithControl
         label={MICROPHONE_SETTING_LABEL}
-        description={microphoneSettingDescription({
+        description={microphoneSettingDescription(t, {
           onRequestAccess: () => onRefresh(true),
           devices,
           errorMessage,
@@ -166,12 +175,17 @@ export function VoiceInputSettingsSectionContent({
               size="sm"
               className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
               {...MicrophonePreferencesSplit.intentProps}
-              aria-label={MICROPHONE_SETTING_LABEL}
+              aria-label={t(MICROPHONE_SETTING_LABEL)}
               disabled={!isSupported}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Icon name="Mic" className="size-3.5 shrink-0" />
-                <span className="min-w-0 truncate">{triggerLabel}</span>
+                <span className="min-w-0 truncate">
+                  {triggerLabel === SYSTEM_DEFAULT_MICROPHONE_LABEL ||
+                  !isSupported
+                    ? t(triggerLabel)
+                    : triggerLabel}
+                </span>
               </span>
               <Icon
                 name="ChevronDown"

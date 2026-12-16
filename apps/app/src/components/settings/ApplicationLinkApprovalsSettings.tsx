@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { appQueryClient } from "@/lib/app-query-client";
 import { applicationLinkApprovalsQueryKey } from "@/hooks/cache-owners/application-link-approvals-cache-owner";
@@ -10,6 +11,7 @@ import { appToast } from "@/components/ui/app-toast";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 
 export function ApplicationLinkApprovalsSettings() {
+  const t = useTranslate();
   const listLabelId = useId();
   const approvals = useQuery(
     {
@@ -37,14 +39,14 @@ export function ApplicationLinkApprovalsSettings() {
         controlPlacement="below"
       >
         {approvals.isPending ? (
-          <p className="text-xs text-subtle-foreground">Loading…</p>
+          <p className="text-xs text-subtle-foreground">{t("Loading…")}</p>
         ) : approvals.isError ? (
           <p className="text-xs text-destructive-text">
             {approvals.error.message}
           </p>
         ) : approvals.data.length === 0 ? (
           <p className="text-xs text-subtle-foreground">
-            No apps are always allowed.
+            {t("No apps are always allowed.")}
           </p>
         ) : (
           <div className="space-y-1">
@@ -52,7 +54,7 @@ export function ApplicationLinkApprovalsSettings() {
               id={listLabelId}
               className="text-xs font-medium text-subtle-foreground"
             >
-              Always allowed
+              {t("Always allowed")}
             </p>
             <ul
               aria-labelledby={listLabelId}

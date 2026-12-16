@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import {
   createContext,
   useContext,
@@ -171,10 +172,14 @@ export function SidebarNavigationModelProvider({
   ...host
 }: SidebarNavigationHostOptions & { children: ReactNode }) {
   const store = useStore();
+  const t = useTranslate();
   const panelEntries = usePluginNavPanelChrome();
   const rows = useMemo(
-    () => createSidebarNavigationRows(panelEntries),
-    [panelEntries],
+    () =>
+      createSidebarNavigationRows(panelEntries).map((row) =>
+        row.ownerPluginId === null ? { ...row, label: t(row.label) } : row,
+      ),
+    [panelEntries, t],
   );
   const arrangement = useSidebarNavigationArrangement(
     rows,

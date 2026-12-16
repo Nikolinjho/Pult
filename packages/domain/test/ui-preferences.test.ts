@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { parseUiPreferenceValue } from "../src/ui-preferences.js";
+import {
+  getUiPreferenceDefault,
+  parseUiPreferenceValue,
+} from "../src/ui-preferences.js";
 
 describe("настройки внешнего вида", () => {
+  it("оставляет английский по умолчанию и принимает только доступные языки", () => {
+    const key = "appearance.language";
+    expect(getUiPreferenceDefault(key)).toBe("en");
+    for (const value of ["en", "ru"]) {
+      expect(parseUiPreferenceValue(key, value)).toEqual({
+        success: true,
+        value,
+      });
+    }
+    for (const value of [null, "ru-RU", "auto", 1]) {
+      expect(parseUiPreferenceValue(key, value).success).toBe(false);
+    }
+  });
+
   it("отклоняет размер шрифта вне допустимого диапазона и дробные значения", () => {
     expect(parseUiPreferenceValue("appearance.interfaceFontSize", 11)).toEqual(
       expect.objectContaining({ success: false }),

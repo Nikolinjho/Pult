@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useId, type ReactNode } from "react";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { ListLoadingPlaceholder } from "@pult/shared-ui/list-loading-placeholder";
@@ -12,11 +13,15 @@ export const THREAD_SEARCH_INPUT = {
   placeholder: "Search title, project, or message…",
 };
 
-export function threadSearchModeChip(onExit: () => void, isCompact: boolean) {
+export function threadSearchModeChip(
+  onExit: () => void,
+  isCompact: boolean,
+  t: (text: string) => string,
+) {
   return {
     icon: "Search" as const,
-    label: "Threads",
-    clearLabel: "Return to commands",
+    label: t("Threads"),
+    clearLabel: t("Return to commands"),
     onClear: onExit,
     hideShortcut: isCompact,
   };
@@ -39,18 +44,19 @@ export function ThreadSearchPalettePlaceholder({
   onQueryChange: (query: string) => void;
   onExit: () => void;
 }) {
+  const t = useTranslate();
   const listId = useId();
   const isCompact = useIsCompactViewport();
   return (
     <TooltipProvider>
       <PaletteInputBand>
-        <PaletteModeChip {...threadSearchModeChip(onExit, isCompact)} />
+        <PaletteModeChip {...threadSearchModeChip(onExit, isCompact, t)} />
         <input
           autoFocus
           role="combobox"
           aria-expanded
           aria-controls={listId}
-          aria-label={THREAD_SEARCH_INPUT.label}
+          aria-label={t(THREAD_SEARCH_INPUT.label)}
           autoComplete="off"
           spellCheck={false}
           className={cn(PALETTE_INPUT_CLASS, isCompact && "text-base")}
@@ -66,7 +72,7 @@ export function ThreadSearchPalettePlaceholder({
               onExit();
             }
           }}
-          placeholder={THREAD_SEARCH_INPUT.placeholder}
+          placeholder={t(THREAD_SEARCH_INPUT.placeholder)}
           value={query}
         />
         <span aria-hidden className="w-8 shrink-0" />
@@ -75,9 +81,9 @@ export function ThreadSearchPalettePlaceholder({
         className="min-h-0 overflow-hidden rounded-b-[inherit] bg-background p-1"
         id={listId}
         role="listbox"
-        aria-label="Threads"
+        aria-label={t("Threads")}
       >
-        <ListLoadingPlaceholder label="Loading threads" />
+        <ListLoadingPlaceholder label={t("Loading threads")} />
       </div>
     </TooltipProvider>
   );
