@@ -11,6 +11,10 @@ import {
 } from "react";
 import { useAtomValue } from "jotai";
 import {
+  expandedColumnAtom,
+  workspaceRightWidthPercent,
+} from "@/lib/workspace-columns";
+import {
   Panel,
   PanelGroup,
   type ImperativePanelGroupHandle,
@@ -127,7 +131,11 @@ export function SecondaryPanelLayout({
     resetKey,
     !renderAsDrawer,
   );
-  const persistedSecondaryWidthPercent = useAtomValue(widthPercentAtom);
+  const panelWidthPercent = workspaceRightWidthPercent(
+    useAtomValue(expandedColumnAtom),
+    useAtomValue(widthPercentAtom),
+    minimumSize,
+  );
   const isMainCollapsed = open && !renderAsDrawer && collapse?.active === true;
 
   const horizontalPanelGroupRef = useRef<ImperativePanelGroupHandle | null>(
@@ -152,10 +160,10 @@ export function SecondaryPanelLayout({
     }
 
     group.setLayout([
-      FULL_PANEL_SIZE_PERCENT - persistedSecondaryWidthPercent,
-      persistedSecondaryWidthPercent,
+      FULL_PANEL_SIZE_PERCENT - panelWidthPercent,
+      panelWidthPercent,
     ]);
-  }, [isMainCollapsed, open, persistedSecondaryWidthPercent, renderAsDrawer]);
+  }, [isMainCollapsed, open, panelWidthPercent, renderAsDrawer]);
 
   const [isCompactDrawerContentSettled, setIsCompactDrawerContentSettled] =
     useState(false);
@@ -374,7 +382,7 @@ export function SecondaryPanelLayout({
               isMainCollapsed
                 ? 0
                 : open && !renderAsDrawer
-                  ? FULL_PANEL_SIZE_PERCENT - persistedSecondaryWidthPercent
+                  ? FULL_PANEL_SIZE_PERCENT - panelWidthPercent
                   : FULL_PANEL_SIZE_PERCENT
             }
             minSize={minimumSize.min * 100}

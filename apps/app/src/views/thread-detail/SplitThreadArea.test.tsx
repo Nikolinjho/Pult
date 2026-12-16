@@ -32,6 +32,7 @@ import {
   maximizedPaneIdAtom,
   splitLayoutAtom,
 } from "@/lib/split-layout/atoms";
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import { wsManager } from "@/lib/ws";
 import {
   listPanes,
@@ -1005,6 +1006,43 @@ describe("SplitThreadArea", () => {
       ).toBe("false"),
     );
   });
+
+  it.each([true, false])(
+    "меняет ширины для открытого треда без изменения дерева, разделение %s",
+    async (split) => {
+      const store = renderSplitArea({
+        path: threadPath("thr-a"),
+        layout: split ? twoPaneLayout("pane-1") : undefined,
+      });
+      await screen.findByTestId("location");
+      const initial = store.get(splitLayoutAtom);
+      const send = (threadId: string, action: string) => {
+        act(() =>
+          wsManager.handleIncomingMessage(
+            JSON.stringify({
+              type: "thread-pane-action",
+              projectId: PERSONAL_PROJECT_ID,
+              threadId,
+              action,
+            }),
+          ),
+        );
+      };
+      send("missing", "expand-left");
+      expect(store.get(expandedColumnAtom)).toBeNull();
+      send("thr-a", "expand-right");
+      expect(store.get(expandedColumnAtom)).toBe("right");
+      if (split) {
+        await waitFor(() =>
+          expect(panelGroupLayoutState.layout).toEqual([30, 70]),
+        );
+      }
+      send("thr-a", "restore-widths");
+      expect(store.get(expandedColumnAtom)).toBeNull();
+      expect(store.get(splitLayoutAtom)).toEqual(initial);
+      expect(store.get(maximizedPaneIdAtom)).toBeNull();
+    },
+  );
 
   it("applies spotlight pane actions to the targeted open split and preference", async () => {
     const store = renderSplitArea({

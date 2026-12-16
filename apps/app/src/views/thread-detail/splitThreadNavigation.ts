@@ -1,3 +1,4 @@
+import type { WorkspaceColumn } from "@/lib/workspace-columns";
 import type { ThreadRoutePathArgs } from "@/lib/route-paths";
 import type { ThreadOpenSplit, ThreadPaneAction } from "@pult/server-contract";
 import {
@@ -205,7 +206,16 @@ export function applyThreadOpenToLayout(
     : splitPane(layout, layout.focusedPaneId, decision.zone, content);
 }
 
+const columnActions: Partial<Record<ThreadPaneAction, WorkspaceColumn | null>> =
+  {
+    "expand-left": "left",
+    "expand-center": "center",
+    "expand-right": "right",
+    "restore-widths": null,
+  };
+
 interface ThreadPaneActionLayoutResult {
+  expandedColumn?: WorkspaceColumn | null;
   layout: SplitLayout;
   maximizedPaneId: string | null;
   dimInactiveSplits: boolean | null;
@@ -218,6 +228,10 @@ export function applyThreadPaneActionToLayout(
   action: ThreadPaneAction,
 ): ThreadPaneActionLayoutResult {
   const pane = findPaneByThread(layout.root, thread.projectId, thread.threadId);
+  const expandedColumn = columnActions[action];
+  if (pane !== null && expandedColumn !== undefined) {
+    return { layout, maximizedPaneId, dimInactiveSplits: null, expandedColumn };
+  }
   if (pane === null || countPanes(layout.root) < 2) {
     return { layout, maximizedPaneId, dimInactiveSplits: null };
   }

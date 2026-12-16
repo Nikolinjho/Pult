@@ -43,6 +43,9 @@
     --secondary-panel-width-mobile: min(76vw, 320px);
     --pult-sidebar-rail-padding: var(--pult-frame-rail-padding);
     --pult-sidebar-control-size: var(--pult-frame-rail-control-size);
+    --pult-sidebar-rail-width: calc(
+      var(--pult-sidebar-control-size) + 2 * var(--pult-sidebar-rail-padding)
+    );
     --pult-sidebar-control-icon-size: 16px;
   }
 

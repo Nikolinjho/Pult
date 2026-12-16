@@ -14,6 +14,8 @@ import {
   type ImperativePanelGroupHandle,
 } from "react-resizable-panels";
 import { createRef } from "react";
+import { createStore, Provider } from "jotai";
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import { afterEach, expect, it, vi } from "vitest";
 import { useSecondaryPanelResize } from "./useSecondaryPanelResize";
 
@@ -27,6 +29,32 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
 });
+
+it.each(["left", "center", "right"] as const)(
+  "при закрытии правой панели сбрасывает только её расширение, выбрана %s",
+  (column) => {
+    const store = createStore();
+    store.set(expandedColumnAtom, column);
+    function Harness({ open }: { open: boolean }) {
+      useSecondaryPanelResize({
+        isSecondaryPanelOpen: open,
+        panelId: "secondary",
+        renderAsDrawer: false,
+      });
+      return null;
+    }
+    const view = (open: boolean) => (
+      <Provider store={store}>
+        <Harness open={open} />
+      </Provider>
+    );
+    const { rerender } = render(view(true));
+    rerender(view(false));
+    expect(store.get(expandedColumnAtom)).toBe(
+      column === "right" ? null : column,
+    );
+  },
+);
 
 it("sizes a lazily mounted surface from its clamped panel instead of the saved width", () => {
   function LoadedPanel() {
@@ -120,7 +148,13 @@ it("leaves the inherited swipe width alone while dragging and applies the final 
       </PanelGroup>
     );
   }
-  render(<Harness />);
+  const store = createStore();
+  store.set(expandedColumnAtom, "center");
+  render(
+    <Provider store={store}>
+      <Harness />
+    </Provider>,
+  );
   const width = 800;
   const main = screen.getByTestId("main");
   const divider = screen.getByTestId("divider");
@@ -171,7 +205,9 @@ it("leaves the inherited swipe width alone while dragging and applies the final 
     "50cqw",
   );
 
+  expect(store.get(expandedColumnAtom)).toBe("center");
   fireEvent.pointerUp(window, { pointerId: 7 });
+  expect(store.get(expandedColumnAtom)).toBeNull();
   expect(surface.style.getPropertyValue("--secondary-swipe-width")).toBe(
     "62.5cqw",
   );

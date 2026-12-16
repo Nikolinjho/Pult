@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { useSetAtom } from "jotai";
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import { flushSync } from "react-dom";
 import { createSplitResizeSnapSession } from "@/lib/split-resize-snap";
 
@@ -13,6 +15,7 @@ export function usePanelResizeSnap({
   onDragging,
   onReset,
 }: UsePanelResizeSnapArgs) {
+  const setExpandedColumn = useSetAtom(expandedColumnAtom);
   const hitTargetRef = useRef<HTMLSpanElement>(null);
   const activeDragRef = useRef<((commit: boolean) => void) | null>(null);
 
@@ -34,6 +37,7 @@ export function usePanelResizeSnap({
       if (event.button !== 0 || findEnabledDivider(event.target) === null) {
         return;
       }
+      setExpandedColumn(null);
       onReset();
     };
     const onPointerDownCapture = (event: PointerEvent) => {
@@ -75,6 +79,7 @@ export function usePanelResizeSnap({
       divider.dataset.dragging = "true";
       snapSession.resolve({ end, pointer: event.clientX, start });
 
+      let resized = false;
       let finished = false;
       let pendingFraction: number | null = null;
       let frame: number | null = null;
@@ -82,7 +87,10 @@ export function usePanelResizeSnap({
         frame = null;
         const fraction = pendingFraction;
         pendingFraction = null;
-        if (fraction !== null) onResize(fraction);
+        if (fraction !== null) {
+          resized = true;
+          onResize(fraction);
+        }
       };
       const flushResize = () => {
         if (frame !== null) ownerWindow.cancelAnimationFrame(frame);
@@ -134,6 +142,7 @@ export function usePanelResizeSnap({
           ownerWindow.cancelAnimationFrame(frame);
         }
         onDragging(false);
+        if (resized) setExpandedColumn(null);
         if (grid !== null) {
           if (transitionDuration === "" || transitionDuration === undefined) {
             grid.style.removeProperty("--panel-collapse-duration");
@@ -167,7 +176,7 @@ export function usePanelResizeSnap({
       window.removeEventListener("pointerdown", onPointerDownCapture, true);
       window.removeEventListener("dblclick", onDoubleClick, true);
     };
-  }, [onDragging, onReset, onResize]);
+  }, [onDragging, onReset, onResize, setExpandedColumn]);
 
   return hitTargetRef;
 }

@@ -31,6 +31,10 @@ export const threadPaneActionSchema = z.enum([
   "toggle",
   "spotlight",
   "clear-spotlight",
+  "expand-left",
+  "expand-center",
+  "expand-right",
+  "restore-widths",
 ]);
 
 export const threadPaneActionSignalLenientSchema = z.object({

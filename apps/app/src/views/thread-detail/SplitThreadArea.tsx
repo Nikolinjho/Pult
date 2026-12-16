@@ -1,3 +1,4 @@
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import { focusPaneComposer } from "@/lib/pane-composer-focus";
 import { cn } from "@pult/shared-ui/lib/utils";
 import {
@@ -443,11 +444,14 @@ function SplitThreadAreaContent({ routeContent }: SplitThreadAreaProps) {
         if (next.maximizedPaneId !== previousMaximizedPaneId) {
           setMaximizedPaneId(next.maximizedPaneId);
         }
+        if (splitWorkspaceActive && next.expandedColumn !== undefined) {
+          store.set(expandedColumnAtom, next.expandedColumn);
+        }
         if (next.dimInactiveSplits !== null) {
           store.set(dimInactiveSplitsAtom, next.dimInactiveSplits);
         }
       }),
-    [navigate, setMaximizedPaneId, store],
+    [navigate, setMaximizedPaneId, splitWorkspaceActive, store],
   );
 
   useEffect(() => {

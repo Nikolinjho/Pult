@@ -48,6 +48,9 @@ function ThreadSecondaryPanelInlinePlaceholder({
   return (
     <Panel
       id={resizablePanelId}
+      data-workspace-right={
+        isOpen ? (isConversationCollapsed ? "full" : "split") : undefined
+      }
       collapsible
       collapsedSize={0}
       defaultSize={

@@ -37,10 +37,10 @@ export function registerPaneCommand(
   parent
     .command("pane")
     .description("Control an open thread pane in connected Pult apps")
-    .usage("<maximize|restore|toggle|spotlight|clear-spotlight> [id] [options]")
+    .usage(`<${threadPaneActionSchema.options.join("|")}> [id] [options]`)
     .argument(
       "<action>",
-      "Pane action: maximize, restore, toggle, spotlight, or clear-spotlight",
+      `Pane action (${threadPaneActionSchema.options.join(", ")})`,
     )
     .argument("[id]", "Thread ID. Omit inside a Pult thread.")
     .option("--json", "Print machine-readable JSON output")

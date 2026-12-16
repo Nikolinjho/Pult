@@ -1,3 +1,10 @@
+import { useTranslate } from "@/lib/i18n";
+import {
+  expandedColumnAtom,
+  tripleClickedColumn,
+  workspaceSidebarWidth,
+} from "@/lib/workspace-columns";
+import { usePanelCollapseTransitionsReady } from "@/components/secondary-panel/panelTransitionTokens";
 import { useCorePageTitle } from "./core-page-title";
 import { type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -200,20 +207,51 @@ interface SidebarStateBridgeProps {
 type SidebarResizeMouseEvent = ReactMouseEvent<HTMLDivElement>;
 type SidebarOpenChangeHandler = (open: boolean) => void;
 
+function transitionWorkspaceColumns(doc: Document, resize: () => void) {
+  const view = doc.defaultView;
+  if (
+    !view ||
+    !doc.startViewTransition ||
+    !view.CSS.supports(
+      "selector(:active-view-transition-type(workspace-columns))",
+    ) ||
+    !view.CSS.supports("view-transition-name: match-element") ||
+    view.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    doc.documentElement.style.getPropertyValue("--pult-panel-duration") ===
+      "0ms"
+  ) {
+    resize();
+    return;
+  }
+
+  doc.startViewTransition({
+    types: ["workspace-columns"],
+    update: () => flushSync(resize),
+  });
+}
+
 function SidebarStateBridge({
   usesDesktopChrome,
   children,
 }: SidebarStateBridgeProps) {
   const [open, setOpen] = useAtom(sidebarOpenAtom);
   const hasRail = useSidebarNavigationPlacement() === "rail";
+  const isCompact = useIsCompactViewport();
+  const [expandedColumn, setExpandedColumn] = useAtom(expandedColumnAtom);
+  const [columnResizeId, setColumnResizeId] = useState(0);
+  const transitionsReady = usePanelCollapseTransitionsReady(
+    columnResizeId,
+    columnResizeId > 0,
+  );
   const sidebarWidth = useAtomValue(sidebarWidthAtom);
   const sidebarLiveWidth = useAtomValue(sidebarLiveWidthAtom);
   const handleOpenChange = useCallback<SidebarOpenChangeHandler>(
     (nextOpen) => {
+      if (!nextOpen && expandedColumn === "left") setExpandedColumn(null);
       setOpen(nextOpen);
       window.requestAnimationFrame(dispatchBrowserViewBoundsSync);
     },
-    [setOpen],
+    [expandedColumn, setExpandedColumn, setOpen],
   );
   useAppCommandHandler("sidebar.toggle", () => {
     handleOpenChange(!open);
@@ -221,7 +259,25 @@ function SidebarStateBridge({
   });
   return (
     <SidebarProvider
-      width={`${sidebarLiveWidth ?? sidebarWidth}px`}
+      width={workspaceSidebarWidth(
+        isCompact || sidebarLiveWidth !== null ? null : expandedColumn,
+        sidebarLiveWidth ?? sidebarWidth,
+      )}
+      data-workspace-resizing={transitionsReady ? undefined : ""}
+      data-expanded-column={
+        isCompact ? undefined : (expandedColumn ?? undefined)
+      }
+      onClickCapture={(event) => {
+        if (isCompact) return;
+        const column = tripleClickedColumn(event);
+        if (!column || (column === "left" && !open)) return;
+        const selection = event.currentTarget.ownerDocument.getSelection();
+        if (selection && !selection.isCollapsed) selection.removeAllRanges();
+        transitionWorkspaceColumns(event.currentTarget.ownerDocument, () => {
+          setColumnResizeId((id) => id + 1);
+          setExpandedColumn((current) => (current === column ? null : column));
+        });
+      }}
       collapsedRailWidth={
         hasRail ? NAV_RAIL_COLLAPSED_SIDEBAR_WIDTH : undefined
       }
@@ -259,11 +315,12 @@ function SidebarTriggerOverlay({
     isCompactViewport,
     isSidebarDrawerOpen: openMobile,
   });
+  const t = useTranslate();
   const shortcut = useAppCommandShortcut("sidebar.toggle");
   const triggerProps = {
     "aria-label": shortcut
-      ? `Toggle sidebar (${shortcut.label})`
-      : "Toggle sidebar",
+      ? `${t("Toggle sidebar")} (${shortcut.label})`
+      : t("Toggle sidebar"),
     "aria-keyshortcuts": shortcut?.ariaKeyshortcuts,
   };
   if (isFramed) {
@@ -379,6 +436,7 @@ function AppHeader({
   pluginPanelSubPath,
   meta,
 }: AppHeaderProps) {
+  const t = useTranslate();
   const pageTitle = usePageTitleValue();
   const headerBreadcrumbs = pluginPanelChrome
     ? undefined
@@ -398,7 +456,7 @@ function AppHeader({
           className="size-4 shrink-0 text-muted-foreground"
         />
       }
-      title={resourceSection === "plugins" ? "Plugins" : "Skills"}
+      title={t(resourceSection === "plugins" ? "Plugins" : "Skills")}
       value={pageTitle}
     />
   ) : headerBreadcrumbs ? (
@@ -645,9 +703,11 @@ function AppLayoutContent({ children }: AppLayoutProps) {
     : threadId
       ? `Thread ${threadId.slice(0, 8)}`
       : "Thread";
+  const t = useTranslate();
   const resourceWorkspaceHeaderMeta =
     resolvePluginsWorkspaceHeaderMeta(location.pathname, location.search) ??
     resolveSkillsWorkspaceHeaderMeta(location.pathname);
+  const routeTitle = t(resolveRouteTitle(location.pathname)?.title ?? "");
   const meta =
     resourceWorkspaceHeaderMeta?.kind === "section-title"
       ? { title: resourceWorkspaceHeaderMeta.title }
@@ -661,11 +721,11 @@ function AppLayoutContent({ children }: AppLayoutProps) {
             ? {
                 title: "",
                 breadcrumbs: [
-                  { label: "Threads", to: getRootComposeRoutePath() },
+                  { label: t("Threads"), to: getRootComposeRoutePath() },
                   ...(archivedSectionName
                     ? [{ label: archivedSectionName }]
                     : []),
-                  { label: "Archived" },
+                  { label: t("Archived") },
                 ],
               }
             : {
@@ -675,14 +735,14 @@ function AppLayoutContent({ children }: AppLayoutProps) {
                     label: projectLabel ?? projectId,
                     to: getLegacyProjectComposeRoutePath(projectId),
                   },
-                  { label: "Archived" },
+                  { label: t("Archived") },
                 ],
               }
           : projectId
             ? {
                 title: projectLabel ?? projectId,
               }
-            : (resolveRouteTitle(location.pathname) ?? { title: "" });
+            : { title: routeTitle };
 
   const documentTitle = (() => {
     if (focusedPageTitle) {
@@ -711,8 +771,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
     if (projectId) {
       return projectLabel ?? projectId;
     }
-    const routeTitle = resolveRouteTitle(location.pathname)?.title;
-    return routeTitle && routeTitle.length > 0 ? routeTitle : "Pult";
+    return routeTitle || "Pult";
   })();
   const currentThreadPendingInteractionsQuery = useThreadPendingInteractions(
     threadId ?? "",
@@ -755,7 +814,10 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       event.preventDefault();
       setIsSidebarResizing(true);
       startXRef.current = event.clientX;
-      startWidthRef.current = store.get(sidebarWidthAtom);
+      startWidthRef.current =
+        event.currentTarget
+          .closest('[data-sidebar="panel"]')
+          ?.getBoundingClientRect().width || store.get(sidebarWidthAtom);
       liveWidthRef.current = startWidthRef.current;
       document.body.classList.add("sidebar-resizing");
     },
@@ -768,7 +830,10 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       animationFrameRef.current = null;
     }
     flushSync(() => {
-      store.set(sidebarWidthAtom, liveWidthRef.current);
+      if (liveWidthRef.current !== startWidthRef.current) {
+        store.set(expandedColumnAtom, null);
+        store.set(sidebarWidthAtom, liveWidthRef.current);
+      }
       store.set(sidebarLiveWidthAtom, null);
     });
     dispatchBrowserViewBoundsSync();

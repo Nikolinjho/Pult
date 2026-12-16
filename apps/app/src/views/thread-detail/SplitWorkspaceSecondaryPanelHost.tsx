@@ -1,7 +1,6 @@
 import { preloadThreadSecondaryPanel } from "@/components/secondary-panel/lazySecondaryPanelComponents";
 import {
   useCallback,
-  useEffect,
   useEffectEvent,
   useLayoutEffect,
   useMemo,
@@ -10,6 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
+import {
+  expandedColumnAtom,
+  workspaceRightWidthPercent,
+} from "@/lib/workspace-columns";
 import { RESET } from "jotai/utils";
 import {
   Panel,
@@ -82,7 +85,11 @@ export function SplitWorkspaceSecondaryPanelHost({
   const panelGroupRef = useRef<ImperativePanelGroupHandle | null>(null);
   const widthPercentAtom =
     model?.widthPercentAtom ?? secondaryPanelWidthPercentAtom;
-  const panelWidthPercent = useAtomValue(widthPercentAtom);
+  const panelWidthPercent = workspaceRightWidthPercent(
+    useAtomValue(expandedColumnAtom),
+    useAtomValue(widthPercentAtom),
+    minimumSize,
+  );
   const shortcut = useAppCommandShortcut("panel.toggle");
 
   const [isPanelVisible, setIsPanelVisible] = useState<boolean | null>(null);
@@ -128,7 +135,7 @@ export function SplitWorkspaceSecondaryPanelHost({
     pushPanelVisibility(visibilityPush.open);
   }, [visibilityPush]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const group = panelGroupRef.current;
     if (group === null) return;
     if (group.getLayout().length !== 2) return;
@@ -314,6 +321,9 @@ export function SplitWorkspaceSecondaryPanelHost({
                 </PanelResizeHandle>
                 <Panel
                   id="split-workspace-empty-secondary-panel"
+                  data-workspace-right={
+                    isOpen && !isPaneMaximized ? "split" : undefined
+                  }
                   collapsible
                   collapsedSize={0}
                   defaultSize={isOpen ? panelWidthPercent : 0}

@@ -1136,6 +1136,13 @@ function ThreadSecondaryPanelContent({
       />
       <Panel
         ref={resizablePanelRef}
+        data-workspace-right={
+          isLayoutOpen
+            ? isConversationCollapsed
+              ? "full"
+              : "split"
+            : undefined
+        }
         id={resizablePanelId}
         collapsible
         collapsedSize={0}

@@ -380,6 +380,18 @@ describe("theme.css desktop portal hit testing", () => {
 });
 
 describe("theme.css resize width registration", () => {
+  it("оставляет полосу иконок прозрачной при смене ширины колонок", () => {
+    const rule = css.match(
+      /::view-transition-group\(workspace-sidebar\)\s*\{([^}]*)\}/,
+    )?.[1];
+
+    expect(rule).toBeDefined();
+    expect(rule).toMatch(
+      /transparent\s+calc\(\s*var\(--pult-sidebar-rail-width\)[^,]+,\s*var\(--sidebar\) 0/,
+    );
+    expect(rule).not.toContain("background-color:");
+  });
+
   it("registers --sidebar-width as a non-inherited length", () => {
     const rule = css.match(/@property --sidebar-width\s*\{([^}]*)\}/)?.[1];
 

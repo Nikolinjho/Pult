@@ -1111,13 +1111,75 @@
   initial-value: 256px;
 }
 
+[data-app-shell][data-expanded-column="left"]:has(
+    [data-workspace-right="split"]
+  ) {
+  --workspace-neighbors: 2;
+}
+
+:root:active-view-transition-type(workspace-columns) {
+  [data-sidebar="panel"] {
+    view-transition-name: workspace-sidebar;
+  }
+
+  [data-sidebar="inset"],
+  [data-panel-resize-snap-handle],
+  [data-split-resize-grid-root] > [data-panel]:first-child {
+    view-transition-name: match-element;
+  }
+
+  [data-workspace-right] {
+    view-transition-name: workspace-right;
+  }
+
+  &::view-transition-group(*) {
+    overflow: clip;
+    animation-duration: min(100ms, var(--pult-panel-duration, 100ms));
+    animation-timing-function: ease-out;
+  }
+
+  &::view-transition-old(*) {
+    display: none;
+  }
+
+  &::view-transition-new(*) {
+    height: 100%;
+    object-fit: none;
+    animation: none;
+  }
+
+  &::view-transition-group(workspace-sidebar) {
+    background: linear-gradient(
+      to right,
+      transparent
+        calc(
+          var(--pult-sidebar-rail-width) + env(safe-area-inset-left) +
+            var(--pult-frame-card-radius)
+        ),
+      var(--sidebar) 0
+    );
+  }
+
+  &::view-transition-group(workspace-right) {
+    background-color: var(--sidebar);
+  }
+
+  &::view-transition-new(workspace-sidebar),
+  &::view-transition-new(workspace-right) {
+    object-position: left top;
+  }
+}
+
 @property --secondary-swipe-width {
   syntax: "*";
   inherits: false;
 }
 
 body.sidebar-resizing [data-sidebar="gap"],
-body.sidebar-resizing [data-sidebar="panel"] {
+body.sidebar-resizing [data-sidebar="panel"],
+[data-workspace-resizing] [data-sidebar="gap"],
+[data-workspace-resizing] [data-sidebar="panel"],
+[data-workspace-resizing] [data-split-resize-grid-root] > [data-panel] {
   transition-duration: 0ms !important;
 }
 

@@ -187,7 +187,7 @@ Opening threads and files in the app:
   pult thread open <thread-id> [path]        Open a thread, optionally with a panel file
     --line <number>                        Line number to focus
     --split <placement>                    right, down, left, top, or replace (default)
-  pult thread pane <action> [thread-id]      Maximize, restore, toggle, spotlight, or clear spotlight
+  pult thread pane <action> [thread-id]      Control splits and workspace column widths
 
   Inside a Pult thread, PULT_THREAD_ID selects the current thread automatically and
   the thread ID argument is omitted for file-only opens. Outside a Pult thread,
@@ -197,8 +197,13 @@ Opening threads and files in the app:
   Pane actions broadcast to connected Pult windows and affect the matching
   already-open pane without changing its split tree, and report how many
   clients received the action (SDK: `threads.paneAction({ threadId, action })`).
-  Spotlight focuses that
-  pane and dims the others; clear-spotlight focuses it and removes split dimming.
+  Use `maximize`, `restore`, or `toggle` for a split pane. `spotlight` focuses
+  that pane and dims the others. `clear-spotlight` focuses it and removes dimming.
+  On desktop, `expand-left`, `expand-center`, and `expand-right` give more space
+  to the thread list, main area, or right panel in windows showing the thread.
+  Hidden panels stay closed. `restore-widths` returns to the saved widths.
+  Triple-click empty space in a column to expand it or repeat to restore.
+  Dragging a divider ends the temporary layout.
   The app command `pane.maximize.toggle` (default `Mod+Shift+E`) maximizes or
   restores the focused split pane and can be rebound with `pult settings keyboard set`.
   Paths can be thread-relative workspace paths, or absolute paths inside the

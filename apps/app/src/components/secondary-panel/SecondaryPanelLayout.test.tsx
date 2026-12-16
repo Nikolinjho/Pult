@@ -12,6 +12,7 @@ import { createStore, Provider, useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import { dispatchBrowserViewBoundsSync } from "@/lib/browser-view-bounds-sync";
 import { setCompactSidebarDrawerShowing } from "@/components/ui/sidebar-mobile-drawer-visibility";
 import {
@@ -422,6 +423,54 @@ describe("SecondaryPanelLayout", () => {
     view.rerenderWith({ collapseActive: false });
     expect(panelGroupState.setLayout).toHaveBeenCalledTimes(1);
     expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([60, 40]);
+  });
+
+  it("временно расширяет каждую область и сохраняет ручную ширину треда", () => {
+    const view = renderLayout({
+      isCompactViewport: false,
+      open: true,
+      renderPanel: createPanelRenderer(),
+      resetKey: "thread-1",
+    });
+    const panel = screen.getByTestId("inline-secondary-panel");
+    act(() => view.store.set(expandedColumnAtom, "right"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([30, 70]);
+    act(() => view.store.set(expandedColumnAtom, "left"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([50, 50]);
+    act(() => view.store.set(expandedColumnAtom, "center"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([70, 30]);
+    act(() => view.store.set(expandedColumnAtom, null));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([60, 40]);
+    expect(screen.getByTestId("inline-secondary-panel")).toBe(panel);
+    expect(view.store.get(secondaryPanelWidthPercentAtom)).toBe(40);
+  });
+
+  it("не уменьшает уже широкую панель при её выборе", () => {
+    const view = renderLayout({
+      isCompactViewport: false,
+      open: true,
+      renderPanel: createPanelRenderer(),
+      resetKey: "thread-1",
+    });
+    act(() => view.store.set(secondaryPanelWidthPercentAtom, 80));
+    act(() => view.store.set(expandedColumnAtom, "right"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([20, 80]);
+    act(() => view.store.set(expandedColumnAtom, "center"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([70, 30]);
+  });
+
+  it("не открывает скрытую панель и не отменяет полноэкранный режим", () => {
+    const view = renderLayout({
+      isCompactViewport: false,
+      open: false,
+      renderPanel: createPanelRenderer(),
+      resetKey: "thread-1",
+    });
+    act(() => view.store.set(expandedColumnAtom, "center"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([100, 0]);
+    view.rerenderWith({ open: true, collapseActive: true });
+    act(() => view.store.set(expandedColumnAtom, "right"));
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([0, 100]);
   });
 
   it("sizes a plugin page from its own width instead of the thread width", () => {

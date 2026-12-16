@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
+import { expandedColumnAtom } from "@/lib/workspace-columns";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   SecondaryPanelWidthPercentAtomContext,
@@ -30,6 +31,7 @@ export function useSecondaryPanelResize({
   const widthPercentAtom = useContext(SecondaryPanelWidthPercentAtomContext);
   const persistedWidthPercent = useAtomValue(widthPercentAtom);
   const setPersistedWidthPercent = useSetAtom(widthPercentAtom);
+  const setExpandedColumn = useSetAtom(expandedColumnAtom);
   const setIsResizing = useSetAtom(threadSecondaryPanelResizingAtom);
   const secondaryPanelRef = useRef<HTMLElement>(null!);
   const secondaryResizablePanelRef = useRef<ImperativePanelHandle | null>(null);
@@ -83,6 +85,9 @@ export function useSecondaryPanelResize({
       return;
     }
     prevOpenRef.current = isSecondaryPanelOpen;
+    if (!isSecondaryPanelOpen) {
+      setExpandedColumn((column) => (column === "right" ? null : column));
+    }
 
     const panel = secondaryResizablePanelRef.current;
     if (!panel) {
@@ -94,7 +99,7 @@ export function useSecondaryPanelResize({
     } else {
       panel.collapse();
     }
-  }, [isSecondaryPanelOpen]);
+  }, [isSecondaryPanelOpen, setExpandedColumn]);
 
   const handleSecondaryPanelResize = useCallback<SecondaryPanelResizeHandler>(
     (size) => {

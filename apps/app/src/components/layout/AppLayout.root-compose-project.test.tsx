@@ -3,12 +3,15 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render as renderReact,
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { Sidebar } from "@/components/ui/sidebar";
 import { AppLayout } from "./AppLayout";
 
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
@@ -43,7 +46,7 @@ vi.mock("@/components/sidebar/AppUpdateToastHost", () => ({
 }));
 
 vi.mock("@/components/sidebar/AppSidebar", () => ({
-  AppSidebar: () => <aside data-testid="app-sidebar" />,
+  AppSidebar: () => <Sidebar data-testid="app-sidebar" />,
 }));
 
 vi.mock("@/hooks/queries/system-queries", () => ({
@@ -207,6 +210,128 @@ describe("AppLayout root compose project preference", () => {
     window.localStorage.clear();
     commandHandlers.clear();
     vi.clearAllMocks();
+  });
+
+  it("тройной клик переключает колонки и возвращает прежнюю ширину без перезагрузки", () => {
+    const view = render(
+      <MemoryRouter>
+        <AppLayout>
+          <div data-testid="center" />
+          <aside data-workspace-right="split" data-testid="right" />
+        </AppLayout>
+      </MemoryRouter>,
+    );
+    const shell = view.getByTestId("app-layout-root");
+    const sidebar = view.getByTestId("app-sidebar");
+    const savedWidth = sidebar.style.getPropertyValue("--sidebar-width");
+    expect(savedWidth).toBe("320px");
+    fireEvent.click(sidebar, { detail: 3 });
+    expect(shell.dataset.expandedColumn).toBe("left");
+    expect(sidebar.style.getPropertyValue("--sidebar-width")).toContain("60vw");
+    fireEvent.click(view.getByTestId("center"), { detail: 3 });
+    expect(shell.dataset.expandedColumn).toBe("center");
+    expect(sidebar.style.getPropertyValue("--sidebar-width")).toBe("240px");
+    fireEvent.click(view.getByTestId("right"), { detail: 3 });
+    expect(shell.dataset.expandedColumn).toBe("right");
+    fireEvent.click(view.getByTestId("right"), { detail: 3 });
+    expect(shell.dataset.expandedColumn).toBeUndefined();
+    expect(sidebar.style.getPropertyValue("--sidebar-width")).toBe(savedWidth);
+  });
+
+  it("не запускает отдельные анимации ширины при быстром расширении и возврате", () => {
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    });
+    try {
+      const view = render(
+        <MemoryRouter>
+          <AppLayout>
+            <div data-testid="center" />
+          </AppLayout>
+        </MemoryRouter>,
+      );
+      const shell = view.getByTestId("app-layout-root");
+      const center = view.getByTestId("center");
+      const nextFrame = () =>
+        act(() => {
+          vi.advanceTimersToNextFrame();
+        });
+
+      fireEvent.click(center, { detail: 2 });
+      expect(shell.hasAttribute("data-workspace-resizing")).toBe(false);
+      fireEvent.click(center, { detail: 3 });
+      expect(shell.hasAttribute("data-workspace-resizing")).toBe(true);
+      nextFrame();
+      expect(shell.hasAttribute("data-workspace-resizing")).toBe(true);
+      fireEvent.click(center, { detail: 3 });
+      expect(shell.dataset.expandedColumn).toBeUndefined();
+      nextFrame();
+      expect(shell.hasAttribute("data-workspace-resizing")).toBe(true);
+      nextFrame();
+      expect(shell.hasAttribute("data-workspace-resizing")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("не меняет ширину при выделении, работе с контролами и других кликах", () => {
+    const view = render(
+      <MemoryRouter>
+        <AppLayout>
+          <div data-testid="content">
+            <button type="button">Action</button>
+            <input />
+            <div data-app-composer="">
+              <div data-promptbox-editor-scroll="" />
+            </div>
+            <div data-app-terminal="" />
+            <div data-panel-resize-handle-id="divider" />
+            <span>Text</span>
+          </div>
+        </AppLayout>
+      </MemoryRouter>,
+    );
+    const shell = view.getByTestId("app-layout-root");
+    const content = view.getByTestId("content");
+    for (const detail of [1, 2, 4]) {
+      fireEvent.click(content, { detail });
+      expect(shell.dataset.expandedColumn).toBeUndefined();
+    }
+    fireEvent.click(content, { detail: 3, metaKey: true });
+    expect(shell.dataset.expandedColumn).toBeUndefined();
+    for (const child of content.querySelectorAll("button,input,div")) {
+      fireEvent.click(child, { detail: 3 });
+      expect(shell.dataset.expandedColumn).toBeUndefined();
+    }
+    const text = view.getByText("Text");
+    const selection = document.getSelection();
+    selection?.selectAllChildren(text);
+    Object.defineProperty(selection?.getRangeAt(0), "getClientRects", {
+      value: () => [new DOMRect(40, 50, 80, 20)],
+    });
+    fireEvent.click(text, { detail: 3, clientX: 60, clientY: 62 });
+    expect(shell.dataset.expandedColumn).toBeUndefined();
+    expect(selection?.toString()).toBe("Text");
+
+    fireEvent.click(content, { detail: 3, clientX: 60, clientY: 500 });
+    expect(shell.dataset.expandedColumn).toBe("center");
+    expect(selection?.isCollapsed).toBe(true);
+  });
+
+  it("не активирует расширение в компактном режиме", () => {
+    const view = render(
+      <CompactViewportOverrideProvider isCompactViewport>
+        <MemoryRouter>
+          <AppLayout>
+            <div data-testid="center" />
+          </AppLayout>
+        </MemoryRouter>
+      </CompactViewportOverrideProvider>,
+    );
+    fireEvent.click(view.getByTestId("center"), { detail: 3 });
+    expect(
+      view.getByTestId("app-layout-root").dataset.expandedColumn,
+    ).toBeUndefined();
   });
 
   it("uses the opened thread project for the new-thread command", async () => {
