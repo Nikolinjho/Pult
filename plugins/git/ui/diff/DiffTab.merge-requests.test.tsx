@@ -10,6 +10,7 @@ import {
 import {
   internal_DO_NOT_USE_selectThreadDiff as selectThreadDiff,
   internal_DO_NOT_USE_useThreadDiffSelection as useThreadDiffSelection,
+  type DiffProps,
   type ExperimentalThreadTabProps,
 } from "@pult/plugin-sdk/app";
 import type {
@@ -33,6 +34,43 @@ import {
 import { groupPickerEntries } from "./RepositoryPicker.js";
 import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
 import { MergeRequestDiffFiles } from "./MergeRequestDiffPanel.js";
+import {
+  getReviewComments,
+  resetReviewCommentsStoreForTests,
+} from "./review/review-comments-store.js";
+
+vi.mock("@pult/plugin-sdk/app", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@pult/plugin-sdk/app")>();
+  const Diff = actual.experimental_Diff;
+  return {
+    ...actual,
+    experimental_Diff: (props: DiffProps) => (
+      <>
+        <Diff {...props} />
+        {props.experimental_lineComments === undefined ? null : (
+          <button
+            type="button"
+            onClick={() =>
+              props.experimental_lineComments?.onRequest({
+                side: "new",
+                startLine: 1,
+                endLine: 1,
+                lines: [{ prefix: "+", text: "new" }],
+              })
+            }
+          >
+            Comment on line 1
+          </button>
+        )}
+        {props.experimental_lineComments?.anchors.map((anchor) => (
+          <div key={anchor.id}>
+            {props.experimental_lineComments?.render(anchor)}
+          </div>
+        ))}
+      </>
+    ),
+  };
+});
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -378,6 +416,79 @@ describe("режим MR во вкладке Diff", () => {
       expect(screen.getByRole("status").textContent).toBe("true"),
     );
   });
+
+  it.each([true, false])(
+    "отправляет комментарий со строкой MR в текущий тред при наличии checkout=%s",
+    async (withCheckout) => {
+      const entry = withCheckout
+        ? LEDGER_MR
+        : { ...LEDGER_MR, repositoryPath: null };
+      const options = renderOptions(
+        handlers({
+          repositories: withCheckout ? [LEDGER] : [],
+          mergeRequests: [entry],
+        }),
+      );
+      const send = vi.fn(async () => ({ delivery: "sent" }));
+      renderSlot(
+        { component: DiffTab },
+        { threadId: THREAD, environment: { id: "env-personal" } },
+        {
+          ...options,
+          sdk: {
+            environments: { get: async () => ({ path: "/work/ledger" }) },
+            threads: { send },
+          } as never,
+        },
+      );
+      if (withCheckout) {
+        const trigger = await screen.findByRole("button", {
+          name: /All changes/,
+        });
+        await waitFor(() =>
+          expect(trigger.hasAttribute("disabled")).toBe(false),
+        );
+        openSelector(trigger);
+        fireEvent.click(
+          await screen.findByText(`Merge request: ${entry.title}`),
+        );
+      }
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Comment on line 1" }),
+      );
+      const comment = await screen.findByRole("textbox", {
+        name: "Comment on src/totals.ts:1",
+      });
+      expect(document.activeElement).toBe(comment);
+      fireEvent.change(comment, {
+        target: { value: "Please describe the new behavior." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Send$/ }));
+
+      await waitFor(() => expect(getReviewComments(THREAD)).toEqual([]));
+      expect(send).toHaveBeenCalledWith({
+        threadId: THREAD,
+        mode: "queue-if-active",
+        input: [
+          {
+            type: "text",
+            text: expect.stringContaining(
+              [
+                "Merge request: " + entry.webUrl,
+                "```diff",
+                "+new",
+                "```",
+                "Please describe the new behavior.",
+              ].join("\n"),
+            ),
+            mentions: [],
+          },
+        ],
+      });
+      resetReviewCommentsStoreForTests();
+    },
+  );
 
   it("без MR режим MR не предлагается", async () => {
     renderSlot(

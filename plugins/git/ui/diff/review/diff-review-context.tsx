@@ -15,20 +15,23 @@ import {
 const DiffReviewThreadContext = createContext<{
   threadId: string;
   repositoryPath: string | null;
+  mergeRequestUrl: string | null;
 } | null>(null);
 
 export function DiffReviewProvider({
   threadId,
   repositoryPath = null,
+  mergeRequestUrl = null,
   children,
 }: {
   threadId: string;
   repositoryPath?: string | null;
+  mergeRequestUrl?: string | null;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => ({ threadId, repositoryPath }),
-    [repositoryPath, threadId],
+    () => ({ threadId, repositoryPath, mergeRequestUrl }),
+    [mergeRequestUrl, repositoryPath, threadId],
   );
   return (
     <DiffReviewThreadContext.Provider value={value}>
@@ -45,15 +48,17 @@ export function useDiffLineComments(
   const context = useContext(DiffReviewThreadContext);
   const threadId = context?.threadId ?? null;
   const repositoryPath = context?.repositoryPath ?? null;
+  const mergeRequestUrl = context?.mergeRequestUrl ?? null;
   const comments = useReviewComments(threadId ?? "");
   const fileComments = useMemo(
     () =>
       comments.filter(
         (comment) =>
           comment.path === path &&
-          (comment.repository ?? null) === repositoryPath,
+          (comment.repository ?? null) === repositoryPath &&
+          (comment.mergeRequestUrl ?? null) === mergeRequestUrl,
       ),
-    [comments, path, repositoryPath],
+    [comments, mergeRequestUrl, path, repositoryPath],
   );
   return useMemo(() => {
     if (threadId === null) return undefined;
@@ -78,6 +83,7 @@ export function useDiffLineComments(
       onRequest: (request: ExperimentalDiffLineCommentRequest) => {
         addReviewComment(threadId, {
           ...(repositoryPath === null ? {} : { repository: repositoryPath }),
+          ...(mergeRequestUrl === null ? {} : { mergeRequestUrl }),
           path,
           side: request.side,
           startLine: request.startLine,
@@ -86,5 +92,5 @@ export function useDiffLineComments(
         });
       },
     };
-  }, [fileComments, path, repositoryPath, threadId]);
+  }, [fileComments, mergeRequestUrl, path, repositoryPath, threadId]);
 }

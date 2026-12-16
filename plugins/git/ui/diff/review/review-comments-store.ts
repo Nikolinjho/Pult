@@ -11,6 +11,7 @@ const quotedLineSchema = z.object({
 const reviewCommentSchema = z.object({
   id: z.string().min(1),
   repository: z.string().min(1).optional(),
+  mergeRequestUrl: z.string().min(1).optional(),
   path: z.string().min(1),
   side: z.enum(["old", "new"]),
   startLine: z.number().int().positive(),
@@ -33,8 +34,10 @@ export type NewDiffReviewComment = Omit<
 >;
 
 const EMPTY_COMMENTS: readonly DiffReviewComment[] = [];
+const NO_PENDING_COMMENTS: ReadonlySet<string> = new Set();
 
 const cache = new Map<string, readonly DiffReviewComment[]>();
+const pendingSends = new Map<string, ReadonlySet<string>>();
 const editingIds = new Set<string>();
 const listeners = new Set<() => void>();
 let editingVersion = 0;
@@ -135,6 +138,7 @@ export function addReviewComment(
   const existing = getReviewComments(threadId).find(
     (candidate) =>
       candidate.repository === comment.repository &&
+      candidate.mergeRequestUrl === comment.mergeRequestUrl &&
       candidate.path === comment.path &&
       candidate.side === comment.side &&
       candidate.endLine === comment.endLine &&
@@ -214,6 +218,33 @@ export function useReviewComments(
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_COMMENTS);
 }
 
+export function beginReviewSend(
+  threadId: string,
+  ids: ReadonlySet<string>,
+): boolean {
+  if (ids.size === 0 || pendingSends.has(threadId)) return false;
+  pendingSends.set(threadId, ids);
+  notify();
+  return true;
+}
+
+export function finishReviewSend(threadId: string): void {
+  pendingSends.delete(threadId);
+  notify();
+}
+
+export function usePendingReviewSend(threadId: string): ReadonlySet<string> {
+  const getSnapshot = useCallback(
+    () => pendingSends.get(threadId) ?? NO_PENDING_COMMENTS,
+    [threadId],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => NO_PENDING_COMMENTS,
+  );
+}
+
 function getEditingVersion(): number {
   return editingVersion;
 }
@@ -225,6 +256,7 @@ export function useIsReviewCommentEditing(comment: DiffReviewComment): boolean {
 
 export function resetReviewCommentsStoreForTests(): void {
   cache.clear();
+  pendingSends.clear();
   editingIds.clear();
   editingVersion = 0;
 }

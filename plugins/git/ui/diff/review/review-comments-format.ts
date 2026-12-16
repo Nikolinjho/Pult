@@ -2,7 +2,9 @@ import type { DiffReviewComment } from "./review-comments-store.js";
 
 export const REVIEW_MESSAGE_HEADING = "Review comments on the diff";
 
-function commentPath(comment: Pick<DiffReviewComment, "repository" | "path">): string {
+function commentPath(
+  comment: Pick<DiffReviewComment, "repository" | "path">,
+): string {
   return comment.repository === undefined
     ? comment.path
     : `${comment.repository.replace(/\/+$/u, "")}/${comment.path}`;
@@ -37,6 +39,9 @@ function formatComment(comment: DiffReviewComment, index: number): string {
   const fence = fenceFor(quoted);
   return [
     `${index + 1}. ${formatReviewCommentLocation(comment)}`,
+    ...(comment.mergeRequestUrl === undefined
+      ? []
+      : [`Merge request: ${comment.mergeRequestUrl}`]),
     `${fence}diff`,
     ...quoted,
     fence,

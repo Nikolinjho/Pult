@@ -17,7 +17,11 @@ import type {
 } from "@pult/shared-ui/git-diff/files-view-types";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import { Skeleton } from "@pult/shared-ui/skeleton";
-import { useMergeRequestDiff, useSetMergeRequestViewed } from "../merge-requests.js";
+import {
+  useMergeRequestDiff,
+  useSetMergeRequestViewed,
+} from "../merge-requests.js";
+import { DiffReviewProvider } from "./review/diff-review-context.js";
 
 interface MergeRequestFileEntry extends DiffFilesViewEntry {
   file: MergeRequestDiffFile;
@@ -190,11 +194,13 @@ export function MergeRequestDiffFiles({
 }
 
 export function MergeRequestDiffPanel({
+  threadId,
   providerId,
   mergeRequest,
   presentation,
   isLive,
 }: {
+  threadId: string;
   providerId: string;
   mergeRequest: ThreadMergeRequest;
   presentation: DiffPresentation;
@@ -240,12 +246,17 @@ export function MergeRequestDiffPanel({
     );
   }
   return (
-    <MergeRequestDiffFiles
-      mergeRequestKey={mergeRequest.key}
-      diff={diff.data}
-      presentation={presentation}
-      pending={setViewed.isPending}
-      onMark={mark}
-    />
+    <DiffReviewProvider
+      threadId={threadId}
+      mergeRequestUrl={mergeRequest.webUrl}
+    >
+      <MergeRequestDiffFiles
+        mergeRequestKey={mergeRequest.key}
+        diff={diff.data}
+        presentation={presentation}
+        pending={setViewed.isPending}
+        onMark={mark}
+      />
+    </DiffReviewProvider>
   );
 }

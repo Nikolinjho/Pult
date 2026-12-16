@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
-import { usePultContext, usePultNavigate, useSdk } from "@pult/plugin-sdk/app";
+import { usePultContext, usePultNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@pult/shared-ui/button";
 import {
   DropdownMenu,
@@ -16,29 +16,20 @@ import {
   removeReviewComments,
   restoreReviewComments,
   useReviewComments,
-  type DiffReviewComment,
 } from "./review-comments-store.js";
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function commentIds(comments: readonly DiffReviewComment[]): Set<string> {
-  return new Set(comments.map((comment) => comment.id));
-}
-
-export function formatReviewCount(count: number): string {
-  return count === 1 ? "1 comment" : `${count} comments`;
-}
+import {
+  formatReviewCount,
+  reviewCommentIds,
+  useSendReviewComments,
+} from "./useSendReviewComments.js";
 
 export function DiffReviewBar({
   threadId,
   environmentId,
 }: {
   threadId: string;
-  environmentId: string;
+  environmentId: string | null;
 }) {
-  const sdk = useSdk();
   const navigate = usePultNavigate();
   const { projectId } = usePultContext();
   const comments = useReviewComments(threadId);
@@ -46,45 +37,20 @@ export function DiffReviewBar({
     () => comments.filter(isSubmittableReviewComment),
     [comments],
   );
-  const [isSending, setIsSending] = useState(false);
-  if (comments.length === 0) return null;
-
-  const sendToThread = async () => {
-    if (ready.length === 0 || isSending) return;
-    setIsSending(true);
-    try {
-      const result = await sdk.threads.send({
-        threadId,
-        mode: "queue-if-active",
-        input: [
-          { type: "text", text: formatReviewMessage(ready), mentions: [] },
-        ],
-      });
-      removeReviewComments(threadId, commentIds(ready));
-      toast.success(
-        result.delivery === "queued"
-          ? `Queued ${formatReviewCount(ready.length)}`
-          : `Sent ${formatReviewCount(ready.length)}`,
-      );
-    } catch (error) {
-      toast.error("Couldn't send review comments", {
-        description: errorMessage(error),
-      });
-    } finally {
-      setIsSending(false);
-    }
-  };
+  const { pending, send } = useSendReviewComments(threadId);
+  const isSending = pending.size > 0;
+  if (ready.length === 0) return null;
 
   const sendToNewThread = () => {
-    if (ready.length === 0) return;
+    if (ready.length === 0 || isSending) return;
     const sent = [...ready];
     navigate.toCompose({
       ...(projectId === null ? {} : { projectId }),
-      environmentId,
+      ...(environmentId === null ? {} : { environmentId }),
       initialPrompt: formatReviewMessage(sent),
       focusPrompt: true,
     });
-    removeReviewComments(threadId, commentIds(sent));
+    removeReviewComments(threadId, reviewCommentIds(sent));
     toast(`Moved ${formatReviewCount(sent.length)} to a new thread`, {
       action: {
         label: "Undo",
@@ -94,8 +60,9 @@ export function DiffReviewBar({
   };
 
   const discardAll = () => {
+    if (isSending) return;
     const discarded = [...comments];
-    removeReviewComments(threadId, commentIds(discarded));
+    removeReviewComments(threadId, reviewCommentIds(discarded));
     toast(`Discarded ${formatReviewCount(discarded.length)}`, {
       action: {
         label: "Undo",
@@ -124,7 +91,7 @@ export function DiffReviewBar({
           size="sm"
           className="h-7 rounded-r-none px-2.5"
           disabled={ready.length === 0 || isSending}
-          onClick={() => void sendToThread()}
+          onClick={() => void send(ready)}
         >
           {isSending ? "Sending…" : "Send to thread"}
         </Button>

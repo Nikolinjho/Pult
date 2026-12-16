@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@pult/shared-ui/button";
+import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { Icon } from "@pult/shared-ui/icon";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { Textarea } from "@pult/shared-ui/textarea";
@@ -10,8 +11,10 @@ import {
   setReviewCommentEditing,
   updateReviewCommentBody,
   useIsReviewCommentEditing,
+  usePendingReviewSend,
   type DiffReviewComment,
 } from "./review-comments-store.js";
+import { useSendReviewComments } from "./useSendReviewComments.js";
 
 const COMMENT_BOX_CLASS =
   "mx-2 my-1.5 flex max-w-2xl flex-col gap-2 rounded-md border border-border bg-background p-2 font-sans text-xs text-foreground";
@@ -41,20 +44,28 @@ function ReviewCommentEditor({
   const [draft, setDraft] = useState(comment.body);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isNew = !isSubmittableReviewComment(comment);
+  const isPointerCoarse = usePointerCoarse();
+  const { pending, send } = useSendReviewComments(threadId);
+  const isSending = pending.has(comment.id);
+  const hasText = draft.trim().length > 0;
   useEffect(() => {
     textareaRef.current?.focus({ preventScroll: true });
   }, []);
   const cancel = () => {
+    if (isSending) return;
     if (isNew) {
       removeReviewComments(threadId, new Set([comment.id]));
       return;
     }
     setReviewCommentEditing(comment.id, false);
   };
-  const save = () => {
-    if (draft.trim().length === 0) return;
+  const saveDraft = () => {
+    if (!hasText || isSending) return;
     updateReviewCommentBody(threadId, comment.id, draft);
     setReviewCommentEditing(comment.id, false);
+  };
+  const submit = () => {
+    if (hasText) void send([{ ...comment, body: draft }]);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
@@ -63,9 +74,14 @@ function ReviewCommentEditor({
       cancel();
       return;
     }
-    if (isNonImeKey(event, "Enter") && (event.metaKey || event.ctrlKey)) {
+    if (
+      isNonImeKey(event, "Enter") &&
+      !event.shiftKey &&
+      !event.altKey &&
+      (!isPointerCoarse || event.metaKey || event.ctrlKey)
+    ) {
       event.preventDefault();
-      save();
+      submit();
     }
   };
   return (
@@ -75,25 +91,42 @@ function ReviewCommentEditor({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Leave a comment"
+        placeholder="Message this thread"
         aria-label={`Comment on ${formatReviewCommentLocation(comment)}`}
+        enterKeyHint={isPointerCoarse ? "enter" : "send"}
+        readOnly={isSending}
         rows={3}
         className="min-h-16 resize-y bg-background text-xs"
       />
-      <div className="flex items-center justify-end gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
         <span className="mr-auto truncate text-2xs text-muted-foreground">
           {formatReviewCommentLocation(comment)}
         </span>
-        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={cancel}
+          disabled={isSending}
+        >
           Cancel
         </Button>
         <Button
           type="button"
+          variant="ghost"
           size="sm"
-          disabled={draft.trim().length === 0}
-          onClick={save}
+          disabled={!hasText || isSending}
+          onClick={saveDraft}
         >
-          {isNew ? "Add comment" : "Save"}
+          Save draft
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          disabled={!hasText || pending.size > 0}
+          onClick={submit}
+        >
+          {isSending ? "Sending…" : "Send"}
         </Button>
       </div>
     </div>
@@ -108,6 +141,7 @@ function ReviewCommentView({
   comment: DiffReviewComment;
 }) {
   const location = formatReviewCommentLocation(comment);
+  const isSending = usePendingReviewSend(threadId).has(comment.id);
   return (
     <div className={COMMENT_BOX_CLASS} data-review-comment={comment.id}>
       <div className="flex items-start gap-2">
@@ -126,6 +160,7 @@ function ReviewCommentView({
             size="icon"
             className="size-6 text-muted-foreground"
             aria-label={`Edit comment on ${location}`}
+            disabled={isSending}
             onClick={() => setReviewCommentEditing(comment.id, true)}
           >
             <Icon name="Edit" className="size-3.5" />
@@ -136,6 +171,7 @@ function ReviewCommentView({
             size="icon"
             className="size-6 text-muted-foreground"
             aria-label={`Delete comment on ${location}`}
+            disabled={isSending}
             onClick={() =>
               removeReviewComments(threadId, new Set([comment.id]))
             }

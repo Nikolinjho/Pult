@@ -74,8 +74,10 @@ export function useDiffTabVisible({
 }
 
 function MergeRequestOnlyDiffTab({
+  threadId,
   mergeRequests,
 }: {
+  threadId: string;
   mergeRequests: SelectedMergeRequest;
 }) {
   const isLive = useTabVisible();
@@ -101,11 +103,13 @@ function MergeRequestOnlyDiffTab({
         />
       </div>
       <MergeRequestDiffPanel
+        threadId={threadId}
         providerId={mergeRequests.providerId}
         mergeRequest={mergeRequest}
         presentation={presentation}
         isLive={isLive}
       />
+      <DiffReviewBar threadId={threadId} environmentId={null} />
     </div>
   );
 }
@@ -122,7 +126,10 @@ export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
   );
   if (workspace.workspaceId === null) {
     return workspace.kind === "none" ? (
-      <MergeRequestOnlyDiffTab mergeRequests={mergeRequests} />
+      <MergeRequestOnlyDiffTab
+        threadId={threadId}
+        mergeRequests={mergeRequests}
+      />
     ) : null;
   }
   const gate = (
@@ -437,80 +444,83 @@ function EnvironmentDiffTab({
             onSelectionChange={changeSelection}
           />
         ) : (
-        <GitDiffToolbar
-          selectionValue={selectionValue}
-          selectionOptions={selectionOptions}
-          onSelectionChange={changeSelection}
-          isSelectorDisabled={isDiffFilesLoading || gitDiffTarget === undefined}
-          stats={gitDiffStats}
-          isStatsLoading={isDiffFilesLoading || gitDiffTarget === undefined}
-          totalFilesCount={diffFiles.length}
-          isTruncated={isGitDiffTruncated}
-          fileFilter={gitDiffFileFilter}
-          filters={gitDiffFilters}
-          onFiltersChange={setGitDiffFilters}
-          extensionCounts={extensionCounts}
-          onFileFilterChange={setGitDiffFileFilter}
-          isCollapseAllDisabled={diffFiles.length === 0 || isDiffFilesLoading}
-          collapseAllDisabledReason={
-            !isDiffFilesLoading && diffFiles.length === 0 ? "No changes" : null
-          }
-          onSetAllCollapsed={setAllCollapsed}
-          displayMode={gitDiffDisplayMode}
-          onDisplayModeChange={handleGitDiffDisplayModeChange}
-          lineOverflowMode={gitDiffLineOverflowMode}
-          onLineOverflowModeChange={setGitDiffLineOverflowMode}
-          ignoreWhitespace={gitDiffIgnoreWhitespace}
-          onIgnoreWhitespaceChange={setGitDiffIgnoreWhitespace}
-        />
+          <GitDiffToolbar
+            selectionValue={selectionValue}
+            selectionOptions={selectionOptions}
+            onSelectionChange={changeSelection}
+            isSelectorDisabled={
+              isDiffFilesLoading || gitDiffTarget === undefined
+            }
+            stats={gitDiffStats}
+            isStatsLoading={isDiffFilesLoading || gitDiffTarget === undefined}
+            totalFilesCount={diffFiles.length}
+            isTruncated={isGitDiffTruncated}
+            fileFilter={gitDiffFileFilter}
+            filters={gitDiffFilters}
+            onFiltersChange={setGitDiffFilters}
+            extensionCounts={extensionCounts}
+            onFileFilterChange={setGitDiffFileFilter}
+            isCollapseAllDisabled={diffFiles.length === 0 || isDiffFilesLoading}
+            collapseAllDisabledReason={
+              !isDiffFilesLoading && diffFiles.length === 0
+                ? "No changes"
+                : null
+            }
+            onSetAllCollapsed={setAllCollapsed}
+            displayMode={gitDiffDisplayMode}
+            onDisplayModeChange={handleGitDiffDisplayModeChange}
+            lineOverflowMode={gitDiffLineOverflowMode}
+            onLineOverflowModeChange={setGitDiffLineOverflowMode}
+            ignoreWhitespace={gitDiffIgnoreWhitespace}
+            onIgnoreWhitespaceChange={setGitDiffIgnoreWhitespace}
+          />
         )}
       </div>
       {showsMergeRequest && mergeRequests.providerId !== null ? (
         <MergeRequestDiffPanel
+          threadId={threadId}
           providerId={mergeRequests.providerId}
           mergeRequest={selectedMergeRequest}
           presentation={gitDiffPresentation}
           isLive={isLive}
         />
       ) : (
-      <>
-      <DiffReviewProvider
-        threadId={threadId}
-        repositoryPath={repository?.path ?? null}
-      >
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          <GitDiffTabContent
-            environmentId={environmentId}
-            target={shownTarget}
-            diffIdentity={diffIdentity}
-            files={{
-              result: diffFilesResponse,
-              error: filesQuery.error,
-              isLoading: isDiffFilesLoading,
-              isPlaceholder: filesQuery.isPlaceholder,
-            }}
-            gitDiffPresentation={gitDiffPresentation}
-            ignoreWhitespace={shownIgnoreWhitespace}
-            isLive={isLive}
-            fileFilter={gitDiffFileFilter}
-            onFileFilterChange={setGitDiffFileFilter}
-            filters={gitDiffFilters}
-            onClearPendingGitDiffIntent={clearPendingIntent}
-            onOpenFileInEditor={
-              workspacePath === null ? undefined : openFileInEditor
-            }
-            onOpenFilePreview={openFilePreview}
-            pendingGitDiffScrollPath={pendingScrollPath}
-            workspaceRootPath={workspacePath}
-          />
-        </div>
-      </DiffReviewProvider>
+        <DiffReviewProvider
+          threadId={threadId}
+          repositoryPath={repository?.path ?? null}
+        >
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <GitDiffTabContent
+              environmentId={environmentId}
+              target={shownTarget}
+              diffIdentity={diffIdentity}
+              files={{
+                result: diffFilesResponse,
+                error: filesQuery.error,
+                isLoading: isDiffFilesLoading,
+                isPlaceholder: filesQuery.isPlaceholder,
+              }}
+              gitDiffPresentation={gitDiffPresentation}
+              ignoreWhitespace={shownIgnoreWhitespace}
+              isLive={isLive}
+              fileFilter={gitDiffFileFilter}
+              onFileFilterChange={setGitDiffFileFilter}
+              filters={gitDiffFilters}
+              onClearPendingGitDiffIntent={clearPendingIntent}
+              onOpenFileInEditor={
+                workspacePath === null ? undefined : openFileInEditor
+              }
+              onOpenFilePreview={openFilePreview}
+              pendingGitDiffScrollPath={pendingScrollPath}
+              workspaceRootPath={workspacePath}
+            />
+          </div>
+        </DiffReviewProvider>
+      )}
       <DiffReviewBar
         threadId={threadId}
         environmentId={repository?.environmentId ?? environmentId}
       />
-      </>
-      )}
     </div>
   );
 }

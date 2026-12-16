@@ -19,6 +19,7 @@ import {
   addReviewComment,
   getReviewComments,
   resetReviewCommentsStoreForTests,
+  setReviewCommentEditing,
   updateReviewCommentBody,
   useReviewComments,
   type DiffReviewComment,
@@ -161,13 +162,31 @@ describe("хранилище черновиков ревью", () => {
   });
 
   it("не путает одинаковые строки в разных репозиториях треда", () => {
-    const first = addReviewComment(THREAD, { ...newComment(), repository: "/work/ledger" });
-    const second = addReviewComment(THREAD, { ...newComment(), repository: "/work/site" });
+    const first = addReviewComment(THREAD, {
+      ...newComment(),
+      repository: "/work/ledger",
+    });
+    const second = addReviewComment(THREAD, {
+      ...newComment(),
+      repository: "/work/site",
+    });
     expect(second).not.toBe(first);
-    expect(getReviewComments(THREAD).map((comment) => comment.repository)).toEqual([
-      "/work/ledger",
-      "/work/site",
-    ]);
+    expect(
+      getReviewComments(THREAD).map((comment) => comment.repository),
+    ).toEqual(["/work/ledger", "/work/site"]);
+  });
+
+  it("различает черновики на одинаковых строках локального diff и MR", () => {
+    const local = seedComment("Local review.");
+    const mergeRequestUrl =
+      "https://git.example.test/team/ledger/-/merge_requests/12";
+    const remote = seedComment("Review from MR.", { mergeRequestUrl });
+
+    expect(remote.id).not.toBe(local.id);
+    expect(formatReviewMessage([remote])).toContain(
+      `Merge request: ${mergeRequestUrl}`,
+    );
+    expect(getReviewComments(THREAD)).toHaveLength(2);
   });
 
   it("повторный запрос на тот же диапазон открывает существующий комментарий", () => {
@@ -188,17 +207,96 @@ describe("ReviewCommentBox", () => {
     expect(getReviewComments(THREAD)).toEqual([]);
   });
 
-  it("Mod+Enter сохраняет текст и закрывает редактор", async () => {
+  it("сохраняет черновик для пакетной отправки отдельным действием", async () => {
     addReviewComment(THREAD, newComment());
     renderSlot({ component: LiveCommentBoxes }, { threadId: THREAD });
     const textarea = await screen.findByRole("textbox", {
       name: "Comment on src/alpha.ts:12",
     });
     fireEvent.change(textarea, { target: { value: "Needs a guard." } });
-    fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(getReviewComments(THREAD)[0]!.body).toBe("Needs a guard.");
     expect(await screen.findByText("Needs a guard.")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("отправляет с Enter только текущий комментарий и не дублирует его", async () => {
+    const saved = seedComment("Keep this draft.", {
+      startLine: 30,
+      endLine: 30,
+    });
+    setReviewCommentEditing(saved.id, false);
+    const id = addReviewComment(THREAD, newComment());
+    const sent = vi.fn(async () => ({ delivery: "queued" }));
+    renderSlot(
+      { component: LiveCommentBoxes },
+      { threadId: THREAD },
+      {
+        sdk: { threads: { send: sent } } as never,
+      },
+    );
+    const textarea = await screen.findByRole("textbox", {
+      name: "Comment on src/alpha.ts:12",
+    });
+
+    fireEvent.change(textarea, {
+      target: { value: "Needs a guard.\nUse the existing check." },
+    });
+    fireEvent.keyDown(textarea, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(textarea, { key: "Enter", isComposing: true });
+    expect(sent).not.toHaveBeenCalled();
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    fireEvent.keyDown(textarea, { key: "Enter" });
+
+    expect(sent).toHaveBeenCalledOnce();
+    expect(sent).toHaveBeenCalledWith({
+      threadId: THREAD,
+      mode: "queue-if-active",
+      input: [
+        {
+          type: "text",
+          text: expect.stringContaining(
+            "+const total = sum(items);\n```\nNeeds a guard.\nUse the existing check.",
+          ),
+          mentions: [],
+        },
+      ],
+    });
+    await waitFor(() =>
+      expect(
+        getReviewComments(THREAD).map((comment) => comment.id),
+      ).not.toContain(id),
+    );
+    expect(getReviewComments(THREAD)).toEqual([saved]);
+  });
+
+  it("оставляет текст в редакторе и хранилище после ошибки отправки", async () => {
+    addReviewComment(THREAD, newComment());
+    const send = vi.fn(async () => {
+      throw new Error("Thread temporarily unavailable");
+    });
+    renderSlot(
+      { component: LiveCommentBoxes },
+      { threadId: THREAD },
+      {
+        sdk: { threads: { send } } as never,
+      },
+    );
+    const textarea = await screen.findByRole("textbox", {
+      name: "Comment on src/alpha.ts:12",
+    });
+
+    fireEvent.change(textarea, { target: { value: "Keep after failure." } });
+    fireEvent.click(screen.getByRole("button", { name: /^Send$/ }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Send" }).hasAttribute("disabled"),
+      ).toBe(false),
+    );
+    expect(send).toHaveBeenCalledOnce();
+    expect(textarea).toHaveProperty("value", "Keep after failure.");
+    expect(getReviewComments(THREAD)[0]?.body).toBe("Keep after failure.");
   });
 });
 

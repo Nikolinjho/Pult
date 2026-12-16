@@ -113,12 +113,18 @@ navigator between 6rem and 70% of its height, or 10rem and 60% of its width.
 
 ## Review comments from the Diff tab
 
-In the Diff tab a person can comment on lines (hover a line and press `+`, or
-tap a line number on a phone) and send every comment as one message with
-**Send to thread** (queued behind a running turn) or **Send to new thread**.
-Drafts stay on that device per thread until sent. The message is ordinary
-thread text, so `pult thread send` covers delivery from the CLI. It has this
-shape, one numbered block per comment, sorted by path and line:
+In the Diff tab, press `+` beside a line or drag `+` across a range in a
+local or merge request diff. On touch, tap a line number and choose Comment.
+**Send** posts the inline comment to the current thread with its path and
+quoted lines. Enter sends on desktop and Shift+Enter starts a new line.
+**Save draft** keeps the comment on this device for batch delivery with
+**Send to thread** or **Send to new thread**. Messages to the current thread
+queue behind a running turn.
+
+The message is ordinary thread text. Use
+`pult thread send <thread-id> --mode queue --message-file <file>` from the
+CLI or `sdk.threads.send` with `mode: "queue-if-active"` in the SDK. It has one
+numbered block per comment, sorted by path and line.
 
 ````text
 Review comments on the diff (2):
@@ -140,6 +146,7 @@ Why was this guard removed?
 
 - The location is `path:line` or `path:start-end`, numbered in the new file;
   `(old)` marks lines numbered in the old file (a comment on removed lines).
+- A merge request comment includes its URL immediately below the location.
 - The fenced `diff` block quotes the commented lines with their `+`, `-` or
   space prefix. The fence grows when a line contains backticks.
 - The text after the fence, up to the next numbered block, is the comment.
