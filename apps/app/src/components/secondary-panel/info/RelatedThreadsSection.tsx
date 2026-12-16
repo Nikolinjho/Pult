@@ -12,7 +12,10 @@ import { useProjectDisplayName } from "@/hooks/queries/sidebar-navigation-query"
 import { getThreadFixedTabOwnerId } from "@/lib/app-fixed-tab-navigation";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { createGitDiffFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
-import { selectPluginThreadDiff } from "@/lib/plugin-thread-diff-selection";
+import {
+  selectPluginThreadDiff,
+  usePluginThreadDiffSelection,
+} from "@/lib/plugin-thread-diff-selection";
 import { InfoList, InfoSection } from "./info-list";
 
 type RelatedThreadsParent = Pick<Thread, "id" | "projectId" | "environmentId">;
@@ -36,12 +39,13 @@ function RelatedThreadSubtitle({
   const { panel } = useAppNavigationHost();
   const projectName = useProjectDisplayName(relatedThread.projectId);
   const { environmentPath } = relatedThread;
+  const { view } = usePluginThreadDiffSelection(parent.id);
   const openDiff = useCallback(() => {
     if (environmentPath === null) return;
     selectPluginThreadDiff(parent.id, {
       repositoryPath: environmentPath,
       mergeRequestKey: null,
-      view: "local",
+      view,
     });
     const diffTab = createGitDiffFixedPanelTab();
     panel.openTab({
@@ -51,7 +55,7 @@ function RelatedThreadSubtitle({
       },
       availability: "fixed",
     });
-  }, [environmentPath, panel, parent.id]);
+  }, [environmentPath, panel, parent.id, view]);
   const sameEnvironment =
     relatedThread.projectId === parent.projectId &&
     relatedThread.environmentId === parent.environmentId;

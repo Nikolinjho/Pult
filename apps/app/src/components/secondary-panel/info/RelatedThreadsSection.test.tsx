@@ -12,9 +12,17 @@ import { AppNavigationHostProvider } from "@/lib/app-navigation-host";
 import { RelatedThreadsSection } from "./RelatedThreadsSection";
 
 const selectPluginThreadDiff = vi.hoisted(() => vi.fn());
+const parentSelection = vi.hoisted(() => ({
+  current: {
+    repositoryPath: null as string | null,
+    mergeRequestKey: null as string | null,
+    view: "local" as "local" | "merge_request",
+  },
+}));
 
 vi.mock("@/lib/plugin-thread-diff-selection", () => ({
   selectPluginThreadDiff,
+  usePluginThreadDiffSelection: () => parentSelection.current,
 }));
 
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
@@ -61,6 +69,11 @@ function renderSection(
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  parentSelection.current = {
+    repositoryPath: null,
+    mergeRequestKey: null,
+    view: "local",
+  };
 });
 
 describe("RelatedThreadsSection", () => {
@@ -126,6 +139,33 @@ describe("RelatedThreadsSection", () => {
       availability: "fixed",
     });
     expect(screen.getByRole("link", { name: /Fix notes/ })).toBeTruthy();
+  });
+
+  it("по клику сохраняет выбранный у родителя вид диффа", () => {
+    parentSelection.current = {
+      repositoryPath: "/work/orbit",
+      mergeRequestKey: "mr-7",
+      view: "merge_request",
+    };
+    renderSection(
+      makeThreadListEntry({
+        id: "thr_child",
+        title: "Fix notes",
+        projectId: "prj_atlas",
+        environmentId: "env_child",
+        environmentBranchName: "feature/notes",
+        environmentPath: "/work/atlas-notes",
+        environmentIsWorktree: true,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Atlas · feature/notes" }),
+    );
+    expect(selectPluginThreadDiff).toHaveBeenCalledWith("thr_parent", {
+      repositoryPath: "/work/atlas-notes",
+      mergeRequestKey: null,
+      view: "merge_request",
+    });
   });
 
   it("показывает подпись текстом, если у ребёнка нет git-записей", () => {
