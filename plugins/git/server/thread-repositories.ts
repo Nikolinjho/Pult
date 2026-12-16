@@ -325,6 +325,10 @@ export function createThreadRepositories(
     ttlMs: () => REPOSITORY_LIST_TTL_MS,
     maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
   });
+  const fullMemo = createAsyncTtlMemo<string, ThreadRepositoryListing>({
+    ttlMs: () => REPOSITORY_LIST_TTL_MS,
+    maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
+  });
   const ownMemo = createAsyncTtlMemo<string, OwnThreadListing>({
     ttlMs: () => REPOSITORY_LIST_TTL_MS,
     maxEntries: REPOSITORY_LIST_MAX_ENTRIES,
@@ -492,7 +496,14 @@ export function createThreadRepositories(
   ): Promise<Environment | null> {
     try {
       return await pult.sdk.environments.get({ environmentId });
-    } catch {
+    } catch (error) {
+      if (isNotFound(error)) {
+        pult.log.debug(`Skipped deleted descendant environment ${environmentId}`);
+      } else {
+        pult.log.warn(
+          `Skipped descendant environment ${environmentId}: ${String(error)}`,
+        );
+      }
       return null;
     }
   }
@@ -514,11 +525,15 @@ export function createThreadRepositories(
     threadId: string,
     ownEnvironmentId: string | null,
   ): Promise<ThreadRepository[]> {
-    const descendants = await listDescendants(
-      pult,
-      threadId,
-      MAX_DESCENDANT_THREADS,
-    );
+    let descendants: DescendantThread[];
+    try {
+      descendants = await listDescendants(pult, threadId, MAX_DESCENDANT_THREADS);
+    } catch (error) {
+      pult.log.warn(
+        `Listed thread ${threadId} without descendants: ${String(error)}`,
+      );
+      return [];
+    }
     const byEnvironment = new Map<string, DescendantThread[]>();
     for (const descendant of descendants) {
       const { environmentId } = descendant;
@@ -550,7 +565,12 @@ export function createThreadRepositories(
         for (const thread of threads) {
           entries.push(
             ...(await childPathEntries(thread, environment).catch(
-              (): ThreadRepository[] => [],
+              (error: unknown): ThreadRepository[] => {
+                pult.log.warn(
+                  `Skipped repositories of descendant thread ${thread.id}: ${String(error)}`,
+                );
+                return [];
+              },
             )),
           );
         }
@@ -560,15 +580,34 @@ export function createThreadRepositories(
     return entries.flat();
   }
 
-  async function load(threadId: string): Promise<ThreadRepositoryListing> {
-    const own = await ownListing(threadId);
-    const { environment, environmentIsGitRepo } = own;
-    const children = await descendantEntries(threadId, environment?.id ?? null);
+  async function load(
+    threadId: string,
+    ownWithoutChildren: boolean,
+  ): Promise<ThreadRepositoryListing> {
+    const located = await threadEnvironment(threadId);
+    const children = await descendantEntries(
+      threadId,
+      located?.environment.id ?? null,
+    );
+    if (located === null) {
+      return {
+        environmentIsGitRepo: false,
+        repositories: mergeChildEntries([], children, null),
+      };
+    }
+    const { environment } = located;
+    const environmentIsGitRepo = environment.isGitRepo;
+    if (children.length === 0 && environmentIsGitRepo && !ownWithoutChildren) {
+      return { environmentIsGitRepo, repositories: [] };
+    }
+    const own = await ownMemo.run(threadId, () =>
+      loadOwnIn(threadId, environment, located.updatedAt),
+    );
     if (children.length === 0) {
       return { environmentIsGitRepo, repositories: own.repositories };
     }
-    const path = environment?.path ?? null;
-    if (environment === null || path === null) {
+    const path = environment.path;
+    if (path === null) {
       return {
         environmentIsGitRepo,
         repositories: mergeChildEntries(own.repositories, children, null),
@@ -592,7 +631,12 @@ export function createThreadRepositories(
   }
 
   function listing(threadId: string): Promise<ThreadRepositoryListing> {
-    return memo.run(threadId, () => load(threadId));
+    return memo.run(threadId, () => load(threadId, false));
+  }
+
+  async function list(threadId: string): Promise<ThreadRepository[]> {
+    const listed = await fullMemo.run(threadId, () => load(threadId, true));
+    return listed.repositories;
   }
 
   async function loadHeads(threadId: string): Promise<ThreadRepositoryHead[]> {
@@ -631,7 +675,7 @@ export function createThreadRepositories(
   return {
     listing,
     heads,
-    list: async (threadId) => (await listing(threadId)).repositories,
+    list,
     async resolve(threadId, path) {
       const { repositories } = await ownListing(threadId);
       const repository = repositories.find((entry) =>
@@ -661,6 +705,7 @@ export function createThreadRepositories(
     },
     forget(threadId) {
       memo.invalidateWhere((key) => key === threadId);
+      fullMemo.invalidateWhere((key) => key === threadId);
       ownMemo.invalidateWhere((key) => key === threadId);
       headsMemo.invalidateWhere((key) => key === threadId);
     },

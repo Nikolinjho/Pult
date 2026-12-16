@@ -338,7 +338,7 @@ export function createGitCli(
     }
     const listed = await repositories.list(threadId).catch(toCliError);
     if (repo === undefined) {
-      const latest = listed[0];
+      const latest = listed.find((entry) => entry.origin.kind === "thread");
       if (latest === undefined) {
         throw new PluginCliError(
           `Thread ${threadId} works in no git repository.`,

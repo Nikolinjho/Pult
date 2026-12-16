@@ -205,6 +205,8 @@ interface Scenario {
   failingEnvironmentIds?: string[];
   failingRootPaths?: string[];
   slowDescendantReads?: boolean;
+  failingThreadList?: boolean;
+  parentWithoutRepositories?: boolean;
 }
 
 interface ListCall {
@@ -260,6 +262,9 @@ function setup(scenario: Scenario = {}) {
         },
         list: async (args: ListCall) => {
           listCalls.push(args);
+          if (scenario.failingThreadList === true) {
+            throw new Error("Thread index unavailable");
+          }
           const offset = args.offset ?? 0;
           return descendants
             .filter(
@@ -272,7 +277,9 @@ function setup(scenario: Scenario = {}) {
             .slice(offset, offset + args.limit);
         },
         workspaceFolders: async ({ threadId }: { threadId: string }) =>
-          threadId === "thr_one" ? [{ path: "/work/site" }] : [],
+          threadId === "thr_one" && scenario.parentWithoutRepositories !== true
+            ? [{ path: "/work/site" }]
+            : [],
         touchedPaths: async ({
           threadId,
           activity,
@@ -283,7 +290,9 @@ function setup(scenario: Scenario = {}) {
           if (threadId !== "thr_one") await descendantRead();
           return {
           paths:
-            threadId === "thr_one"
+            threadId === "thr_one" && scenario.parentWithoutRepositories === true
+              ? []
+              : threadId === "thr_one"
               ? [
                   { path: "/home/me/notes", lastTouchedAt: 50 },
                   { path: "/work/ledger/src", lastTouchedAt: 40 },
@@ -591,6 +600,22 @@ describe("threadRepositories: потомки", () => {
       "/work/orbit-wt",
     ]);
     expect(result.exitCode).not.toBe(0);
+    expect(result.stderr).toContain("Run pult git repos thr_one to see the ids.");
+    const envelope = await fake.harness.runCli([
+      "status",
+      "--thread",
+      "thr_one",
+      "--repo",
+      "/work/orbit-wt",
+      "--json",
+    ]);
+    expect(JSON.parse(envelope.stdout ?? "")).toMatchObject({
+      ok: false,
+      error: {
+        code: "repository_ambiguous",
+        hint: "Run pult git repos thr_one to see the ids.",
+      },
+    });
     expect(result.stderr).toContain("matches 2 repositories on several hosts");
     expect(result.stderr).toContain("env-orbit (host host-1)");
     expect(result.stderr).toContain("env-orbit-remote (host host-2)");
@@ -877,5 +902,73 @@ describe("threadRepositories: нагрузка и сбои потомков", ()
       threadRepositoryId({ threadId: "thr_atlas", path: "/work/atlas" }),
     ]);
     expect(environmentReads.filter((id) => id === "env-home")).toHaveLength(1);
+    const warnings = fake.harness.logEntries
+      .filter((entry) => entry.level === "warn")
+      .map((entry) => entry.message);
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("env-flaky"),
+        expect.stringContaining("thr_broken"),
+      ]),
+    );
+  });
+
+  it("без --repo не читает окружение ребёнка, если у треда нет своих репозиториев", async () => {
+    const { fake } = setup({
+      parentWithoutRepositories: true,
+      environments: [ORBIT],
+      descendants: [child({ id: "thr_child", title: "Implement checkout" })],
+    });
+    const result = await fake.harness.runCli(["status", "--thread", "thr_one", "--json"]);
+    expect(JSON.parse(result.stdout ?? "")).toMatchObject({
+      ok: false,
+      error: { code: "repository_not_found" },
+    });
+  });
+
+  it("при сбое обхода потомков отдаёт собственные репозитории родителя и пишет предупреждение", async () => {
+    const { fake } = setup({ environments: [ORBIT], failingThreadList: true });
+    const listing = (await fake.harness.callRpc("threadRepositories", {
+      threadId: "thr_one",
+    })) as Listing;
+    expect(listing.repositories.map((entry) => entry.id)).toEqual([
+      threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
+      threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
+    ]);
+    expect(fake.harness.logEntries).toContainEqual({
+      level: "warn",
+      message: expect.stringContaining("Thread index unavailable"),
+    });
+  });
+});
+
+describe("threadRepositories: git-окружение без потомков", () => {
+  const parentEnvironment = environment("env-parent", {
+    path: "/work/parent",
+    isGitRepo: true,
+    branchName: "main",
+  });
+
+  it("отдаёт пустой листинг без чтения репозиториев на хосте", async () => {
+    const { fake } = setup({ parentEnvironment });
+    const listing = (await fake.harness.callRpc("threadRepositories", {
+      threadId: "thr_one",
+    })) as Listing;
+    expect(listing).toEqual({ environmentIsGitRepo: true, repositories: [] });
+    expect(
+      fake.harness.experimental_hostRpcCalls.filter(
+        (call) => call.method === "repositoryRoots",
+      ),
+    ).toEqual([]);
+  });
+
+  it("сохраняет собственные репозитории треда в CLI repos", async () => {
+    const { fake } = setup({ parentEnvironment });
+    const json = await fake.harness.runCli(["repos", "thr_one", "--json"]);
+    const parsed = JSON.parse(json.stdout ?? "") as { repositories: ThreadRepository[] };
+    expect(parsed.repositories.map((entry) => entry.id)).toEqual([
+      threadRepositoryId({ threadId: "thr_one", path: "/work/ledger" }),
+      threadRepositoryId({ threadId: "thr_one", path: "/work/site" }),
+    ]);
   });
 });

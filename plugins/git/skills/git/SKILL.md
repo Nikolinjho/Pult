@@ -48,7 +48,10 @@ thread on that device).
   exists on several hosts, the command fails with `repository_ambiguous`
   naming each id: pass the id from `repos` instead. A repository id from
   `repos` also works in place of an environment id, and as `environmentId` in
-  the RPC methods.
+  the RPC methods. Without `--repo`, `--thread` never reads a descendant's
+  environment, only the thread's own environment or its most recently touched
+  own repository; for a child pass `--repo <path>` or the id from
+  `pult git repos`.
 - Viewed marks and the merge base of a thread's repository are stored per
   thread and repository. The repository views refresh while the thread runs
   and when its turn ends; the Commit action stays environment-only.
