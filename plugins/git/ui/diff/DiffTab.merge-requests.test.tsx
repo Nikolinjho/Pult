@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -105,6 +111,8 @@ function repository(path: string, lastTouchedAt: number): ThreadRepository {
     environmentId: "env-personal",
     isWorktree: false,
     lastTouchedAt,
+    branchName: null,
+    origin: { kind: "thread" },
   };
 }
 
@@ -172,7 +180,10 @@ function handlers(options: {
         keys.map((key) => [
           key,
           ids.has(key)
-            ? { outcome: "available" as const, workspace: makeWorkspaceStatus() }
+            ? {
+                outcome: "available" as const,
+                workspace: makeWorkspaceStatus(),
+              }
             : {
                 outcome: "not_applicable" as const,
                 reason: "non_git_environment" as const,
@@ -226,9 +237,11 @@ function Selection({ threadId }: { threadId: string }) {
   const selection = useThreadDiffSelection(threadId);
   return (
     <span data-testid="selection">
-      {[selection.repositoryPath, selection.mergeRequestKey, selection.view].join(
-        " | ",
-      )}
+      {[
+        selection.repositoryPath,
+        selection.mergeRequestKey,
+        selection.view,
+      ].join(" | ")}
     </span>
   );
 }
@@ -284,13 +297,20 @@ describe("выбор MR в треде", () => {
   it("MR без репозитория остаётся выбранным при любом репозитории", () => {
     const linked = mergeRequest(30, "docs", null);
     expect(
-      resolveSelectedMergeRequest([LEDGER_MR, linked], "/work/ledger", linked.key)
-        ?.key,
+      resolveSelectedMergeRequest(
+        [LEDGER_MR, linked],
+        "/work/ledger",
+        linked.key,
+      )?.key,
     ).toBe(linked.key);
     expect(
       selectionForMergeRequest(
         linked,
-        { repositoryPath: "/work/ledger", mergeRequestKey: null, view: "local" },
+        {
+          repositoryPath: "/work/ledger",
+          mergeRequestKey: null,
+          view: "local",
+        },
         "merge_request",
       ),
     ).toEqual({
@@ -336,7 +356,9 @@ describe("режим MR во вкладке Diff", () => {
     const trigger = await screen.findByRole("button", { name: /All changes/ });
     await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
     openSelector(trigger);
-    fireEvent.click(await screen.findByText(`Merge request: ${LEDGER_MR.title}`));
+    fireEvent.click(
+      await screen.findByText(`Merge request: ${LEDGER_MR.title}`),
+    );
     await screen.findByRole("region", { name: "src/totals.ts" });
     expect(screen.getByTestId("selection").textContent).toBe(
       ` | ${LEDGER_MR.key} | merge_request`,
@@ -372,7 +394,9 @@ describe("режим MR во вкладке Diff", () => {
         rendered.rpcCalls.find((call) => call.method === "files")?.input,
       ).toMatchObject({ environmentId: LEDGER.id }),
     );
-    fireEvent.click(screen.getByRole("button", { name: `chip ${SITE_MR.reference}` }));
+    fireEvent.click(
+      screen.getByRole("button", { name: `chip ${SITE_MR.reference}` }),
+    );
     await screen.findByRole("region", { name: "web/page.tsx" });
     expect(screen.getByTestId("selection").textContent).toBe(
       `/work/site | ${SITE_MR.key} | merge_request`,
@@ -391,9 +415,13 @@ describe("режим MR во вкладке Diff", () => {
       renderOptions(handlers({})),
     );
     fireEvent.click(
-      await screen.findByRole("combobox", { name: "Repository and merge request" }),
+      await screen.findByRole("combobox", {
+        name: "Repository and merge request",
+      }),
     );
-    fireEvent.click(await screen.findByTitle(`${OLD_SITE_MR.reference} ${OLD_SITE_MR.title}`));
+    fireEvent.click(
+      await screen.findByTitle(`${OLD_SITE_MR.reference} ${OLD_SITE_MR.title}`),
+    );
     await waitFor(() =>
       expect(screen.getByTestId("selection").textContent).toBe(
         `/work/site | ${OLD_SITE_MR.key} | local`,
@@ -409,7 +437,10 @@ describe("режим MR во вкладке Diff", () => {
       { component: Probe },
       { threadId: THREAD, environment: { id: "env-personal" } },
       renderOptions(
-        handlers({ repositories: [], mergeRequests: [mergeRequest(30, "docs", null)] }),
+        handlers({
+          repositories: [],
+          mergeRequests: [mergeRequest(30, "docs", null)],
+        }),
       ),
     );
     await waitFor(() =>
@@ -536,7 +567,11 @@ function mergeRequestModeSurface() {
           <MergeRequestDiffFiles
             mergeRequestKey="src:team/ledger!12"
             diff={diff}
-            presentation={{ view: "unified", overflow: "scroll", showLineNumbers: true }}
+            presentation={{
+              view: "unified",
+              overflow: "scroll",
+              showLineNumbers: true,
+            }}
             pending={false}
             onMark={(paths, viewed) => {
               for (const path of paths) changes.push({ path, viewed });

@@ -32,15 +32,26 @@ thread on that device).
 
 - `pult git repos <thread-id>` lists explicitly selected project checkouts and
   worktrees (`pult thread workspace-folders`) and repositories where the thread
-  recorded completed file changes.
-  Each path resolves to its repository's top level, linked worktrees
-  included; the environment's own repository is left out. Columns: project or
-  folder name, path, `checkout` or `worktree`, repository id.
+  recorded completed file changes, plus the git environments of the thread's
+  descendant threads (children, grandchildren), which the Diff tab picker
+  groups under Child threads. Each path resolves to its repository's top
+  level, linked worktrees included; the environment's own repository is left
+  out unless it is a git repository and the thread has descendants. Columns: project or folder name, path,
+  `checkout` or `worktree`, repository id; a descendant's environment adds
+  `child`, the owning threads' titles and its branch. `--json` returns each
+  entry's `origin` (`thread`, or `child` with the owning threads) and
+  `branchName`.
 - Every workspace command takes `--thread <thread-id>` instead of an
   environment id: it reads the thread's environment when that is a git
   repository, otherwise its most recently touched repository, or the one that
-  contains `--repo <path>`. A repository id from `repos` also works in place of
-  an environment id, and as `environmentId` in the RPC methods.
+  contains `--repo <path>`, descendants' environments included. When the path
+  exists on several hosts, the command fails with `repository_ambiguous`
+  naming each id: pass the id from `repos` instead. A repository id from
+  `repos` also works in place of an environment id, and as `environmentId` in
+  the RPC methods. Without `--repo`, `--thread` never reads a descendant's
+  environment, only the thread's own environment or its most recently touched
+  own repository; for a child pass `--repo <path>` or the id from
+  `pult git repos`.
 - Viewed marks and the merge base of a thread's repository are stored per
   thread and repository. The repository views refresh while the thread runs
   and when its turn ends; the Commit action stays environment-only.

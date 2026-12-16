@@ -34,6 +34,14 @@ import { parseThreadRepositoryId } from "./thread-repository-id.js";
 
 const DEFAULT_BRANCH_LIMIT = 50;
 const THREAD_ENVIRONMENT_CACHE_LIMIT = 1024;
+const ANCESTOR_CLIMB_LIMIT = 32;
+const ANCESTOR_REFRESH_CHANGES = [
+  "thread-created",
+  "environment-changed",
+  "parent-changed",
+  "archived-changed",
+  "thread-deleted",
+] as const;
 
 function patchGroupKey(key: GitPatchKey): string {
   return JSON.stringify([key.environmentId, key.target, key.ignoreWhitespace]);
@@ -73,6 +81,89 @@ export default function gitPlugin(pult: PultPluginApi): void {
   let stopEnvironmentEvents: (() => void) | null = null;
   const threadEnvironments = new Map<string, string | null>();
   const watchedThreads = new Map<string, number>();
+  const threadParents = new Map<string, string | null>();
+
+  function rememberParent(
+    threadId: string,
+    parentThreadId: string | null,
+  ): void {
+    if (
+      !threadParents.has(threadId) &&
+      threadParents.size >= THREAD_ENVIRONMENT_CACHE_LIMIT
+    ) {
+      const [oldest] = threadParents.keys();
+      if (oldest !== undefined) threadParents.delete(oldest);
+    }
+    threadParents.set(threadId, parentThreadId);
+  }
+
+  async function parentOf(
+    threadId: string,
+    fresh: boolean,
+  ): Promise<string | null | undefined> {
+    if (!fresh && threadParents.has(threadId))
+      return threadParents.get(threadId);
+    try {
+      const thread = await pult.sdk.threads.get({ threadId });
+      if (stopEnvironmentEvents === null) return undefined;
+      rememberParent(threadId, thread.parentThreadId);
+      return thread.parentThreadId;
+    } catch {
+      return threadParents.get(threadId);
+    }
+  }
+
+  async function ancestorsOf(
+    threadId: string,
+    fresh: boolean,
+  ): Promise<string[] | null> {
+    const ancestors: string[] = [];
+    const visited = new Set<string>([threadId]);
+    let current = threadId;
+    for (let level = 0; level < ANCESTOR_CLIMB_LIMIT; level += 1) {
+      const parent = await parentOf(current, fresh && level === 0);
+      if (parent === undefined) return level === 0 ? null : ancestors;
+      if (parent === null || visited.has(parent)) return ancestors;
+      visited.add(parent);
+      ancestors.push(parent);
+      current = parent;
+    }
+    return ancestors;
+  }
+
+  async function refreshAncestors(
+    threadId: string,
+    changes: readonly string[],
+    turnEnded: boolean,
+  ): Promise<void> {
+    if (watchedThreads.size === 0) return;
+    const full =
+      turnEnded ||
+      ANCESTOR_REFRESH_CHANGES.some((kind) => changes.includes(kind));
+    if (!full && !changes.includes("events-appended")) return;
+    const affected = new Set<string>();
+    const parentChanged = changes.includes("parent-changed");
+    if (parentChanged && threadParents.has(threadId)) {
+      for (const ancestor of (await ancestorsOf(threadId, false)) ?? []) {
+        affected.add(ancestor);
+      }
+    }
+    const known = await ancestorsOf(
+      threadId,
+      parentChanged || changes.includes("thread-created"),
+    );
+    if (known === null) {
+      for (const watched of watchedThreads.keys()) affected.add(watched);
+    } else {
+      for (const ancestor of known) affected.add(ancestor);
+    }
+    if (changes.includes("thread-deleted")) threadParents.delete(threadId);
+    for (const ancestor of affected) {
+      if (ancestor !== threadId && watchedThreads.has(ancestor)) {
+        threadRepositoriesChanged(ancestor, full);
+      }
+    }
+  }
 
   function watchedRepositoryWorkspaces(threadId: string): string[] {
     return [...watchedEnvironments.keys()].filter(
@@ -81,7 +172,10 @@ export default function gitPlugin(pult: PultPluginApi): void {
     );
   }
 
-  function threadRepositoriesChanged(threadId: string, turnEnded: boolean): void {
+  function threadRepositoriesChanged(
+    threadId: string,
+    turnEnded: boolean,
+  ): void {
     if (turnEnded) {
       repositories.forget(threadId);
       if (watchedThreads.has(threadId)) {
@@ -177,6 +271,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
           event.changes.includes("status-changed") &&
           (status === "idle" || status === "error");
         if (ended) threadTurnEnded(threadId);
+        refreshAncestors(threadId, event.changes, ended).catch(() => undefined);
         if (ended || event.changes.includes("events-appended")) {
           threadRepositoriesChanged(threadId, ended);
         }
@@ -217,6 +312,7 @@ export default function gitPlugin(pult: PultPluginApi): void {
       stopEnvironments();
       stopHosts();
       threadEnvironments.clear();
+      threadParents.clear();
     };
   }
 
@@ -305,7 +401,9 @@ export default function gitPlugin(pult: PultPluginApi): void {
           environmentId,
           {
             kind: "explicit",
-            ...(mergeBaseBranch === undefined ? {} : { branch: mergeBaseBranch }),
+            ...(mergeBaseBranch === undefined
+              ? {}
+              : { branch: mergeBaseBranch }),
           },
           "bypass",
         ),
@@ -446,7 +544,8 @@ export default function gitPlugin(pult: PultPluginApi): void {
           method === "patches"
             ? parseGitPatchKey(read.key)?.environmentId
             : read.key;
-        if (environmentId !== undefined) watchEnvironment(environmentId, signal);
+        if (environmentId !== undefined)
+          watchEnvironment(environmentId, signal);
         return;
       }
       const input = read.input;
