@@ -67,6 +67,26 @@ describe("gitDiffPanelHelpers", () => {
     expect(buildGitDiffTarget(null, undefined)).toBeUndefined();
   });
 
+  it("lists commit options newest first from chronological input", () => {
+    const commits = [
+      makeCommit({ sha: "c1", shortSha: "c1", subject: "Oldest" }),
+      makeCommit({ sha: "c2", shortSha: "c2", subject: "Middle" }),
+      makeCommit({ sha: "c3", shortSha: "c3", subject: "Newest" }),
+    ];
+
+    expect(
+      buildGitDiffSelectionOptions(commits, { hasUncommittedChanges: true }),
+    ).toEqual([
+      { value: "all", label: "All changes" },
+      { value: "branch_committed", label: "Committed changes" },
+      { value: "uncommitted", label: "Uncommitted changes" },
+      { value: "c3", label: "Newest", monoPrefix: "c3" },
+      { value: "c2", label: "Middle", monoPrefix: "c2" },
+      { value: "c1", label: "Oldest", monoPrefix: "c1" },
+    ]);
+    expect(commits.map((commit) => commit.sha)).toEqual(["c1", "c2", "c3"]);
+  });
+
   it("builds selection options and resets stale selections", () => {
     const commits = [
       makeCommit({
@@ -84,8 +104,8 @@ describe("gitDiffPanelHelpers", () => {
     expect(buildGitDiffSelectionOptions(commits)).toEqual([
       { value: "all", label: "All changes" },
       { value: "branch_committed", label: "Committed changes" },
-      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
       { value: "def456", label: "Follow-up", monoPrefix: "def456" },
+      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
     ]);
     expect(
       buildGitDiffSelectionOptions(commits, { hasUncommittedChanges: true }),
@@ -93,8 +113,8 @@ describe("gitDiffPanelHelpers", () => {
       { value: "all", label: "All changes" },
       { value: "branch_committed", label: "Committed changes" },
       { value: "uncommitted", label: "Uncommitted changes" },
-      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
       { value: "def456", label: "Follow-up", monoPrefix: "def456" },
+      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
     ]);
     expect(
       buildGitDiffSelectionOptions([], { hasUncommittedChanges: true }),
