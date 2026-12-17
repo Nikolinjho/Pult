@@ -103,11 +103,14 @@ export function buildGitDiffSelectionOptions(
     value: UNCOMMITTED_GIT_DIFF_SELECTION,
     label: "Uncommitted changes",
   };
-  const commitOptions = diffCommits.map((commit) => ({
-    value: commit.sha,
-    label: commit.subject,
-    monoPrefix: commit.shortSha,
-  }));
+  const commitOptions = diffCommits
+    .slice()
+    .reverse()
+    .map((commit) => ({
+      value: commit.sha,
+      label: commit.subject,
+      monoPrefix: commit.shortSha,
+    }));
 
   const hasMergeBaseContext =
     diffCommits.length > 0 || options.hasUncommittedChanges;
