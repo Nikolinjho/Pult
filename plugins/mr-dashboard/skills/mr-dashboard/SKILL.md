@@ -167,6 +167,25 @@ pult mr viewed <ref> --file <path> [--file <path>]... --set|--unset [--json]
   that file. `--set`/`--unset` with `--file` change them; the dashboard row
   and the detail header show the same `N of M viewed`.
 
+### Line comments in Changes and Guide
+
+Select a line number or range and choose Comment. Post to GitLab opens a
+discussion on the last line. Ask agent sends the range to the linked thread.
+Start thread creates a separate thread in the matching Pult project. Neither
+agent action posts to GitLab.
+
+Use `pult plugin rpc call pult--mr-dashboard <method> --input-file <file> --json`
+or `pult.sdk.plugins.callRpc({ pluginId: "pult--mr-dashboard", method, input, outputSchema: mrDashboardRpcContract[method].output })`.
+Read `changes` with `{"key":"sample:shop/store!1"}` to get paths, patch and head SHA.
+Choose one method with a JSON input file. Publish only when asked.
+
+- `commentOnLine` starts a GitLab discussion. Use both paths from the diff,
+  side `old` for removed lines, and the head SHA to reject an outdated diff.
+  `{"key":"sample:shop/store!1","path":"src/time.ts","oldPath":"src/time.ts","headSha":"abc123","side":"new","line":2,"body":"Why this delay?"}`
+- `askAgent` asks the thread named by `threadId`. For a separate thread pass
+  `null` and set `request.newThread` to true. For a range include `startLine`.
+  `{"key":"sample:shop/store!1","threadId":null,"request":{"kind":"line","newThread":true,"path":"src/time.ts","side":"new","line":2,"excerpt":"+const delay = 200;","question":"Why this delay?"}}`
+
 ## Jobs and pipelines
 
 ```sh

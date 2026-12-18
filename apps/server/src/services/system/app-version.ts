@@ -49,7 +49,9 @@ export function createAppVersionService(
   args: CreateAppVersionServiceArgs,
 ): AppVersionService {
   const fetchImpl = args.fetchImpl ?? fetch;
-  const cacheTtlMs = args.cacheTtlMs ?? RELEASE_CACHE_TTL_MS;
+  const cacheTtlMs =
+    args.cacheTtlMs ??
+    (args.installKind === "desktop" ? 10 * 60 * 1000 : RELEASE_CACHE_TTL_MS);
   const now = args.now ?? (() => Date.now());
   const logger = args.logger;
   const config = args.config;
@@ -175,7 +177,10 @@ export function createAppVersionService(
         ...baseResponse,
         latestVersion,
         releaseUrl: release.url,
-        upgradeCommand: `git fetch --tags && git checkout v${latestVersion} && node scripts/reinstall-pult.mjs`,
+        upgradeCommand:
+          installKind === "desktop"
+            ? ""
+            : `git fetch --tags && git checkout v${latestVersion} && node scripts/reinstall-pult.mjs`,
       };
 
       const parsedCurrent = semver.parse(config.appVersion);

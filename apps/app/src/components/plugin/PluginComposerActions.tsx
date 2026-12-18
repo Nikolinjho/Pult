@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { getComposerEditorBridge } from "@/lib/composer-editor-registry";
 import {
   memo,
@@ -314,8 +315,13 @@ function PluginComposerPlusMenuEntryContent({
   item: ComposerPlusMenuItem;
   onSelected?(selection: PluginComposerPlusMenuSelection): void;
 }) {
+  const t = useTranslate();
   const composer = useComposer();
   const view = useComposerView();
+  const builtin =
+    pluginId.startsWith("pult--") ||
+    pluginId === "drafts" ||
+    pluginId === "scheduled-send";
   const disabled = useComposerMenuItemDisabled(item, composer);
   const bind = useBindPluginActionContext();
   const host = useAppNavigationHost();
@@ -333,14 +339,16 @@ function PluginComposerPlusMenuEntryContent({
         `[plugin:${pluginId}] composer plus-menu item "${item.id}" failed: ${message}`,
         error,
       );
-      appToast.error(`Plugin action failed`, { description: message });
+      appToast.error(t("Plugin action failed"), { description: message });
     }
   };
 
   return (
     <DropdownMenuItem
       disabled={disabled}
-      aria-description={item.description}
+      aria-description={
+        builtin && item.description ? t(item.description) : item.description
+      }
       onSelect={() => {
         onSelected?.({
           restoreComposerFocus: () => {
@@ -357,7 +365,7 @@ function PluginComposerPlusMenuEntryContent({
       ) : (
         <PluginIcon pluginId={pluginId} icon={null} />
       )}
-      {item.label}
+      {builtin ? t(item.label) : item.label}
     </DropdownMenuItem>
   );
 }

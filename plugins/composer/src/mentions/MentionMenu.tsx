@@ -1,3 +1,4 @@
+import { useTranslate } from "../language";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   experimental_PluginIcon as PluginIcon,
@@ -94,8 +95,9 @@ function ThreadRelationPill({
 }: {
   relation: ExperimentalComposerThreadRelation;
 }) {
-  const label = THREAD_MENTION_RELATION_LABEL[relation];
-  const compactLabel = THREAD_MENTION_RELATION_COMPACT_LABEL[relation];
+  const t = useTranslate();
+  const label = t(THREAD_MENTION_RELATION_LABEL[relation]);
+  const compactLabel = t(THREAD_MENTION_RELATION_COMPACT_LABEL[relation]);
   return (
     <Pill variant="secondary" size="sm">
       {label === compactLabel ? (
@@ -112,20 +114,27 @@ function ThreadRelationPill({
   );
 }
 
-function getMentionTitle(item: MenuMentionSuggestion): string {
+function getMentionTitle(
+  item: MenuMentionSuggestion,
+  t: (text: string) => string,
+): string {
   if (item.kind === "thread") {
     const relationLabel = threadMentionRelationLabel(item.relation);
-    return [item.title || item.text, item.projectName, relationLabel]
+    return [
+      item.title || item.text,
+      item.projectName,
+      relationLabel && t(relationLabel),
+    ]
       .filter((part): part is string => part !== null)
       .join(" · ");
   }
 
   if (item.kind === "project") {
-    return `Project: ${item.mention.label}`;
+    return `${t("Project")}: ${item.mention.label}`;
   }
 
   if (item.kind === "section") {
-    return `Section: ${item.mention.label}`;
+    return `${t("Section")}: ${item.mention.label}`;
   }
 
   if (item.kind === "plugin") {
@@ -133,10 +142,10 @@ function getMentionTitle(item: MenuMentionSuggestion): string {
   }
 
   if (item.kind === "attachment") {
-    return `Attachment: ${item.mention.label}`;
+    return `${t("Attachment")}: ${item.mention.label}`;
   }
 
-  return `${getPathSectionLabel(item)}: ${item.mention.path}`;
+  return `${t(getPathSectionLabel(item))}: ${item.mention.path}`;
 }
 
 const ROW_ICON_CLASS = "size-3.5 shrink-0 text-muted-foreground";
@@ -245,22 +254,24 @@ function ThreadSuggestionRow({
 }: Omit<SuggestionRowProps, "primary" | "title"> & {
   item: ThreadMentionSuggestion;
 }) {
-  const threadTitle = item.title || "Untitled thread";
+  const t = useTranslate();
+  const threadTitle = item.title || t("Untitled thread");
   const displayTitle = useThreadTitleDisplayText(threadTitle);
   return (
     <SuggestionRow
       {...rowProps}
       primary={<ThreadTitle title={threadTitle} className="text-foreground" />}
-      title={getMentionTitle({ ...item, title: displayTitle })}
+      title={getMentionTitle({ ...item, title: displayTitle }, t)}
     />
   );
 }
 
 function CloseSuggestionsButton({ onDismiss }: { onDismiss: () => void }) {
+  const t = useTranslate();
   return (
     <button
       type="button"
-      aria-label="Close suggestions"
+      aria-label={t("Close suggestions")}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onDismiss}
       className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
@@ -304,6 +315,7 @@ function MenuSectionHeader({
   refreshing?: boolean;
   onDismiss?: () => void;
 }) {
+  const t = useTranslate();
   return (
     <div
       className={cn(
@@ -317,7 +329,7 @@ function MenuSectionHeader({
         <span>{label}</span>
         <span
           role="status"
-          aria-label={refreshing ? "Updating results" : undefined}
+          aria-label={refreshing ? t("Updating results") : undefined}
           className={cn("flex", !refreshing && "invisible")}
         >
           <Icon name="Spinner" className="size-3 animate-spin" aria-hidden />
@@ -346,10 +358,11 @@ function MentionResults({
   onDismiss,
   itemRefs,
 }: MentionResultsProps) {
+  const t = useTranslate();
   if (groups.length === 0) {
     return (
       <MenuStatusRow onDismiss={onDismiss} className="text-muted-foreground">
-        No matching mentions
+        {t("No matching mentions")}
       </MenuStatusRow>
     );
   }
@@ -362,7 +375,7 @@ function MentionResults({
         return (
           <div key={group.key}>
             <MenuSectionHeader
-              label={group.label}
+              label={group.key === "attachments" ? t(group.label) : group.label}
               refreshing={groupIndex === 0 && refreshing}
               onDismiss={groupIndex === 0 ? onDismiss : undefined}
             />
@@ -374,7 +387,7 @@ function MentionResults({
                 let secondaryContextKind: SecondaryContextKind | null = null;
 
                 if (item.kind === "thread") {
-                  primary = item.title || "Untitled thread";
+                  primary = item.title || t("Untitled thread");
                   secondaryContext = item.projectName;
                   secondaryContextKind =
                     item.projectName === null ? null : "project";
@@ -424,7 +437,7 @@ function MentionResults({
                     key={item.key}
                     {...rowProps}
                     primary={primary}
-                    title={getMentionTitle(item)}
+                    title={getMentionTitle(item, t)}
                   />
                 );
               })}
@@ -514,6 +527,7 @@ export function MentionMenu({
   onApply,
   onDismiss,
 }: MentionMenuProps) {
+  const t = useTranslate();
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const innerState = state.state;
@@ -538,7 +552,7 @@ export function MentionMenu({
             onDismiss={onDismiss}
             className="text-muted-foreground"
           >
-            Type to search mentions
+            {t("Type to search mentions")}
           </MenuStatusRow>
         ) : innerState.kind === "loading" ? (
           <MenuStatusRow
@@ -548,15 +562,15 @@ export function MentionMenu({
             <Icon name="Spinner" className="size-3.5 animate-spin" />
             <span>
               {state.trigger === "command"
-                ? "Searching commands…"
-                : "Searching mentions…"}
+                ? t("Searching commands…")
+                : t("Searching mentions…")}
             </span>
           </MenuStatusRow>
         ) : innerState.kind === "error" ? (
           <MenuStatusRow onDismiss={onDismiss} className="text-destructive">
             {state.trigger === "command"
-              ? "Failed to load commands"
-              : "Failed to load suggestions"}
+              ? t("Failed to load commands")
+              : t("Failed to load suggestions")}
           </MenuStatusRow>
         ) : state.trigger === "command" ? (
           state.state.kind === "results" ? (

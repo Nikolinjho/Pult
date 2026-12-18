@@ -1,0 +1,133 @@
+import { spawnHostProcess } from "@pult/process-utils";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  app,
+  dialog,
+  ipcMain,
+  BrowserWindow,
+  type IpcMainInvokeEvent,
+} from "electron";
+import type { PultDesktopInfo } from "@pult/desktop-contract";
+import { systemVersionResponseSchema } from "@pult/server-contract";
+import {
+  PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+  PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+} from "./desktop-update-ipc.js";
+
+function runInstaller(version: string): Promise<"waiting"> {
+  return new Promise((resolve, reject) => {
+    const child = spawnHostProcess(
+      process.execPath,
+      [join(process.resourcesPath, "updater", "update-pult.mjs"), version],
+      {
+        env: {
+          ELECTRON_RUN_AS_NODE: "1",
+          HOME: homedir(),
+          TMPDIR: tmpdir(),
+          PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
+        },
+        cwd: homedir(),
+        detached: true,
+        stdio: ["ignore", "ignore", "ignore", "ipc"],
+      },
+    );
+    child.once("error", reject);
+    child.once("exit", () =>
+      reject(new Error("Pult update stopped before restart.")),
+    );
+    child.on("message", (message: unknown) => {
+      if (message === "waiting") resolve("waiting");
+    });
+    child.unref();
+    child.channel?.unref();
+  });
+}
+
+export function registerDesktopUpdateIpc(
+  windows: ReadonlySet<number>,
+  getServer: () => string | undefined,
+  getInfo: () => PultDesktopInfo,
+) {
+  function localServer(event: IpcMainInvokeEvent) {
+    const server = getServer();
+    if (
+      !server ||
+      !windows.has(event.sender.id) ||
+      !event.senderFrame ||
+      event.senderFrame !== event.sender.mainFrame ||
+      new URL(event.senderFrame.url).origin !== new URL(server).origin
+    )
+      throw new Error(
+        "Update requests must come from the local application window.",
+      );
+    return server;
+  }
+  async function check(server: string) {
+    const response = await fetch(
+      new URL("/api/v1/system/version?force=true", server),
+      { signal: AbortSignal.timeout(10000), redirect: "error" },
+    );
+    if (!response.ok) throw new Error("Could not check for updates.");
+    const version = systemVersionResponseSchema.parse(await response.json());
+    const info = getInfo();
+    if (
+      version.currentVersion !== info.version ||
+      version.installKind !== "desktop"
+    )
+      throw new Error("Pult version mismatch.");
+    return {
+      ...info,
+      latestVersion: version.latestVersion,
+      updateAvailable: version.updateAvailable,
+      lastCheckedAt: new Date().toISOString(),
+    };
+  }
+  ipcMain.handle(PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL, (event) =>
+    check(localServer(event)),
+  );
+  let pending = false;
+  ipcMain.handle(
+    PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+    async (event, version: unknown, language: unknown) => {
+      const server = localServer(event);
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      if (
+        !parent ||
+        !app.isPackaged ||
+        process.platform !== "darwin" ||
+        process.arch !== "arm64" ||
+        !/^https?:\/\/(127\.0\.0\.1|localhost):38986\/?$/.test(server) ||
+        typeof version !== "string" ||
+        !/^\d+\.\d+\.\d+$/.test(version) ||
+        (language !== "ru" && language !== "en") ||
+        pending
+      )
+        throw new Error("Desktop update unavailable.");
+      pending = true;
+      try {
+        const latest = await check(server);
+        if (!latest.updateAvailable || latest.latestVersion !== version)
+          throw new Error("Release changed.");
+        const ru = language === "ru";
+        const choice = await dialog.showMessageBox(parent, {
+          type: "question",
+          title: "Pult",
+          message: ru
+            ? `Обновить Pult до ${version}?`
+            : `Update Pult to ${version}?`,
+          detail: ru
+            ? "Pult скачает релиз с GitHub, дождётся завершения активных тредов и перезапустится."
+            : "Pult will download the release from GitHub, wait for active threads to finish, then restart.",
+          buttons: ru ? ["Обновить", "Отмена"] : ["Update", "Cancel"],
+          cancelId: 1,
+          defaultId: 0,
+        });
+        if (choice.response !== 0) return "cancelled";
+        return await runInstaller(version);
+      } finally {
+        pending = false;
+      }
+    },
+  );
+}

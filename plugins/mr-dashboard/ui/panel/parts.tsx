@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useCallback, type ReactNode } from "react";
 import { toast } from "sonner";
 import { usePultNavigate } from "@pult/plugin-sdk/app";
@@ -75,9 +76,10 @@ export function useAskAgent(): {
     threadId: string | null;
     request: AgentRequest;
     openThread: boolean;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   isPending: boolean;
 } {
+  const { t } = usePanelLanguage();
   const mutation = useMrDashboardMutation("askAgent");
   const navigate = usePultNavigate();
   const ask = useCallback(
@@ -95,22 +97,26 @@ export function useAskAgent(): {
         });
         if (input.openThread) {
           navigate.toThread(result.threadId);
-          return;
+          return true;
         }
         toast.success(
-          result.started ? "Started a thread" : "Sent to the thread's agent",
+          result.started
+            ? t("Started a thread")
+            : t("Sent to the thread's agent"),
           {
             action: {
-              label: "Open thread",
+              label: t("Open thread"),
               onClick: () => navigate.toThread(result.threadId),
             },
           },
         );
+        return true;
       } catch (error) {
         toast.error(errorText(error));
+        return false;
       }
     },
-    [mutation, navigate],
+    [mutation, navigate, t],
   );
   return { ask, isPending: mutation.isPending };
 }

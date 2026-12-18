@@ -201,8 +201,21 @@ export function createAgentLinks(
       request: AgentRequest;
     }): Promise<AgentResult> {
       const mergeRequest = await mergeRequestFor(input.key);
-      const threadId =
-        input.threadId ?? (await link(mergeRequest)).thread?.threadId ?? null;
+      const separate =
+        input.request.kind === "line" && input.request.newThread === true;
+      if (separate && input.threadId !== null)
+        refuse("invalid", "Choose either a new thread or an existing thread.");
+      if (
+        input.request.kind === "line" &&
+        input.request.startLine !== undefined &&
+        input.request.startLine > input.request.line
+      )
+        refuse("invalid", "Invalid diff line range.");
+      const threadId = separate
+        ? null
+        : (input.threadId ??
+          (await link(mergeRequest)).thread?.threadId ??
+          null);
       if (threadId !== null && input.request.kind === "start")
         return { threadId, started: false, sent: false };
       const prompt = await promptFor(mergeRequest, input.request);

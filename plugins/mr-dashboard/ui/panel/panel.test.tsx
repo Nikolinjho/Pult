@@ -39,6 +39,7 @@ const host = vi.hoisted(() => ({
     openUrl: vi.fn(() => true),
     experimental_openFilePreview: vi.fn(() => true),
   },
+  language: "en",
   preference: [] as string[],
   paneWidths: {} as Record<string, number>,
   listViews: {} as Record<string, unknown>,
@@ -97,16 +98,20 @@ vi.mock("@pult/plugin-sdk/app", () => ({
     };
   },
   experimental_useRpcMutation: ({ method }: { method: string }) => {
-    host.mutations[method] ??= vi.fn(async () => host.mutationResults[method] ?? {});
+    host.mutations[method] ??= vi.fn(
+      async () => host.mutationResults[method] ?? {},
+    );
     return { mutate: host.mutations[method], isPending: false };
   },
   usePultNavigate: () => host.navigate,
   experimental_useUiPreference: (key: string) =>
-    key === "pluginPanels.paneWidths"
-      ? host.paneWidths
-      : key === "pluginPanels.listViews"
-        ? host.listViews
-        : host.preference,
+    key === "appearance.language"
+      ? host.language
+      : key === "pluginPanels.paneWidths"
+        ? host.paneWidths
+        : key === "pluginPanels.listViews"
+          ? host.listViews
+          : host.preference,
   useSdk: () => ({
     system: {
       uiPreferences: {
@@ -415,6 +420,7 @@ beforeEach(() => {
   host.mutations = {};
   host.mutationResults = {};
   host.queryInputs = [];
+  host.language = "en";
   host.preference = [];
   host.paneWidths = {};
   host.listViews = {};
@@ -467,6 +473,29 @@ describe("панель MR dashboard: список", () => {
       .closest("[role=listitem]") as HTMLElement;
     expect(within(catalog).getByText("Draft")).toBeTruthy();
     expect(within(catalog).getByText("Running")).toBeTruthy();
+  });
+
+  it("переключает язык списка и деталей, сохраняя заголовки MR, маршрут и фильтр", () => {
+    const subPath = `mr/${PAYMENT.key}`;
+    const view = render(<MrDashboardPanel subPath={subPath} />);
+    screen.getByRole("tab", { name: "To review" });
+    host.language = "ru";
+    view.rerender(<MrDashboardPanel subPath={subPath} />);
+    const aside = within(
+      screen.getByRole("complementary", { name: "Сведения о мерж-реквесте" }),
+    );
+    aside.getByText(PAYMENT.title);
+    aside.getByRole("button", { name: "Открыть тред" });
+    aside.getByRole("button", { name: "Изменения" });
+    aside.getByRole("tree", { name: "Этапы пайплайна" });
+    screen.getByRole("button", { name: "Фильтр по приложениям" });
+    screen.getByText("Ошибка пайплайна");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "На ревью" }));
+    host.language = "en";
+    view.rerender(<MrDashboardPanel subPath={subPath} />);
+    screen.getByRole("tab", { name: "To review", selected: true });
+    screen.getByRole("complementary", { name: "Merge request details" });
+    expect(screen.queryByText("Ошибка пайплайна")).toBeNull();
   });
 
   it("фильтр меняет отношение в запросе", () => {
@@ -663,9 +692,12 @@ describe("панель MR dashboard: вид списка", () => {
       screen.getByRole("button", { name: "Merge requests actions" }),
       { key: "Enter" },
     );
-    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Sort by" }), {
-      key: "ArrowRight",
-    });
+    fireEvent.keyDown(
+      await screen.findByRole("menuitem", { name: "Sort by" }),
+      {
+        key: "ArrowRight",
+      },
+    );
     expect(
       (
         await screen.findByRole("menuitemradio", {
@@ -684,7 +716,9 @@ describe("панель MR dashboard: вид списка", () => {
       name: "Search applications",
     });
     fireEvent.change(search, { target: { value: "partner" } });
-    const row = await screen.findByRole("checkbox", { name: /partner-dashboard/ });
+    const row = await screen.findByRole("checkbox", {
+      name: /partner-dashboard/,
+    });
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     await act(async () => {
       fireEvent.click(row);
@@ -730,12 +764,16 @@ describe("панель MR dashboard: вид списка", () => {
       screen.getByRole("button", { name: "Merge requests actions" }),
       { key: "Enter" },
     );
-    const toggle = await screen.findByRole("menuitemcheckbox", { name: "Hide merged" });
+    const toggle = await screen.findByRole("menuitemcheckbox", {
+      name: "Hide merged",
+    });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await act(async () => {
       fireEvent.click(toggle);
     });
-    expect(host.mutations.setDisplay).toHaveBeenCalledWith({ hideMerged: true });
+    expect(host.mutations.setDisplay).toHaveBeenCalledWith({
+      hideMerged: true,
+    });
   });
 
   it("старые MR уходят в свёрнутую группу Older, раскрытие пишется в настройку", async () => {
@@ -801,13 +839,14 @@ describe("панель MR dashboard: детали", () => {
       const detail = base(input) as MergeRequestDetail;
       return {
         ...detail,
-        mergeRequest: { ...detail.mergeRequest, description: "Fixes #7 :tada:" },
+        mergeRequest: {
+          ...detail.mergeRequest,
+          description: "Fixes #7 :tada:",
+        },
       };
     };
     render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
-    const section = within(
-      screen.getByRole("region", { name: "Description" }),
-    );
+    const section = within(screen.getByRole("region", { name: "Description" }));
     const toggle = section.getByRole("button", { name: "Description" });
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -832,7 +871,11 @@ describe("панель MR dashboard: детали", () => {
     const base = host.queries.mergeRequest!;
     host.queries.mergeRequest = (input) => {
       const detail = base(input) as MergeRequestDetail;
-      const shard = (id: number, index: number, status: "success" | "failed") => ({
+      const shard = (
+        id: number,
+        index: number,
+        status: "success" | "failed",
+      ) => ({
         ...detail.jobs[0]!,
         id,
         name: `e2e ${index}/3`,
@@ -908,9 +951,7 @@ describe("панель MR dashboard: детали", () => {
 
   it("дерево пайплайна управляется с клавиатуры: стрелки ходят по строкам, Enter открывает лог", () => {
     render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
-    const tree = within(
-      screen.getByRole("tree", { name: "Pipeline stages" }),
-    );
+    const tree = within(screen.getByRole("tree", { name: "Pipeline stages" }));
     const items = tree.getAllByRole("treeitem");
     act(() => screen.getByRole("tree", { name: "Pipeline stages" }).focus());
     expect(document.activeElement).toBe(items[0]);
@@ -1259,7 +1300,9 @@ describe("панель MR dashboard: активность", () => {
     fireEvent.click(replies.querySelector("[data-tree-row]")!);
     expect(replies.getAttribute("aria-expanded")).toBe("true");
     expect(
-      within(replies).getByRole("treeitem", { name: "Reply from Dev A" }).getAttribute("aria-level"),
+      within(replies)
+        .getByRole("treeitem", { name: "Reply from Dev A" })
+        .getAttribute("aria-level"),
     ).toBe("2");
     expect(list.getByText("The processor allows three.")).toBeTruthy();
   });
@@ -1296,10 +1339,9 @@ describe("панель MR dashboard: активность", () => {
       screen.getByRole("button", { name: "Activity actions" }),
       { key: "Enter" },
     );
-    fireEvent.keyDown(
-      await screen.findByRole("menuitem", { name: "Filter" }),
-      { key: "ArrowRight" },
-    );
+    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Filter" }), {
+      key: "ArrowRight",
+    });
     await act(async () => {
       fireEvent.click(
         await screen.findByRole("menuitemradio", { name: "Comments only" }),
@@ -1327,7 +1369,9 @@ describe("панель MR dashboard: активность", () => {
   });
 });
 
-function changedFile(overrides: Partial<ChangedFile> & { path: string }): ChangedFile {
+function changedFile(
+  overrides: Partial<ChangedFile> & { path: string },
+): ChangedFile {
   return {
     oldPath: overrides.path,
     status: "modified",
@@ -1354,7 +1398,9 @@ const GUIDE: ReviewGuide = {
         {
           path: "src/payment/backoff.ts",
           oldPath: "src/payment/backoff.ts",
-          hunks: [{ header: "@@ -0,0 +1,3 @@", patch: "@@ -0,0 +1,3 @@\n+x\n" }],
+          hunks: [
+            { header: "@@ -0,0 +1,3 @@", patch: "@@ -0,0 +1,3 @@\n+x\n" },
+          ],
         },
       ],
     },
@@ -1401,6 +1447,75 @@ describe("изменения MR и отметки Viewed", () => {
     host.queries.changes = () => changes;
   });
 
+  it("публикует комментарий из изменений в GitLab с учётом переименования и ревизии", async () => {
+    changes.files = [changedFile({ path: "after.ts", oldPath: "before.ts" })];
+    host.language = "ru";
+    render(<MrDashboardPanel subPath={`review/changes/${PAYMENT.key}`} />);
+    fireEvent.click(screen.getByText("Comment on line 12"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Комментарий" }), {
+      target: { value: "Проверим границы?" },
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "В GitLab" })),
+    );
+    expect(host.mutations.commentOnLine).toHaveBeenCalledWith({
+      key: PAYMENT.key,
+      path: "after.ts",
+      oldPath: "before.ts",
+      side: "new",
+      line: 12,
+      headSha: "aaa111",
+      body: "Проверим границы?",
+    });
+    expect(screen.queryByRole("textbox", { name: "Комментарий" })).toBeNull();
+    expect(host.mutations.askAgent).not.toHaveBeenCalled();
+  });
+
+  it("из изменений создаёт отдельный тред по строке и сохраняет черновик при ошибке", async () => {
+    host.mutations.askAgent = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        threadId: "thr_new",
+        started: true,
+        sent: true,
+      });
+    render(<MrDashboardPanel subPath={`review/changes/${PAYMENT.key}`} />);
+    const request = within(
+      screen.getByRole("region", { name: "src/payment/backoff.ts" }),
+    ).getByText("Comment on line 12");
+    fireEvent.click(request);
+    fireEvent.change(screen.getByRole("textbox", { name: "Comment" }), {
+      target: { value: "Check range" },
+    });
+    fireEvent.click(request);
+    const start = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Start thread" }));
+    await act(async () => {
+      start();
+    });
+    screen.getByDisplayValue("Check range");
+    expect(host.navigate.toThread).not.toHaveBeenCalled();
+    await act(async () => {
+      start();
+    });
+    expect(host.navigate.toThread).toHaveBeenCalledWith("thr_new");
+    expect(host.mutations.askAgent).toHaveBeenLastCalledWith({
+      key: PAYMENT.key,
+      threadId: null,
+      request: {
+        kind: "line",
+        newThread: true,
+        path: "src/payment/backoff.ts",
+        side: "new",
+        line: 12,
+        excerpt: "+  const delay = 200",
+        question: "Check range",
+      },
+    });
+    expect(host.mutations.commentOnLine).not.toHaveBeenCalled();
+  });
+
   it("просмотренный файл свёрнут, изменённый после просмотра помечен, отметка уходит на сервер", () => {
     render(<MrDashboardPanel subPath={`review/changes/${PAYMENT.key}`} />);
     expect(screen.getByLabelText("1 of 3 files viewed")).toBeTruthy();
@@ -1417,10 +1532,9 @@ describe("изменения MR и отметки Viewed", () => {
       ),
     ).toBeTruthy();
     fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Changed files" })).getByRole(
-        "button",
-        { name: "Show changes in src/payment/backoff.ts" },
-      ),
+      within(
+        screen.getByRole("navigation", { name: "Changed files" }),
+      ).getByRole("button", { name: "Show changes in src/payment/backoff.ts" }),
     );
     fireEvent.click(within(backoff).getByRole("checkbox"));
     expect(host.mutations.setViewed).toHaveBeenCalledWith({
@@ -1438,7 +1552,9 @@ describe("изменения MR и отметки Viewed", () => {
       viewed: true,
     });
     fireEvent.click(
-      within(retry).getByRole("button", { name: "Expand src/payment/retry.ts" }),
+      within(retry).getByRole("button", {
+        name: "Expand src/payment/retry.ts",
+      }),
     );
     expect(within(retry).getByTestId("diff")).toBeTruthy();
   });
@@ -1448,7 +1564,9 @@ describe("изменения MR и отметки Viewed", () => {
       [PAYMENT.key]: { viewed: 2, total: 5 },
       [SEARCH.key]: null,
     };
-    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    render(
+      <MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />,
+    );
     expect(screen.getAllByText("2/5 viewed")).toHaveLength(1);
     expect(screen.getAllByLabelText("2 of 5 files viewed")).toHaveLength(2);
     expect(screen.getByText("2 of 5 files viewed")).toBeTruthy();
@@ -1479,7 +1597,9 @@ describe("путеводитель по MR", () => {
   it("листает шаги, показывает ханки шага и помечает устаревший путеводитель", () => {
     guide = { state: "ready", headSha: "bbb222", guide: GUIDE, stale: true };
     render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
-    expect(screen.getByText(/Generated by Claude Code for commit/)).toBeTruthy();
+    expect(
+      screen.getByText(/Generated by Claude Code for commit/),
+    ).toBeTruthy();
     expect(screen.getByText(/New commits since this guide/)).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "1. Start with the backoff helper" }),
@@ -1509,7 +1629,7 @@ describe("путеводитель по MR", () => {
     const box = screen.getByRole("textbox", { name: "Comment" });
     fireEvent.change(box, { target: { value: "Why 100?" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post to GitLab" }));
     });
     expect(host.mutations.commentOnLine).toHaveBeenCalledWith({
       key: PAYMENT.key,
@@ -1517,6 +1637,7 @@ describe("путеводитель по MR", () => {
       oldPath: "src/payment/backoff.ts",
       side: "new",
       line: 12,
+      headSha: GUIDE.headSha,
       body: "Why 100?",
     });
     expect(host.toasts).toContain("Comment posted to GitLab");
@@ -1553,7 +1674,9 @@ describe("путеводитель по MR", () => {
       <MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />,
     );
     expect(
-      screen.getByText(/This diff is too large for a guide: 200,000 characters/),
+      screen.getByText(
+        /This diff is too large for a guide: 200,000 characters/,
+      ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Read it in Changes" }));
     expect(lastSubPath()).toBe(`review/changes/${PAYMENT.key}`);
@@ -1566,7 +1689,9 @@ describe("путеводитель по MR", () => {
     };
     render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
     expect(
-      screen.getByText(/The guide failed: The agent's answer had no JSON guide./),
+      screen.getByText(
+        /The guide failed: The agent's answer had no JSON guide./,
+      ),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "1. Start with the backoff helper" }),
@@ -1623,22 +1748,30 @@ describe("запуск джоб из пайплайна", () => {
     host.mutationResults.playJob = {
       job: { ...detailOf(PAYMENT).jobs[0]!, name: "deploy:review" },
     };
-    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    render(
+      <MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Run deploy:review" }));
     const card = screen.getByRole("form", { name: "Run deploy:review" });
     expect(card.textContent).toContain(
       `This deploys ${PAYMENT.sourceBranch} to the review environment.`,
     );
     fireEvent.click(within(card).getByRole("button", { name: "Add variable" }));
-    fireEvent.change(within(card).getByRole("textbox", { name: "Variable name" }), {
-      target: { value: "1BAD" },
-    });
+    fireEvent.change(
+      within(card).getByRole("textbox", { name: "Variable name" }),
+      {
+        target: { value: "1BAD" },
+      },
+    );
     expect(within(card).getByRole("alert").textContent).toContain(
       "1BAD is not a variable name",
     );
-    fireEvent.change(within(card).getByRole("textbox", { name: "Variable name" }), {
-      target: { value: "REVIEW_APP" },
-    });
+    fireEvent.change(
+      within(card).getByRole("textbox", { name: "Variable name" }),
+      {
+        target: { value: "REVIEW_APP" },
+      },
+    );
     fireEvent.change(
       within(card).getByRole("textbox", { name: "Variable value" }),
       { target: { value: "payment" } },
@@ -1654,14 +1787,18 @@ describe("запуск джоб из пайплайна", () => {
       variables: [{ key: "REVIEW_APP", value: "payment" }],
       confirm: true,
     });
-    expect(screen.queryByRole("form", { name: "Run deploy:review" })).toBeNull();
+    expect(
+      screen.queryByRole("form", { name: "Run deploy:review" }),
+    ).toBeNull();
   });
 
   it("бегущую джобу можно отменить, а пайплайн — перезапустить и отменить", async () => {
     host.mutationResults.pipelineAction = {
       pipeline: { id: 901, status: "running", webUrl: PAYMENT.webUrl },
     };
-    render(<MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />);
+    render(
+      <MrDashboardPanel subPath={`mr/${encodeURIComponent(PAYMENT.key)}`} />,
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Cancel e2e" }));
     });

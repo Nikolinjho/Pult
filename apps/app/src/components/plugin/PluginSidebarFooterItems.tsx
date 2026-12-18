@@ -1,5 +1,7 @@
 import { useTranslate } from "@/lib/i18n";
+import { pluginPanelTitle } from "@/lib/plugin-nav-panel-chrome";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -187,6 +189,7 @@ export function PluginSidebarFooterDisclosure({
   item: PluginSidebarFooterItemSlot | null;
   onDismiss: () => void;
 }) {
+  const t = useTranslate();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | null>(null);
 
@@ -207,7 +210,7 @@ export function PluginSidebarFooterDisclosure({
   return (
     <section
       id={footerDisclosureId(item)}
-      aria-label={item.label}
+      aria-label={pluginPanelTitle(item.pluginId, item.label, t)}
       data-testid={`plugin-sidebar-footer-disclosure-${item.pluginId}-${item.id}`}
       className="box-content overflow-hidden rounded-lg border border-sidebar-border bg-sidebar-accent/50 transition-[height] duration-200 ease-out motion-reduce:transition-none"
       style={{ height: contentHeight ?? undefined }}
@@ -237,12 +240,14 @@ export interface BuiltinFooterAction {
 }
 
 export function PluginSidebarFooterItems({
+  beforeMore,
   activeDisclosureKey,
   onDisclosureCommand,
   onNavigate,
   onCustomize,
   builtInActions = [],
 }: {
+  beforeMore?: ReactNode;
   activeDisclosureKey: string | null;
   onDisclosureCommand: (
     itemKey: string,
@@ -266,7 +271,7 @@ export function PluginSidebarFooterItems({
   const footerShownAfterClose = useRef<boolean | null>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  useMeasureSidebarFooterCapacity(menuRef, moreRef);
+  useMeasureSidebarFooterCapacity(menuRef, moreRef, beforeMore ? 2 : 1);
   const isAvailable = (item: FooterItem) =>
     item.kind === "plugin" ||
     builtInActions.some((action) => action.id === item.id);
@@ -408,16 +413,17 @@ export function PluginSidebarFooterItems({
                     onSelect={() => preferences.hideFromFooter(item.key)}
                   >
                     <Icon name="EyeOff" />
-                    Hide from footer
+                    {t("Hide from footer")}
                   </ContextMenuItem>
                   <ContextMenuItem onSelect={customize}>
                     <Icon name="SlidersHorizontal" />
-                    Customize footer
+                    {t("Customize footer")}
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
             );
           })}
+          {beforeMore}
           <SidebarMenuItem className="min-w-0 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -452,14 +458,14 @@ export function PluginSidebarFooterItems({
                   onSelect={isCompactViewport ? onCustomize : customize}
                 >
                   <Icon name="SlidersHorizontal" />
-                  Customize footer
+                  {t("Customize footer")}
                 </DropdownMenuItem>
                 {items.length > 0 && (
                   <DropdownMenuItem
                     onSelect={() => setFooterShown(footerHidden)}
                   >
                     <Icon name={footerHidden ? "Eye" : "EyeOff"} />
-                    {footerHidden ? "Show footer" : "Hide footer"}
+                    {t(footerHidden ? "Show footer" : "Hide footer")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

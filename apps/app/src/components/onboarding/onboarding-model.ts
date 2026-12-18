@@ -1,3 +1,4 @@
+import { english, type Translate } from "@/lib/i18n";
 import type { ProviderCliStatus } from "@pult/host-daemon-contract";
 import { PultRequestTimeoutError } from "@pult/sdk/browser";
 import { terminalOutputToPlainText } from "@pult/text-utils";
@@ -18,6 +19,7 @@ export const ONBOARDING_STEPS: readonly {
   label: string;
 }[] = [
   { id: "agent", label: "Agent" },
+  { id: "plugins", label: "Plugins" },
   { id: "projects", label: "Projects" },
 ];
 
@@ -67,7 +69,7 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
   agent: {
     title: "Connect a coding agent",
     description:
-      "Agents run on your Mac. Pult needs one installed and signed in.",
+      "Choose your agents. Install and sign in to at least one on your Mac.",
     primaryLabel: "Continue",
   },
   projects: {
@@ -76,9 +78,9 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
     primaryLabel: "Start using Pult",
   },
   plugins: {
-    title: "Make Pult yours",
+    title: "Choose your plugins",
     description:
-      "Customize almost everything in Pult with plugins. Turn on a few, change them anytime.",
+      "You can change these choices and add more plugins in Settings.",
     primaryLabel: "Continue",
   },
   devices: {
@@ -276,13 +278,17 @@ export function agentListFailure({
 export function agentListFailedMessage({
   failure,
   machineName,
+  t = english,
 }: {
+  t?: Translate;
   failure: AgentListFailure;
   machineName: string | null;
 }): string {
   return failure === "host_unavailable"
-    ? `Can't reach ${machineName ?? "this computer"}. Make sure Pult is running there, then retry.`
-    : "Couldn't load agents";
+    ? t(
+        "Can't reach {machine}. Make sure Pult is running there, then retry.",
+      ).replace("{machine}", () => machineName ?? t("this computer"))
+    : t("Couldn't load agents");
 }
 
 function checkFailure(error: unknown): AgentCheckFailure {

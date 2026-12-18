@@ -407,11 +407,17 @@ applies to existing threads, the outline, and `pult thread log`. Set it with
 `default` removes the entry; `pult settings completed-turns` lists every
 provider's current display.
 
-**Setup guide.** A new install opens a first-run setup guide (connect an agent,
-add projects, pick plugins, set up devices). `onboardingCompletedAt` records
-when it was finished or skipped; `pult settings replay-onboarding`, or Settings →
-General → Setup guide, clears it so the guide shows again. The projects step
-lists what `pult project discover` and
+**Setup guide.** On a new install, choose and connect agents, select bundled
+plugins and add projects. After setup, an optional tour highlights the controls
+available in the current workspace. Skip it at any time or replay just the tour
+from Settings → General. The tour leaves drafts and agent sessions untouched.
+
+`onboardingCompletedAt` records when setup was finished or skipped.
+`pult settings replay-onboarding` and Settings → General → Setup guide clear it
+to show the full guide again. Agent and plugin choices use the same settings
+as `pult provider enable`,
+`pult provider disable`, `pult plugin enable` and `pult plugin disable`.
+The projects step lists what `pult project discover` and
 `pult.sdk.hosts.experimental_discoverRepos({ hostId })` return.
 Every install gets the same guide. `GET /api/v1/system/setup-guide` stays for
 older apps and always returns `{ "variant": "new" }`.
@@ -1076,7 +1082,7 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | Key                                   | Value                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sidebar.threadListProvider`          | Plugin key or `__automatic__` (default): the first installed thread list plugin other than the bundled `thread-list/thread-list`, else the bundled one                                                                                                                                                      |
-| `sidebar.attentionSections`           | `false` (default) keeps the thread list as is; `true` shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) sections at the top. Pinned and archived threads keep their place                                                                   |
+| `sidebar.attentionSections`           | `false` keeps manual order. `true` (default) shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) above Idle. Pinned and archived threads keep their place                                                                   |
 | `sidebar.navigationProvider`          | Plugin key or `__automatic__` (default): the first navigation from a plugin other than the bundled Navigation plugin, else its `navigation/rail`                                                                                                                                                            |
 | `sidebar.pluginPanelOrder`            | Navigation destination order                                                                                                                                                                                                                                                                                |
 | `sidebar.visiblePluginPanels`         | Navigation destinations shown, or `null` for every destination                                                                                                                                                                                                                                              |

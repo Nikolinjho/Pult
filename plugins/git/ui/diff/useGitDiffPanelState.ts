@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
 import { useCallback, useEffect, useMemo } from "react";
 import {
   createDiffStateStore,
@@ -106,9 +107,15 @@ export function useGitDiffPanelState({
 
   const diffCommits = useMemo(() => statusCommits ?? [], [statusCommits]);
   const gitDiffSelectValue = selectedGitDiffSelection ?? ALL_GIT_DIFF_SELECTION;
+  const language = useDiffLanguage();
   const gitDiffSelectOptions: GitDiffSelectionOption[] = useMemo(
-    () => buildGitDiffSelectionOptions(diffCommits, { hasUncommittedChanges }),
-    [diffCommits, hasUncommittedChanges],
+    () =>
+      buildGitDiffSelectionOptions(
+        diffCommits,
+        { hasUncommittedChanges },
+        language,
+      ),
+    [diffCommits, hasUncommittedChanges, language],
   );
 
   const onGitDiffSelectionChange = useCallback(

@@ -1,4 +1,11 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { ScreenPaintSignal } from "@/components/ScreenPaintSignal";
 import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
@@ -10,6 +17,13 @@ import {
 import { operationFailureReason } from "./onboarding-model";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { OnboardingErrorTelemetry } from "./OnboardingErrorTelemetry";
+import { StartInterfaceTour } from "./InterfaceTourButton";
+
+const InterfaceTour = lazy(() =>
+  import("./InterfaceTour").then((module) => ({
+    default: module.InterfaceTour,
+  })),
+);
 
 const OnboardingFlow = lazy(() =>
   import("./OnboardingFlow").then((module) => ({
@@ -39,6 +53,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const configQuery = useSystemConfig();
   const updateSettings = useUpdateGeneralSettings();
   const [firstRunClosed, setFirstRunClosed] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const startTour = useCallback(() => setTourOpen(true), []);
   const [seenBefore] = useState(readOnboardingSeen);
 
   const settings = configQuery.data?.generalSettings;
@@ -61,19 +77,31 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     setFirstRunClosed(false);
   }
 
+  const app = (
+    <StartInterfaceTour.Provider value={startTour}>
+      {children}
+      {tourOpen && (
+        <Suspense fallback={null}>
+          <InterfaceTour onClose={() => setTourOpen(false)} />
+        </Suspense>
+      )}
+    </StartInterfaceTour.Provider>
+  );
+
   if (settings === undefined) {
     return seenBefore || configQuery.isError || configQuery.failureCount > 0
-      ? children
+      ? app
       : null;
   }
 
   const firstRun = settings.onboardingCompletedAt === null && !firstRunClosed;
-  if (!firstRun && !firstRunClosed) return children;
+  if (!firstRun && !firstRunClosed) return app;
+  if (firstRun && tourOpen) setTourOpen(false);
   const entry = seenBefore ? "replay" : "first_run";
 
   return (
     <>
-      {firstRunClosed ? children : null}
+      {firstRunClosed ? app : null}
       <TooltipProvider delayDuration={300} disableHoverableContent>
         <div
           hidden={firstRunClosed}
@@ -97,6 +125,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                       onboardingCompletedAt: new Date().toISOString(),
                     },
                     {
+                      onSuccess: startTour,
                       onError: (error) => {
                         recordTelemetryEvent({
                           name: "onboarding_operation",

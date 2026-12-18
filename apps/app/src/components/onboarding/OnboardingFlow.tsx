@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -17,8 +18,16 @@ import {
   isActiveTerminalSessionStatus,
 } from "@pult/domain";
 import type { ProviderCliStatusResponse } from "@pult/host-daemon-contract";
-import type { TerminalOutputChunk, TerminalSession } from "@pult/server-contract";
+import type {
+  TerminalOutputChunk,
+  TerminalSession,
+} from "@pult/server-contract";
 import { useMediaQuery } from "@pult/shared-ui/hooks/use-media-query";
+import { useSetProviderEnabled } from "@/hooks/mutations/provider-mutations";
+import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
+import { useSetPluginEnabled } from "@/components/plugin/useSetPluginEnabled";
+import { invalidatePluginList } from "@/hooks/cache-owners/plugin-cache-owner";
+import { useTranslate, useLanguage } from "@/lib/i18n";
 import { ProjectPathDialog } from "@/components/dialogs/ProjectPathDialog";
 import {
   buildProviderCliIssue,
@@ -68,6 +77,7 @@ import {
   AgentSignInPanel,
   AgentStep,
   OnboardingLayout,
+  PluginChoices,
   ProjectsStep,
   type AgentLoadingRow,
   type OnboardingAgent,
@@ -180,6 +190,7 @@ function AgentSignInContainer({
   onExit: (exitCode: number | null) => void;
   onFail: () => void;
 }) {
+  const t = useTranslate();
   const outputQuery = useQuery({
     queryKey: terminalOutputTailQueryKey(session.id),
     queryFn: ({ signal }) =>
@@ -263,7 +274,7 @@ function AgentSignInContainer({
       })
       .catch(() => {
         setCodeSubmitted(false);
-        appToast.error("Couldn't send the code. Try again.");
+        appToast.error(t("Couldn't send the code. Try again."));
       });
   };
 
@@ -338,6 +349,7 @@ function AgentStepContainer({
   loadRecords: StepLoadRecords;
   onContinue: () => void;
 }) {
+  const t = useTranslate();
   const statesQuery = useSystemProviderStates({
     enabled: hostId !== null,
     ...(hostId === null ? {} : { hostId }),
@@ -362,6 +374,8 @@ function AgentStepContainer({
     AGENT_STATES_LOAD_TIMEOUT_MS,
   );
   const catalogQuery = useSystemProviderCatalog();
+  const setProvider = useSetProviderEnabled();
+  const choices = catalogQuery.data?.filter((entry) => entry.pluginEnabled);
   const checkedProviderIds = useMemo(
     () =>
       (catalogQuery.data ?? [])
@@ -403,6 +417,7 @@ function AgentStepContainer({
   const loadFailed = listFailed
     ? {
         message: agentListFailedMessage({
+          t,
           failure: agentListFailure({
             hostConnected,
             errors: [
@@ -640,12 +655,23 @@ function AgentStepContainer({
       {...chrome}
       step="agent"
       {...STEP_COPY.agent}
-      primaryDisabled={statesLoading && !statesLoad.timedOut}
+      primaryDisabled={
+        setProvider.isPending ||
+        (statesLoading && !statesLoad.timedOut) ||
+        (choices !== undefined &&
+          choices.length > 0 &&
+          !choices.some((choice) => choice.enabled))
+      }
       onPrimary={onContinue}
     >
       <AgentStep
         machineName={hostName}
         agents={agents}
+        choices={choices ?? []}
+        saving={setProvider.isPending}
+        onChoose={(providerId, enabled) =>
+          setProvider.mutate({ providerId, enabled })
+        }
         loadFailed={loadFailed}
         onSignIn={(providerId) => void startSignIn(providerId)}
         onInstall={(providerId) => void startInstall(providerId)}
@@ -659,6 +685,45 @@ function AgentStepContainer({
           }
           recheck(failedAgentProviderIds(rows, checks));
         }}
+      />
+    </OnboardingLayout>
+  );
+}
+
+function PluginsStepContainer({
+  chrome,
+  onBack,
+  onContinue,
+}: {
+  chrome: StepChrome;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const t = useTranslate();
+  const plugins = usePluginList({ enabled: true });
+  const setEnabled = useSetPluginEnabled();
+  const queryClient = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      setEnabled(id, enabled),
+    meta: { errorMessage: t("Could not save your plugin choice.") },
+    onSettled: () => invalidatePluginList({ queryClient }),
+  });
+  return (
+    <OnboardingLayout
+      {...chrome}
+      step="plugins"
+      {...STEP_COPY.plugins}
+      onBack={onBack}
+      onPrimary={onContinue}
+      primaryDisabled={toggle.isPending}
+    >
+      <PluginChoices
+        plugins={plugins.data?.plugins ?? []}
+        loading={plugins.isPending}
+        pending={toggle.isPending ? toggle.variables : undefined}
+        onRetry={() => void plugins.refetch()}
+        onChoose={(id, enabled) => toggle.mutate({ id, enabled })}
       />
     </OnboardingLayout>
   );
@@ -685,6 +750,7 @@ function ProjectsStepContainer({
   const quickCreateProject = useQuickCreateProjectController();
   const navigationQuery = useSidebarNavigation();
   const [selection, setSelection] = useState<ReadonlySet<string> | null>(null);
+  const language = useLanguage();
   const [rescanning, setRescanning] = useState(false);
   const [now] = useState(() => Date.now());
 
@@ -758,15 +824,21 @@ function ProjectsStepContainer({
         id: repo.path,
         name: repo.name,
         path: repo.path,
-        lastActive: formatRelativeTime({
-          timestamp: Date.parse(repo.lastActivityAt),
-          now,
-        }),
+        lastActive:
+          language === "ru"
+            ? new Date(repo.lastActivityAt).toLocaleDateString("ru-RU", {
+                day: "numeric",
+                month: "short",
+              })
+            : formatRelativeTime({
+                timestamp: Date.parse(repo.lastActivityAt),
+                now,
+              }),
         remote: shortRemoteName(repo.originUrl),
         added: repo.projectId !== null,
       })),
     ];
-  }, [discovered, hostProjects, now, projectIdsAtOpen]);
+  }, [discovered, hostProjects, now, projectIdsAtOpen, language]);
 
   const recordFolderAdd = (
     result:
@@ -812,7 +884,9 @@ function ProjectsStepContainer({
       primaryLabel={
         scanning || selectedPaths.size === 0
           ? copy.primaryLabel
-          : `Import ${selectedPaths.size} ${selectedPaths.size === 1 ? "project" : "projects"}`
+          : language === "ru"
+            ? `Импортировать (${selectedPaths.size})`
+            : `Import ${selectedPaths.size} ${selectedPaths.size === 1 ? "project" : "projects"}`
       }
       primaryDisabled={scanning}
       primaryBusy={importing}
@@ -1068,6 +1142,13 @@ export function OnboardingFlow({
         />
       );
     case "plugins":
+      return (
+        <PluginsStepContainer
+          chrome={chrome}
+          onBack={goTo(-1)}
+          onContinue={advance("completed")}
+        />
+      );
     case "devices":
       return null;
   }

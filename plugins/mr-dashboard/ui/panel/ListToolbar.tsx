@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import {
   CheckboxFilterPicker,
   checkboxFilterSummary,
@@ -27,14 +28,15 @@ function applicationOptions(
 export function applicationFilterLabel(
   view: Pick<ListView, "applicationIds">,
   applications: readonly Application[],
+  ru = false,
 ): string {
   return checkboxFilterSummary(
     view.applicationIds,
     applicationOptions(applications),
     {
-      all: "Applications",
-      none: "No applications",
-      many: (count) => `${count} applications`,
+      all: ru ? "Приложения" : "Applications",
+      none: ru ? "Нет приложений" : "No applications",
+      many: (count) => (ru ? `Приложений — ${count}` : `${count} applications`),
     },
   );
 }
@@ -48,11 +50,18 @@ export function ApplicationFilter({
   applications: readonly Application[];
   onChange: (view: ListView) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   return (
     <CheckboxFilterPicker
-      label="Applications"
-      allLabel="All applications"
-      triggerLabel={applicationFilterLabel(view, applications)}
+      {...(ru
+        ? {
+            filterLabel: "Фильтр по приложениям",
+            searchPlaceholder: "Поиск приложений",
+          }
+        : {})}
+      label={t("Applications")}
+      allLabel={t("All applications")}
+      triggerLabel={applicationFilterLabel(view, applications, ru)}
       options={applicationOptions(applications)}
       selection={view.applicationIds}
       onChange={(applicationIds) =>
@@ -61,7 +70,7 @@ export function ApplicationFilter({
           applicationIds: applicationIds === null ? null : [...applicationIds],
         })
       }
-      emptyText="No applications match."
+      emptyText={t("No applications match.")}
     />
   );
 }
@@ -77,9 +86,11 @@ export function ListViewOptions({
   hideMerged: boolean;
   onToggleHideMerged: (() => void) | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   return (
     <ListViewMenu
-      label="Merge requests"
+      language={ru ? "ru" : "en"}
+      label={t("Merge requests")}
       side="bottom"
       align="end"
       sideOffset={4}
@@ -89,34 +100,38 @@ export function ListViewOptions({
             checked={hideMerged}
             onToggle={onToggleHideMerged}
           >
-            Hide merged
+            {t("Hide merged")}
           </ListViewMenuCheckItem>
         )
       }
       pages={[
         {
           id: "organize",
-          label: "Organize",
+          label: t("Organize"),
           icon: "Layers",
           contentClassName: LIST_VIEW_ORGANIZE_CONTENT_CLASS,
           render: () => (
-            <ListViewMenuSection label="Groups">
+            <ListViewMenuSection label={t("Groups")}>
               <ListViewMenuCheckItem
                 checked={view.grouped}
                 onToggle={() => onChange({ ...view, grouped: !view.grouped })}
               >
-                By application
+                {t("By application")}
               </ListViewMenuCheckItem>
             </ListViewMenuSection>
           ),
         },
         {
           id: "sort",
-          label: "Sort by",
+          label: t("Sort by"),
           icon: "ArrowUpDown",
           render: () => (
             <ListViewSortItems
-              options={SORT_OPTIONS}
+              language={ru ? "ru" : "en"}
+              options={SORT_OPTIONS.map((item) => ({
+                ...item,
+                label: t(item.label),
+              }))}
               value={view.sort}
               direction={null}
               onChange={(sort) => onChange({ ...view, sort })}

@@ -315,6 +315,29 @@ describe("askAgent", () => {
     expect(args.prompt).toContain("git switch feat/payment-retry");
   });
 
+  it("открывает отдельный тред по выбранным строкам, даже когда на ветке есть тред", async () => {
+    const { call, keyOf, harness } = await setup(onBranch);
+    const result = await call<AgentResult>("askAgent", {
+      key: keyOf(482),
+      threadId: null,
+      request: {
+        kind: "line",
+        newThread: true,
+        path: "before.ts",
+        side: "old",
+        startLine: 11,
+        line: 12,
+        excerpt: "-abc\\n-def",
+        question: "Что поменялось?",
+      },
+    });
+    expect(result).toEqual({ threadId: "thr_new", started: true, sent: true });
+    expect(harness.sdk.callsTo("threads.send")).toHaveLength(0);
+    expect(harness.sdk.callsTo("threads.spawn")[0]).toMatchObject([
+      { prompt: expect.stringContaining("before.ts:11-12") },
+    ]);
+  });
+
   it("старт при существующем треде ничего не отправляет", async () => {
     const { call, keyOf, harness } = await setup(onBranch);
     const result = await call<AgentResult>("askAgent", {

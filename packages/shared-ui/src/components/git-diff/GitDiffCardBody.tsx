@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "./diff-language";
 import {
   type CSSProperties,
   useCallback,
@@ -508,14 +509,21 @@ interface GitDiffCardImageSide {
 function buildGitDiffCardImageSides(
   oldImageUrl: string | null,
   newImageUrl: string | null,
+  ru: boolean,
 ): GitDiffCardImageSide[] {
   const showSideLabels = oldImageUrl !== null && newImageUrl !== null;
   const sides: GitDiffCardImageSide[] = [];
   if (oldImageUrl !== null) {
-    sides.push({ url: oldImageUrl, caption: showSideLabels ? "Old" : null });
+    sides.push({
+      url: oldImageUrl,
+      caption: showSideLabels ? (ru ? "До" : "Old") : null,
+    });
   }
   if (newImageUrl !== null) {
-    sides.push({ url: newImageUrl, caption: showSideLabels ? "New" : null });
+    sides.push({
+      url: newImageUrl,
+      caption: showSideLabels ? (ru ? "После" : "New") : null,
+    });
   }
   return sides;
 }
@@ -579,17 +587,21 @@ export function GitDiffCardImagePreviewBody({
   fileDiffLabel,
   fitToFrame = false,
 }: GitDiffCardImagePreviewBodyProps) {
+  const ru = useDiffLanguage() === "ru";
   const [expandedImageIndex, setExpandedImageIndex] = useState<number | null>(
     null,
   );
   const imageSides = buildGitDiffCardImageSides(
     preview.oldImageUrl,
     preview.newImageUrl,
+    ru,
   );
   if (imageSides.length === 0) {
     return (
       <div className="px-3 py-3 text-xs text-muted-foreground">
-        No preview available for this image.
+        {ru
+          ? "Предпросмотр изображения недоступен."
+          : "No preview available for this image."}
       </div>
     );
   }
@@ -650,7 +662,11 @@ export function GitDiffCardImagePreviewBody({
         </div>
       </div>
       <GitDiffImageLightbox
-        title={`${fileDiffLabel} image preview`}
+        title={
+          ru
+            ? `Просмотр изображения ${fileDiffLabel}`
+            : `${fileDiffLabel} image preview`
+        }
         imageSrc={expandedImageSide?.url ?? null}
         imageAlt={
           expandedImageSide
@@ -671,6 +687,7 @@ function GitDiffCardImageBody({
   fileDiffLabel,
   fitToFrame = false,
 }: GitDiffCardImageBodyProps) {
+  const ru = useDiffLanguage() === "ru";
   if (enrichment.status === "idle" || enrichment.status === "loading") {
     return <DiffLoadingSkeleton />;
   }
@@ -678,7 +695,9 @@ function GitDiffCardImageBody({
   if (preview === null) {
     return (
       <div className="px-3 py-3 text-xs text-muted-foreground">
-        No preview available for this image.
+        {ru
+          ? "Предпросмотр изображения недоступен."
+          : "No preview available for this image."}
       </div>
     );
   }
@@ -751,6 +770,7 @@ export function GitDiffCardBody({
   onSelectionAddToChat,
   lineComments,
 }: GitDiffCardBodyProps) {
+  const ru = useDiffLanguage() === "ru";
   const {
     enrichment,
     fileDiff,
@@ -779,7 +799,7 @@ export function GitDiffCardBody({
             <span aria-hidden className="w-8 shrink-0" />
           ) : null}
           <span className="pl-[1ch]">
-            <span>This file was deleted.</span>{" "}
+            <span>{ru ? "Файл удалён." : "This file was deleted."}</span>{" "}
             <Button
               type="button"
               variant="link"
@@ -787,7 +807,7 @@ export function GitDiffCardBody({
               className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
               onClick={loadDeletedDiff}
             >
-              Load diff
+              {ru ? "Загрузить изменения" : "Load diff"}
             </Button>
           </span>
         </div>
@@ -837,6 +857,7 @@ function GitDiffCardContextExpansionFooter({
   contextExpansion,
   reservesCollapseGutter,
 }: GitDiffCardContextExpansionFooterProps) {
+  const ru = useDiffLanguage() === "ru";
   const { status, request } = contextExpansion;
   if (
     status === "unavailable" ||
@@ -852,13 +873,17 @@ function GitDiffCardContextExpansionFooter({
       ) : null}
       <span className="pl-[1ch]">
         {status === "loading" ? (
-          <span role="status">Loading context…</span>
+          <span role="status">
+            {ru ? "Загрузка контекста…" : "Loading context…"}
+          </span>
         ) : (
           <>
             {status === "error" ? (
               <>
                 <span className="text-destructive">
-                  Couldn&apos;t load surrounding context.
+                  {ru
+                    ? "Не удалось загрузить соседние строки."
+                    : "Couldn't load surrounding context."}
                 </span>{" "}
               </>
             ) : null}
@@ -869,7 +894,13 @@ function GitDiffCardContextExpansionFooter({
               className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
               onClick={request}
             >
-              {status === "error" ? "Retry" : "Expand context"}
+              {status === "error"
+                ? ru
+                  ? "Повторить"
+                  : "Retry"
+                : ru
+                  ? "Показать контекст"
+                  : "Expand context"}
             </Button>
           </>
         )}

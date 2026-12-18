@@ -1,3 +1,10 @@
+import { experimental_useUiPreference as useUiPreference } from "@pult/plugin-sdk/app";
+import { DiffLanguageContext } from "@pult/shared-ui/git-diff/files-view";
+import {
+  PanelLanguageContext,
+  panelLanguage,
+  usePanelLanguage,
+} from "./language";
 import {
   useEffect,
   useMemo,
@@ -53,6 +60,7 @@ import { useCollapsedGroups, type CollapsedGroups } from "./useCollapsedGroups";
 const NOW_TICK_MS = 60_000;
 
 export function MrDashboardHeader() {
+  const { t } = panelLanguage(useUiPreference("appearance.language"));
   const sync = useMrDashboardMutation("sync");
   return (
     <Button
@@ -63,19 +71,22 @@ export function MrDashboardHeader() {
         sync.mutate(null).catch(() => {});
       }}
     >
-      {sync.isPending ? "Syncing…" : "Sync"}
+      {sync.isPending ? t("Syncing…") : t("Sync")}
     </Button>
   );
 }
 
 export function useMrDashboardBadge() {
+  const { ru } = panelLanguage(useUiPreference("appearance.language"));
   const summary = useNeedsMe();
   if (summary === null || summary.count === 0) return null;
-  const breakdown = describeNeedsMe(summary);
+  const breakdown = describeNeedsMe(summary, ru);
   return {
     count: summary.count,
     tone: "warning" as const,
-    label: `${summary.count} merge request${summary.count === 1 ? "" : "s"} need you${breakdown.length > 0 ? `: ${breakdown}` : ""}`,
+    label: ru
+      ? `Требуют внимания — ${summary.count} MR${breakdown ? `. ${breakdown}` : ""}`
+      : `${summary.count} merge request${summary.count === 1 ? "" : "s"} need you${breakdown.length > 0 ? `: ${breakdown}` : ""}`,
   };
 }
 
@@ -88,7 +99,19 @@ function useNow(): number {
   return now;
 }
 
-export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
+export function MrDashboardPanel(props: PluginNavPanelProps) {
+  const language = useUiPreference("appearance.language");
+  return (
+    <PanelLanguageContext.Provider value={panelLanguage(language)}>
+      <DiffLanguageContext.Provider value={language}>
+        <DashboardContent {...props} />
+      </DiffLanguageContext.Provider>
+    </PanelLanguageContext.Provider>
+  );
+}
+
+function DashboardContent({ subPath }: PluginNavPanelProps) {
+  const { t } = usePanelLanguage();
   const route = useMemo(() => parsePanelRoute(subPath), [subPath]);
   const navigateTo = usePanelNavigate();
   const [relation, setRelation] = useState<MergeRequestRelationFilter>("all");
@@ -236,7 +259,7 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
                   value={filter.value}
                   className="px-2 py-0.5 text-xs"
                 >
-                  {filter.label}
+                  {t(filter.label)}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -248,7 +271,9 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
           />
           <div className="ml-auto flex items-center gap-1.5">
             {data?.syncing === true ? (
-              <span className="text-xs text-muted-foreground">Syncing…</span>
+              <span className="text-xs text-muted-foreground">
+                {t("Syncing…")}
+              </span>
             ) : null}
             <ListViewOptions
               view={view}
@@ -304,7 +329,7 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         </div>
       </div>
       <PaneResizeHandle
-        label="Resize merge request details"
+        label={t("Resize merge request details")}
         axis="x"
         pane="after"
         size={detailWidth}
@@ -315,7 +340,7 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
         onCommit={pane.setWidth}
       />
       <aside
-        aria-label="Merge request details"
+        aria-label={t("Merge request details")}
         style={{ "--mr-detail-width": `${detailWidth}px` } as CSSProperties}
         className={cn(
           "min-h-0 overflow-y-auto bg-background @3xl:w-(--mr-detail-width) @3xl:flex-none",
@@ -334,8 +359,9 @@ export function MrDashboardPanel({ subPath }: PluginNavPanelProps) {
           />
         ) : (
           <p className="px-4 py-3 text-xs text-muted-foreground">
-            Select a merge request to see its pipeline, approvals and
-            discussions.
+            {t(
+              "Select a merge request to see its pipeline, approvals and discussions.",
+            )}
           </p>
         )}
       </aside>
@@ -368,6 +394,7 @@ function ListBody({
   onSelect: (key: string) => void;
   onOpenDiscussions: (key: string) => void;
 }) {
+  const { t } = usePanelLanguage();
   const keys = useMemo(
     () =>
       groups.flatMap((group) =>
@@ -397,7 +424,7 @@ function ListBody({
     return (
       <div className="p-4">
         <EmptyStatePanel>
-          Add a GitLab source in Settings → MR dashboard, or run{" "}
+          {t("Add a GitLab source in Settings → MR dashboard, or run")}{" "}
           <code className="font-mono text-xs">pult mr source add</code>.
         </EmptyStatePanel>
       </div>
@@ -407,10 +434,10 @@ function ListBody({
       <div className="p-4">
         <EmptyStatePanel>
           {dashboard.lastSyncedAt === null
-            ? "Syncing merge requests…"
+            ? t("Syncing merge requests…")
             : filtered
-              ? "No merge requests match this filter."
-              : "No merge requests."}
+              ? t("No merge requests match this filter.")
+              : t("No merge requests.")}
         </EmptyStatePanel>
       </div>
     );

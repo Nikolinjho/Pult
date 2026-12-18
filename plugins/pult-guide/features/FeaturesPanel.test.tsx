@@ -237,11 +237,21 @@ describe("боковая колонка", () => {
 function BadgeProbe() {
   const badge = useFeaturesBadge();
   return (
-    <output data-testid="badge">{badge === null ? "none" : badge.count}</output>
+    <output data-testid="badge" aria-label={badge?.label}>
+      {badge === null ? "none" : badge.count}
+    </output>
   );
 }
 
 describe("бейдж в навигации", () => {
+  it("обновляет подпись счётчика при смене языка", async () => {
+    const view = render(<BadgeProbe />);
+    await screen.findByLabelText("2 new features to explore");
+    host.preferences["appearance.language"] = "ru";
+    view.rerender(<BadgeProbe />);
+    expect(screen.getByLabelText("2 новые функции").textContent).toBe("2");
+  });
+
   it("считает новые неисследованные фичи и скрывается настройкой", async () => {
     render(<BadgeProbe />);
     await waitFor(() =>

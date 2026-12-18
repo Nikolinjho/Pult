@@ -1,3 +1,4 @@
+import { useTranslate, useComposerLanguage } from "./language";
 import { VideoThumbnail } from "@/components/ui/video-thumbnail";
 import { useEffect, useState } from "react";
 import {
@@ -43,6 +44,7 @@ function isImageUpload(upload: PendingAttachmentUpload): boolean {
 }
 
 function ImageUploadPreview({ file }: { file: File }) {
+  const t = useTranslate();
   const [previewUrl, setPreviewUrl] = useState<string>();
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -53,7 +55,7 @@ function ImageUploadPreview({ file }: { file: File }) {
   return (
     <div
       role="status"
-      aria-label={`Uploading ${file.name}`}
+      aria-label={t("Uploading {file}").replace("{file}", () => file.name)}
       className="relative shrink-0 overflow-hidden rounded-md border border-border bg-surface-recessed"
     >
       <span className="block h-16 w-24">
@@ -74,7 +76,7 @@ function ImageUploadPreview({ file }: { file: File }) {
           name="Loading"
           className="size-3 animate-spin motion-reduce:animate-none"
         />
-        Uploading
+        {t("Uploading")}
       </span>
     </div>
   );
@@ -99,10 +101,11 @@ function FileAttachmentName({ name, path }: { name: string; path: string }) {
 }
 
 function FileUploadPreview({ file }: { file: File }) {
+  const t = useTranslate();
   return (
     <span
       role="status"
-      aria-label={`Uploading ${file.name}`}
+      aria-label={t("Uploading {file}").replace("{file}", () => file.name)}
       className={FILE_ATTACHMENT_PILL_CLASS}
     >
       <span className="truncate">{file.name}</span>
@@ -125,6 +128,7 @@ export function AttachmentPreview({
   onExpandedImageIndexChange,
   onRemoveAttachment,
 }: AttachmentPreviewProps) {
+  const t = useTranslate();
   const renderer = useComposerRenderer();
   const imageAttachments = attachments.filter(
     (attachment) =>
@@ -159,6 +163,7 @@ export function AttachmentPreview({
     onExpandedImageIndexChange(null);
   }, [expandedImageIndex, imageAttachments.length, onExpandedImageIndexChange]);
 
+  const ru = useComposerLanguage() === "ru";
   const attachmentCount = attachments.length;
   const uploadingCount = pendingUploads.length;
   if (attachmentCount + uploadingCount === 0) {
@@ -173,9 +178,15 @@ export function AttachmentPreview({
           role={uploadingCount > 0 ? "status" : "img"}
           aria-label={[
             attachmentCount > 0
-              ? `${attachmentCount} ${attachmentCount === 1 ? "attachment" : "attachments"}`
+              ? ru
+                ? `Вложений — ${attachmentCount}`
+                : `${attachmentCount} ${attachmentCount === 1 ? "attachment" : "attachments"}`
               : null,
-            uploadingCount > 0 ? `${uploadingCount} uploading` : null,
+            uploadingCount > 0
+              ? ru
+                ? `Загружается — ${uploadingCount}`
+                : `${uploadingCount} uploading`
+              : null,
           ]
             .filter(Boolean)
             .join(", ")}
@@ -223,7 +234,10 @@ export function AttachmentPreview({
                         onRemoveAttachment(attachment.path);
                       }}
                       className="group/attachment-remove-image absolute right-1 top-1 z-10 inline-flex size-4 items-center justify-center rounded-full text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:-right-1 max-md:pointer-coarse:-top-1 max-md:pointer-coarse:size-7"
-                      aria-label={`Remove ${attachment.name}`}
+                      aria-label={t("Remove {file}").replace(
+                        "{file}",
+                        () => attachment.name,
+                      )}
                     >
                       <span className="inline-flex size-4 items-center justify-center rounded-full bg-black/55 transition-colors group-hover/attachment-remove-image:bg-black/70">
                         <Icon name="X" className="size-3" />
@@ -259,7 +273,10 @@ export function AttachmentPreview({
                           onRemoveAttachment(attachment.path);
                         }}
                         className="group/attachment-remove-file absolute left-1/2 top-1/2 inline-flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:size-7"
-                        aria-label={`Remove ${attachment.name}`}
+                        aria-label={t("Remove {file}").replace(
+                          "{file}",
+                          () => attachment.name,
+                        )}
                       >
                         <span className="inline-flex size-4 items-center justify-center rounded transition-colors group-hover/attachment-remove-file:bg-state-hover">
                           <Icon name="X" className="size-3" />
@@ -279,8 +296,8 @@ export function AttachmentPreview({
 
       <ImageLightbox
         imageSrc={currentAttachmentImage?.src ?? null}
-        imageAlt={currentAttachmentImage?.alt ?? "Attached image"}
-        title="Attached media preview"
+        imageAlt={currentAttachmentImage?.alt ?? t("Attached image")}
+        title={t("Attached media preview")}
         mediaType={currentAttachmentImage?.mediaType}
         hasMultipleImages={hasMultipleAttachmentImages}
         onPrevious={() => {

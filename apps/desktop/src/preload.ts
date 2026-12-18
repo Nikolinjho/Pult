@@ -52,6 +52,8 @@ import {
   type PultDesktopZoomChangeHandler,
 } from "@pult/desktop-contract";
 import {
+  PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+  PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
   PULT_DESKTOP_GET_INFO_CHANNEL,
   PULT_DESKTOP_INFO_CHANGED_CHANNEL,
   PULT_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
@@ -238,7 +240,8 @@ const browserFocusListeners = new Set<PultDesktopBrowserFocusHandler>();
 const browserPageMessageListeners =
   new Set<PultDesktopBrowserPageMessageHandler>();
 const browserSnapshotListeners = new Set<PultDesktopBrowserSnapshotHandler>();
-const browserFindResultListeners = new Set<PultDesktopBrowserFindResultHandler>();
+const browserFindResultListeners =
+  new Set<PultDesktopBrowserFindResultHandler>();
 const closeWindowRequestListeners =
   new Set<PultDesktopCloseWindowRequestHandler>();
 const openNewTabListeners = new Set<PultDesktopOpenNewTabHandler>();
@@ -345,7 +348,10 @@ const pultBrowserApi: PultDesktopBrowserApi = {
     ipcRenderer.send(PULT_DESKTOP_BROWSER_DETACH_CHANNEL, { tabId });
   },
   setThreadDiscarded(request): void {
-    ipcRenderer.send(PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL, request);
+    ipcRenderer.send(
+      PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL,
+      request,
+    );
   },
   async listThreadIdsWithTabs() {
     return z
@@ -437,7 +443,9 @@ const pultBrowserApi: PultDesktopBrowserApi = {
     return desktopBrowserImportOutcomeSchema.parse(payload);
   },
   openFullDiskAccessSettings() {
-    ipcRenderer.send(PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL);
+    ipcRenderer.send(
+      PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
+    );
   },
 };
 
@@ -466,7 +474,7 @@ const pultDesktopApi: PultDesktopApi = {
   },
   version: currentInfo.version,
   checkForUpdates() {
-    return Promise.resolve(currentInfo);
+    return invokeDesktopInfo(PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL);
   },
   getInfo() {
     return invokeDesktopInfo(PULT_DESKTOP_GET_INFO_CHANNEL);
@@ -499,8 +507,14 @@ const pultDesktopApi: PultDesktopApi = {
   getWindowState() {
     return invokeDesktopWindowState();
   },
-  installUpdate() {
-    return Promise.resolve();
+  async installUpdate(version, language) {
+    const result: unknown = await ipcRenderer.invoke(
+      PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+      version,
+      language,
+    );
+    if (result === "waiting" || result === "cancelled") return result;
+    throw new Error("Unexpected update response.");
   },
   onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe {
     return addListener(listeners, listener);
@@ -563,9 +577,12 @@ const pultDesktopApi: PultDesktopApi = {
   },
 };
 
-ipcRenderer.on(PULT_DESKTOP_INFO_CHANGED_CHANNEL, (_event, payload: unknown) => {
-  applyDesktopInfoPayload(payload);
-});
+ipcRenderer.on(
+  PULT_DESKTOP_INFO_CHANGED_CHANNEL,
+  (_event, payload: unknown) => {
+    applyDesktopInfoPayload(payload);
+  },
+);
 
 ipcRenderer.on(
   PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,

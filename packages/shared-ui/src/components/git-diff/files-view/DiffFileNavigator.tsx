@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "../diff-language";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { isNonImeKey } from "../../../lib/ime-keyboard";
 import { cn } from "../../../lib/utils";
@@ -63,6 +64,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   fileFilter,
   onFileFilterChange,
 }: NavigatorProps<T>) {
+  const ru = useDiffLanguage() === "ru";
   const [flat, setFlat] = useDiffState(flatByDiff, diffIdentity);
   const [closed, setClosed] = useDiffState(closedByDiff, diffIdentity);
   const listRef = useRef<HTMLUListElement>(null);
@@ -91,7 +93,11 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
             activePath === file.path && "bg-accent font-medium",
           )}
           aria-current={activePath === file.path ? "location" : undefined}
-          aria-label={`Show changes in ${file.path}`}
+          aria-label={
+            ru
+              ? `Показать изменения в ${file.path}`
+              : `Show changes in ${file.path}`
+          }
           title={file.path}
           onClick={() => onSelect(file)}
         >
@@ -115,7 +121,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
             className="shrink-0 text-2xs tabular-nums"
           />
           {viewedRevisionByPath.get(file.path) === file.revision ? (
-            <span title="Viewed">
+            <span title={ru ? "Просмотрено" : "Viewed"}>
               <Icon name="Check" className="size-3 text-muted-foreground" />
             </span>
           ) : null}
@@ -173,7 +179,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
 
   return (
     <nav
-      aria-label="Changed files"
+      aria-label={ru ? "Изменённые файлы" : "Changed files"}
       data-layout={layout}
       style={layout === "side" ? { width: size } : { height: size }}
       className={cn(
@@ -183,7 +189,8 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
     >
       <div className="flex items-center gap-1 px-1">
         <span className="mr-auto font-medium">
-          Files <span className="text-muted-foreground">{files.length}</span>
+          {ru ? "Файлы" : "Files"}{" "}
+          <span className="text-muted-foreground">{files.length}</span>
         </span>
         {([true, false] as const).map((list) => (
           <Button
@@ -192,7 +199,15 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
             variant="ghost"
             size="sm"
             className={COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS}
-            aria-label={list ? "File list" : "Folder tree"}
+            aria-label={
+              list
+                ? ru
+                  ? "Список файлов"
+                  : "File list"
+                : ru
+                  ? "Дерево папок"
+                  : "Folder tree"
+            }
             aria-pressed={list === flat}
             onClick={() => setFlat(list)}
           >
@@ -204,8 +219,14 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
         <Input
           ref={filterRef}
           type="search"
-          aria-label="Filter changed files by path"
-          placeholder="Find files, e.g. *.md"
+          aria-label={
+            ru
+              ? "Фильтр изменённых файлов по пути"
+              : "Filter changed files by path"
+          }
+          placeholder={
+            ru ? "Найти файлы, например *.md" : "Find files, e.g. *.md"
+          }
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
@@ -222,7 +243,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
         {fileFilter ? (
           <button
             type="button"
-            aria-label="Clear file filter"
+            aria-label={ru ? "Сбросить фильтр файлов" : "Clear file filter"}
             className="absolute inset-y-0 right-1 px-1 text-muted-foreground"
             onClick={() => {
               onFileFilterChange("");
@@ -238,13 +259,13 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
       </ul>
       {files.length ? (
         <span className="shrink-0 border-t border-border pt-1.5 pl-1 text-2xs tabular-nums text-muted-foreground">
-          Viewed{" "}
+          {ru ? "Просмотрено" : "Viewed"}{" "}
           {
             files.filter(
               (file) => viewedRevisionByPath.get(file.path) === file.revision,
             ).length
           }{" "}
-          of {files.length}
+          {ru ? "из" : "of"} {files.length}
         </span>
       ) : null}
     </nav>

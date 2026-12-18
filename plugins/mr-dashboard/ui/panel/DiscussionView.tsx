@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { experimental_Diff as Diff, usePultNavigate } from "@pult/plugin-sdk/app";
@@ -43,6 +44,7 @@ export function DiscussionView({
   now: number;
   onNavigate: PanelNavigate;
 }) {
+  const { t } = usePanelLanguage();
   const detail = useMergeRequestDetail(mergeRequestKey);
   const { link, isLoading: linkLoading } = useThreadLink(mergeRequestKey);
   const navigate = usePultNavigate();
@@ -100,16 +102,16 @@ export function DiscussionView({
   };
   const location =
     discussion?.position == null
-      ? "Discussion"
+      ? t("Discussion")
       : `${discussion.position.path}:${discussion.position.line}`;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ViewBar
         breadcrumb={
           <Breadcrumb
-            parent={`${application?.name ?? mergeRequest?.projectPath ?? "Merge request"} › !${mergeRequest?.iid ?? ""}`}
+            parent={`${application?.name ?? mergeRequest?.projectPath ?? t("Merge request")} › !${mergeRequest?.iid ?? ""}`}
             onParent={back}
-            trail={["Changes"]}
+            trail={[t("Changes")]}
             current={location}
           />
         }
@@ -117,10 +119,10 @@ export function DiscussionView({
         {discussions.length > 1 ? (
           <>
             <Button size="sm" variant="outline" onClick={() => go(-1)}>
-              ‹ Prev
+              {t("‹ Prev")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => go(1)}>
-              Next ›
+              {t("Next ›")}
             </Button>
           </>
         ) : null}
@@ -130,7 +132,7 @@ export function DiscussionView({
             variant="outline"
             onClick={() => navigate.openUrl(discussion.noteWebUrl)}
           >
-            Open on site ↗
+            {t("Open on site ↗")}
           </Button>
         ) : null}
       </ViewBar>
@@ -145,9 +147,9 @@ export function DiscussionView({
           )
         ) : discussion === null || mergeRequest === null ? (
           <div className="space-y-2 text-sm text-muted-foreground">
-            <p>This discussion is resolved or no longer exists.</p>
+            <p>{t("This discussion is resolved or no longer exists.")}</p>
             <Button size="sm" variant="outline" onClick={back}>
-              Back to the merge request
+              {t("Back to the merge request")}
             </Button>
           </div>
         ) : (
@@ -198,6 +200,7 @@ function DiscussionBody({
   now: number;
   onResolved: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const environmentId = link?.thread?.environmentId ?? null;
   const diff = useDiscussionDiff(
     environmentId === null || discussion.position === null
@@ -220,10 +223,12 @@ function DiscussionBody({
   const header = (
     <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
       <span className="min-w-0 truncate">
-        {discussion.position?.path ?? "Merge request"}
+        {discussion.position?.path ?? t("Merge request")}
       </span>
       <span className="ml-auto shrink-0 font-sans tabular-nums">
-        comment {position} of {total}
+        {ru
+          ? `Комментарий ${position} из ${total}`
+          : `comment ${position} of ${total}`}
       </span>
     </div>
   );
@@ -234,8 +239,9 @@ function DiscussionBody({
         <div className="p-3">
           {environmentId === null ? (
             <p className="mb-2 text-xs text-muted-foreground">
-              No thread is on {mergeRequest.sourceBranch}, so there is no diff
-              to show.
+              {ru
+                ? `У ветки ${mergeRequest.sourceBranch} нет треда. Изменения недоступны.`
+                : `No thread is on ${mergeRequest.sourceBranch}, so there is no diff to show.`}
             </p>
           ) : null}
           {card}
@@ -275,6 +281,7 @@ function DiffWithDiscussion({
   discussionId: string;
   card: ReactNode;
 }) {
+  const { t, ru } = usePanelLanguage();
   const navigate = usePultNavigate();
   const openFile = (
     <Button
@@ -287,7 +294,7 @@ function DiffWithDiscussion({
         })
       }
     >
-      Open file at line {line}
+      {t("Open file at line")} {line}
     </Button>
   );
   if (diff === undefined) {
@@ -311,8 +318,10 @@ function DiffWithDiscussion({
       diff.outcome === "unavailable"
         ? diff.message
         : diff.outcome === "not_changed"
-          ? "This file has no changes in the thread's environment."
-          : `Line ${line} is outside the changed lines in the thread's environment.`;
+          ? t("This file has no changes in the thread's environment.")
+          : ru
+            ? `Строка ${line} не менялась в окружении треда.`
+            : `Line ${line} is outside the changed lines in the thread's environment.`;
     return (
       <div className="space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -334,7 +343,7 @@ function DiffWithDiscussion({
         anchors: [{ id: discussionId, side: "new", line }],
         render: () => <div className="px-3 py-2">{card}</div>,
         onRequest: () => {
-          toast("Start new discussions on the source site.");
+          toast(t("Start new discussions on the source site."));
         },
       }}
     />
@@ -354,13 +363,18 @@ function InlineDiscussion({
   now: number;
   onResolved: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [reply, setReply] = useState("");
   const replyMutation = useMrDashboardMutation("replyToDiscussion");
   const resolveMutation = useMrDashboardMutation("resolveDiscussion");
   const agent = useAskAgent();
   const threadId = link?.thread?.threadId ?? null;
   const notesLabel =
-    discussion.notesCount > 1 ? ` · ${discussion.notesCount} notes` : "";
+    discussion.notesCount > 1
+      ? ru
+        ? ` · Комментариев — ${discussion.notesCount}`
+        : ` · ${discussion.notesCount} notes`
+      : "";
   return (
     <div className="rounded-lg border border-border bg-card p-3 font-sans">
       <p className="mb-1 text-xs text-muted-foreground">
@@ -368,7 +382,9 @@ function InlineDiscussion({
           {discussion.author.name || discussion.author.username}
         </span>
         {" · "}
-        {relativeTime(discussion.createdAt, now)} ago{notesLabel}
+        {relativeTime(discussion.createdAt, now, ru)}
+        {ru ? "" : " ago"}
+        {notesLabel}
       </p>
       <GitlabMarkdown
         body={discussion.body}
@@ -388,7 +404,7 @@ function InlineDiscussion({
             })
             .then(() => {
               setReply("");
-              toast.success("Reply posted");
+              toast.success(t("Reply posted"));
             })
             .catch((error: unknown) => toast.error(errorText(error)));
         }}
@@ -396,9 +412,9 @@ function InlineDiscussion({
         <Textarea
           value={reply}
           onChange={(event) => setReply(event.target.value)}
-          placeholder="Reply…"
+          placeholder={t("Reply…")}
           rows={2}
-          aria-label="Reply"
+          aria-label={t("Reply")}
         />
         <div className="flex flex-wrap gap-1.5">
           <Button
@@ -407,7 +423,7 @@ function InlineDiscussion({
             variant="outline"
             disabled={reply.trim().length === 0 || replyMutation.isPending}
           >
-            Reply
+            {t("Reply")}
           </Button>
           <Button
             type="button"
@@ -422,13 +438,13 @@ function InlineDiscussion({
                   resolved: true,
                 })
                 .then(() => {
-                  toast.success("Resolved");
+                  toast.success(t("Resolved"));
                   onResolved();
                 })
                 .catch((error: unknown) => toast.error(errorText(error)));
             }}
           >
-            Resolve
+            {t("Resolve")}
           </Button>
           <Button
             type="button"
@@ -443,7 +459,7 @@ function InlineDiscussion({
               });
             }}
           >
-            Fix with agent
+            {t("Fix with agent")}
           </Button>
         </div>
       </form>

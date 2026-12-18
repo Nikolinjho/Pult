@@ -1,4 +1,5 @@
 import { useTranslate } from "@/lib/i18n";
+import { pluginPanelTitle } from "@/lib/plugin-nav-panel-chrome";
 import { type RefObject, useLayoutEffect } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
@@ -22,6 +23,7 @@ export const sidebarFooterCapacityAtom = atom<number | null>(null);
 export function useMeasureSidebarFooterCapacity(
   rowRef: RefObject<HTMLElement | null>,
   moreRef: RefObject<HTMLElement | null>,
+  reservedSlots = 2,
 ) {
   const setCapacity = useSetAtom(sidebarFooterCapacityAtom);
   useLayoutEffect(() => {
@@ -33,14 +35,17 @@ export function useMeasureSidebarFooterCapacity(
       const controlWidth = more.getBoundingClientRect().width;
       if (width === 0 || controlWidth === 0) return null;
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
-      return Math.max(0, Math.floor((width + gap) / (controlWidth + gap)) - 1);
+      return Math.max(
+        0,
+        Math.floor((width + gap) / (controlWidth + gap)) - reservedSlots,
+      );
     };
     const apply = (capacity: number | null) => {
       if (capacity !== null) setCapacity(capacity);
     };
     apply(measure());
     return observeSharedResize([row, more], { read: measure, write: apply });
-  }, [rowRef, moreRef, setCapacity]);
+  }, [rowRef, moreRef, reservedSlots, setCapacity]);
 }
 
 export type BuiltinFooterId = "settings" | "mobile";
@@ -84,7 +89,7 @@ export function useSidebarFooterPreferences() {
     ...sidebarFooterItems.map((slot): FooterItem => ({
       kind: "plugin",
       key: footerPreferenceKey(slot),
-      label: slot.label,
+      label: pluginPanelTitle(slot.pluginId, slot.label, t),
       icon: slot.icon,
       slot,
     })),

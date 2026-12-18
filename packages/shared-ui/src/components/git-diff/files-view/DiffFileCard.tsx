@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "../diff-language";
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useIntersectionObserver } from "usehooks-ts";
 import type { ExperimentalDiffLineComments } from "@pult/plugin-sdk";
@@ -285,6 +286,7 @@ export const DiffFileCard = memo(function DiffFileCard({
   onOpenFilePreview,
   onRequestFileContents,
 }: DiffFileCardProps) {
+  const ru = useDiffLanguage() === "ru";
   const headerModel = useMemo(() => buildDiffEntryHeaderModel(entry), [entry]);
   const parsedFile = useMemo<ParsedGitDiffFile | null>(() => {
     if (patchState.status !== "loaded" || patchState.patch === undefined) {
@@ -403,9 +405,9 @@ export const DiffFileCard = memo(function DiffFileCard({
                     onCheckedChange={(checked) =>
                       onViewedChange(checked === true)
                     }
-                    aria-label={`Viewed ${headerModel.label}`}
+                    aria-label={ru ? `Просмотрено ${headerModel.label}` : `Viewed ${headerModel.label}`}
                   />
-                  <span>Viewed</span>
+                  <span>{ru ? "Просмотрено" : "Viewed"}</span>
                 </label>
                 )}
               </>
@@ -465,12 +467,13 @@ function DiffFileCardLoadDiffNotice({
   entry: DiffFileEntry;
   onLoadPatch: () => void;
 }) {
+  const ru = useDiffLanguage() === "ru";
   return (
     <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
       <span>
         {entry.binary
-          ? "Binary file."
-          : `${changedLines.toLocaleString()} changed lines.`}
+          ? ru ? "Двоичный файл." : "Binary file."
+          : ru ? `Изменено строк — ${changedLines.toLocaleString("ru-RU")}.` : `${changedLines.toLocaleString()} changed lines.`}
       </span>
       <Button
         type="button"
@@ -479,7 +482,7 @@ function DiffFileCardLoadDiffNotice({
         className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
         onClick={onLoadPatch}
       >
-        Load diff
+        {ru ? "Загрузить изменения" : "Load diff"}
       </Button>
     </div>
   );
@@ -500,6 +503,7 @@ function DiffFileCardBody({
   lineComments,
   binaryImagePreviewState,
 }: DiffFileCardBodyProps) {
+  const ru = useDiffLanguage() === "ru";
   if (binaryImagePreviewState !== undefined) {
     if (
       binaryImagePreviewState.status === "idle" ||
@@ -530,7 +534,7 @@ function DiffFileCardBody({
     return (
       <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
         <span className="text-destructive">
-          {patchState.error ?? "Failed to load this file's diff."}
+          {patchState.error ?? (ru ? "Не удалось загрузить изменения файла." : "Failed to load this file's diff.")}
         </span>
         <Button
           type="button"
@@ -539,7 +543,7 @@ function DiffFileCardBody({
           className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
           onClick={onRetry}
         >
-          Retry
+          {ru ? "Повторить" : "Retry"}
         </Button>
       </div>
     );
@@ -550,13 +554,13 @@ function DiffFileCardBody({
       <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
         <span>
           {changedLines > 0
-            ? `Too large to display (${changedLines.toLocaleString()} changed lines).`
-            : "Too large to display."}
+            ? ru ? `Файл слишком большой для просмотра. Изменено строк — ${changedLines.toLocaleString("ru-RU")}.` : `Too large to display (${changedLines.toLocaleString()} changed lines).`
+            : ru ? "Файл слишком большой для просмотра." : "Too large to display."}
         </span>
         {onOpenFilePreview ? (
           <FilePathLink
             path={entry.path}
-            displayName="Open file"
+            displayName={ru ? "Открыть файл" : "Open file"}
             onClick={() => onOpenFilePreview(entry.path)}
             className="text-xs underline underline-offset-4"
           />
@@ -584,18 +588,18 @@ function DiffFileCardBody({
     ) {
       return (
         <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
-          Only whitespace changes.
+          {ru ? "Изменились только пробелы." : "Only whitespace changes."}
         </div>
       );
     }
     if (patchState.status === "loaded") {
       return (
         <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
-          <span>No renderable diff for this file.</span>
+          <span>{ru ? "Не удалось отобразить изменения файла." : "No renderable diff for this file."}</span>
           {onOpenFilePreview ? (
             <FilePathLink
               path={entry.path}
-              displayName="Open file"
+              displayName={ru ? "Открыть файл" : "Open file"}
               onClick={() => onOpenFilePreview(entry.path)}
               className="text-xs underline underline-offset-4"
             />
@@ -649,6 +653,7 @@ function DiffFileCardRenderedBody({
   onRequestFileContents,
   lineComments: ownLineComments,
 }: DiffFileCardRenderedBodyProps) {
+  const ru = useDiffLanguage() === "ru";
   const providedLineComments = useDiffFileLineComments(entry.path);
   const lineComments = ownLineComments ?? providedLineComments;
   const bodyState = useGitDiffCardBody({
@@ -669,11 +674,11 @@ function DiffFileCardRenderedBody({
       />
       {truncated ? (
         <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
-          <span>This diff was truncated for display.</span>
+          <span>{ru ? "Изменения показаны не полностью." : "This diff was truncated for display."}</span>
           {onOpenFilePreview ? (
             <FilePathLink
               path={entry.path}
-              displayName="Show full diff"
+              displayName={ru ? "Показать все изменения" : "Show full diff"}
               onClick={() => onOpenFilePreview(entry.path)}
               className="text-xs underline underline-offset-4"
             />

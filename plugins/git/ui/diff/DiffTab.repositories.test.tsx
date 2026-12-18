@@ -31,7 +31,7 @@ import {
   compactRepositoryParent,
   filterRepositories,
 } from "./RepositoryPicker.js";
-import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
+import { DiffTab } from "./DiffTab.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -186,29 +186,20 @@ function WorkspaceKindProbe({
   );
 }
 
-function VisibilityProbe(props: ExperimentalThreadTabProps) {
-  return <output>{String(useDiffTabVisible(props))}</output>;
-}
-
-describe("видимость вкладки Diff для окружения без git", () => {
-  it.each([
-    ["показана, если тред работает в репозиториях", ["/work/ledger"], "true"],
-    ["скрыта, если репозиториев нет", [], "false"],
-  ])("%s", async (_label, paths, visible) => {
-    const threadId = `thr-visible-${paths.length}`;
+describe("вкладка Diff для окружения без Git", () => {
+  it("объясняет, как увидеть изменения, когда репозиториев и MR нет", async () => {
+    const threadId = "thr-empty";
     renderSlot(
-      { component: VisibilityProbe },
+      { component: DiffTab },
       { threadId, environment: { id: "env-personal" } },
-      renderOptions(
-        rpc(
-          threadId,
-          paths.map((path) => repository(threadId, path)),
-        ),
-      ),
+      {
+        ...renderOptions(rpc(threadId, [])),
+        uiPreferences: { "appearance.language": "ru" },
+      },
     );
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(visible),
-    );
+    expect(
+      await screen.findByText(/Открой тред в Git-репозитории/u),
+    ).toBeTruthy();
   });
 
   it("остаётся в режиме окружения, если у git-треда нет записей детей", async () => {
@@ -410,10 +401,10 @@ describe("окружения детей в пикере Diff", () => {
     const staleThreadId = "thr-parent-stale";
     const rendered = renderSlot(
       {
-        component: ({
+        component: function WorkspaceProbe({
           threadId: id,
           environment,
-        }: ExperimentalThreadTabProps) => {
+        }: ExperimentalThreadTabProps) {
           const workspace = useThreadGitWorkspace(id, environment);
           return <output>{workspace.workspaceId ?? "none"}</output>;
         },
@@ -523,15 +514,12 @@ describe("окружения детей в пикере Diff", () => {
           ]),
         ),
     };
-    const holder: { itemFor: ((environmentId: string) => unknown) | null } = {
-      itemFor: null,
-    };
     function CommitProbe() {
       const data = commitThreadAction.useData!({ threadIds: [commitThreadId] });
       const sdk = useSdk();
       const navigate = usePultNavigate();
       const panel = experimental_useAppPanel();
-      holder.itemFor = (environmentId) =>
+      const itemFor = (environmentId: string) =>
         commitThreadAction.item({
           thread: {
             id: commitThreadId,
@@ -550,7 +538,13 @@ describe("окружения детей в пикере Diff", () => {
           data,
           ...experimental_makeActionContext({ sdk, navigate, panel }),
         });
-      return null;
+      return (
+        <output>
+          {["env-parent", "env-orbit"]
+            .filter((id) => itemFor(id) != null)
+            .join(",")}
+        </output>
+      );
     }
     renderSlot(
       { component: CommitProbe },
@@ -564,7 +558,8 @@ describe("окружения детей в пикере Diff", () => {
         } as never,
       },
     );
-    await waitFor(() => expect(holder.itemFor?.("env-parent")).not.toBeNull());
-    expect(holder.itemFor?.("env-orbit")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("env-parent"),
+    );
   });
 });

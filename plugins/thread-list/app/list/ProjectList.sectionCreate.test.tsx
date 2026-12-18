@@ -157,7 +157,7 @@ describe("creating a sidebar section", () => {
   it("shows one divider before the built-in section visibility actions", async () => {
     renderCustomSections();
     fireEvent.pointerDown(
-      await screen.findByRole("button", { name: "Threads actions" }),
+      await screen.findByRole("button", { name: "Idle actions" }),
       { button: 0 },
     );
     const menu = screen
@@ -229,7 +229,7 @@ describe("creating a sidebar section", () => {
 
   it("places the new section directly below a built-in section", async () => {
     const { store } = renderCustomSections();
-    await createSectionFrom("Threads actions");
+    await createSectionFrom("Idle actions");
     await waitFor(() =>
       expect(store.get(sidebarManualSectionOrderAtom)).toEqual([
         "pinned",

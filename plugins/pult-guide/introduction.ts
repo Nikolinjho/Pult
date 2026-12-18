@@ -3,6 +3,7 @@ export const introduction = [
   "",
   '- Use `pult` on PATH. In a POSIX shell you can also invoke `"$PULT_CLI"` directly.',
   "- Examples in the guide and skills use POSIX shell syntax. In PowerShell, read an environment variable as `$env:NAME` (for example `$env:PULT_THREAD_ID`), separate commands with `;`, and continue a line with a backtick.",
+  "- Leave changes local unless the user asks for integration. Do not routinely end a task by asking whether to merge, push, or open a pull or merge request.",
   "- Run `pult status` to see the current project, thread, and environment.",
   "- Run `pult guide` for Pult concepts and `pult guide <chapter>` for command details.",
   "- Use `pult thread ...` to inspect or wait for other Pult threads. Do not spawn new threads or message other threads unless the user has explicitly asked you to do so, except to answer a thread that messaged you.",

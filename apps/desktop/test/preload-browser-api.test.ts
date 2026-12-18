@@ -76,14 +76,6 @@ const electronMock = vi.hoisted(() => {
     isFocused: true,
   };
   const invokeCalls: string[] = [];
-  const localServerChoice = {
-    id: "builtin",
-    name: "Local",
-    origin: "http://127.0.0.1:38886",
-    kind: "local",
-    active: true,
-  };
-  const serverChoices = [localServerChoice];
   const listeners = new Map<string, IpcRendererListener>();
   const sendCalls: SendCall[] = [];
   let exposedApi: PultDesktopApi | null = null;
@@ -122,11 +114,8 @@ const electronMock = vi.hoisted(() => {
     ipcRenderer: {
       invoke(channel: string): Promise<unknown> {
         invokeCalls.push(channel);
-        if (channel === "pult-desktop:get-server-choices")
-          return Promise.resolve({
-            servers: serverChoices,
-            connectServersSkipReason: "no-credential",
-          });
+        if (channel === PULT_DESKTOP_INSTALL_UPDATE_CHANNEL)
+          return Promise.resolve("waiting");
         if (channel === "pult-desktop:browser:list-threads-with-tabs") {
           return Promise.resolve(["thread-1", "thread-2"]);
         }
@@ -203,61 +192,28 @@ describe("desktop preload browser API", () => {
     });
   });
 
-  it("lists the same servers for current and older pages", async () => {
-    const local = await api.listServerChoices?.();
-    expect(local).toHaveLength(1);
-    expect(await api.getServerChoices?.()).toEqual(local);
-    expect(await api.getServerList?.()).toEqual({
-      servers: local,
-      connectServersSkipReason: "no-credential",
-    });
+  it("оставляет управление удалёнными серверами за пределами локального приложения", () => {
+    expect(api.listServerChoices).toBeUndefined();
+    expect(api.getServerChoices).toBeUndefined();
+    expect(api.getServerList).toBeUndefined();
+    expect(api.onServerChoicesChange).toBeUndefined();
+    expect(api.onServerListChange).toBeUndefined();
+    expect(api.selectServer).toBeUndefined();
+    expect(api.addServer).toBeUndefined();
+    expect(api.signInToConnect).toBeUndefined();
   });
 
-  it("validates server updates and unsubscribes while sending only opaque selection IDs", async () => {
-    const remote = {
-      id: "remote",
-      name: "Remote",
-      origin: "https://remote.example",
-      kind: "custom",
-      active: false,
-    };
-    const updates = vi.fn();
-    const listUpdates = vi.fn();
-    const stop = api.onServerChoicesChange?.(updates);
-    const stopList = api.onServerListChange?.(listUpdates);
-    emitIpcPayload({
-      channel: "pult-desktop:server-choices-changed",
-      payload: {
-        servers: [{ ...remote, url: "https://user:password@remote.example" }],
-        connectServersSkipReason: null,
-      },
-    });
-    expect(updates).not.toHaveBeenCalled();
-    expect(listUpdates).not.toHaveBeenCalled();
-    const list = { servers: [remote], connectServersSkipReason: null };
-    emitIpcPayload({
-      channel: "pult-desktop:server-choices-changed",
-      payload: list,
-    });
-    expect(updates).toHaveBeenCalledWith([remote]);
-    expect(listUpdates).toHaveBeenCalledWith(list);
-    stop?.();
-    stopList?.();
-    emitIpcPayload({
-      channel: "pult-desktop:server-choices-changed",
-      payload: { servers: [], connectServersSkipReason: null },
-    });
-    expect(updates).toHaveBeenCalledTimes(1);
-    expect(listUpdates).toHaveBeenCalledTimes(1);
-    api.selectServer?.("remote");
-    api.addServer?.();
-    api.signInToConnect?.();
-    expect(electronMock.sendCalls).toEqual(
-      expect.arrayContaining([
-        { channel: "pult-desktop:select-server", payload: "remote" },
-        { channel: "pult-desktop:add-server", payload: undefined },
-        { channel: "pult-desktop:sign-in-to-connect", payload: undefined },
-      ]),
+  it("отправляет проверку и запрос установки по отдельным каналам", async () => {
+    await api.checkForUpdates();
+    expect(electronMock.invokeCalls).toContain(
+      PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+    );
+    expect(electronMock.invokeCalls).not.toContain(
+      PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+    );
+    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("waiting");
+    expect(electronMock.invokeCalls.at(-1)).toBe(
+      PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
     );
   });
 
@@ -320,6 +276,7 @@ describe("desktop preload browser API", () => {
       "releaseControl",
       "reload",
       "setBounds",
+      "setChromeFocus",
       "setThreadDiscarded",
       "setVisible",
       "setVisibleWithoutFocus",
@@ -355,7 +312,7 @@ describe("desktop preload browser API", () => {
       isFullScreen: false,
       isFocused: true,
     });
-    await api.installUpdate();
+    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("waiting");
 
     expect(electronMock.sendCalls).toEqual([
       { channel: PULT_DESKTOP_BROWSER_ATTACH_CHANNEL, payload: attachRequest },

@@ -251,6 +251,7 @@ export function SplitWorkspaceSecondaryPanelHost({
               shortcut ? `${toggleLabel} (${shortcut.label})` : toggleLabel
             }
             aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
+            data-workspace-panel-toggle=""
             aria-expanded={isOpen}
             onPointerEnter={preloadThreadSecondaryPanel}
             onFocus={preloadThreadSecondaryPanel}

@@ -68,11 +68,16 @@ picker at the top of the Diff tab lists each repository with its merge
 requests under it: picking a merge request picks its repository, and a
 repository with one merge request picks it. The composer segment, the Diff tab
 and the Info tab share this selection, remembered per thread on that device.
+The MR number beside the Diff selector opens the selected merge request in
+GitLab using Pult's browser preference, even when viewing local changes.
 
 - `pult git diff --thread <thread-id> --target mr` prints a merge request's
-  diff: `--mr` takes `!iid`, `group/project!iid`, its URL or its key; without
-  it, the merge request of `--repo`, else the thread's first. `--json` returns
-  `{mergeRequest, diff: {headSha, complete, files}}`.
+  URL and diff. `--mr` takes `!iid`, `group/project!iid`, its URL or its key.
+  Without it, the command picks the MR for `--repo` or the thread's first
+  MR if no repository was specified. `--json` returns
+  `{mergeRequest, diff: {headSha, complete, files}}`. The URL is
+  `mergeRequest.webUrl`, also available on the SDK's
+  `InternalDoNotUseThreadMergeRequest`.
 - The Diff tab reads merge requests through an internal plugin RPC contract
   (`mergeRequestDiffProviders` lists the plugins that answer it).
 

@@ -1,4 +1,7 @@
-import type { PultDesktopServerChoice, PultDesktopServerList } from "./servers.js";
+import type {
+  PultDesktopServerChoice,
+  PultDesktopServerList,
+} from "./servers.js";
 import { z } from "zod";
 import type { PultDesktopBrowserApi } from "./browser.js";
 import type { PultDesktopWindowFindRequest } from "./find.js";
@@ -33,7 +36,9 @@ export const pultDesktopWindowStateSchema = z
     isFocused: z.boolean().optional(),
   })
   .strict();
-export type PultDesktopWindowState = z.infer<typeof pultDesktopWindowStateSchema>;
+export type PultDesktopWindowState = z.infer<
+  typeof pultDesktopWindowStateSchema
+>;
 
 export const pultDesktopThemeSchema = z.enum(["system", "light", "dark"]);
 export type PultDesktopTheme = z.infer<typeof pultDesktopThemeSchema>;
@@ -49,7 +54,9 @@ export type PultDesktopClipboardContent = z.infer<
 >;
 
 export const pultDesktopZoomCommandSchema = z.enum(["in", "out", "reset"]);
-export type PultDesktopZoomCommand = z.infer<typeof pultDesktopZoomCommandSchema>;
+export type PultDesktopZoomCommand = z.infer<
+  typeof pultDesktopZoomCommandSchema
+>;
 export const PULT_DESKTOP_MIN_ZOOM_PERCENT = 50;
 export const PULT_DESKTOP_MAX_ZOOM_PERCENT = 300;
 
@@ -158,17 +165,26 @@ export interface PultDesktopApi extends PultDesktopInfo {
   closeNotification?(tag: string): void;
   setAttentionThreads?(threads: PultDesktopAttentionThreads): void;
   getWindowState?(): Promise<PultDesktopWindowState>;
-  installUpdate(): Promise<void>;
+  installUpdate(
+    version: string,
+    language: "en" | "ru",
+  ): Promise<"waiting" | "cancelled" | void>;
   macosTrafficLightInset?: number;
   macosTrafficLightTopInset?: number;
   onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe;
   onWindowStateChange?(
     listener: PultDesktopWindowStateChangeHandler,
   ): PultDesktopInfoUnsubscribe;
-  onZoomChange?(listener: PultDesktopZoomChangeHandler): PultDesktopInfoUnsubscribe;
+  onZoomChange?(
+    listener: PultDesktopZoomChangeHandler,
+  ): PultDesktopInfoUnsubscribe;
   zoom?(command: PultDesktopZoomCommand): void;
-  onOpenNewTab?(listener: PultDesktopOpenNewTabHandler): PultDesktopInfoUnsubscribe;
-  onAppCommand?(listener: PultDesktopAppCommandHandler): PultDesktopInfoUnsubscribe;
+  onOpenNewTab?(
+    listener: PultDesktopOpenNewTabHandler,
+  ): PultDesktopInfoUnsubscribe;
+  onAppCommand?(
+    listener: PultDesktopAppCommandHandler,
+  ): PultDesktopInfoUnsubscribe;
   onCloseWindowRequest?(
     listener: PultDesktopCloseWindowRequestHandler,
   ): PultDesktopInfoUnsubscribe;

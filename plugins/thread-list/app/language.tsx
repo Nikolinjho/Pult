@@ -14,6 +14,7 @@ const russian: Readonly<Record<string, string>> = {
   Snoozed: "Отложенные",
   "Needs you": "Нужен ответ",
   Working: "В работе",
+  Idle: "В простое",
   "No threads": "Нет тредов",
   "Threads unavailable": "Треды недоступны",
   "Remove section?": "Удалить раздел?",
@@ -65,6 +66,71 @@ const russian: Readonly<Record<string, string>> = {
   "Updated at": "По обновлению",
   "Created at": "По созданию",
   Alphabetical: "По алфавиту",
+  "New thread in {section}": "Новый тред в разделе «{section}»",
+  "Section name cannot be empty.": "Введи название раздела.",
+  "Create a section for threads.": "Создай раздел для тредов.",
+  "Section name": "Название раздела",
+  "Create section": "Создать раздел",
+  "Project settings": "Настройки проекта",
+  "{project} actions": "Действия с проектом «{project}»",
+  "New thread in environment": "Новый тред в окружении",
+  "Environment actions": "Действия с окружением",
+  Archive: "В архив",
+  "Environment name": "Название окружения",
+  "Project name": "Название проекта",
+  "Failed to remove project.": "Не удалось удалить проект.",
+  "The project and its threads are removed from Pult. This cannot be undone.":
+    "Проект и его треды будут удалены из Pult. Это действие нельзя отменить.",
+  "Remove project": "Удалить проект",
+  "Remove {name}?": "Удалить проект «{name}»?",
+  "Expand {name} threads": "Развернуть треды «{name}»",
+  "Collapse {name} threads": "Свернуть треды «{name}»",
+  "Section name already exists.": "Раздел с таким названием уже есть.",
+  "Failed to create section.": "Не удалось создать раздел.",
+  "Failed to remove section.": "Не удалось удалить раздел.",
+  "Loading sidebar navigation": "Загрузка боковой панели",
+  "Machine name": "Название компьютера",
+  "Failed to reorder pinned thread.":
+    "Не удалось переместить закреплённый тред.",
+  "{label} — contains a thread open in split":
+    "{label} — тред открыт в соседней панели",
+  "Expand {label} section": "Развернуть раздел «{label}»",
+  "Collapse {label} section": "Свернуть раздел «{label}»",
+  "{label} section": "{label}",
+  "Hide from sidebar": "Скрыть из боковой панели",
+  "Add to sidebar": "Добавить в боковую панель",
+  More: "Ещё",
+  Back: "Назад",
+  "New thread": "Новый тред",
+  "Add to list": "Добавить в список",
+  "{label} options": "Параметры «{label}»",
+  "Customize list": "Настроить список",
+  "Hide from list": "Скрыть из списка",
+  "More {label}": "Ещё — {label}",
+  "Hidden {label}": "Скрытые — {label}",
+  "Row actions": "Действия в строке",
+  Done: "Готово",
+  Hide: "Скрыть",
+  Empty: "Пусто",
+  "Row action": "Действие в строке",
+  "Selected threads": "Выбранные треды",
+  "Done selecting": "Завершить выбор",
+  "Click threads to select them. Shift-click selects a range.":
+    "Нажми на тред для выбора. Удерживай Shift, чтобы выбрать диапазон.",
+  "Clear selection": "Снять выделение",
+  "Thread actions": "Действия с тредом",
+  "In another project": "В другом проекте",
+  "Thread name": "Название треда",
+  "Customize actions": "Настроить действия",
+  Deselect: "Снять выделение с треда",
+  Select: "Выбрать тред",
+  "Archived thread": "Тред в архиве",
+  "Unread thread": "Непрочитанный тред",
+  "In project {project}": "В проекте «{project}»",
+  "Open {name} (unsubmitted draft)": "Открыть «{name}» (есть черновик)",
+  "Open {name}": "Открыть «{name}»",
+  "open in split": "открыт в соседней панели",
+  "Snoozed until": "Отложен до",
 };
 
 function translateRussian(text: string) {
@@ -72,19 +138,21 @@ function translateRussian(text: string) {
 }
 
 const english = (text: string) => text;
-const LanguageContext = createContext(english);
+const LanguageContext = createContext<"en" | "ru">("en");
 
 export function ThreadListLanguage({ children }: { children: ReactNode }) {
   const language = experimental_useUiPreference("appearance.language");
   return (
-    <LanguageContext.Provider
-      value={language === "ru" ? translateRussian : english}
-    >
+    <LanguageContext.Provider value={language}>
       {children}
     </LanguageContext.Provider>
   );
 }
 
-export function useTranslate() {
+export function useThreadListLanguage() {
   return useContext(LanguageContext);
+}
+
+export function useTranslate() {
+  return useThreadListLanguage() === "ru" ? translateRussian : english;
 }

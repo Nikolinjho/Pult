@@ -16,6 +16,7 @@ import { defaultAppSettings, type AppSettings } from "@pult/domain";
 import type { SystemConfigResponse } from "@pult/server-contract";
 import { createDeferredPromise } from "@pult/test-helpers";
 import { useEffect } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markSystemConfigStale } from "@/hooks/cache-owners/system-config-cache-owner";
 import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
@@ -24,6 +25,7 @@ import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { createAppQueryClient } from "@/lib/query-client";
 import { sdk } from "@/lib/sdk";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
+import { InterfaceTourButton } from "./InterfaceTourButton";
 import { OnboardingGate } from "./OnboardingGate";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 
@@ -124,9 +126,12 @@ function AppShell() {
 function renderGate(queryClient: QueryClient) {
   render(
     <QueryClientProvider client={queryClient}>
-      <OnboardingGate>
-        <AppShell />
-      </OnboardingGate>
+      <MemoryRouter>
+        <OnboardingGate>
+          <AppShell />
+          <InterfaceTourButton />
+        </OnboardingGate>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -182,6 +187,40 @@ afterEach(() => {
 });
 
 describe("OnboardingGate completion against the settings cache", () => {
+  it("открывает тур только после успешной записи и повторяет его без сброса настроек", async () => {
+    const queryClient = createTestQueryClient();
+    renderGate(queryClient);
+    await screen.findByText("Start using Pult");
+
+    server.failSaves = true;
+    await closeGuide();
+    await settle(server.saveReplies);
+    await settle(server.configReplies);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    server.failSaves = false;
+    await closeGuide();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await settle(server.saveReplies);
+    await settle(server.configReplies);
+    const completedAt = currentCompletedAt(queryClient);
+    expect(completedAt).not.toBeNull();
+    const tour = await screen.findByRole("dialog", { name: "Interface tour" });
+    fireEvent.keyDown(tour, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Take the interface tour" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Interface tour" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close tour" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(currentCompletedAt(queryClient)).toBe(completedAt);
+    expect(sdk.system.updateGeneralSettings).toHaveBeenCalledTimes(2);
+    expect(app.mounts).toBe(2);
+  });
   it("keeps the guide closed when a config read from before the save lands while the save is in flight", async () => {
     const queryClient = createTestQueryClient();
     renderGate(queryClient);

@@ -130,7 +130,16 @@ export function sectionFromSubPath(subPath: string): string | null {
   }
 }
 
-export function featureBadgeLabel(count: number): string {
+const featurePlural = new Intl.PluralRules("ru");
+
+export function featureBadgeLabel(
+  count: number,
+  language: "en" | "ru" = "en",
+): string {
+  if (language === "ru") {
+    const form = featurePlural.select(count);
+    return `${count} ${form === "one" ? "новая функция" : form === "few" ? "новые функции" : "новых функций"}`;
+  }
   return `${count} new feature${count === 1 ? "" : "s"} to explore`;
 }
 

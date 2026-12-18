@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import {
   SidebarHeaderControls,
   SidebarSectionMenuItems,
@@ -87,6 +88,7 @@ function SidebarSectionRowComponent({
   onRemove,
   stickyLevel,
 }: SidebarSectionRowProps) {
+  const t = useTranslate();
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const collapsedSplitIndicator = useThreadGroupSplitIndicator(
     collapsedThreads,
@@ -108,7 +110,10 @@ function SidebarSectionRowComponent({
     collapsedSplitIndicator.miniMap ? (
       <SplitPaneMiniMap
         slots={collapsedSplitIndicator.miniMap}
-        label={`${label} — contains a thread open in split`}
+        label={t("{label} — contains a thread open in split").replace(
+          "{label}",
+          () => label,
+        )}
         isWorking={rollup.isWorking}
       />
     ) : (
@@ -171,8 +176,14 @@ function SidebarSectionRowComponent({
           disabled={Boolean(labelEditor)}
           className={labelEditor ? "hidden" : undefined}
           isCollapsed={isCollapsed}
-          expandLabel={`Expand ${label} section`}
-          collapseLabel={`Collapse ${label} section`}
+          expandLabel={t("Expand {label} section").replace(
+            "{label}",
+            () => label,
+          )}
+          collapseLabel={t("Collapse {label} section").replace(
+            "{label}",
+            () => label,
+          )}
           onToggle={onToggleCollapsed}
         />
       </span>
@@ -217,7 +228,7 @@ function SidebarSectionRowComponent({
             onClick={stopActionsClick}
           >
             <SidebarHeaderControls
-              label={`${label} section`}
+              label={t("{label} section").replace("{label}", () => label)}
               sectionId={sectionId}
               onNewThread={onCreateThread}
               onOpenChange={setIsActionsOpen}

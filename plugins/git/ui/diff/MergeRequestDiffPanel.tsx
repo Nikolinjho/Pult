@@ -13,7 +13,10 @@ import {
 } from "@pult/shared-ui/git-diff/files-store";
 import { filterDiffFilesByPath } from "@pult/shared-ui/git-diff/file-filters";
 import { buildFilePatch } from "@pult/shared-ui/git-diff/file-patch";
-import { DiffFilesView } from "@pult/shared-ui/git-diff/files-view";
+import {
+  DiffFilesView,
+  useDiffLanguage,
+} from "@pult/shared-ui/git-diff/files-view";
 import type {
   DiffFilesViewEntry,
   DiffPatchState,
@@ -53,10 +56,12 @@ function loadedPatch(patch: string): DiffPatchState {
   return { status: "loaded", patch, truncated: false };
 }
 
-function errorText(error: unknown): string {
+function errorText(error: unknown, ru: boolean): string {
   return error instanceof Error && error.message.trim().length > 0
     ? error.message.trim()
-    : "Something went wrong";
+    : ru
+      ? "Что-то пошло не так"
+      : "Something went wrong";
 }
 
 export function MergeRequestDiffFiles({
@@ -72,6 +77,7 @@ export function MergeRequestDiffFiles({
   pending: boolean;
   onMark: (paths: string[], viewed: boolean) => void;
 }) {
+  const ru = useDiffLanguage() === "ru";
   const [fileFilter, setFileFilter] = useDiffState(fileFilters, diffIdentity);
   const [optimistic, setOptimistic] = useState<{
     source: MergeRequestDiff;
@@ -150,7 +156,7 @@ export function MergeRequestDiffFiles({
   if (diff.files.length === 0) {
     return (
       <EmptyStatePanel className="m-4 rounded-lg" role="status">
-        No changed files.
+        {ru ? "Нет изменённых файлов." : "No changed files."}
       </EmptyStatePanel>
     );
   }
@@ -159,8 +165,12 @@ export function MergeRequestDiffFiles({
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <span className="text-xs text-muted-foreground">
           {diff.complete
-            ? "Changes from GitLab"
-            : "Only the first files of this diff are shown."}
+            ? ru
+              ? "Изменения из GitLab"
+              : "Changes from GitLab"
+            : ru
+              ? "Показаны только первые файлы с изменениями."
+              : "Only the first files of this diff are shown."}
         </span>
         <Button
           type="button"
@@ -170,7 +180,7 @@ export function MergeRequestDiffFiles({
           disabled={pending || unviewed.length === 0}
           onClick={() => mark(unviewed, true)}
         >
-          Mark all viewed
+          {ru ? "Отметить все как просмотренные" : "Mark all viewed"}
         </Button>
       </div>
       <DiffFilesView
@@ -190,7 +200,7 @@ export function MergeRequestDiffFiles({
         renderFileHeaderExtras={(entry) =>
           entry.file.changedSinceViewed ? (
             <span className="inline-flex items-center rounded-full border border-border px-1.5 text-xs leading-5 text-warning-text">
-              Changed since viewed
+              {ru ? "Изменён после просмотра" : "Changed since viewed"}
             </span>
           ) : null
         }
@@ -212,6 +222,7 @@ export function MergeRequestDiffPanel({
   presentation: DiffPresentation;
   isLive: boolean;
 }) {
+  const ru = useDiffLanguage() === "ru";
   const diff = useMergeRequestDiff(providerId, mergeRequest.key, isLive);
   const setViewed = useSetMergeRequestViewed(providerId);
   const mark = useCallback(
@@ -219,26 +230,31 @@ export function MergeRequestDiffPanel({
       setViewed
         .mutate({ key: mergeRequest.key, paths, viewed })
         .catch((error: unknown) =>
-          toast.error("Couldn't save Viewed", {
-            description: errorText(error),
-          }),
+          toast.error(
+            ru
+              ? "Не удалось сохранить отметку о просмотре"
+              : "Couldn't save Viewed",
+            {
+              description: errorText(error, ru),
+            },
+          ),
         );
     },
-    [mergeRequest.key, setViewed],
+    [mergeRequest.key, setViewed, ru],
   );
   if (diff.data === undefined) {
     if (diff.error !== null) {
       return (
         <EmptyStatePanel className="m-4 rounded-lg" role="status">
           <div className="flex flex-col items-center gap-3 text-center">
-            <span>{errorText(diff.error)}</span>
+            <span>{errorText(diff.error, ru)}</span>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => void diff.refetch()}
             >
-              Retry
+              {ru ? "Повторить" : "Retry"}
             </Button>
           </div>
         </EmptyStatePanel>

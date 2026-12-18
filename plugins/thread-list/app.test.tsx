@@ -218,8 +218,31 @@ describe("thread-list plugin", () => {
       "Закреплённые",
       "Later",
       "Review",
-      "Треды",
+      "В простое",
     ]);
+  });
+
+  it("переводит меню раздела и проверку названия при создании", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    renderList(
+      { organizationMode: "chronological" },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+      },
+    );
+    const trigger = await screen.findByRole("button", {
+      name: "Действия — Review",
+    });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Новый раздел" }),
+    );
+    const input = await screen.findByRole("textbox", {
+      name: "Название раздела",
+    });
+    fireEvent.change(input, { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать раздел" }));
+    expect(await screen.findByText("Введи название раздела.")).toBeTruthy();
   });
 
   it("renders pinned, custom sections, and loose threads in chronological mode", async () => {
@@ -228,7 +251,7 @@ describe("thread-list plugin", () => {
 
     await screen.findByText("Pinned thread");
     expect(rpcCalls.map((call) => call.method)).toEqual(["listPreferences"]);
-    expect(sectionHeaders()).toEqual(["Pinned", "Later", "Review", "Threads"]);
+    expect(sectionHeaders()).toEqual(["Pinned", "Later", "Review", "Idle"]);
     expect(threadIds()).toEqual([
       "thr_pinned",
       "thr_later",
@@ -367,7 +390,7 @@ describe("thread-list plugin", () => {
     renderList({ organizationMode: "project" });
 
     await screen.findByText("Pinned thread");
-    expect(sectionHeaders()).toEqual(["Pinned", "App", "Web", "Threads"]);
+    expect(sectionHeaders()).toEqual(["Pinned", "App", "Web", "Idle"]);
     const appGroup = screen
       .getByTitle("App")
       .closest("[data-sidebar-sticky-group]") as HTMLElement;
@@ -378,7 +401,7 @@ describe("thread-list plugin", () => {
       .closest("[data-sidebar-sticky-group]") as HTMLElement;
     expect(within(webGroup).getByText("Later thread")).not.toBeNull();
     const threadsGroup = screen
-      .getByTitle("Threads")
+      .getByTitle("Idle")
       .closest("[data-sidebar-sticky-group]") as HTMLElement;
     expect(within(threadsGroup).getByText("Personal thread")).not.toBeNull();
   });
@@ -416,10 +439,10 @@ describe("thread-list plugin", () => {
         },
       );
 
-      await screen.findByTitle("Threads");
+      await screen.findByTitle("Idle");
       expect(threadIds()).toEqual(["thr_personal"]);
       expect(sectionHeaders()).toEqual(
-        includeStandardProjects ? ["App", "Web", "Threads"] : ["Threads"],
+        includeStandardProjects ? ["App", "Web", "Idle"] : ["Idle"],
       );
     },
   );
@@ -532,7 +555,7 @@ describe("секции Needs you и Working", () => {
     resetAttentionPreviewCacheForTest();
   });
 
-  it("без настройки не добавляет секции и не запрашивает вопросы", async () => {
+  it("при отключённой группировке не добавляет секции и не запрашивает вопросы", async () => {
     setPreferencesMirrorStorageForTest(null);
     const { list } = renderAttentionList(false);
     await screen.findByText("Waiting thread");
@@ -550,6 +573,7 @@ describe("секции Needs you и Working", () => {
       "Working",
       "Pinned",
     ]);
+    expect(sectionHeaders()).toContain("Idle");
     expect(threadIds().slice(0, 2)).toEqual(["thr_waiting", "thr_running"]);
     expect(
       threadIds().filter((id) => id === "thr_waiting" || id === "thr_running"),

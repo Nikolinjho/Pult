@@ -1,4 +1,7 @@
-import { experimental_PultHttpError, type PultPluginApi } from "@pult/plugin-sdk";
+import {
+  experimental_PultHttpError,
+  type PultPluginApi,
+} from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   type ExperimentalFakeHostRpcCall,
@@ -806,6 +809,7 @@ describe("pult git diff --target mr", () => {
     expect(output).toBe(
       [
         "team/storefront!4 Show totals",
+        "https://git.example.test/team/storefront/-/merge_requests/4",
         "1 files changed, 1 insertions(+), 1 deletions(-)",
         "diff --git a/src/totals.ts b/src/totals.ts",
         "--- a/src/totals.ts",

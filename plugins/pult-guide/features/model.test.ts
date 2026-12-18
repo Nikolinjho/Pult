@@ -152,3 +152,12 @@ it("подписывает бейдж с учётом числа", () => {
   expect(featureBadgeLabel(1)).toBe("1 new feature to explore");
   expect(featureBadgeLabel(3)).toBe("3 new features to explore");
 });
+
+it.each([
+  [1, "1 новая функция"],
+  [12, "12 новых функций"],
+  [22, "22 новые функции"],
+  [29, "29 новых функций"],
+] as const)("согласует подпись счётчика новых функций (%i)", (count, label) => {
+  expect(featureBadgeLabel(count, "ru")).toBe(label);
+});

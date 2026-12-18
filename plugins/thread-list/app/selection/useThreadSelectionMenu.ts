@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import type {
   PluginThreadActionsInlineItem,
@@ -17,6 +18,7 @@ export interface ThreadSelectionMenu {
 export function useThreadSelectionMenu(
   threadIds: readonly string[] | null,
 ): ThreadSelectionMenu | null {
+  const t = useTranslate();
   const store = useThreadSelectionStore();
   const dismissedWithEscape = useRef(false);
   const selection = useSyncExternalStore(store.subscribe, () =>
@@ -33,7 +35,7 @@ export function useThreadSelectionMenu(
                 key: "clear-selection",
                 group: SELECTION_GROUP,
                 action: {
-                  label: "Clear selection",
+                  label: t("Clear selection"),
                   icon: "X",
                   run: () => store.clear(),
                 },
@@ -50,6 +52,6 @@ export function useThreadSelectionMenu(
               store.restoreActiveThreadFocus();
             },
           },
-    [selection, store],
+    [selection, store, t],
   );
 }

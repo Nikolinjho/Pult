@@ -15,11 +15,13 @@ import {
   AgentSignInPanel,
   AgentStep,
   OnboardingLayout,
+  PluginChoices,
   ProjectsStep,
   type AgentLoadingRow,
   type OnboardingAgent,
   type OnboardingRepo,
 } from "./OnboardingViews";
+import { LanguageContext } from "@/lib/i18n";
 import type { AgentSetupState } from "./onboarding-model";
 
 function agent(id: string, state: AgentSetupState): OnboardingAgent {
@@ -48,6 +50,65 @@ function renderAgents(agents: (OnboardingAgent | AgentLoadingRow)[]) {
 }
 
 afterEach(cleanup);
+
+it("показывает и отключённых агентов и сохраняет выбор по идентификатору", () => {
+  const onChoose = vi.fn();
+  render(
+    <AgentStep
+      machineName="Desk"
+      agents={[agent("helper", { status: "ready", detail: null })]}
+      choices={[
+        { id: "helper", displayName: "Helper", enabled: true },
+        { id: "reviewer", displayName: "Reviewer", enabled: false },
+      ]}
+      onChoose={onChoose}
+      loadFailed={null}
+      onInstall={vi.fn()}
+      onSignIn={vi.fn()}
+      onRetryCheck={vi.fn()}
+      onCancelSignIn={vi.fn()}
+      onRecheck={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "helper" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Reviewer" }));
+  expect(onChoose.mock.calls).toEqual([
+    ["helper", false],
+    ["reviewer", true],
+  ]);
+});
+
+it("показывает фактические настройки плагинов и русские названия при первом запуске", () => {
+  const onChoose = vi.fn();
+  render(
+    <LanguageContext.Provider value="ru">
+      <PluginChoices
+        plugins={[
+          { id: "pult--files", enabled: true },
+          { id: "pult--git", enabled: false },
+          { id: "pult--mr-dashboard", enabled: true },
+        ]}
+        pending={undefined}
+        loading={false}
+        onRetry={vi.fn()}
+        onChoose={onChoose}
+      />
+    </LanguageContext.Provider>,
+  );
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(2);
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: "Дерево файлов",
+      description: "Ищи и открывай файлы из рабочей папки треда.",
+    }),
+  );
+  screen.getByRole("checkbox", {
+    name: "Мерж-реквесты GitLab",
+    description:
+      "Подключи GitLab для ревью, комментариев и результатов проверок.",
+  });
+  expect(onChoose).toHaveBeenCalledWith("pult--files", false);
+});
 
 describe("AgentStep", () => {
   it("shows loaded agents in place while others are still loading", () => {
@@ -308,6 +369,71 @@ describe("AgentSignInInstruction", () => {
     fireEvent.click(link);
     expect(onOpenUrl).toHaveBeenCalledExactlyOnceWith(url);
   });
+});
+
+it("показывает ссылку входа, форму и переключатель терминала на русском", () => {
+  const view = {
+    guide: {
+      url: "https://login.example.org/auth",
+      userCode: null,
+      acceptsPastedCode: true,
+    },
+    terminalVisible: false,
+    started: true,
+  };
+  const submit = vi.fn();
+  render(
+    <LanguageContext.Provider value="ru">
+      <p data-testid="login">
+        <AgentSignInInstruction
+          agentName="Atlas"
+          view={view}
+          onOpenUrl={vi.fn()}
+        />
+      </p>
+      <AgentSignInPanel
+        connect={false}
+        agentName="Atlas"
+        view={view}
+        code="1234"
+        codeSubmitted={false}
+        terminal={null}
+        onCodeChange={vi.fn()}
+        onSubmitCode={submit}
+        onCopy={vi.fn()}
+        onToggleTerminal={vi.fn()}
+      />
+    </LanguageContext.Provider>,
+  );
+  expect(screen.getByTestId("login").textContent).toBe(
+    "Войди на сайте login.example.org и вставь полученный код.",
+  );
+  expect(
+    screen
+      .getByRole("link", { name: "login.example.org" })
+      .getAttribute("href"),
+  ).toBe(view.guide.url);
+  expect(
+    screen
+      .getByRole("textbox", { name: "Код авторизации Atlas" })
+      .getAttribute("placeholder"),
+  ).toBe("Вставь код");
+  screen.getByRole("button", { name: "Показать терминал" });
+  fireEvent.click(screen.getByRole("button", { name: "Завершить вход" }));
+  expect(submit).toHaveBeenCalledOnce();
+});
+
+it("даёт русскую инструкцию для входа в терминале без ссылки", () => {
+  render(
+    <LanguageContext.Provider value="ru">
+      <AgentSignInInstruction
+        agentName="Atlas"
+        view={{ guide: null, terminalVisible: true, started: true }}
+        onOpenUrl={vi.fn()}
+      />
+    </LanguageContext.Provider>,
+  );
+  screen.getByText("Войди в Atlas в терминале ниже.");
 });
 
 describe("AgentSignInPanel", () => {

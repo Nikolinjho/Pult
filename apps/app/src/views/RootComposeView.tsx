@@ -255,6 +255,7 @@ export function RootComposeRightPanelToggle({
         shortcut ? `${rightPanelLabel} (${shortcut.label})` : rightPanelLabel
       }
       aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
+      data-workspace-panel-toggle=""
       aria-expanded={isOpen}
       onPointerEnter={preloadThreadSecondaryPanel}
       onFocus={preloadThreadSecondaryPanel}

@@ -1,4 +1,11 @@
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
+import {
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   BRANCH_PICKER_CONTENT_CLASS_NAME,
   BranchPickerNavigation,
@@ -115,6 +122,13 @@ export const MERGE_REQUEST_STATE_CLASS: Record<
   closed: "text-destructive-text",
 };
 
+const MERGE_REQUEST_STATE_LABEL_RU = {
+  open: "Открыт",
+  draft: "Черновик",
+  merged: "Влит",
+  closed: "Закрыт",
+};
+
 const MERGE_REQUEST_STATE_LABEL: Record<ThreadMergeRequest["state"], string> = {
   open: "Open",
   draft: "Draft",
@@ -127,6 +141,7 @@ export function MergeRequestMark({
 }: {
   mergeRequest: ThreadMergeRequest;
 }) {
+  const ru = useDiffLanguage() === "ru";
   return (
     <span className="flex shrink-0 items-center gap-1 tabular-nums">
       <span
@@ -140,12 +155,12 @@ export function MergeRequestMark({
       {mergeRequest.needsAttention ? (
         <Icon
           name="X"
-          aria-label="Needs you"
+          aria-label={ru ? "Требует внимания" : "Needs you"}
           className="size-3 shrink-0 text-destructive-text [&_path]:stroke-[2.75]"
         />
       ) : mergeRequest.pipelineRunning ? (
         <span
-          aria-label="Pipeline running"
+          aria-label={ru ? "Пайплайн выполняется" : "Pipeline running"}
           className="flex size-3 shrink-0 items-center justify-center"
         >
           <span className="size-1.5 rounded-full bg-attention" />
@@ -164,6 +179,7 @@ function MergeRequestName({
 }: {
   mergeRequest: ThreadMergeRequest;
 }) {
+  const ru = useDiffLanguage() === "ru";
   return (
     <span
       className={cn(
@@ -177,7 +193,11 @@ function MergeRequestName({
       </span>
       {isLive(mergeRequest) ? null : (
         <span className="shrink-0 text-muted-foreground">
-          {MERGE_REQUEST_STATE_LABEL[mergeRequest.state]}
+          {
+            (ru ? MERGE_REQUEST_STATE_LABEL_RU : MERGE_REQUEST_STATE_LABEL)[
+              mergeRequest.state
+            ]
+          }
         </span>
       )}
     </span>
@@ -298,6 +318,7 @@ export function RepositoryPicker({
   repositories,
   mergeRequests = [],
   mergeRequest = null,
+  action,
   onPick,
   onPickMergeRequest,
 }: {
@@ -305,9 +326,11 @@ export function RepositoryPicker({
   repositories: readonly ThreadRepository[];
   mergeRequests?: readonly ThreadMergeRequest[];
   mergeRequest?: ThreadMergeRequest | null;
+  action?: ReactNode;
   onPick: (path: string) => void;
   onPickMergeRequest?: (mergeRequest: ThreadMergeRequest) => void;
 }) {
+  const ru = useDiffLanguage() === "ru";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -324,10 +347,24 @@ export function RepositoryPicker({
     repositories.length > 1 ? repositories.length : mergeRequests.length;
   const label =
     repositories.length === 0
-      ? "Merge request"
+      ? ru
+        ? "Мерж-реквест"
+        : "Merge request"
       : mergeRequests.length === 0
-        ? "Repository"
-        : "Repository and merge request";
+        ? ru
+          ? "Репозиторий"
+          : "Repository"
+        : ru
+          ? "Репозиторий и мерж-реквест"
+          : "Repository and merge request";
+  const search =
+    repositories.length === 0
+      ? ru
+        ? "Поиск мерж-реквестов"
+        : "Search merge requests"
+      : ru
+        ? "Поиск репозиториев"
+        : "Search repositories";
   const highlight =
     mergeRequest === null ? repository?.path : `mr:${mergeRequest.key}`;
   const updateOpen = (next: boolean) => {
@@ -365,7 +402,10 @@ export function RepositoryPicker({
     updateOpen(false);
   };
   return (
-    <div className="px-4 pt-3" data-testid="git-repository-picker">
+    <div
+      className="flex items-center gap-2 px-4 pt-3"
+      data-testid="git-repository-picker"
+    >
       {choosable ? (
         <Popover open={open} onOpenChange={updateOpen}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
@@ -382,12 +422,8 @@ export function RepositoryPicker({
                 inputRef={inputRef}
                 query={query}
                 onQueryChange={setQuery}
-                ariaLabel={`Search ${repositories.length === 0 ? "merge requests" : "repositories"}`}
-                placeholder={
-                  repositories.length === 0
-                    ? "Search merge requests"
-                    : "Search repositories"
-                }
+                ariaLabel={search}
+                placeholder={search}
               />
               <div
                 className="min-h-0 max-h-[60vh] overflow-y-auto overscroll-contain p-1"
@@ -396,8 +432,12 @@ export function RepositoryPicker({
                 {groups.length === 0 ? (
                   <div className="px-2 py-1.5 text-xs text-muted-foreground">
                     {repositories.length === 0
-                      ? "No merge requests"
-                      : "No repositories"}
+                      ? ru
+                        ? "Нет мерж-реквестов"
+                        : "No merge requests"
+                      : ru
+                        ? "Нет репозиториев"
+                        : "No repositories"}
                   </div>
                 ) : (
                   groups.map((group, index) => (
@@ -407,14 +447,20 @@ export function RepositoryPicker({
                       groups[index - 1]?.section !== group.section ? (
                         <div className="px-2 pb-1 pt-2 text-2xs text-muted-foreground">
                           {group.section === "child"
-                            ? "Child threads"
-                            : "This thread"}
+                            ? ru
+                              ? "Дочерние треды"
+                              : "Child threads"
+                            : ru
+                              ? "Этот тред"
+                              : "This thread"}
                         </div>
                       ) : null}
                       {group.repository === null ? (
                         repositories.length === 0 ? null : (
                           <div className="px-2 pb-1 pt-2 text-2xs text-muted-foreground">
-                            Other merge requests
+                            {ru
+                              ? "Другие мерж-реквесты"
+                              : "Other merge requests"}
                           </div>
                         )
                       ) : (
@@ -468,6 +514,7 @@ export function RepositoryPicker({
       ) : (
         trigger
       )}
+      {action}
     </div>
   );
 }

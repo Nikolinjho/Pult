@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
 import { useSdk } from "@pult/plugin-sdk/app";
 import { toast } from "sonner";
 import { formatReviewMessage } from "./review-comments-format.js";
@@ -21,6 +22,7 @@ export function formatReviewCount(count: number): string {
 }
 
 export function useSendReviewComments(threadId: string) {
+  const ru = useDiffLanguage() === "ru";
   const sdk = useSdk();
   const pending = usePendingReviewSend(threadId);
 
@@ -40,12 +42,19 @@ export function useSendReviewComments(threadId: string) {
       });
       removeReviewComments(threadId, ids);
       toast.success(
-        `${delivery === "queued" ? "Queued" : "Sent"} ${formatReviewCount(comments.length)}`,
+        ru
+          ? `${delivery === "queued" ? "В очереди" : "Отправлено"} — ${comments.length} комм.`
+          : `${delivery === "queued" ? "Queued" : "Sent"} ${formatReviewCount(comments.length)}`,
       );
     } catch (error) {
-      toast.error("Couldn't send review comments", {
-        description: error instanceof Error ? error.message : String(error),
-      });
+      toast.error(
+        ru
+          ? "Не удалось отправить комментарии"
+          : "Couldn't send review comments",
+        {
+          description: error instanceof Error ? error.message : String(error),
+        },
+      );
     } finally {
       finishReviewSend(threadId);
     }

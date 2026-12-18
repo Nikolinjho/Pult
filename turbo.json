@@ -1310,6 +1310,17 @@
     "pult-plugin-environment-git-worktree#typecheck": {
       "dependsOn": ["@pult/plugin-sdk#build:types", "topo"]
     },
+    "pult-plugin-pult--files#typecheck": {
+      "dependsOn": ["@pult/plugin-sdk#build:types", "topo"]
+    },
+    "pult-plugin-pult--files#test": {
+      "env": ["VITEST_MAX_WORKERS"],
+      "dependsOn": [
+        "//#ensure-native-modules",
+        "@pult/plugin-sdk#build",
+        "topo"
+      ]
+    },
     "pult-plugin-pult--git#typecheck": {
       "dependsOn": ["@pult/plugin-sdk#build:types", "topo"]
     },

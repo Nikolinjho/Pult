@@ -28,26 +28,28 @@ export const TONE_TEXT: Record<Tone, string> = {
   muted: "text-muted-foreground",
 };
 
-export function relativeTime(iso: string, now: number): string {
+export function relativeTime(iso: string, now: number, ru = false): string {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return "";
   const minutes = Math.max(0, Math.floor((now - then) / 60_000));
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return ru ? "сейчас" : "now";
+  if (minutes < 60) return `${minutes}${ru ? " мин" : "m"}`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return `${hours}${ru ? " ч" : "h"}`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return "yesterday";
-  return `${days}d`;
+  if (days === 1) return ru ? "вчера" : "yesterday";
+  return `${days}${ru ? " дн" : "d"}`;
 }
 
-export function formatDuration(seconds: number | null): string {
+export function formatDuration(seconds: number | null, ru = false): string {
   if (seconds === null) return "";
   const rounded = Math.round(seconds);
-  if (rounded < 60) return `${rounded}s`;
+  if (rounded < 60) return `${rounded}${ru ? " с" : "s"}`;
   const minutes = Math.floor(rounded / 60);
   const rest = rounded % 60;
-  return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
+  return rest === 0
+    ? `${minutes}${ru ? " мин" : "m"}`
+    : `${minutes}${ru ? " мин" : "m"} ${rest}${ru ? " с" : "s"}`;
 }
 
 export interface PipelineChip {

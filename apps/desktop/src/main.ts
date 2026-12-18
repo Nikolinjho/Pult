@@ -1,3 +1,4 @@
+import { registerDesktopUpdateIpc } from "./desktop-update.js";
 import { resolvePultAppRuntimeState } from "../../../packages/pult-app/src/launcher.js";
 import { pathToFileURL } from "node:url";
 import { hostToolchain } from "@pult/process-utils";
@@ -1180,6 +1181,11 @@ async function finishQuit(): Promise<void> {
 }
 
 function registerDesktopIpc(): void {
+  registerDesktopUpdateIpc(
+    applicationWindowWebContentsIds,
+    () => currentRuntime?.serverUrl,
+    getCurrentDesktopInfo,
+  );
   registerDesktopWindowFocusIpc(applicationWindowWebContentsIds);
   registerDesktopAttentionIpc(applicationWindowWebContentsIds);
   registerDesktopNotificationIpc(applicationWindowWebContentsIds, {
@@ -1684,20 +1690,23 @@ async function runDesktopApp(): Promise<void> {
     logger: desktopLogger,
     preloadPath: findBarPreloadPath,
   });
-  ipcMain.on(PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL, (event, payload: unknown) => {
-    if (
-      !applicationWindowWebContentsIds.has(event.sender.id) ||
-      event.senderFrame !== event.sender.mainFrame
-    ) {
-      return;
-    }
-    const parsed = pultDesktopWindowFindRequestSchema.safeParse(payload);
-    const browserWindow = resolveApplicationWindow(event.sender);
-    if (!parsed.success || browserWindow === null) {
-      return;
-    }
-    desktopFindViewManager?.open(browserWindow, parsed.data);
-  });
+  ipcMain.on(
+    PULT_DESKTOP_OPEN_WINDOW_FIND_CHANNEL,
+    (event, payload: unknown) => {
+      if (
+        !applicationWindowWebContentsIds.has(event.sender.id) ||
+        event.senderFrame !== event.sender.mainFrame
+      ) {
+        return;
+      }
+      const parsed = pultDesktopWindowFindRequestSchema.safeParse(payload);
+      const browserWindow = resolveApplicationWindow(event.sender);
+      if (!parsed.success || browserWindow === null) {
+        return;
+      }
+      desktopFindViewManager?.open(browserWindow, parsed.data);
+    },
+  );
   ipcMain.on(PULT_DESKTOP_RELOAD_WINDOW_CHANNEL, (event) => {
     if (
       !applicationWindowWebContentsIds.has(event.sender.id) ||

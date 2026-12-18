@@ -15,7 +15,7 @@ import { makeWorkspaceMergeBase, makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { GitStatusRow } from "../../contract.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
-import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
+import { DiffTab } from "./DiffTab.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -100,58 +100,6 @@ function renderTab(
     },
   );
 }
-
-function VisibilityProbe(props: ExperimentalThreadTabProps) {
-  return <output>{String(useDiffTabVisible(props))}</output>;
-}
-
-describe("useDiffTabVisible", () => {
-  it.each([
-    [
-      "hidden without an environment",
-      null,
-      { outcome: "available" as const, workspace: makeWorkspaceStatus() },
-      "false",
-    ],
-    [
-      "shown for a git workspace",
-      { id: "env-1" },
-      { outcome: "available" as const, workspace: makeWorkspaceStatus() },
-      "true",
-    ],
-    [
-      "hidden for a workspace that is not a git repository",
-      { id: "env-1" },
-      {
-        outcome: "not_applicable" as const,
-        reason: "non_git_environment" as const,
-        message: "Not a git repository.",
-      },
-      "false",
-    ],
-    [
-      "shown while status fails, so the tab can offer Retry",
-      { id: "env-1" },
-      { outcome: "failed" as const, message: "Host is offline." },
-      "true",
-    ],
-  ])("is %s", async (_label, environment, row, visible) => {
-    renderSlot(
-      { component: VisibilityProbe },
-      { threadId: "thr-1", environment },
-      {
-        rpc: { ...RPC, status: statusRows(row) } as PluginRpcTestHandlers<
-          typeof gitRpcContract
-        >,
-        experimental_rpcContract: gitRpcContract,
-        pluginId: "pult--git",
-      },
-    );
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(visible),
-    );
-  });
-});
 
 describe("DiffTab", () => {
   it("возвращает коммит, фильтры и раскрытый файл отдельно для каждого треда в общей папке", async () => {

@@ -662,11 +662,12 @@ function EnvironmentThreadGroupHeaderActions({
   onOpenChange,
   onCloseAutoFocus,
 }: EnvironmentThreadGroupHeaderActionsProps) {
+  const t = useTranslate();
   return (
     <SidebarRowControls
       primaryAction={
         <SidebarControlButton
-          label="New thread in environment"
+          label={t("New thread in environment")}
           icon="MessageSquarePlus"
           onClick={onCreateNewThread}
         />
@@ -678,7 +679,7 @@ function EnvironmentThreadGroupHeaderActions({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Environment actions"
+            aria-label={t("Environment actions")}
             data-sidebar-rename-anchor=""
             className={SIDEBAR_CONTROL_BUTTON_CLASS}
           >
@@ -692,7 +693,7 @@ function EnvironmentThreadGroupHeaderActions({
           side="right"
           align="start"
           sideOffset={8}
-          mobileTitle="Environment actions"
+          mobileTitle={t("Environment actions")}
           onCloseAutoFocus={onCloseAutoFocus}
         >
           <DropdownMenuItem
@@ -701,7 +702,7 @@ function EnvironmentThreadGroupHeaderActions({
             }}
           >
             <Icon name="Edit" aria-hidden="true" />
-            Rename
+            {t("Rename")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={archiveThreadsPending}
@@ -714,7 +715,7 @@ function EnvironmentThreadGroupHeaderActions({
             }}
           >
             <Icon name="Archive" aria-hidden="true" />
-            Archive
+            {t("Archive")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -737,6 +738,7 @@ function EnvironmentThreadGroupHeader({
   onCreateNewThread,
   onToggleCollapsed,
 }: EnvironmentThreadGroupHeaderProps) {
+  const t = useTranslate();
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const environmentProviders = useEnvironmentProviders();
   const providerLookup = findEnvironmentDisplayProvider(
@@ -765,7 +767,7 @@ function EnvironmentThreadGroupHeader({
     id: environmentId,
     ownerKey: `environment:${environmentId}:${representativeThread.id}`,
     name: representativeThread.environment?.name ?? "",
-    label: "Environment name",
+    label: t("Environment name"),
     placeholder:
       resolveEnvironmentDisplayName(
         {
@@ -839,8 +841,14 @@ function EnvironmentThreadGroupHeader({
           disabled={rename.isEditing}
           className={rename.isEditing ? "hidden" : undefined}
           isCollapsed={isCollapsed}
-          expandLabel={`Expand ${displayName} threads`}
-          collapseLabel={`Collapse ${displayName} threads`}
+          expandLabel={t("Expand {name} threads").replace(
+            "{name}",
+            () => displayName,
+          )}
+          collapseLabel={t("Collapse {name} threads").replace(
+            "{name}",
+            () => displayName,
+          )}
           onToggle={() => onToggleCollapsed(environmentId)}
           revealOnHover={!isCollapsed}
         />
@@ -1262,6 +1270,7 @@ const SectionTreeItemRow = memo(function SectionTreeItemRow({
   sortableRef,
   sortableStyle,
 }: SectionTreeItemRowProps) {
+  const t = useTranslate();
   const sdk = useSdk();
   const sectionName = section.name;
   const rename = useSidebarRename({
@@ -1269,7 +1278,7 @@ const SectionTreeItemRow = memo(function SectionTreeItemRow({
     id: section.id,
     ownerKey: `section:${section.id}:section:${depthOffset}`,
     name: sectionName,
-    label: "Section name",
+    label: t("Section name"),
     onSave: (name) => sdk.threadSections.update({ id: section.id, name }),
   });
   const [isTopLevelActionsOpen, setIsTopLevelActionsOpen] = useState(false);
@@ -1354,7 +1363,7 @@ const SectionTreeItemRow = memo(function SectionTreeItemRow({
   if (depthOffset === 0) {
     const topLevelActions = (
       <SidebarHeaderControls
-        label={`${sectionName} section`}
+        label={t("{label} section").replace("{label}", () => sectionName)}
         sectionId={buildSidebarEntitySectionId("section", section.id)}
         onNewThread={
           onCreateThreadInSection
@@ -2154,13 +2163,14 @@ function ProjectRowComponent({
   projectRowRef,
   projectRowStyle,
 }: ProjectRowProps) {
+  const t = useTranslate();
   const sdk = useSdk();
   const rename = useSidebarRename({
     kind: "project",
     id: project.id,
     ownerKey: `project:${project.id}`,
     name: project.name,
-    label: "Project name",
+    label: t("Project name"),
     onSave: (name) => sdk.projects.update({ projectId: project.id, name }),
   });
   const [isDropdownActionsOpen, setIsDropdownActionsOpen] = useState(false);
@@ -2191,12 +2201,12 @@ function ProjectRowComponent({
         toast.error(
           getMutationErrorMessage({
             error,
-            fallbackMessage: "Failed to remove project.",
+            fallbackMessage: t("Failed to remove project."),
           }),
         );
       })
       .finally(() => setIsRemovePending(false));
-  }, [project.id, sdk]);
+  }, [project.id, sdk, t]);
   const projectActions = (
     <SidebarHeaderControls
       label={project.name}
@@ -2273,9 +2283,11 @@ function ProjectRowComponent({
         onOpenChange={setIsRemoveDialogOpen}
       >
         <ConfirmDeleteDialogContent
-          title={`Remove ${project.name}?`}
-          description="The project and its threads are removed from Pult. This cannot be undone."
-          confirmLabel="Remove project"
+          title={t("Remove {name}?").replace("{name}", () => project.name)}
+          description={t(
+            "The project and its threads are removed from Pult. This cannot be undone.",
+          )}
+          confirmLabel={t("Remove project")}
           pending={isRemovePending}
           onConfirm={confirmRemove}
           onCancel={() => setIsRemoveDialogOpen(false)}

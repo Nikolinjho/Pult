@@ -69,6 +69,7 @@ import { toThreadActionTarget } from "@/lib/thread-actions/thread-action-target"
 import { Button } from "@pult/shared-ui/button";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { useTranslate } from "@/lib/i18n";
 import { PluginThreadHeaderActions } from "@/components/plugin/PluginThreadHeaderActions";
 import { ThreadWorkspaceOpenButton } from "@/components/thread/ThreadWorkspaceOpenButton";
 import {
@@ -812,6 +813,7 @@ function ThreadDetailViewInternal(
   const toggleConversationCollapse = useCallback(() => {
     setStoredConversationCollapsed((collapsed) => !collapsed);
   }, [setStoredConversationCollapsed]);
+  const translate = useTranslate();
   const secondaryPanelFixedTabs = useMemo<
     readonly SecondaryPanelFixedTab[]
   >(() => {
@@ -833,9 +835,11 @@ function ThreadDetailViewInternal(
           (reference) => {
             panel.openTab({ tab: reference, availability: "fixed" });
           },
+          translate,
         ),
       );
   }, [
+    translate,
     threadTabEnvironment,
     fixedPanelTabsState.secondary.tabs,
     threadFixedTabs.entries,

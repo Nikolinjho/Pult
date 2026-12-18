@@ -40,7 +40,7 @@ export const settingDescriptions = {
   "Tool timeline":
     "How much of each tool call the thread timeline shows. Hidden calls fold into one row you can open. Shell commands at Summary or below get short titles for reads, lists and searches.",
   "Setup guide":
-    "Walk through connecting an agent and adding local projects again.",
+    "Choose agents, plugins and projects again, or take a tour of the workspace.",
   "Open links in the in-app browser": "Open web links inside Pult.",
   "Terminal renderer":
     "Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects.",
@@ -63,7 +63,7 @@ export const settingDescriptions = {
     "What draws New thread, Plugins, Skills, and plugin pages in the sidebar.",
   "Sidebar thread list": "Which plugin draws your threads in the sidebar.",
   "Show Needs you and Working sections":
-    "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Pinned threads stay in Pinned.",
+    "Threads waiting on your answer or approval rise to the top with a preview of the request, and running threads gather under Working. Other active threads appear under Idle. Pinned threads stay in Pinned.",
   "Badge for new features":
     "Count features added since you last opened What's in Pult on its navigation entry, until you explore them.",
   "Sidebar footer": "Drag to reorder.",

@@ -70,6 +70,7 @@ export function CheckboxFilterPicker({
   allLabel,
   triggerLabel,
   triggerIcon = "Filter",
+  filterLabel,
   options,
   selection,
   onChange,
@@ -81,6 +82,7 @@ export function CheckboxFilterPicker({
   allLabel: string;
   triggerLabel: string;
   triggerIcon?: IconName;
+  filterLabel?: string;
   options: readonly CheckboxFilterOption[];
   selection: CheckboxFilterSelection;
   onChange: (selection: CheckboxFilterSelection) => void;
@@ -114,7 +116,7 @@ export function CheckboxFilterPicker({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`Filter by ${label.toLowerCase()}`}
+          aria-label={filterLabel ?? `Filter by ${label.toLowerCase()}`}
           className={cn(
             CHECKBOX_FILTER_TRIGGER_CLASS,
             selection === null
@@ -150,7 +152,7 @@ export function CheckboxFilterPicker({
             inputRef={inputRef}
             query={query}
             onQueryChange={setQuery}
-            ariaLabel={`Search ${label.toLowerCase()}`}
+            ariaLabel={searchPlaceholder ?? `Search ${label.toLowerCase()}`}
             placeholder={searchPlaceholder ?? `Search ${label.toLowerCase()}`}
           />
           <div

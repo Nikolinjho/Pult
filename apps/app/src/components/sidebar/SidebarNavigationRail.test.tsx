@@ -409,6 +409,73 @@ describe("Rail", () => {
     expect(currentRailLabels()).toEqual(["Docs"]);
   });
 
+  it.each([
+    [
+      "ru",
+      "Автоматизации",
+      "Панель MR",
+      "Что нового в Pult, 29 новых функций",
+      "29 новых функций",
+    ],
+    [
+      "en",
+      "Automations",
+      "MR dashboard",
+      "What's in Pult, 29 new features to explore",
+      "29 new features to explore",
+    ],
+  ] as const)(
+    "подписывает кнопки встроенных панелей и оставляет название сторонней панели без изменений (%s)",
+    async (language, automations, dashboard, guide, badgeLabel) => {
+      const badge = { count: 29, tone: "neutral", label: badgeLabel } as const;
+      for (const [pluginId, id, title] of [
+        [AUTOMATIONS_PLUGIN_ID, "automations", "Automations"],
+        ["pult--mr-dashboard", "mr-dashboard", "MR dashboard"],
+        ["pult-guide", "features", "What's in Pult"],
+      ] as const) {
+        setPluginSlotRegistrations(
+          pluginId,
+          registrationSet({
+            navPanels: [
+              {
+                id,
+                title,
+                icon: "BookOpen",
+                path: id,
+                component: () => null,
+                ...(id === "features"
+                  ? { experimental_useBadge: () => badge }
+                  : {}),
+              },
+            ],
+          }),
+        );
+      }
+      renderRail(THREAD_PATH, {
+        language,
+        visibleKeys: [
+          "__bb__/automations",
+          "pult--mr-dashboard/mr-dashboard",
+          "pult-guide/features",
+          "garden/docs",
+        ],
+      });
+      await waitFor(() =>
+        expect(railLabels()).toEqual(
+          expect.arrayContaining([automations, dashboard, guide, "Docs"]),
+        ),
+      );
+      expect(railBadgeText(guide)).toBe("29");
+      fireEvent.click(railButton(dashboard));
+      expect(pathname()).toBe(
+        getPluginPanelRoutePath({
+          pluginId: "pult--mr-dashboard",
+          path: "mr-dashboard",
+        }),
+      );
+    },
+  );
+
   it("lists the Automations panel as a destination", () => {
     setPluginSlotRegistrations(
       AUTOMATIONS_PLUGIN_ID,

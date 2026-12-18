@@ -32,7 +32,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Sidebar thread list"]]:
     "Плагин для отображения тредов в боковой панели.",
   [settingDescriptions["Show Needs you and Working sections"]]:
-    "Треды, где нужен ответ или подтверждение, появятся вверху с текстом запроса. Активные треды попадут в раздел «В работе». Закреплённые останутся на месте.",
+    "Треды, где нужен ответ или подтверждение, появятся вверху с текстом запроса. Запущенные треды попадут в раздел «В работе», остальные — в «В простое». Закреплённые останутся на месте.",
   [settingDescriptions["Badge for new features"]]:
     "Показывает, сколько функций добавилось с последнего открытия раздела «Что нового в Pult».",
   [settingDescriptions["Source code"]]:
@@ -68,7 +68,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Tool timeline"]]:
     "Выбери объём сведений о вызовах. Скрытые вызовы можно развернуть одной строкой.",
   [settingDescriptions["Setup guide"]]:
-    "Повторно пройти подключение агента и добавление локальных проектов.",
+    "Заново выбери агентов, плагины и проекты или пройди тур по рабочему экрану.",
   [settingDescriptions["Open links in the in-app browser"]]:
     "Открывать веб-страницы внутри Pult.",
   [settingDescriptions["Terminal renderer"]]:

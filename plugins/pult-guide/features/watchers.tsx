@@ -25,6 +25,7 @@ import {
 } from "./store";
 
 export function useFeaturesBadge(): ExperimentalBadge | null {
+  const language = useUiPreference("appearance.language");
   const showBadge = useUiPreference("features.showBadge");
   const { declarations } = useFeatureDeclarations({ refresh: false });
   const { explored } = useExploredFeatures();
@@ -35,7 +36,7 @@ export function useFeaturesBadge(): ExperimentalBadge | null {
     [baseline, declarations, explored],
   );
   if (showBadge === false || count === 0) return null;
-  return { count, tone: "neutral", label: featureBadgeLabel(count) };
+  return { count, tone: "neutral", label: featureBadgeLabel(count, language) };
 }
 
 export function visitedPlaces(

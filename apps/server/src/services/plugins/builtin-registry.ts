@@ -117,8 +117,18 @@ export const BUILTIN_PLUGINS = [
     defaultEnabled: true,
   },
   {
+    name: "files",
+    pluginId: "pult--files",
+    defaultEnabled: true,
+  },
+  {
     name: "git",
     pluginId: "pult--git",
+    defaultEnabled: true,
+  },
+  {
+    name: "mr-dashboard",
+    pluginId: "pult--mr-dashboard",
     defaultEnabled: true,
   },
   {
@@ -210,11 +220,6 @@ export const OFFICIAL_PLUGINS = [
   {
     name: "memory",
     pluginId: "memory",
-    defaultEnabled: true,
-  },
-  {
-    name: "mr-dashboard",
-    pluginId: "pult--mr-dashboard",
     defaultEnabled: true,
   },
   {

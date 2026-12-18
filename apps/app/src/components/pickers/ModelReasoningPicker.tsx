@@ -983,6 +983,7 @@ export function ModelReasoningPicker({
       }
       aria-keyshortcuts={toggleShortcut?.ariaKeyshortcuts}
       disabled={disabled}
+      data-promptbox-model-control=""
       {...ModelReasoningMenu.intentProps}
       onKeyDown={handleReasoningArrowKeyDown}
       className={cn(
@@ -1334,6 +1335,7 @@ export function ModelReasoningPicker({
                             : undefined
                         }
                         disabled={disabled || option.disabled}
+                        data-promptbox-model-control={selected ? "" : undefined}
                         {...ModelReasoningMenu.intentProps}
                         onKeyDown={
                           selected ? handleReasoningArrowKeyDown : undefined

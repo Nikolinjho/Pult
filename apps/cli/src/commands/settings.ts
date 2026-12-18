@@ -543,7 +543,7 @@ export function registerSettingsCommands(
 
   settings
     .command("replay-onboarding")
-    .description("Show the first-run setup guide again")
+    .description("Repeat first-run setup and the optional interface tour")
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
@@ -915,6 +915,31 @@ export function registerSettingsCommands(
           refresh: opts.refresh,
         });
         printJsonResult(result);
+      }),
+    );
+
+  settings
+    .command("update <version>")
+    .description(
+      "Install the latest stable macOS release from the bundled CLI and restart once threads are idle",
+    )
+    .action(
+      action(async (version: string) => {
+        if (process.env.PULT_THREAD_ID)
+          throw new Error("Run the update from a terminal outside Pult.");
+        const { fileURLToPath } = await import("node:url");
+        const entry = fileURLToPath(import.meta.url);
+        const marker = "/Pult.app/Contents/Resources/";
+        const directory = entry.indexOf(marker);
+        if (directory < 0 || process.platform !== "darwin")
+          throw new Error("Use the CLI bundled with Pult for Mac.");
+        const resources = entry.slice(0, directory + marker.length);
+        const { execHostFile } = await import("@pult/process-utils");
+        await execHostFile(process.execPath, [
+          resources + "updater/update-pult.mjs",
+          version,
+        ]);
+        console.log(`Installed Pult ${version}.`);
       }),
     );
 

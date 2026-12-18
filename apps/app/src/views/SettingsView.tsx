@@ -1,3 +1,4 @@
+import { InterfaceTourButton } from "@/components/onboarding/InterfaceTourButton";
 import { SnoozePresetsSetting } from "@/components/settings/SnoozePresetsSetting";
 import {
   settingDescriptions,
@@ -1047,15 +1048,18 @@ export function GeneralSettingsSection({
             label="Setup guide"
             description={settingDescriptions["Setup guide"]}
           >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={generalSettingsDisabled}
-              onClick={onReplaySetupGuide}
-            >
-              {t("Show setup guide")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={generalSettingsDisabled}
+                onClick={onReplaySetupGuide}
+              >
+                {t("Show setup guide")}
+              </Button>
+              <InterfaceTourButton />
+            </div>
           </SettingsWithControl>
         </div>
       </SettingsSection>

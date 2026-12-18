@@ -1,4 +1,20 @@
 @layer components {
+  [data-promptbox-compact-content] .prompt-remove-quote,
+  .ProseMirror[contenteditable="false"] .prompt-remove-quote {
+    display: none;
+  }
+
+  [data-promptbox-compact-content]
+    .node-blockquote
+    :where(
+      [data-node-view-wrapper],
+      [data-node-view-content],
+      [data-node-view-content-react]
+    ) {
+    display: inline;
+    padding: 0;
+  }
+
   .ProseMirror ::selection {
     background-color: var(--surface-selected);
   }
@@ -66,6 +82,21 @@
 }
 
 @container follow-up-composer style(--follow-up-composer-container-compact: true) {
+  [data-promptbox-collapsed] .prompt-remove-quote {
+    display: none;
+  }
+
+  [data-promptbox-collapsed]
+    .node-blockquote
+    :where(
+      [data-node-view-wrapper],
+      [data-node-view-content],
+      [data-node-view-content-react]
+    ) {
+    display: inline;
+    padding: 0;
+  }
+
   [data-promptbox] [data-promptbox-layout] {
     height: 100%;
   }

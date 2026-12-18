@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   experimental_SidebarNavigationIcon as SidebarNavigationIcon,
   experimental_useSidebarNavigation,
+  experimental_useUiPreference,
   type ExperimentalSidebarNavigationItem,
 } from "@pult/plugin-sdk/app";
 import {
@@ -51,6 +52,7 @@ function SidebarNavigationItemMenuItems({
   menu: MenuSurface;
   canOpenInSplit: boolean;
 }) {
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
   const { actions } = experimental_useSidebarNavigation();
   const { disablePending, disable } = useDisablePlugin(item.id);
   const Item = menu === "context" ? ContextMenuItem : DropdownMenuItem;
@@ -66,30 +68,34 @@ function SidebarNavigationItemMenuItems({
               onSelect={() => actions.activate(item.id, { target: "split" })}
             >
               <Icon name="Columns2" aria-hidden="true" />
-              Open in split
+              {ru ? "Открыть в соседней панели" : "Open in split"}
             </Item>
           ) : null}
           <Item onSelect={() => actions.openDetails(item.id)}>
             <Icon name="Info" aria-hidden="true" />
-            View details
+            {ru ? "Подробнее" : "View details"}
           </Item>
           <Separator />
         </>
       ) : null}
       <Item onSelect={() => actions.setVisible(item.id, false)}>
         <Icon name="EyeOff" aria-hidden="true" />
-        Hide from {surface}
+        {ru
+          ? surface === "rail"
+            ? "Скрыть с панели значков"
+            : "Скрыть из боковой панели"
+          : `Hide from ${surface}`}
       </Item>
       <Item onSelect={() => actions.openCustomize()}>
         <Icon name="SlidersHorizontal" aria-hidden="true" />
-        Customize navigation
+        {ru ? "Настроить навигацию" : "Customize navigation"}
       </Item>
       {isPluginItem ? (
         <>
           <Separator />
           <Item disabled={disablePending} onSelect={disable}>
             <Icon name="Unavailable" aria-hidden="true" />
-            Disable
+            {ru ? "Отключить" : "Disable"}
           </Item>
         </>
       ) : null}
@@ -97,9 +103,14 @@ function SidebarNavigationItemMenuItems({
   );
 }
 
-export function sidebarNavigationItemMenuLabel(
+export function useSidebarNavigationItemMenuLabel(
   item: ExperimentalSidebarNavigationItem,
 ): string {
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  if (ru)
+    return item.pluginId === null
+      ? `Параметры «${item.label}»`
+      : `Параметры панели «${item.label}»`;
   return item.pluginId === null
     ? `${item.label} options`
     : `${item.label} panel options`;
@@ -118,10 +129,11 @@ export function SidebarNavigationItemContextMenu({
   onOpenChange?: (isOpen: boolean) => void;
   children: ReactNode;
 }) {
+  const label = useSidebarNavigationItemMenuLabel(item);
   return (
     <ContextMenu {...(onOpenChange ? { onOpenChange } : {})}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent aria-label={sidebarNavigationItemMenuLabel(item)}>
+      <ContextMenuContent aria-label={label}>
         <SidebarNavigationItemMenuItems
           item={item}
           surface={surface}
@@ -146,6 +158,7 @@ export function SidebarNavigationItemDropdownMenu({
   onOpenChange: (isOpen: boolean) => void;
   trigger: ReactNode;
 }) {
+  const label = useSidebarNavigationItemMenuLabel(item);
   return (
     <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -153,7 +166,7 @@ export function SidebarNavigationItemDropdownMenu({
         side="right"
         align="start"
         sideOffset={4}
-        aria-label={sidebarNavigationItemMenuLabel(item)}
+        aria-label={label}
       >
         <SidebarNavigationItemMenuItems
           item={item}
@@ -181,6 +194,7 @@ export function SidebarNavigationMoreMenu({
   sideOffset: number;
   testId: string;
 }) {
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
   const { actions } = experimental_useSidebarNavigation();
   return (
     <DropdownMenu>
@@ -214,7 +228,7 @@ export function SidebarNavigationMoreMenu({
         {hidden.length > 0 ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={() => actions.openCustomize()}>
           <Icon name="SlidersHorizontal" aria-hidden="true" />
-          Customize navigation
+          {ru ? "Настроить навигацию" : "Customize navigation"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

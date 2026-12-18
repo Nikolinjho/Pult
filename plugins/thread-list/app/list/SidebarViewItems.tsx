@@ -1,4 +1,4 @@
-import { useTranslate } from "../language.js";
+import { useTranslate, useThreadListLanguage } from "../language.js";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   DropdownMenuGroup,
@@ -168,11 +168,13 @@ function SidebarOrganizeItems() {
 }
 
 function SidebarSortItems() {
+  const language = useThreadListLanguage();
   const t = useTranslate();
   const [sort, setSort] = useAtom(sidebarChronologicalSortAtom);
   const [savedDirection, setDirection] = useAtom(sidebarSortDirectionAtom);
   return (
     <ListViewSortItems
+      language={language}
       options={SIDEBAR_SORT_OPTIONS.map((option) => ({
         ...option,
         label: t(option.label),

@@ -1,3 +1,4 @@
+import { english, type Translate } from "@/lib/i18n";
 import { hasThreadId } from "@/lib/thread-id";
 import { useFixedPanelTabsStateSnapshot } from "@/lib/fixed-panel-tabs";
 import { useThreadTabs } from "@/hooks/queries/thread-tabs-query";
@@ -35,14 +36,26 @@ export function createThreadFixedTabDescriptor(
   threadId: string,
   environment: ExperimentalThreadEnvironment | null,
   open: (reference: AppFixedTabReference) => void,
+  t: Translate = english,
 ) {
-  const tooltip = entry.slot.tooltip ?? entry.slot.title;
+  const title = entry.slot.pluginId.startsWith("pult--")
+    ? t(entry.slot.title)
+    : entry.slot.title;
+  const tooltip = entry.slot.tooltip ?? title;
   const Component = entry.slot.component;
   return {
-    ariaLabel: `Show ${tooltip.toLowerCase()} panel`,
-    label: entry.slot.title,
+    ariaLabel: t("Show {panel} panel").replace(
+      "{panel}",
+      tooltip.toLowerCase(),
+    ),
+    label: title,
     leadingVisual: (
-      <PluginItemIcon pluginId={entry.slot.pluginId} icon={entry.slot.icon} />
+      <span
+        className="contents"
+        data-thread-plugin-tab={`${entry.slot.pluginId}/${entry.slot.id}`}
+      >
+        <PluginItemIcon pluginId={entry.slot.pluginId} icon={entry.slot.icon} />
+      </span>
     ),
     onSelect: () => open(entry.reference),
     tab: entry.tab,

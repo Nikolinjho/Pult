@@ -324,7 +324,7 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
         submission={{
           isSubmitting,
           disabled,
-          disabledReason,
+          disabledReason: disabledReason && t(disabledReason),
           title: t(submitTitle),
         }}
         autoFocus={autoFocus}

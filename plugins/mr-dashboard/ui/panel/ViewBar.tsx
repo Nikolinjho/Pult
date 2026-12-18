@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import type { ReactNode } from "react";
 
 export function ViewBar({
@@ -26,9 +27,10 @@ export function Breadcrumb({
   trail: readonly string[];
   current: string;
 }) {
+  const { t } = usePanelLanguage();
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t("Breadcrumb")}
       className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
     >
       <button

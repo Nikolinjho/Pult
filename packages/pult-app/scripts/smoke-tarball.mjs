@@ -48,8 +48,12 @@ const EXPECTED_RUNNING_BUILTIN_PLUGINS = [
   "keep-awake",
   "pdf-preview",
   "provider-retry",
+  "pult--files",
+  "pult--git",
+  "pult--mr-dashboard",
   "scheduled-send",
   "secrets",
+  "thread-list",
 ];
 // The smoke drives every bridge as a canonical Provider Bridge Protocol
 // client, which is the only dialect the bridges still speak. Mirrors
@@ -992,7 +996,7 @@ async function smokeSdkPackage(tarballPath) {
     [
       'import { PULTSdk, PultHttpError } from "pult-app";',
       "",
-      'const Pult = new PULTSdk({ baseUrl: "http://127.0.0.1:38886" });',
+      'const pult = new PULTSdk({ baseUrl: "http://127.0.0.1:38886" });',
       "const error: typeof PultHttpError = PultHttpError;",
       "void pult.status.get();",
       'void pult.experimental_desktopBrowsers.listInstances({ hostId: "smoke-host" });',
@@ -1184,7 +1188,7 @@ async function smokeFullStackAttempt(binDir, sdkDir, attempt) {
         "-e",
         [
           'import { PULTSdk } from "pult-app";',
-          "const Pult = new PULTSdk({ baseUrl: process.env.PULT_SERVER_URL });",
+          "const pult = new PULTSdk({ baseUrl: process.env.PULT_SERVER_URL });",
           "await pult.status.get();",
         ].join("\n"),
       ],

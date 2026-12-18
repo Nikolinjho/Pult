@@ -71,6 +71,11 @@
   "npmRebuild": false,
   "extraResources": [
     {
+      "from": "../../scripts",
+      "to": "updater",
+      "filter": ["update-pult.mjs", "reinstall-pult.mjs", "lib/semver.mjs"]
+    },
+    {
       "from": "../../LICENSE",
       "to": "LICENSE"
     }

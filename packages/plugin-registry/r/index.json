@@ -126,6 +126,10 @@
       "type": "registry:ui"
     },
     {
+      "name": "file-tree",
+      "type": "registry:ui"
+    },
+    {
       "name": "form",
       "type": "registry:ui"
     },

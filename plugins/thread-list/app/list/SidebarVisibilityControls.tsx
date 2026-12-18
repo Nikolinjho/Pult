@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import {
   createContext,
   useCallback,
@@ -66,10 +67,11 @@ export function SidebarVisibilityActionContent({
   visible: boolean;
   label?: string;
 }) {
+  const t = useTranslate();
   return (
     <>
       <Icon name={visible ? "EyeOff" : "Eye"} aria-hidden="true" />
-      {label ?? (visible ? "Hide from sidebar" : "Add to sidebar")}
+      {label ?? (visible ? t("Hide from sidebar") : t("Add to sidebar"))}
     </>
   );
 }
@@ -93,6 +95,7 @@ export function SidebarMore({
   selected?: boolean;
   testIdPrefix?: string;
 }) {
+  const t = useTranslate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [page, setPage] = useState<CompactOverflowPage | null>(null);
   const compact = useIsCompactViewport();
@@ -125,7 +128,9 @@ export function SidebarMore({
                   data-testid={`${testIdPrefix}-more-trigger`}
                 >
                   <Icon name="MoreHorizontal" aria-hidden="true" />
-                  <span className="min-w-0 truncate text-left">More</span>
+                  <span className="min-w-0 truncate text-left">
+                    {t("More")}
+                  </span>
                   {activity ? (
                     <span
                       data-sidebar-more-activity=""
@@ -141,7 +146,12 @@ export function SidebarMore({
               </DropdownMenuTrigger>
             </div>
           </ContextMenuTrigger>
-          <ContextMenuContent aria-label={`${ariaLabel} options`}>
+          <ContextMenuContent
+            aria-label={t("{label} options").replace(
+              "{label}",
+              () => ariaLabel,
+            )}
+          >
             <ContextMenuItem onSelect={onCustomize}>
               <SidebarCustomizeActionContent label={customizeLabel} />
             </ContextMenuItem>
@@ -151,7 +161,7 @@ export function SidebarMore({
           side="right"
           align="start"
           sideOffset={8}
-          mobileTitle={compact && page ? page.title : "More"}
+          mobileTitle={compact && page ? page.title : t("More")}
           aria-label={ariaLabel}
           className="flex max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-0.5rem))] w-56 flex-col overflow-hidden p-1 max-md:min-h-0 max-md:flex-1"
         >
@@ -175,7 +185,7 @@ export function SidebarMore({
                   }}
                 >
                   <Icon name="ChevronLeft" aria-hidden="true" />
-                  Back
+                  {t("Back")}
                 </DropdownMenuItem>
                 <div
                   role="separator"
@@ -234,6 +244,7 @@ export function SidebarOverflowItem({
   onNewThread?: () => void;
   selected?: boolean;
 }) {
+  const t = useTranslate();
   const compact = useIsCompactViewport();
   const compactOverflow = useContext(CompactOverflowContext);
   const content = (close: () => void) => (
@@ -255,7 +266,7 @@ export function SidebarOverflowItem({
             }}
           >
             <Icon name="MessageSquarePlus" aria-hidden="true" />
-            New thread
+            {t("New thread")}
           </Button>
         ) : null
       ) : (
@@ -278,7 +289,10 @@ export function SidebarOverflowItem({
           onAddToSidebar(item.id);
         }}
       >
-        <SidebarVisibilityActionContent visible={false} label="Add to list" />
+        <SidebarVisibilityActionContent
+          visible={false}
+          label={t("Add to list")}
+        />
       </Button>
     </div>
   );

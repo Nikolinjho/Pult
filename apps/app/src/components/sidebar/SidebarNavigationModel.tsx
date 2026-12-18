@@ -32,7 +32,10 @@ import { getPluginNavPanelKey } from "@/components/plugin/pluginNavSidebarOrder"
 import { appToast } from "@/components/ui/app-toast";
 import { invalidatePluginList } from "@/hooks/cache-owners/plugin-cache-owner";
 import { appQueryClient } from "@/lib/app-query-client";
-import { usePluginNavPanelChrome } from "@/lib/plugin-nav-panel-chrome";
+import {
+  pluginPanelTitle,
+  usePluginNavPanelChrome,
+} from "@/lib/plugin-nav-panel-chrome";
 import {
   getPluginDetailRoutePath,
   getPluginPanelRoutePath,
@@ -176,9 +179,13 @@ export function SidebarNavigationModelProvider({
   const panelEntries = usePluginNavPanelChrome();
   const rows = useMemo(
     () =>
-      createSidebarNavigationRows(panelEntries).map((row) =>
-        row.ownerPluginId === null ? { ...row, label: t(row.label) } : row,
-      ),
+      createSidebarNavigationRows(panelEntries).map((row) => ({
+        ...row,
+        label:
+          row.ownerPluginId === null
+            ? t(row.label)
+            : pluginPanelTitle(row.ownerPluginId, row.label, t),
+      })),
     [panelEntries, t],
   );
   const arrangement = useSidebarNavigationArrangement(

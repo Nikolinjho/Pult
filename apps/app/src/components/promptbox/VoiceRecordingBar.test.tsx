@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "@/lib/i18n";
 import { VoiceRecordingBar } from "./VoiceRecordingBar";
 
 vi.mock("./WaveformVisualizer.js", () => ({
@@ -14,6 +15,35 @@ vi.mock("@pult/shared-ui/icon", () => ({
 afterEach(cleanup);
 
 describe("VoiceRecordingBar", () => {
+  it("различает добавление записи в черновик и отправку на русском", () => {
+    const onConfirm = vi.fn();
+    const onSend = vi.fn();
+    render(
+      <LanguageContext.Provider value="ru">
+        <VoiceRecordingBar
+          isCompact={false}
+          state="recording"
+          delivery="insert"
+          microphoneWarning={null}
+          stream={null}
+          submitIcon="CornerDownLeft"
+          onConfirm={onConfirm}
+          onSend={onSend}
+          onCancel={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Остановить и добавить в черновик" }),
+    );
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Отправить голосовой ввод" }),
+    );
+    expect(onSend).toHaveBeenCalledOnce();
+  });
+
   it("offers separate add-to-draft and send actions", () => {
     const onConfirm = vi.fn();
     const onSend = vi.fn();

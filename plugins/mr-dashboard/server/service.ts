@@ -555,7 +555,9 @@ export function createService(options: ServiceOptions) {
       options.onSettingsChanged();
     },
 
-    async setDisplay(display: Partial<DisplaySettings>): Promise<DisplaySettings> {
+    async setDisplay(
+      display: Partial<DisplaySettings>,
+    ): Promise<DisplaySettings> {
       const next = await options.config.update((current) => ({
         ...current,
         display: { ...current.display, ...display },
@@ -846,6 +848,7 @@ export function createService(options: ServiceOptions) {
 
     async commentOnLine(input: {
       key: string;
+      headSha?: string;
       path: string;
       oldPath: string;
       side: "old" | "new";
@@ -861,6 +864,13 @@ export function createService(options: ServiceOptions) {
         );
         if (single.refs === null)
           invalid("GitLab did not return the merge request's diff commits.");
+        if (
+          input.headSha !== undefined &&
+          input.headSha !== single.refs.headSha
+        )
+          invalid(
+            "The merge request changed. Reload the diff before commenting.",
+          );
         const created = await createDiffDiscussion(
           session.client,
           projectPath,

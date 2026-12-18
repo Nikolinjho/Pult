@@ -6,7 +6,7 @@ import {
 } from "@pult/plugin-sdk/app";
 import { GIT_DIFF_TAB_ID } from "./contract.js";
 import { GitChangesContextCardRow } from "./ui/context-card/GitChangesContextCardRow.js";
-import { DiffTab, useDiffTabVisible } from "./ui/diff/DiffTab.js";
+import { DiffTab } from "./ui/diff/DiffTab.js";
 import { gitDiffTabTarget } from "./ui/diff-tab-target.js";
 import {
   RepositoryInfoRow,
@@ -56,7 +56,6 @@ export default definePluginApp((app) => {
     icon: "FileDiff",
     layout: "flush",
     component: DiffTab,
-    useVisible: useDiffTabVisible,
     experimental_target: gitDiffTabTarget,
   });
   app.slots.experimental_threadInfoRow({

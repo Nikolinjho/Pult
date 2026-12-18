@@ -1,3 +1,5 @@
+import type { Translate } from "@/lib/i18n";
+import { AUTOMATIONS_PLUGIN_ID } from "@/lib/route-paths";
 import { useEffect, useMemo } from "react";
 import { z } from "zod";
 import { createLastKnownCache } from "@/lib/last-known-cache";
@@ -33,6 +35,20 @@ const chromeCache = createLastKnownCache({
   schema: z.array(pluginNavPanelChromeSchema),
 });
 const CHROME_CACHE_KEY = chromeCache.key("all");
+
+export function pluginPanelTitle(
+  pluginId: string,
+  title: string,
+  t: Translate,
+): string {
+  return pluginId.startsWith("pult--") ||
+    pluginId === AUTOMATIONS_PLUGIN_ID ||
+    pluginId === "pult-guide" ||
+    pluginId === "simple-notes" ||
+    pluginId === "tasks"
+    ? t(title)
+    : title;
+}
 
 function pluginNavPanelChromeOf(
   panel: PluginNavPanelSlot,

@@ -179,9 +179,14 @@ type TestThreadEvent =
 function threadEventRow(row: TestThreadEvent) {
   return "item" in row
     ? { seq: row.seq, type: "item/completed", data: { item: row.item } }
-    : { seq: row.seq, type: "client/turn/requested", data: {
-        initiator: "user", input: row.input,
-      } };
+    : {
+        seq: row.seq,
+        type: "client/turn/requested",
+        data: {
+          initiator: "user",
+          input: row.input,
+        },
+      };
 }
 
 async function setup(
@@ -251,7 +256,13 @@ async function setup(
   );
   harness.sdk.stub(
     "plugins.callRpc",
-    async ({ method, input }: { method: string; input: { threadId: string } }) => {
+    async ({
+      method,
+      input,
+    }: {
+      method: string;
+      input: { threadId: string };
+    }) => {
       if (method !== "threadRepositoryHeads")
         throw new Error(`unexpected rpc ${method}`);
       return { repositories: options.repositories?.[input.threadId] ?? [] };
@@ -774,21 +785,38 @@ describe("CLI pult mr", () => {
     const run = harness.behavior.runCli;
     const filter = await run(["display", "--hide-merged", "on", "--json"]);
     expect(filter.exitCode).toBe(0);
-    expect(JSON.parse(filter.stdout)).toMatchObject({ display: { hideMerged: true } });
+    expect(JSON.parse(filter.stdout)).toMatchObject({
+      display: { hideMerged: true },
+    });
 
     const query = { relation: "all", applicationIds: null, sort: "updated" };
     const filtered = await call<Dashboard>("dashboard", query);
-    expect(filtered.mergeRequests.map((mr) => mr.iid).sort()).toEqual([470, 479, 482, 490]);
-    const all = await call<Dashboard>("dashboard", { ...query, includeHiddenMerged: true });
+    expect(filtered.mergeRequests.map((mr) => mr.iid).sort()).toEqual([
+      470, 479, 482, 490,
+    ]);
+    const all = await call<Dashboard>("dashboard", {
+      ...query,
+      includeHiddenMerged: true,
+    });
     expect(all.mergeRequests.map((mr) => mr.iid)).toContain(466);
     expect(filtered.needsMeCount).toBe(all.needsMeCount);
 
     const list = await run(["list", "--json"]);
-    const includingMerged = await run(["list", "--include-hidden-merged", "--json"]);
-    expect(JSON.parse(list.stdout).mergeRequests.map((mr: { iid: number }) => mr.iid))
-      .not.toContain(466);
-    expect(JSON.parse(includingMerged.stdout).mergeRequests.map((mr: { iid: number }) => mr.iid))
-      .toContain(466);
+    const includingMerged = await run([
+      "list",
+      "--include-hidden-merged",
+      "--json",
+    ]);
+    expect(
+      JSON.parse(list.stdout).mergeRequests.map(
+        (mr: { iid: number }) => mr.iid,
+      ),
+    ).not.toContain(466);
+    expect(
+      JSON.parse(includingMerged.stdout).mergeRequests.map(
+        (mr: { iid: number }) => mr.iid,
+      ),
+    ).toContain(466);
   });
 
   it("печатает справку с кодом 0", async () => {
@@ -1223,7 +1251,11 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
           },
           {
             seq: 6,
-            item: { type: "reasoning", summary: ["shop/ui-kit!400"], content: [] },
+            item: {
+              type: "reasoning",
+              summary: ["shop/ui-kit!400"],
+              content: [],
+            },
           },
         ],
       },
@@ -1259,16 +1291,20 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     await call("sync", null);
     events.thr_personal_scan!.push({
       seq: 1,
-      input: [{
-        type: "text",
-        mentions: [{
-          resource: {
-            kind: "plugin",
-            pluginId: "pult--mr-dashboard",
-            itemId: `${source.id}:shop/ui-kit!466`,
-          },
-        }],
-      }],
+      input: [
+        {
+          type: "text",
+          mentions: [
+            {
+              resource: {
+                kind: "plugin",
+                pluginId: "pult--mr-dashboard",
+                itemId: `${source.id}:shop/ui-kit!466`,
+              },
+            },
+          ],
+        },
+      ],
     });
     const first = await call<ThreadMergeRequests>("threadMergeRequests", {
       threadId: "thr_personal_scan",
@@ -1282,13 +1318,21 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
         type: "toolCall",
         tool: "create_merge_request",
         status: "completed",
-        result: { web_url: `${gitlab.url}/shop/storefront/-/merge_requests/490` },
+        result: {
+          web_url: `${gitlab.url}/shop/storefront/-/merge_requests/490`,
+        },
       },
     });
     const listed: string[] = [];
     harness.sdk.stub(
       "threads.events.list",
-      async ({ threadId, afterSeq }: { threadId: string; afterSeq: string }) => {
+      async ({
+        threadId,
+        afterSeq,
+      }: {
+        threadId: string;
+        afterSeq: string;
+      }) => {
         listed.push(afterSeq);
         return (events[threadId] ?? [])
           .filter((row) => row.seq > Number(afterSeq))
@@ -1299,9 +1343,9 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       threadId: "thr_personal_scan",
     });
     expect(listed).toEqual(["1"]);
-    expect(second.mergeRequests.map((entry) => entry.mergeRequest.iid)).toEqual([
-      490, 466,
-    ]);
+    expect(second.mergeRequests.map((entry) => entry.mergeRequest.iid)).toEqual(
+      [490, 466],
+    );
   });
 
   it("бейдж строки треда: неизвестно до сбора, затем первый MR и число остальных", async () => {
@@ -1346,10 +1390,12 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
   it("пересобирает старые привязки и убирает бейдж случайно упомянутого MR", async () => {
     const { call, pult } = await setup({
       events: {
-        thr_personal: [{
-          seq: 1,
-          item: { type: "agentMessage", text: "См. shop/ui-kit!466." },
-        }],
+        thr_personal: [
+          {
+            seq: 1,
+            item: { type: "agentMessage", text: "См. shop/ui-kit!466." },
+          },
+        ],
       },
     });
     const source = await addTokenSource(call);
@@ -1359,18 +1405,34 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       VALUES (?, ?, ?, ?, ?)`).run(
       "thr_personal",
       1,
-      JSON.stringify([{ kind: "project", sourceId: source.id, projectPath: "shop/ui-kit", iid: 466 }]),
-      JSON.stringify([{ key: `${source.id}:shop/ui-kit!466`, origins: ["reference"], repositoryPath: null }]),
+      JSON.stringify([
+        {
+          kind: "project",
+          sourceId: source.id,
+          projectPath: "shop/ui-kit",
+          iid: 466,
+        },
+      ]),
+      JSON.stringify([
+        {
+          key: `${source.id}:shop/ui-kit!466`,
+          origins: ["reference"],
+          repositoryPath: null,
+        },
+      ]),
       NOW.toISOString(),
     );
-    const badges = () => call<Record<string, ThreadMergeRequestBadge>>(
-      "threadMergeRequestBadges",
-      { keys: ["thr_personal"] },
-    );
+    const badges = () =>
+      call<Record<string, ThreadMergeRequestBadge>>(
+        "threadMergeRequestBadges",
+        { keys: ["thr_personal"] },
+      );
     expect(await badges()).toEqual({ thr_personal: { outcome: "unknown" } });
-    expect(await call<ThreadMergeRequests>("threadMergeRequests", {
-      threadId: "thr_personal",
-    })).toMatchObject({ mergeRequests: [] });
+    expect(
+      await call<ThreadMergeRequests>("threadMergeRequests", {
+        threadId: "thr_personal",
+      }),
+    ).toMatchObject({ mergeRequests: [] });
     expect(await badges()).toEqual({ thr_personal: { outcome: "absent" } });
   });
 
@@ -1482,10 +1544,15 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     const { call } = await setup();
     const source = await addTokenSource(call);
     await call("sync", null);
-    const listed = await call<{ mergeRequests: { key: string; reference: string; needsAttention: boolean; pipelineRunning: boolean; repositoryPath: string | null }[] }>(
-      "internal_DO_NOT_USE_threadMergeRequests",
-      { threadId: "thr_payment" },
-    );
+    const listed = await call<{
+      mergeRequests: {
+        key: string;
+        reference: string;
+        needsAttention: boolean;
+        pipelineRunning: boolean;
+        repositoryPath: string | null;
+      }[];
+    }>("internal_DO_NOT_USE_threadMergeRequests", { threadId: "thr_payment" });
     const key = `${source.id}:shop/storefront!482`;
     expect(listed.mergeRequests).toEqual([
       expect.objectContaining({
@@ -1500,7 +1567,9 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       "internal_DO_NOT_USE_mergeRequestDiff",
       { key },
     );
-    expect(diff.files.map((file) => file.path)).toContain("src/payment/retry.ts");
+    expect(diff.files.map((file) => file.path)).toContain(
+      "src/payment/retry.ts",
+    );
     await call("internal_DO_NOT_USE_setMergeRequestDiffViewed", {
       key,
       paths: ["src/payment/retry.ts"],
@@ -1508,7 +1577,8 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     });
     const changes = await call<MergeRequestChanges>("changes", { key });
     expect(
-      changes.files.find((file) => file.path === "src/payment/retry.ts")?.viewed,
+      changes.files.find((file) => file.path === "src/payment/retry.ts")
+        ?.viewed,
     ).toBe(true);
   });
 
@@ -1534,7 +1604,11 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
     const result = await harness.behavior.runCli(["thread", "thr_personal"]);
     expect(result.exitCode).toBe(0);
     const lines = result.stdout.split("\n");
-    expect(lines.filter((line) => line.startsWith("api!") || line.startsWith("storefront!"))).toEqual([
+    expect(
+      lines.filter(
+        (line) => line.startsWith("api!") || line.startsWith("storefront!"),
+      ),
+    ).toEqual([
       expect.stringMatching(/^storefront!482\tPayment: retry failed charges/),
       expect.stringMatching(/^api!479\tCatalog: cache category tree/),
     ]);
@@ -2086,6 +2160,22 @@ describe("путеводитель по MR", () => {
     expect(result.stdout).toContain(
       "   src/payment/backoff.ts: @@ -0,0 +1,3 @@",
     );
+  });
+
+  it("при новом коммите не отправляет комментарий на сместившуюся строку", async () => {
+    const { call } = await setupWithSource();
+    await expect(
+      call("commentOnLine", {
+        key: KEY_482(),
+        path: "src/payment/retry.ts",
+        oldPath: "src/payment/retry.ts",
+        side: "old",
+        line: 12,
+        body: "Проверить",
+        headSha: "old-sha",
+      }),
+    ).rejects.toThrow(/changed/);
+    expect(gitlab.state.lineDiscussions).toHaveLength(0);
   });
 
   it("публикует комментарий к строке в GitLab с коммитами диффа", async () => {

@@ -40,7 +40,7 @@ import {
 import {
   SidebarNavigationItemContextMenu,
   SidebarNavigationItemDropdownMenu,
-  sidebarNavigationItemMenuLabel,
+  useSidebarNavigationItemMenuLabel,
   SidebarNavigationMoreMenu,
 } from "./ItemMenus.js";
 import { clickTarget } from "./target.js";
@@ -76,6 +76,8 @@ function NavigationListRow({
   item: ExperimentalSidebarNavigationItem;
   isCompactViewport: boolean;
 }) {
+  const optionsLabel = useSidebarNavigationItemMenuLabel(item);
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
   const { activeItemId, actions, isShortcutModifierHeld } =
     experimental_useSidebarNavigation();
   const split = experimental_useSidebarNavigationSplit(item.id);
@@ -124,7 +126,11 @@ function NavigationListRow({
           {split.layout ? (
             <SplitPaneMiniMap
               slots={split.layout.panes}
-              label={`${item.label}, open in split`}
+              label={
+                ru
+                  ? `${item.label}, открыто в соседней панели`
+                  : `${item.label}, open in split`
+              }
             />
           ) : null}
         </span>
@@ -166,7 +172,7 @@ function NavigationListRow({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={sidebarNavigationItemMenuLabel(item)}
+                aria-label={optionsLabel}
                 className={cn(
                   "m-1 size-5 rounded-md p-0 max-md:pointer-coarse:m-0 max-md:pointer-coarse:size-9",
                   SIDEBAR_CONTROL_STATE_CLASS,

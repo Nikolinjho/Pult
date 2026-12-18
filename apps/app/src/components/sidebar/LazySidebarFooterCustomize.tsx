@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { useRef } from "react";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -17,6 +18,7 @@ function FooterCustomizePlaceholder({
   onDone: () => void;
   retry?: () => void;
 }) {
+  const t = useTranslate();
   const preferences = useSidebarFooterPreferences();
   const footerRowRef = useRef<HTMLDivElement>(null);
   const moreGlyphRef = useRef<HTMLSpanElement>(null);
@@ -35,7 +37,7 @@ function FooterCustomizePlaceholder({
       {retry ? (
         <SplitLoadFailure retry={retry} />
       ) : (
-        <div role="status" aria-label="Loading footer customization">
+        <div role="status" aria-label={t("Loading footer customization")}>
           <div
             ref={footerRowRef}
             className="relative flex items-center gap-1 px-3 py-2 text-xs text-muted-foreground"

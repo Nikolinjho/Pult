@@ -33,7 +33,10 @@ import { getThreadRoutePath } from "@/lib/route-paths";
 import type { SplitLayout } from "@/lib/split-layout";
 import { splitLayoutAtom } from "@/lib/split-layout/atoms";
 import { threadRequestsAtom } from "@/lib/thread-requests";
-import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
+import {
+  CORE_THREAD_ACTIONS,
+  RUSSIAN_THREAD_ACTIONS,
+} from "@/lib/thread-actions/core-thread-actions";
 import { threadListEntryActionTarget } from "@/lib/thread-actions/thread-action-target";
 import {
   ThreadActionCollectors,
@@ -262,6 +265,7 @@ function twoPaneLayout(focusedPaneId: string): SplitLayout {
 }
 
 interface HostState {
+  language?: "en" | "ru";
   route?: string;
   layout?: SplitLayout | null;
   cached?: boolean;
@@ -272,6 +276,7 @@ function renderSurface(
   surface: Surface,
   options: SurfaceOptions,
   {
+    language = "en",
     route = "/",
     layout = null,
     cached = true,
@@ -302,7 +307,9 @@ function renderSurface(
         <MemoryRouter initialEntries={[route]}>
           <CompactViewportOverrideProvider isCompactViewport={surface.compact}>
             <ThreadActionCollectors
-              coreRegistrations={CORE_THREAD_ACTIONS}
+              coreRegistrations={
+                language === "ru" ? RUSSIAN_THREAD_ACTIONS : CORE_THREAD_ACTIONS
+              }
               requestRename={defaultRequestRename}
             />
             {surface.render(options)}
@@ -388,6 +395,20 @@ it("закрывающееся контекстное меню не забира
 });
 
 describe.each(SURFACES)("thread actions on the $name", (surface) => {
+  it("переводит встроенные действия и сохраняет подписи плагинов", async () => {
+    renderSurface(surface, { thread: baseThread }, { language: "ru" });
+    await surface.open();
+    expect(await menuRows()).toEqual(
+      expect.arrayContaining([
+        "Закрепить",
+        "Отметить непрочитанным",
+        "Переименовать",
+        "В архив",
+        "Удалить",
+        "Notifications",
+      ]),
+    );
+  });
   if (!surface.compact) {
     it("keeps outside controls reachable and dismisses when they receive focus", async () => {
       renderSurface(surface, { thread: baseThread });

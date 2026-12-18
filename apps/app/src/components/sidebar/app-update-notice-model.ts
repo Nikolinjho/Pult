@@ -3,6 +3,7 @@ import type { SystemVersionResponse } from "@pult/server-contract";
 export interface AppUpdateNotice {
   version: string;
   currentVersion: string;
+  desktop: boolean;
   releaseUrl: string | null;
   upgradeCommand: string;
   fingerprint: string;
@@ -33,6 +34,7 @@ export function resolveAppUpdateNotice(
   return {
     version: systemVersion.latestVersion,
     currentVersion: systemVersion.currentVersion,
+    desktop: systemVersion.installKind === "desktop",
     releaseUrl: systemVersion.releaseUrl,
     upgradeCommand: systemVersion.upgradeCommand.trim(),
     fingerprint,

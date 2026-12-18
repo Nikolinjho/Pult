@@ -1,3 +1,4 @@
+import { DiffLanguageContext } from "@pult/shared-ui/git-diff/files-view";
 // @vitest-environment jsdom
 
 import { DEFAULT_DIFF_FILE_FILTERS } from "@pult/shared-ui/git-diff/file-filters";
@@ -12,35 +13,39 @@ afterEach(cleanup);
 function renderToolbar(
   isStatsLoading: boolean,
   overrides: Partial<ComponentProps<typeof GitDiffToolbar>> = {},
+  language: "en" | "ru" = "en",
 ) {
   return render(
-    <TooltipProvider>
-      <GitDiffToolbar
-        selectionValue="working-tree"
-        selectionOptions={[{ value: "working-tree", label: "All changes" }]}
-        onSelectionChange={() => undefined}
-        isSelectorDisabled={isStatsLoading}
-        stats={{ filesCount: 0, insertions: 0, deletions: 0 }}
-        isStatsLoading={isStatsLoading}
-        totalFilesCount={0}
-        isTruncated={false}
-        extensionCounts={[]}
-        onFiltersChange={() => undefined}
-        filters={DEFAULT_DIFF_FILE_FILTERS}
-        fileFilter=""
-        onFileFilterChange={() => undefined}
-        isCollapseAllDisabled
-        collapseAllDisabledReason={isStatsLoading ? null : "No changes"}
-        onSetAllCollapsed={() => undefined}
-        displayMode="unified"
-        onDisplayModeChange={() => undefined}
-        lineOverflowMode="scroll"
-        onLineOverflowModeChange={() => undefined}
-        ignoreWhitespace={false}
-        onIgnoreWhitespaceChange={() => undefined}
-        {...overrides}
-      />
-    </TooltipProvider>,
+    <DiffLanguageContext.Provider value={language}>
+      <TooltipProvider>
+        <GitDiffToolbar
+          mergeRequestLink={null}
+          selectionValue="working-tree"
+          selectionOptions={[{ value: "working-tree", label: "All changes" }]}
+          onSelectionChange={() => undefined}
+          isSelectorDisabled={isStatsLoading}
+          stats={{ filesCount: 0, insertions: 0, deletions: 0 }}
+          isStatsLoading={isStatsLoading}
+          totalFilesCount={0}
+          isTruncated={false}
+          extensionCounts={[]}
+          onFiltersChange={() => undefined}
+          filters={DEFAULT_DIFF_FILE_FILTERS}
+          fileFilter=""
+          onFileFilterChange={() => undefined}
+          isCollapseAllDisabled
+          collapseAllDisabledReason={isStatsLoading ? null : "No changes"}
+          onSetAllCollapsed={() => undefined}
+          displayMode="unified"
+          onDisplayModeChange={() => undefined}
+          lineOverflowMode="scroll"
+          onLineOverflowModeChange={() => undefined}
+          ignoreWhitespace={false}
+          onIgnoreWhitespaceChange={() => undefined}
+          {...overrides}
+        />
+      </TooltipProvider>
+    </DiffLanguageContext.Provider>,
   );
 }
 
@@ -115,5 +120,25 @@ it.each([
     expect((await screen.findByRole("tooltip")).textContent).toBe(label);
     fireEvent.click(button);
     expect(onSetAllCollapsed).toHaveBeenCalledWith(collapsed);
+  },
+);
+
+it.each([
+  [1, "файл"],
+  [22, "файла"],
+  [11, "файлов"],
+] as const)(
+  "согласует число файлов и переводит действия панели (%i)",
+  (filesCount, form) => {
+    renderToolbar(
+      false,
+      { stats: { filesCount, insertions: 1, deletions: 0 } },
+      "ru",
+    );
+    expect(
+      screen.getByTestId("git-diff-toolbar-summary").getAttribute("title"),
+    ).toBe(`${filesCount} ${form}, +1 -0`);
+    screen.getByRole("button", { name: "Фильтр файлов" });
+    screen.getByRole("button", { name: "Настройки просмотра изменений" });
   },
 );

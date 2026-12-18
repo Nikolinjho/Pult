@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { usePultNavigate } from "@pult/plugin-sdk/app";
@@ -10,9 +11,13 @@ import { formatDuration } from "./format";
 import { useAskAgent, type PanelNavigate } from "./parts";
 import { Breadcrumb, ViewBar } from "./ViewBar";
 
-export function jobHeadline(trace: Pick<JobTrace, "job">): string {
+export function jobHeadline(trace: Pick<JobTrace, "job">, ru = false): string {
   const { job } = trace;
-  const duration = formatDuration(job.durationSeconds);
+  const duration = formatDuration(job.durationSeconds, ru);
+  if (ru && job.status === "failed")
+    return duration ? `ошибка через ${duration}` : "ошибка";
+  if (ru && job.status === "success")
+    return duration ? `успешно за ${duration}` : "успешно";
   switch (job.status) {
     case "failed":
       return duration.length > 0 ? `failed after ${duration}` : "failed";
@@ -36,6 +41,7 @@ export function JobLogView({
   application: Application | null;
   onNavigate: PanelNavigate;
 }) {
+  const { t, ru } = usePanelLanguage();
   const trace = useJobTrace(mergeRequestKey, jobId);
   const retry = useMrDashboardMutation("retryJob");
   const agent = useAskAgent();
@@ -59,10 +65,10 @@ export function JobLogView({
       <ViewBar
         breadcrumb={
           <Breadcrumb
-            parent={`${application?.name ?? mergeRequest?.projectPath ?? "Merge request"} › !${mergeRequest?.iid ?? ""}`}
+            parent={`${application?.name ?? mergeRequest?.projectPath ?? t("Merge request")} › !${mergeRequest?.iid ?? ""}`}
             onParent={() => onNavigate({ view: "list", key: mergeRequestKey })}
-            trail={["Pipeline"]}
-            current={job?.name ?? `Job ${jobId}`}
+            trail={[t("Pipeline")]}
+            current={job?.name ?? (ru ? `Задание ${jobId}` : `Job ${jobId}`)}
           />
         }
       >
@@ -79,7 +85,7 @@ export function JobLogView({
             });
           }}
         >
-          Ask agent to fix
+          {t("Ask agent to fix")}
         </Button>
         <Button
           size="sm"
@@ -89,7 +95,11 @@ export function JobLogView({
             retry
               .mutate({ key: mergeRequestKey, jobId })
               .then((result) => {
-                toast.success(`Retrying ${result.job.name}`);
+                toast.success(
+                  ru
+                    ? `Повторный запуск ${result.job.name}`
+                    : `Retrying ${result.job.name}`,
+                );
                 if (result.job.id !== jobId)
                   onNavigate({
                     view: "job",
@@ -100,7 +110,7 @@ export function JobLogView({
               .catch((error: unknown) => toast.error(errorText(error)));
           }}
         >
-          Retry
+          {t("Retry")}
         </Button>
         {job !== null ? (
           <Button
@@ -108,7 +118,7 @@ export function JobLogView({
             variant="outline"
             onClick={() => navigate.openUrl(job.webUrl)}
           >
-            Open on site ↗
+            {t("Open on site ↗")}
           </Button>
         ) : null}
       </ViewBar>
@@ -125,7 +135,7 @@ export function JobLogView({
           <div className="overflow-hidden rounded-lg border border-border">
             <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
               <span className="truncate">
-                {trace.data.job.name} · {jobHeadline(trace.data)}
+                {trace.data.job.name} · {t(jobHeadline(trace.data, ru))}
               </span>
               <span className="ml-auto shrink-0 font-sans">
                 {trace.data.job.stage}
@@ -134,7 +144,7 @@ export function JobLogView({
             <div className="overflow-x-auto font-mono text-xs leading-5">
               {trace.data.truncated ? (
                 <div className="px-3 text-subtle-foreground">
-                  … earlier output omitted
+                  {t("… earlier output omitted")}
                 </div>
               ) : null}
               {lines.map((line, index) => (

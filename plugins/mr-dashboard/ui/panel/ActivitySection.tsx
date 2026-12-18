@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useState } from "react";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
 import {
@@ -80,6 +81,7 @@ function authorName(user: { name: string; username: string }): string {
 }
 
 function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
+  const { ru } = usePanelLanguage();
   return (
     <li className="flex gap-2 px-1.5 py-1">
       <Icon
@@ -98,7 +100,7 @@ function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
             {event.text}
           </span>
           <span className="ml-auto shrink-0 text-subtle-foreground tabular-nums">
-            {relativeTime(event.createdAt, now)}
+            {relativeTime(event.createdAt, now, ru)}
           </span>
         </p>
         {event.commits.length > 0 ? (
@@ -132,11 +134,16 @@ function ReplyItem({
   mergeRequest: MergeRequest;
   now: number;
 }) {
+  const { ru } = usePanelLanguage();
   return (
     <TreeItem
       id={`reply:${note.id}`}
       level={2}
-      label={`Reply from ${authorName(note.author)}`}
+      label={
+        ru
+          ? `Ответ от ${authorName(note.author)}`
+          : `Reply from ${authorName(note.author)}`
+      }
       className="items-start"
     >
       <span className="min-w-0 flex-1">
@@ -145,7 +152,7 @@ function ReplyItem({
             {authorName(note.author)}
           </span>
           <span className="ml-auto shrink-0 tabular-nums">
-            {relativeTime(note.createdAt, now)}
+            {relativeTime(note.createdAt, now, ru)}
           </span>
         </span>
         <GitlabMarkdown
@@ -170,8 +177,15 @@ function CommentCard({
   now: number;
   onOpen: (comment: ActivityComment) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [open, setOpen] = useState(false);
+  const repliesLabel = ru
+    ? `Ответы (${comment.repliesCount})`
+    : `${comment.repliesCount} ${comment.repliesCount === 1 ? "reply" : "replies"}`;
   const hiddenReplies = comment.repliesCount - comment.replies.length;
+  const moreLabel = ru
+    ? `Ещё на сайте — ${hiddenReplies}`
+    : `${hiddenReplies} more on the site`;
   return (
     <li className="rounded-lg border border-border">
       <button
@@ -198,11 +212,11 @@ function CommentCard({
               comment.resolved ? "text-subtle-foreground" : "text-warning-text",
             )}
           >
-            {comment.resolved ? "Resolved" : "Unresolved"}
+            {comment.resolved ? t("Resolved") : t("Unresolved")}
           </span>
         ) : null}
         <span className="ml-auto shrink-0 tabular-nums">
-          {relativeTime(comment.createdAt, now)} ›
+          {relativeTime(comment.createdAt, now, ru)} ›
         </span>
       </button>
       <GitlabMarkdown
@@ -213,11 +227,11 @@ function CommentCard({
         onActivate={() => onOpen(comment)}
       />
       {comment.repliesCount > 0 ? (
-        <TreeView label="Replies" className="px-1 pb-1">
+        <TreeView label={t("Replies")} className="px-1 pb-1">
           <TreeItem
             id="replies"
             level={1}
-            label={`${comment.repliesCount} ${comment.repliesCount === 1 ? "reply" : "replies"}`}
+            label={repliesLabel}
             expanded={open}
             onExpandedChange={setOpen}
             className="text-xs text-muted-foreground"
@@ -235,17 +249,16 @@ function CommentCard({
                   <TreeItem
                     id="replies:more"
                     level={2}
-                    label={`${hiddenReplies} more on the site`}
+                    label={moreLabel}
                     className="text-xs text-muted-foreground"
                   >
-                    {hiddenReplies} more on the site
+                    {moreLabel}
                   </TreeItem>
                 ) : null}
               </>
             }
           >
-            {comment.repliesCount}{" "}
-            {comment.repliesCount === 1 ? "reply" : "replies"}
+            {repliesLabel}
           </TreeItem>
         </TreeView>
       ) : null}
@@ -260,20 +273,26 @@ function ActivityOptions({
   view: ActivityView;
   onChange: (view: ActivityView) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   return (
     <ListViewMenu
-      label="Activity"
+      language={ru ? "ru" : "en"}
+      label={t("Activity")}
       side="bottom"
       align="end"
       sideOffset={4}
       pages={[
         {
           id: "sort",
-          label: "Sort by",
+          label: t("Sort by"),
           icon: "ArrowUpDown",
           render: () => (
             <ListViewSortItems
-              options={ACTIVITY_SORTS}
+              language={ru ? "ru" : "en"}
+              options={ACTIVITY_SORTS.map((item) => ({
+                ...item,
+                label: t(item.label),
+              }))}
               value={view.sort}
               direction={null}
               onChange={(sort) => onChange({ ...view, sort })}
@@ -282,17 +301,17 @@ function ActivityOptions({
         },
         {
           id: "filter",
-          label: "Filter",
+          label: t("Filter"),
           icon: "SlidersHorizontal",
           render: () => (
-            <DropdownMenuGroup aria-label="Filter">
+            <DropdownMenuGroup aria-label={t("Filter")}>
               {ACTIVITY_FILTERS.map((option) => (
                 <ListViewMenuRadioItem
                   key={option.value}
                   checked={view.filter === option.value}
                   onSelect={() => onChange({ ...view, filter: option.value })}
                 >
-                  {option.label}
+                  {t(option.label)}
                 </ListViewMenuRadioItem>
               ))}
             </DropdownMenuGroup>
@@ -318,6 +337,7 @@ export function ActivitySection({
   now: number;
   onOpenComment: (comment: ActivityComment) => void;
 }) {
+  const { t } = usePanelLanguage();
   const activity = useMergeRequestActivity(mergeRequest.key);
   const { view, setView } = useActivityView();
   const filterLabel =
@@ -328,11 +348,15 @@ export function ActivitySection({
       ? []
       : visibleActivity(activity.data.entries, view);
   return (
-    <section aria-label="Activity">
+    <section aria-label={t("Activity")}>
       <div className="mt-4 mb-1.5 flex items-center gap-1.5">
-        <h3 className="text-xs font-medium text-muted-foreground">Activity</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">
+          {t("Activity")}
+        </h3>
         {view.filter !== "all" ? (
-          <span className="text-xs text-subtle-foreground">· {filterLabel}</span>
+          <span className="text-xs text-subtle-foreground">
+            · {t(filterLabel)}
+          </span>
         ) : null}
         <span className="ml-auto">
           <ActivityOptions view={view} onChange={setView} />
@@ -352,17 +376,18 @@ export function ActivitySection({
         )
       ) : entries.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {EMPTY_TEXT[view.filter]}
+          {t(EMPTY_TEXT[view.filter])}
         </p>
       ) : (
         <>
           {!activity.data.complete ? (
             <p className="mb-1.5 text-xs text-muted-foreground">
-              Only the first {ACTIVITY_ENTRIES_MAX} discussions are shown. Newer
-              activity is on the site.
+              {t(
+                "Only the first {count} discussions are shown. Newer activity is on the site.",
+              ).replace("{count}", String(ACTIVITY_ENTRIES_MAX))}
             </p>
           ) : null}
-          <ol aria-label="Activity entries" className="space-y-1">
+          <ol aria-label={t("Activity entries")} className="space-y-1">
             {entries.map((entry) =>
               entry.type === "event" ? (
                 <EventRow key={entry.id} event={entry} now={now} />

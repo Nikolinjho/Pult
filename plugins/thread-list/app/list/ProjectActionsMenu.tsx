@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import type { MouseEvent, ReactNode } from "react";
 import {
   ContextMenu,
@@ -40,13 +41,18 @@ export function ProjectActionsMenuItems({
   onRemove,
   extraActions,
 }: ProjectActionsMenuItemsProps) {
+  const t = useTranslate();
   return (
     <>
-      <ActionMenuItem surface={surface} icon="Settings" href={project.settingsHref}>
-        Project settings
+      <ActionMenuItem
+        surface={surface}
+        icon="Settings"
+        href={project.settingsHref}
+      >
+        {t("Project settings")}
       </ActionMenuItem>
       <ActionMenuItem surface={surface} icon="Edit" onSelect={onRename}>
-        Rename
+        {t("Rename")}
       </ActionMenuItem>
       {extraActions?.(surface)}
       <ActionMenuSeparator surface={surface} />
@@ -56,7 +62,7 @@ export function ProjectActionsMenuItems({
         variant="destructive"
         onSelect={onRemove}
       >
-        Remove
+        {t("Remove")}
       </ActionMenuItem>
     </>
   );
@@ -81,9 +87,10 @@ function ProjectActionsCompactLongPressMenu({
   onRemove,
   extraActions,
 }: ProjectActionsContextMenuProps) {
+  const t = useTranslate();
   return (
     <CompactLongPressMenu
-      label={`${project.name} actions`}
+      label={t("{project} actions").replace("{project}", () => project.name)}
       onOpenChange={onOpenChange}
       disabled={disabled}
       items={
@@ -111,13 +118,17 @@ function ProjectActionsDesktopContextMenu({
   onCloseAutoFocus,
   extraActions,
 }: ProjectActionsContextMenuProps) {
+  const t = useTranslate();
   return (
     <ContextMenu onOpenChange={onOpenChange}>
       <ContextMenuTrigger asChild disabled={disabled}>
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent
-        aria-label={`${project.name} actions`}
+        aria-label={t("{project} actions").replace(
+          "{project}",
+          () => project.name,
+        )}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={stopProjectActionsMenuClickPropagation}
       >

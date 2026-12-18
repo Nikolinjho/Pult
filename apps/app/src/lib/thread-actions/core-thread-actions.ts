@@ -1,3 +1,4 @@
+import { english, translateRussian, type Translate } from "@/lib/i18n";
 import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import type { SnoozePreset } from "@pult/domain";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/thread-snooze/snooze-picker-request";
 import {
   experimental_THREAD_ACTION_GROUPS as GROUPS,
+  type PluginAppBuilder,
   type PluginThreadAction,
   type PluginThreadActionItemInput,
   type PluginThreadActionTarget,
@@ -71,7 +73,13 @@ function afterMenuCloses(run: () => void): void {
   window.setTimeout(run, 0);
 }
 
-function describeThreadCount(count: number): string {
+const threadPlural = new Intl.PluralRules("ru");
+
+function describeThreadCount(count: number, t: Translate): string {
+  if (t === translateRussian) {
+    const form = threadPlural.select(count);
+    return `${count} ${form === "one" ? "тред" : form === "few" ? "треда" : "тредов"}`;
+  }
   return count === 1 ? "1 thread" : `${count} threads`;
 }
 
@@ -111,6 +119,7 @@ function parentNotificationsAction(
   threads: readonly PluginThreadActionTarget[],
   children: readonly PluginThreadActionTarget[],
   sdk: PluginThreadActionItemInput<unknown>["sdk"],
+  t: Translate,
 ): PluginThreadAction | null {
   const [first] = children;
   if (first === undefined) return null;
@@ -120,18 +129,22 @@ function parentNotificationsAction(
     ? first.parentNotifications
     : null;
   return {
-    label: "Notify parent",
-    detail: shared === null ? "Mixed" : PARENT_NOTIFICATIONS_LABELS[shared],
+    label: t("Notify parent"),
+    detail:
+      shared === null ? t("Mixed") : t(PARENT_NOTIFICATIONS_LABELS[shared]),
     icon: "Megaphone02",
     choices: {
       ...(children.length < threads.length
         ? {
-            hint: `Applies to ${describeThreadCount(children.length)} with a parent`,
+            hint:
+              t === translateRussian
+                ? `Тредов с родительским тредом — ${children.length}`
+                : `Applies to ${describeThreadCount(children.length, t)} with a parent`,
           }
         : {}),
       items: PARENT_NOTIFICATIONS_VALUES.map((parentNotifications) => ({
         id: parentNotifications,
-        label: PARENT_NOTIFICATIONS_LABELS[parentNotifications],
+        label: t(PARENT_NOTIFICATIONS_LABELS[parentNotifications]),
         selected: parentNotifications === shared,
       })),
     },
@@ -148,8 +161,8 @@ function parentNotificationsAction(
             parentNotifications,
           }),
         children.length === 1
-          ? "Failed to change parent notifications."
-          : "Failed to change parent notifications for some threads.",
+          ? t("Failed to change parent notifications.")
+          : t("Failed to change parent notifications for some threads."),
       );
     },
   };
@@ -172,6 +185,15 @@ function useSnoozeMenuData(): SnoozeMenuData {
   return useMemo(() => ({ presets, requestPickTime }), [presets, requestPickTime]);
 }
 
+function snoozeTime(until: number) {
+  return new Date(until).toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 const SNOOZE_PICK_TIME_CHOICE = "pick";
 const SNOOZE_PRESET_CHOICE_PREFIX = "preset:";
 
@@ -187,6 +209,7 @@ async function snoozeThreads(
   threads: readonly PluginThreadActionTarget[],
   until: number,
   sdk: PluginThreadActionItemInput<unknown>["sdk"],
+  t: Translate,
 ): Promise<void> {
   const results = await Promise.allSettled(
     threads.map((thread) => sdk.threads.snooze({ threadId: thread.id, until })),
@@ -197,28 +220,35 @@ async function snoozeThreads(
       error: failure.reason,
       fallbackMessage:
         threads.length === 1
-          ? "Failed to snooze thread."
-          : "Failed to snooze some threads.",
+          ? t("Failed to snooze thread.")
+          : t("Failed to snooze some threads."),
     });
     return;
   }
-  appToast.success(`Snoozed until ${formatScheduleTime(until, Date.now())}`);
+  appToast.success(
+    t === translateRussian
+      ? `Отложено до ${snoozeTime(until)}`
+      : `Snoozed until ${formatScheduleTime(until, Date.now())}`,
+  );
 }
 
 function snoozeAction(
   threads: readonly PluginThreadActionTarget[],
   data: SnoozeMenuData,
   sdk: PluginThreadActionItemInput<unknown>["sdk"],
+  t: Translate,
 ): PluginThreadAction | null {
   const targets = snoozableThreads(threads);
   const [first] = targets;
   if (first === undefined) return null;
   if (targets.every((thread) => thread.snoozedUntil !== null)) {
     return {
-      label: "Unsnooze",
+      label: t("Unsnooze"),
       detail:
         targets.length === 1 && first.snoozedUntil !== null
-          ? `Snoozed until ${formatSnoozeWakeTime(first.snoozedUntil, Date.now())}`
+          ? t === translateRussian
+            ? `Отложено до ${snoozeTime(first.snoozedUntil)}`
+            : `Snoozed until ${formatSnoozeWakeTime(first.snoozedUntil, Date.now())}`
           : undefined,
       icon: "ClockArrowUp",
       run: () =>
@@ -226,24 +256,31 @@ function snoozeAction(
           targets,
           (thread) => sdk.threads.unsnooze({ threadId: thread.id }),
           targets.length === 1
-            ? "Failed to unsnooze thread."
-            : "Failed to unsnooze threads.",
+            ? t("Failed to unsnooze thread.")
+            : t("Failed to unsnooze threads."),
         ),
     };
   }
   const options = listSnoozeMenuOptions(data.presets, Date.now());
   return {
-    label: "Snooze",
+    label: t("Snooze"),
     icon: "Clock",
     choices: {
       ...(targets.length < threads.length
         ? {
-            hint: `Applies to ${describeThreadCount(targets.length)} that can be snoozed`,
+            hint:
+              t === translateRussian
+                ? `Можно отложить ${describeThreadCount(targets.length, t)}`
+                : `Applies to ${describeThreadCount(targets.length, t)} that can be snoozed`,
           }
         : {}),
       items: [
-        ...options.map((option) => ({ id: option.id, label: option.label })),
-        { id: SNOOZE_PICK_TIME_CHOICE, label: "Pick a time…" },
+        ...options.map((option) => ({
+          id: option.id,
+          label:
+            t === translateRussian ? snoozeTime(option.until) : option.label,
+        })),
+        { id: SNOOZE_PICK_TIME_CHOICE, label: t("Pick a time…") },
       ],
     },
     run: async ({ value }) => {
@@ -251,7 +288,7 @@ function snoozeAction(
         afterMenuCloses(() =>
           data.requestPickTime({
             threadCount: targets.length,
-            snooze: (until) => snoozeThreads(targets, until, sdk),
+            snooze: (until) => snoozeThreads(targets, until, sdk, t),
           }),
         );
         return;
@@ -264,17 +301,22 @@ function snoozeAction(
           Number.parseInt(value.slice(SNOOZE_PRESET_CHOICE_PREFIX.length), 10)
         ];
       if (preset === undefined) return;
-      await snoozeThreads(targets, resolveSnoozePreset(preset, Date.now()), sdk);
+      await snoozeThreads(
+        targets,
+        resolveSnoozePreset(preset, Date.now()),
+        sdk,
+        t,
+      );
     },
   };
 }
 
-const coreThreadActions = definePluginApp((app) => {
+function registerThreadActions(app: PluginAppBuilder, t: Translate) {
   app.slots.experimental_threadAction({
     id: "split",
     group: GROUPS.open,
     order: 10,
-    title: "Open in split",
+    title: t("Open in split"),
     icon: "Columns2",
     useData: useSplitAvailability,
     item: ({ thread, data, navigate }) =>
@@ -282,8 +324,8 @@ const coreThreadActions = definePluginApp((app) => {
         ? null
         : {
             label: data.otherPaneThreadIds.has(thread.id)
-              ? "Focus split"
-              : "Open in split",
+              ? t("Focus split")
+              : t("Open in split"),
             icon: "Columns2",
             run: () => navigate.toThread(thread.id, { split: true }),
           },
@@ -292,7 +334,7 @@ const coreThreadActions = definePluginApp((app) => {
     id: "newThreadInEnvironment",
     group: GROUPS.open,
     order: 30,
-    title: "New thread in environment",
+    title: t("New thread in environment"),
     icon: "MessageSquarePlus",
     useData: useIsCompactViewport,
     item: ({ thread, data: isCompact, navigate }) => {
@@ -301,7 +343,7 @@ const coreThreadActions = definePluginApp((app) => {
         return null;
       }
       return {
-        label: "New thread in environment",
+        label: t("New thread in environment"),
         icon: "MessageSquarePlus",
         run: () =>
           navigate.toCompose({
@@ -320,13 +362,13 @@ const coreThreadActions = definePluginApp((app) => {
     id: "handoff",
     group: GROUPS.open,
     order: 25,
-    title: "Continue in another agent",
+    title: t("Continue in another agent"),
     icon: "ArrowTurnForward",
     item: ({ thread, threadRequests }) =>
       thread.archivedAt !== null || thread.isHidden
         ? null
         : {
-            label: "Continue in another agent…",
+            label: t("Continue in another agent…"),
             icon: "ArrowTurnForward",
             run: () =>
               afterMenuCloses(
@@ -338,16 +380,16 @@ const coreThreadActions = definePluginApp((app) => {
     id: "copyLink",
     group: GROUPS.open,
     order: 20,
-    title: "Copy link",
+    title: t("Copy link"),
     icon: "Copy",
     item: ({ thread }) => ({
-      label: "Copy link",
+      label: t("Copy link"),
       icon: "Copy",
       run: async () => {
         if (await copyToClipboard({ text: getThreadUrl(thread) })) {
-          appToast.success("Thread link copied");
+          appToast.success(t("Thread link copied"));
         } else {
-          appToast.error("Failed to copy thread link");
+          appToast.error(t("Failed to copy thread link"));
         }
       },
     }),
@@ -356,10 +398,10 @@ const coreThreadActions = definePluginApp((app) => {
     id: "read",
     group: GROUPS.state,
     order: 30,
-    title: "Mark read / unread",
+    title: t("Mark read / unread"),
     icon: "MailOpen",
     item: ({ thread, sdk }) => ({
-      label: thread.isUnread ? "Mark read" : "Mark unread",
+      label: thread.isUnread ? t("Mark read") : t("Mark unread"),
       icon: thread.isUnread ? "MailOpen" : "Mail",
       run: async () => {
         try {
@@ -372,8 +414,8 @@ const coreThreadActions = definePluginApp((app) => {
           showMutationErrorToast({
             error,
             fallbackMessage: thread.isUnread
-              ? "Failed to mark thread read"
-              : "Failed to mark thread unread",
+              ? t("Failed to mark thread read")
+              : t("Failed to mark thread unread"),
           });
         }
       },
@@ -381,7 +423,7 @@ const coreThreadActions = definePluginApp((app) => {
     experimental_bulkItem: ({ threads, sdk }) => {
       const anyUnread = threads.some((thread) => thread.isUnread);
       return {
-        label: anyUnread ? "Mark read" : "Mark unread",
+        label: anyUnread ? t("Mark read") : t("Mark unread"),
         icon: anyUnread ? "MailOpen" : "Mail",
         run: () =>
           runForEach(
@@ -391,8 +433,8 @@ const coreThreadActions = definePluginApp((app) => {
                 ? sdk.threads.markRead({ threadId: thread.id })
                 : sdk.threads.markUnread({ threadId: thread.id }),
             anyUnread
-              ? "Failed to mark threads read"
-              : "Failed to mark threads unread",
+              ? t("Failed to mark threads read")
+              : t("Failed to mark threads unread"),
           ),
       };
     },
@@ -401,13 +443,13 @@ const coreThreadActions = definePluginApp((app) => {
     id: "pin",
     group: GROUPS.state,
     order: 20,
-    title: "Pin",
+    title: t("Pin"),
     icon: "Pin",
     item: ({ thread, sdk }) => {
       const isPinned = thread.pinnedAt !== null;
       if (thread.isHidden && !isPinned) return null;
       return {
-        label: isPinned ? "Unpin" : "Pin",
+        label: isPinned ? t("Unpin") : t("Pin"),
         icon: isPinned ? "PinOff" : "Pin",
         run: async () => {
           try {
@@ -420,8 +462,8 @@ const coreThreadActions = definePluginApp((app) => {
             showMutationErrorToast({
               error,
               fallbackMessage: isPinned
-                ? "Failed to unpin thread."
-                : "Failed to pin thread.",
+                ? t("Failed to unpin thread.")
+                : t("Failed to pin thread."),
             });
           }
         },
@@ -430,14 +472,14 @@ const coreThreadActions = definePluginApp((app) => {
     experimental_bulkItem: ({ threads, sdk }) => {
       const allPinned = threads.every((thread) => thread.pinnedAt !== null);
       return {
-        label: allPinned ? "Unpin" : "Pin",
+        label: allPinned ? t("Unpin") : t("Pin"),
         icon: allPinned ? "PinOff" : "Pin",
         run: async () => {
           if (allPinned) {
             await runForEach(
               threads,
               (thread) => sdk.threads.unpin({ threadId: thread.id }),
-              "Failed to unpin threads.",
+              t("Failed to unpin threads."),
             );
             return;
           }
@@ -450,7 +492,7 @@ const coreThreadActions = definePluginApp((app) => {
           } catch (error) {
             showMutationErrorToast({
               error,
-              fallbackMessage: "Failed to pin threads.",
+              fallbackMessage: t("Failed to pin threads."),
             });
           }
         },
@@ -461,32 +503,32 @@ const coreThreadActions = definePluginApp((app) => {
     id: "snooze",
     group: GROUPS.state,
     order: 40,
-    title: "Snooze",
+    title: t("Snooze"),
     icon: "Clock",
     useData: useSnoozeMenuData,
-    item: ({ thread, data, sdk }) => snoozeAction([thread], data, sdk),
+    item: ({ thread, data, sdk }) => snoozeAction([thread], data, sdk, t),
     experimental_bulkItem: ({ threads, data, sdk }) =>
-      snoozeAction(threads, data, sdk),
+      snoozeAction(threads, data, sdk, t),
   });
   app.slots.experimental_threadAction({
     id: "parentNotifications",
     group: GROUPS.state,
     order: 60,
-    title: "Notify parent",
+    title: t("Notify parent"),
     icon: "Megaphone02",
     item: ({ thread, sdk }) =>
-      parentNotificationsAction([thread], childThreads([thread]), sdk),
+      parentNotificationsAction([thread], childThreads([thread]), sdk, t),
     experimental_bulkItem: ({ threads, sdk }) =>
-      parentNotificationsAction(threads, childThreads(threads), sdk),
+      parentNotificationsAction(threads, childThreads(threads), sdk, t),
   });
   app.slots.experimental_threadAction({
     id: "rename",
     group: GROUPS.organize,
     order: 10,
-    title: "Rename",
+    title: t("Rename"),
     icon: "Edit",
     item: ({ thread }) => ({
-      label: "Rename",
+      label: t("Rename"),
       icon: "Edit",
       run: ({ requestRename }) => requestRename(thread.id),
     }),
@@ -495,13 +537,13 @@ const coreThreadActions = definePluginApp((app) => {
     id: "regenerateTitle",
     group: GROUPS.organize,
     order: 20,
-    title: "Regenerate title",
+    title: t("Regenerate title"),
     icon: "RotateCcw",
     item: ({ thread, sdk }) => ({
-      label: "Regenerate title",
+      label: t("Regenerate title"),
       icon: "RotateCcw",
       run: async () => {
-        const toastId = appToast.loading("Regenerating title");
+        const toastId = appToast.loading(t("Regenerating title"));
         try {
           await sdk.threads.experimental_regenerateTitle({
             threadId: thread.id,
@@ -511,7 +553,7 @@ const coreThreadActions = definePluginApp((app) => {
           appToast.dismiss(toastId);
           showMutationErrorToast({
             error,
-            fallbackMessage: "Failed to regenerate title.",
+            fallbackMessage: t("Failed to regenerate title."),
           });
         }
       },
@@ -520,12 +562,12 @@ const coreThreadActions = definePluginApp((app) => {
   app.slots.experimental_threadAction({
     id: "archive",
     group: GROUPS.lifecycle,
-    title: "Archive",
+    title: t("Archive"),
     icon: "Archive",
     item: ({ thread, sdk, threadRequests }) => {
       const isArchived = thread.archivedAt !== null;
       return {
-        label: isArchived ? "Unarchive" : "Archive",
+        label: isArchived ? t("Unarchive") : t("Archive"),
         icon: isArchived ? "ArchiveRestore" : "Archive",
         run: async () => {
           if (!isArchived) {
@@ -541,7 +583,7 @@ const coreThreadActions = definePluginApp((app) => {
           } catch (error) {
             showMutationErrorToast({
               error,
-              fallbackMessage: "Failed to unarchive thread.",
+              fallbackMessage: t("Failed to unarchive thread."),
             });
           }
         },
@@ -551,7 +593,10 @@ const coreThreadActions = definePluginApp((app) => {
       const active = threads.filter((thread) => thread.archivedAt === null);
       if (active.length > 0) {
         return {
-          label: `Archive ${describeThreadCount(active.length)}`,
+          label:
+            t === translateRussian
+              ? `В архив (${active.length})`
+              : `Archive ${describeThreadCount(active.length, t)}`,
           icon: "Archive",
           run: () =>
             afterMenuCloses(
@@ -563,7 +608,10 @@ const coreThreadActions = definePluginApp((app) => {
         };
       }
       return {
-        label: `Unarchive ${describeThreadCount(threads.length)}`,
+        label:
+          t === translateRussian
+            ? `Из архива (${threads.length})`
+            : `Unarchive ${describeThreadCount(threads.length, t)}`,
         icon: "ArchiveRestore",
         run: async () => {
           try {
@@ -573,7 +621,7 @@ const coreThreadActions = definePluginApp((app) => {
           } catch (error) {
             showMutationErrorToast({
               error,
-              fallbackMessage: "Failed to unarchive threads.",
+              fallbackMessage: t("Failed to unarchive threads."),
             });
           }
         },
@@ -583,17 +631,17 @@ const coreThreadActions = definePluginApp((app) => {
   app.slots.experimental_threadAction({
     id: "delete",
     group: GROUPS.lifecycle,
-    title: "Delete",
+    title: t("Delete"),
     icon: "Trash2",
     item: ({ thread, threadRequests }) => ({
-      label: "Delete",
+      label: t("Delete"),
       icon: "Trash2",
       variant: "destructive",
       run: () =>
         afterMenuCloses(() => void threadRequests.requestDelete([thread.id])),
     }),
     experimental_bulkItem: ({ threads, threadRequests }) => ({
-      label: `Delete ${describeThreadCount(threads.length)}`,
+      label: `${t(t("Delete"))} ${describeThreadCount(threads.length, t)}`,
       icon: "Trash2",
       variant: "destructive",
       run: () =>
@@ -605,9 +653,14 @@ const coreThreadActions = definePluginApp((app) => {
         ),
     }),
   });
-});
+}
 
-export const CORE_THREAD_ACTIONS = collectCoreContributionSlots(
-  coreThreadActions,
-  "threadActions",
-);
+function createThreadActions(t: Translate) {
+  return collectCoreContributionSlots(
+    definePluginApp((app) => registerThreadActions(app, t)),
+    "threadActions",
+  );
+}
+
+export const CORE_THREAD_ACTIONS = createThreadActions(english);
+export const RUSSIAN_THREAD_ACTIONS = createThreadActions(translateRussian);

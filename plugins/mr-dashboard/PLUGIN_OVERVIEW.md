@@ -9,7 +9,7 @@ See the merge requests of every application you work on in one place: what needs
 - Descriptions and comments rendered like on GitLab: tables, task lists, code, `<details>`, images through Pult, emoji, suggestions and links for `@user`, `!12`, `#3` and SHAs; unsafe HTML is removed.
 - Every merge request of a thread, from its branches and the links the agent wrote: `!iid` chips above the composer (Diff, Open, Watch), a list in Info and `!iid +N` on its row.
 - Actions from Pult: approve, reply, resolve; run manual jobs with variables, cancel jobs, retry or start pipelines. Deploy-like stages ask to confirm the environment and branch first.
-- Guide: the default agent orders the diff into reading steps, cached per commit. Comment on a line in GitLab or ask the agent about it.
+- Guide orders the diff into steps, cached per commit. In Guide and Changes, select lines to comment in GitLab, ask the linked agent or start a thread.
 - Changes: every changed file with a Viewed checkbox and progress on the row; a push that changes a viewed file flags it again.
 - Click a review comment to see it inline in the diff of the thread on that branch, then reply, resolve or hand it to the agent with Fix with agent. Click a job to read its log and ask the agent to fix it.
 - Watch a merge request: a new failed pipeline, a comment from someone else, conflicts or a merge wake the agent in its thread with the facts, a log excerpt and links.

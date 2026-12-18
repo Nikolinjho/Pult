@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useEffect, useRef } from "react";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
 import { isNonImeKey } from "@/lib/ime-keyboard";
@@ -44,6 +45,7 @@ export function MergeRequestList({
   onSelect: (key: string) => void;
   onOpenDiscussions: (mergeRequest: MergeRequest) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const rows = (mergeRequests: readonly MergeRequest[]) =>
     mergeRequests.map((mergeRequest) => (
       <MergeRequestRow
@@ -61,7 +63,7 @@ export function MergeRequestList({
       />
     ));
   return (
-    <div role="list" aria-label="Merge requests">
+    <div role="list" aria-label={t("Merge requests")}>
       {groups.map((group) => {
         const isCollapsed = grouped && collapsed.isCollapsed(group.id);
         const olderId = olderGroupId(group.id);
@@ -88,7 +90,9 @@ export function MergeRequestList({
                       !olderOpen && "-rotate-90",
                     )}
                   />
-                  <span>Older ({group.older.length})</span>
+                  <span>
+                    {t("Older")} ({group.older.length})
+                  </span>
                 </button>
                 {olderOpen ? rows(group.older) : null}
               </>
@@ -97,7 +101,7 @@ export function MergeRequestList({
         );
         if (!grouped)
           return (
-            <section key={group.id} aria-label={group.name}>
+            <section key={group.id} aria-label={t("Merge requests")}>
               {body}
             </section>
           );
@@ -129,11 +133,21 @@ export function MergeRequestList({
                 </span>
               ) : null}
               <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
-                <span aria-label={`${total} merge requests`}>{total}</span>
+                <span
+                  aria-label={
+                    ru ? `Всего MR — ${total}` : `${total} merge requests`
+                  }
+                >
+                  {total}
+                </span>
                 {group.needsMeCount > 0 ? (
                   <span
                     className="text-destructive-text"
-                    aria-label={`${group.needsMeCount} need you`}
+                    aria-label={
+                      ru
+                        ? `Требуют внимания — ${group.needsMeCount}`
+                        : `${group.needsMeCount} need you`
+                    }
                   >
                     ✕ {group.needsMeCount}
                   </span>
@@ -167,6 +181,7 @@ function MergeRequestRow({
   onSelect: () => void;
   onOpenDiscussions: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (selected) rowRef.current?.scrollIntoView({ block: "nearest" });
@@ -198,7 +213,7 @@ function MergeRequestRow({
           {needsMe(mergeRequest) ? (
             <span
               className="shrink-0 text-xs font-bold text-destructive-text"
-              aria-label="Needs you"
+              aria-label={t("Needs you")}
             >
               ✕
             </span>
@@ -218,32 +233,32 @@ function MergeRequestRow({
           {" · "}
           {mergeRequest.sourceBranch}
           {byOther
-            ? ` · by ${mergeRequest.author.name || mergeRequest.author.username}`
+            ? ` · ${ru ? "" : "by "}${mergeRequest.author.name || mergeRequest.author.username}`
             : ""}
           {reviewRequested ? (
             <>
               {" · "}
               <span className="font-medium text-foreground">
-                review requested
+                {t("review requested")}
               </span>
             </>
           ) : null}
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          {mergeRequest.state === "draft" ? <Chip>Draft</Chip> : null}
+          {mergeRequest.state === "draft" ? <Chip>{t("Draft")}</Chip> : null}
           {pipeline !== null ? (
             <Chip tone={pipeline.tone}>
               {pipeline.glyph.length > 0 ? (
                 <span aria-hidden="true">{pipeline.glyph}</span>
               ) : null}
-              {pipeline.label}
+              {t(pipeline.label)}
             </Chip>
           ) : null}
           {mergeRequest.approvals.required > 0 ||
           mergeRequest.approvals.given > 0 ? (
             <Chip
               tone={approvalsTone(mergeRequest.approvals)}
-              label={describeApprovals(mergeRequest.approvals)}
+              label={describeApprovals(mergeRequest.approvals, ru)}
             >
               {mergeRequest.approvals.required > 0 ? "✓ " : ""}
               {formatApprovals(mergeRequest.approvals)}
@@ -253,24 +268,32 @@ function MergeRequestRow({
             <Chip
               tone="danger"
               onClick={onOpenDiscussions}
-              label={`${mergeRequest.unresolvedDiscussions} unresolved discussions`}
+              label={
+                ru
+                  ? `Открытых обсуждений — ${mergeRequest.unresolvedDiscussions}`
+                  : `${mergeRequest.unresolvedDiscussions} unresolved discussions`
+              }
             >
-              {mergeRequest.unresolvedDiscussions} unresolved ›
+              {mergeRequest.unresolvedDiscussions} {t("unresolved")} ›
             </Chip>
           ) : null}
           {viewed !== null && viewed.viewed > 0 ? (
             <Chip
               tone={viewed.viewed === viewed.total ? "success" : "muted"}
-              label={`${viewed.viewed} of ${viewed.total} files viewed`}
+              label={
+                ru
+                  ? `Просмотрено файлов — ${viewed.viewed} из ${viewed.total}`
+                  : `${viewed.viewed} of ${viewed.total} files viewed`
+              }
             >
-              {viewed.viewed}/{viewed.total} viewed
+              {viewed.viewed}/{viewed.total} {t("viewed")}
             </Chip>
           ) : null}
-          {watching ? <Chip tone="warning">Watching</Chip> : null}
+          {watching ? <Chip tone="warning">{t("Watching")}</Chip> : null}
         </div>
       </div>
       <div className="text-right text-xs whitespace-nowrap text-subtle-foreground tabular-nums">
-        {relativeTime(mergeRequest.updatedAt, now)}
+        {relativeTime(mergeRequest.updatedAt, now, ru)}
       </div>
     </div>
   );

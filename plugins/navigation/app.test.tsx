@@ -345,6 +345,23 @@ describe("Top list", () => {
     ).toBeDefined();
   });
 
+  it("скрывает панель через русское меню и сохраняет исходное название плагина", async () => {
+    const view = renderSlot(topList!, props("list"), {
+      sidebarNavigation: { items: [NEW_THREAD, DOCS], activeItemId: null },
+      uiPreferences: { "appearance.language": "ru" },
+    });
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: `Параметры панели «${DOCS.label}»` }),
+      { button: 0 },
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Скрыть из боковой панели" }),
+    );
+    expect(view.inspection.sidebarNavigationCalls).toEqual([
+      { method: "setVisible", itemId: DOCS.id, isVisible: false },
+    ]);
+  });
+
   it("hides a row from its options button", async () => {
     const view = renderTopList([NEW_THREAD, DOCS]);
 

@@ -158,10 +158,15 @@ export function formatApprovals(approvals: {
     : `✓ ${approvals.given}`;
 }
 
-export function describeApprovals(approvals: {
-  given: number;
-  required: number;
-}): string {
+export function describeApprovals(
+  approvals: {
+    given: number;
+    required: number;
+  },
+  ru = false,
+): string {
+  if (ru)
+    return `Одобрений — ${approvals.given}${approvals.required > 0 ? ` из ${approvals.required}` : ""}`;
   if (approvals.required > 0)
     return `${approvals.given} of ${approvals.required} approvals`;
   return `${approvals.given} ${approvals.given === 1 ? "approval" : "approvals"}`;
@@ -257,7 +262,18 @@ function counted(count: number, one: string, many: string): string[] {
   return count === 0 ? [] : [`${count} ${count === 1 ? one : many}`];
 }
 
-export function describeNeedsMe(summary: NeedsMeSummary): string {
+export function describeNeedsMe(summary: NeedsMeSummary, ru = false): string {
+  if (ru)
+    return [
+      summary.review && `На ревью — ${summary.review}`,
+      summary.failedPipelines &&
+        `Ошибки пайплайна — ${summary.failedPipelines}`,
+      summary.conflicts && `Конфликты — ${summary.conflicts}`,
+      summary.unresolvedDiscussions &&
+        `Открытые обсуждения — ${summary.unresolvedDiscussions}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return [
     ...counted(summary.review, "to review", "to review"),
     ...counted(summary.failedPipelines, "failed pipeline", "failed pipelines"),

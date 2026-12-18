@@ -2,29 +2,31 @@ import { useEffect, useRef } from "react";
 import { useAtom } from "jotai";
 import { appToast } from "@/components/ui/app-toast";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
+import { useTranslate, type Translate } from "@/lib/i18n";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
-import {
-  appUpdateFingerprint,
-  appUpdateToastId,
-  type AppUpdateNotice,
-} from "./app-update-notice-model";
+import { appUpdateToastId } from "./app-update-notice-model";
 import { appUpdateToastShownVersionAtom } from "./app-update-notice-preferences";
 import { useAppUpdateNotice } from "./useAppUpdateNotice";
 
-export const APP_UPDATE_COPIED_MESSAGE = "Команда скопирована";
-
-function AppUpdateToastDescription({ notice }: { notice: AppUpdateNotice }) {
-  const { releaseUrl } = notice;
+function AppUpdateToastDescription({
+  currentVersion,
+  releaseUrl,
+  t,
+}: {
+  currentVersion: string;
+  releaseUrl: string | null;
+  t: Translate;
+}) {
   return (
     <span>
-      {`У тебя ${notice.currentVersion}. `}
+      {t("You have {version}.").replace("{version}", currentVersion)}{" "}
       {releaseUrl === null ? null : (
         <button
           type="button"
           className="cursor-pointer underline underline-offset-2"
           onClick={() => openUrlInExternalBrowser(releaseUrl)}
         >
-          Что нового
+          {t("What's new")}
         </button>
       )}
     </span>
@@ -32,7 +34,9 @@ function AppUpdateToastDescription({ notice }: { notice: AppUpdateNotice }) {
 }
 
 export function AppUpdateToastHost() {
-  const { notice, skip } = useAppUpdateNotice();
+  const { notice, skip } = useAppUpdateNotice(true);
+  const t = useTranslate();
+  const desktop = notice?.desktop ?? false;
   const [shownVersion, setShownVersion] = useAtom(
     appUpdateToastShownVersionAtom,
   );
@@ -44,7 +48,10 @@ export function AppUpdateToastHost() {
   const alreadyShown = shownVersion === version;
 
   useEffect(() => {
-    if (version !== null || toastedVersionRef.current === null) {
+    if (
+      version === toastedVersionRef.current ||
+      toastedVersionRef.current === null
+    ) {
       return;
     }
     appToast.dismiss(appUpdateToastId(toastedVersionRef.current));
@@ -60,32 +67,41 @@ export function AppUpdateToastHost() {
     ) {
       return;
     }
-    const notice: AppUpdateNotice = {
-      version,
-      currentVersion,
-      releaseUrl,
-      upgradeCommand,
-      fingerprint: appUpdateFingerprint(version),
-    };
+    const showRelease = desktop && releaseUrl !== null;
     toastedVersionRef.current = version;
     setShownVersion(version);
-    appToast.message(`Вышел Pult ${version}`, {
-      id: appUpdateToastId(version),
-      duration: Infinity,
-      description: <AppUpdateToastDescription notice={notice} />,
-      action:
-        upgradeCommand === ""
-          ? undefined
-          : {
-              label: "Скопировать команду",
+    appToast.message(
+      t("Pult {version} is available").replace("{version}", version),
+      {
+        id: appUpdateToastId(version),
+        duration: Infinity,
+        description: (
+          <AppUpdateToastDescription
+            currentVersion={currentVersion}
+            releaseUrl={showRelease ? null : releaseUrl}
+            t={t}
+          />
+        ),
+        action: showRelease
+          ? {
+              label: t("Open release"),
               onClick: () => {
-                void copyToClipboardWithToast(upgradeCommand, {
-                  successMessage: APP_UPDATE_COPIED_MESSAGE,
-                });
+                void openUrlInExternalBrowser(releaseUrl);
               },
-            },
-      cancel: { label: "Пропустить версию", onClick: skip },
-    });
+            }
+          : upgradeCommand === ""
+            ? undefined
+            : {
+                label: t("Copy command"),
+                onClick: () => {
+                  void copyToClipboardWithToast(upgradeCommand, {
+                    successMessage: t("Command copied"),
+                  });
+                },
+              },
+        cancel: { label: t("Skip version"), onClick: skip },
+      },
+    );
   }, [
     version,
     currentVersion,
@@ -94,6 +110,8 @@ export function AppUpdateToastHost() {
     alreadyShown,
     setShownVersion,
     skip,
+    desktop,
+    t,
   ]);
 
   return null;

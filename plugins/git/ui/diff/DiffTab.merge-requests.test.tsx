@@ -38,7 +38,7 @@ import {
   selectionForMergeRequest,
 } from "../merge-requests.js";
 import { groupPickerEntries } from "./RepositoryPicker.js";
-import { DiffTab, useDiffTabVisible } from "./DiffTab.js";
+import { DiffTab } from "./DiffTab.js";
 import { MergeRequestDiffFiles } from "./MergeRequestDiffPanel.js";
 import {
   getReviewComments,
@@ -353,6 +353,77 @@ describe("выбор MR в треде", () => {
 });
 
 describe("режим MR во вкладке Diff", () => {
+  it("открывает выбранный MR из локального диффа и обновляет ссылку при смене репозитория", async () => {
+    const rendered = renderSlot(
+      { component: Surfaces },
+      { threadId: "thr-open-mr", environment: { id: "env-personal" } },
+      { ...renderOptions(handlers({})), openUrl: () => true },
+    );
+    const link = await screen.findByRole("link", {
+      name: "Open MR !12 in GitLab",
+    });
+    expect(link.getAttribute("href")).toBe(LEDGER_MR.webUrl);
+    expect(fireEvent.click(link)).toBe(false);
+    expect(rendered.navigateCalls).toEqual([
+      { method: "openUrl", url: LEDGER_MR.webUrl },
+    ]);
+    screen.getByRole("button", { name: /All changes/ });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: `chip ${SITE_MR.reference}` }),
+    );
+    const next = await screen.findByRole("link", {
+      name: "Open MR !4 in GitLab",
+    });
+    expect(next.getAttribute("href")).toBe(SITE_MR.webUrl);
+    expect(
+      screen.queryByRole("link", { name: "Open MR !12 in GitLab" }),
+    ).toBeNull();
+    fireEvent.click(next);
+    expect(rendered.navigateCalls.at(-1)).toEqual({
+      method: "openUrl",
+      url: SITE_MR.webUrl,
+    });
+  });
+
+  it("сохраняет ссылку без локального репозитория и при пустом диффе", async () => {
+    const entry = mergeRequest(30, "docs", null);
+    const rendered = renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-linked-mr", environment: { id: "env-personal" } },
+      renderOptions({
+        ...handlers({ repositories: [], mergeRequests: [entry] }),
+        internal_DO_NOT_USE_mergeRequestDiff: () => ({
+          ...diffOf("doc.md"),
+          files: [],
+        }),
+      }),
+    );
+    await screen.findByText("No changed files.");
+    const link = screen.getByRole("link", { name: "Open MR !30 in GitLab" });
+    expect(link.getAttribute("href")).toBe(entry.webUrl);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(fireEvent.click(link, { metaKey: true })).toBe(true);
+    expect(rendered.navigateCalls).toEqual([]);
+  });
+
+  it("скрывает ссылку, если провайдер вернул локальный путь вместо веб-адреса", async () => {
+    renderSlot(
+      { component: DiffTab },
+      { threadId: "thr-invalid-url", environment: { id: "env-personal" } },
+      renderOptions(
+        handlers({
+          repositories: [],
+          mergeRequests: [
+            mergeRequest(12, "docs", null, { webUrl: "file:///example" }),
+          ],
+        }),
+      ),
+    );
+    await screen.findByRole("region", { name: "web/page.tsx" });
+    expect(screen.queryByRole("link", { name: /Open MR/ })).toBeNull();
+  });
+
   it("при пустой ветке показывает исходный MR и позволяет вернуться к локальному диффу", async () => {
     const inherited = { ...LEDGER_MR, repositoryPath: null, isInherited: true };
     renderSlot(
@@ -363,6 +434,11 @@ describe("режим MR во вкладке Diff", () => {
       ),
     );
     await screen.findByRole("region", { name: "src/totals.ts" });
+    expect(
+      screen
+        .getByRole("link", { name: "Open MR !12 in GitLab" })
+        .getAttribute("href"),
+    ).toBe(inherited.webUrl);
     openSelector(screen.getByRole("button", { name: /Merge request:/ }));
     fireEvent.click(await screen.findByText("All changes"));
     await screen.findByRole("button", { name: /All changes/ });
@@ -513,23 +589,61 @@ describe("режим MR во вкладке Diff", () => {
     );
   });
 
-  it("вкладка видна треду без репозиториев, если у него есть MR по ссылке", async () => {
-    function Probe(props: ExperimentalThreadTabProps) {
-      return <output>{String(useDiffTabVisible(props))}</output>;
-    }
-    renderSlot(
-      { component: Probe },
-      { threadId: THREAD, environment: { id: "env-personal" } },
-      renderOptions(
-        handlers({
-          repositories: [],
-          mergeRequests: [mergeRequest(30, "docs", null)],
+  it.each([
+    [
+      "ru",
+      "Изменения из GitLab",
+      "Просмотрено",
+      "Отметить все как просмотренные",
+    ],
+    ["en", "Changes from GitLab", "Viewed", "Mark all viewed"],
+  ] as const)(
+    "переводит карточку MR и сохраняет исходный путь при отметке о просмотре (%s)",
+    async (language, heading, viewedLabel, markAll) => {
+      const viewed: { key: string; paths: string[]; viewed: boolean }[] = [];
+      const entry = mergeRequest(31, "docs", null);
+      renderSlot(
+        { component: DiffTab },
+        { threadId: THREAD, environment: { id: "env-personal" } },
+        {
+          ...renderOptions(
+            handlers({ repositories: [], mergeRequests: [entry], viewed }),
+          ),
+          uiPreferences: { "appearance.language": language },
+        },
+      );
+      await screen.findByText(heading);
+      screen.getByRole("button", { name: markAll });
+      fireEvent.click(
+        await screen.findByRole("checkbox", {
+          name: `${viewedLabel} web/page.tsx`,
         }),
-      ),
+      );
+      await waitFor(() =>
+        expect(viewed).toEqual([
+          { key: entry.key, paths: ["web/page.tsx"], viewed: true },
+        ]),
+      );
+    },
+  );
+
+  it("показывает переход к MR на русском без локального репозитория", async () => {
+    renderSlot(
+      { component: DiffTab },
+      { threadId: THREAD, environment: { id: "env-personal" } },
+      {
+        ...renderOptions(
+          handlers({
+            repositories: [],
+            mergeRequests: [mergeRequest(30, "docs", null)],
+          }),
+        ),
+        uiPreferences: { "appearance.language": "ru" },
+      },
     );
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("true"),
-    );
+    expect(
+      await screen.findByRole("link", { name: "Открыть MR !30 в GitLab" }),
+    ).toBeTruthy();
   });
 
   it.each([true, false])(
@@ -613,6 +727,7 @@ describe("режим MR во вкладке Diff", () => {
     );
     openSelector(await screen.findByRole("button", { name: /All changes/ }));
     expect(screen.queryByText(/Merge request:/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open MR/ })).toBeNull();
   });
 });
 

@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { preventOverlayTriggerSelection } from "@pult/shared-ui/overlay-trigger";
+import { useTranslate } from "@/lib/i18n";
 import { usePortalScopeProps } from "@/lib/portal-scope";
 import { PluginItemIcon, pluginIconName } from "@/components/plugin/PluginIcon";
 import {
@@ -210,6 +211,7 @@ export function TimelineSelectionMenu({
   container,
 }: TimelineSelectionMenuProps) {
   const portalScopeProps = usePortalScopeProps();
+  const t = useTranslate();
 
   useEffect(() => {
     if (selection === null || typeof window === "undefined") return;
@@ -252,7 +254,7 @@ export function TimelineSelectionMenu({
       ? [
           {
             icon: "MessageSquare" as const,
-            label: "Comment",
+            label: t("Comment"),
             onSelect: () => onComment(),
           },
         ]
@@ -261,7 +263,7 @@ export function TimelineSelectionMenu({
       ? [
           {
             icon: "MessageSquarePlus" as const,
-            label: "Add to chat",
+            label: t("Add to chat"),
             onSelect: (currentSelection: MessageProseSelection) =>
               onAddToChat(
                 readSelectedMessageMarkdown() ?? currentSelection.text,

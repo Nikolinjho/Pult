@@ -90,18 +90,20 @@ export function buildGitDiffSelectionOptions(
   options: GitDiffSelectionAvailability = {
     hasUncommittedChanges: false,
   },
+  language: "en" | "ru" = "en",
 ): GitDiffSelectionOption[] {
+  const ru = language === "ru";
   const allChangesOption = {
     value: ALL_GIT_DIFF_SELECTION,
-    label: "All changes",
+    label: ru ? "Все изменения" : "All changes",
   };
   const committedOption = {
     value: COMMITTED_GIT_DIFF_SELECTION,
-    label: "Committed changes",
+    label: ru ? "В коммитах" : "Committed changes",
   };
   const uncommittedOption = {
     value: UNCOMMITTED_GIT_DIFF_SELECTION,
-    label: "Uncommitted changes",
+    label: ru ? "Вне коммитов" : "Uncommitted changes",
   };
   const commitOptions = diffCommits
     .slice()

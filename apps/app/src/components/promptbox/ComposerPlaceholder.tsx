@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import type { HTMLAttributes } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -37,11 +38,12 @@ export function ComposerPlaceholder({
 }: {
   state: ComposerPlaceholderState;
 }) {
+  const t = useTranslate();
   if (state.kind === "loading") {
     return (
       <ComposerLoadingSkeleton
         shape={state.shape}
-        aria-label="Loading composer"
+        aria-label={t("Loading composer")}
         data-composer-placeholder="loading"
       />
     );
@@ -53,20 +55,23 @@ export function ComposerPlaceholder({
         data-composer-placeholder="missing"
         className="px-1 py-2 text-sm text-muted-foreground"
       >
-        No composer plugin is enabled.
+        {t("No composer plugin is enabled.")}
       </div>
     );
   }
   const alert =
     state.kind === "failed"
       ? {
-          message: "The composer couldn't load.",
-          action: "Retry",
+          message: t("The composer couldn't load."),
+          action: t("Retry"),
           onClick: state.onRetry,
         }
       : {
-          message: `${state.pluginTitle} stopped working.`,
-          action: "Reload",
+          message: t("{title} stopped working.").replace(
+            "{title}",
+            () => state.pluginTitle,
+          ),
+          action: t("Reload"),
           onClick: state.onReload,
         };
   return (

@@ -387,9 +387,10 @@ function getSectionMutationErrorMessage(
 }
 
 export function ProjectListNavigationLoadingState() {
+  const t = useTranslate();
   return (
     <div
-      aria-label="Loading sidebar navigation"
+      aria-label={t("Loading sidebar navigation")}
       className="space-y-1.5 px-2 pt-1"
     >
       <ProjectListNavigationLoadingRow textWidthClassName="w-2/3" />
@@ -1117,13 +1118,14 @@ function MachineSidebarSection({
   canRename: boolean;
   renderActions: MachineModeSectionsProps["renderSectionDisplayOptions"];
 }) {
+  const t = useTranslate();
   const sdk = useSdk();
   const rename = useSidebarRename({
     kind: "machine",
     id: hostId,
     ownerKey: `machine:${hostId}`,
     name: props.label,
-    label: "Machine name",
+    label: t("Machine name"),
     maxLength: 100,
     onSave: (name) => sdk.hosts.update({ hostId, name }),
   });
@@ -1459,6 +1461,7 @@ function ProjectListComponent({
   activeThreadId,
   onProjectSelect,
 }: ProjectListProps) {
+  const t = useTranslate();
   const sdk = useSdk();
   const { requestArchive } = experimental_useThreadRequests();
   const [dropTarget, setDropTarget] = useState<SidebarArchiveDropTarget | null>(
@@ -1523,7 +1526,7 @@ function ProjectListComponent({
           toast.error(
             getMutationErrorMessage({
               error,
-              fallbackMessage: "Failed to reorder pinned thread.",
+              fallbackMessage: t("Failed to reorder pinned thread."),
             }),
           );
         })
@@ -1532,7 +1535,7 @@ function ProjectListComponent({
           callbacks.onSettled();
         });
     },
-    [sdk],
+    [sdk, t],
   );
   const latestComposeTarget = useRef({ navigate, onProjectSelect });
   useLayoutEffect(() => {
@@ -1678,11 +1681,11 @@ function ProjectListComponent({
       .then(() => sectionDeleteDialog.onClose())
       .catch((error: unknown) => {
         toast.error(
-          getSectionMutationErrorMessage(error, "Failed to remove section."),
+          t(getSectionMutationErrorMessage(error, "Failed to remove section.")),
         );
       })
       .finally(() => setIsDeleteThreadSectionPending(false));
-  }, [sdk, sectionDeleteDialog]);
+  }, [sdk, sectionDeleteDialog, t]);
   const handleSectionDeleteDialogOpenChange = useCallback(
     (open: boolean) => {
       if (open) {
@@ -1829,7 +1832,6 @@ function ProjectListComponent({
     [pinnedSidebarState.rootNodes],
   );
   const hasPinnedSection = pinnedSidebarState.rootNodes.length > 0;
-  const t = useTranslate();
   const attentionSectionsEnabled =
     experimental_useUiPreference("sidebar.attentionSections") === true;
   const attentionGroups = useMemo(
@@ -1905,9 +1907,12 @@ function ProjectListComponent({
     actions: renderSectionDisplayOptions("pinned", t("Pinned")),
     actionsOpen: isSectionDisplayOptionsOpen("pinned"),
   };
+  const threadsLabel = t(
+    attentionSectionsEnabled && showActiveThreads ? "Idle" : "Threads",
+  );
   const threadsSection = {
-    label: t("Threads"),
-    actions: renderSectionDisplayOptions("threads", t("Threads")),
+    label: threadsLabel,
+    actions: renderSectionDisplayOptions("threads", threadsLabel),
     actionsOpen: isSectionDisplayOptionsOpen("threads"),
   } satisfies Omit<BuiltInSidebarSectionOptions, "content">;
   const sectionCreateDialog = (

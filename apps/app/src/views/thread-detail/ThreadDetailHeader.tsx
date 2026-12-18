@@ -397,6 +397,7 @@ export function ThreadDetailHeader({
                 : rightPanelLabel
             }
             aria-keyshortcuts={panelShortcut?.ariaKeyshortcuts}
+            data-workspace-panel-toggle=""
             aria-expanded={isSecondaryPanelOpen}
             onPointerEnter={preloadThreadSecondaryPanel}
             onFocus={preloadThreadSecondaryPanel}

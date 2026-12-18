@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useMemo, type RefObject } from "react";
 import type { ExperimentalSidebarNavigationPlacement } from "@pult/plugin-sdk";
 import { PopoverContent } from "@pult/shared-ui/popover";
@@ -19,6 +20,7 @@ export function SidebarNavigationCustomize({
   placement: ExperimentalSidebarNavigationPlacement;
   onClose: (restoreFocus: boolean) => void;
 }) {
+  const t = useTranslate();
   const model = useSidebarNavigationModel();
   const items = useMemo<SidebarVisibilityItem[]>(
     () =>
@@ -43,7 +45,7 @@ export function SidebarNavigationCustomize({
     >
       <SidebarVisibilityCustomize
         title={title}
-        listLabel="Sidebar navigation"
+        listLabel={t("Sidebar navigation")}
         variant="compact"
         items={items}
         visibleIds={arrangement.visibleKeys}
@@ -66,7 +68,8 @@ export function SidebarNavigationCustomizePopoverContent({
   focusReturnRef: RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
-  const title = "Customize navigation";
+  const t = useTranslate();
+  const title = t("Customize navigation");
   return (
     <PopoverContent
       side="right"

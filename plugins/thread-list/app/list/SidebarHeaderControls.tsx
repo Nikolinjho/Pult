@@ -1,4 +1,4 @@
-import { useTranslate } from "../language.js";
+import { useTranslate, useThreadListLanguage } from "../language.js";
 import { createContext, useContext, type ReactNode } from "react";
 import type { SidebarSectionId } from "../model/sidebar-section-id.js";
 import { Icon } from "@/components/ui/icon";
@@ -42,6 +42,7 @@ export function SidebarHeaderControls({
   onOpenChange?: (open: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  const language = useThreadListLanguage();
   const t = useTranslate();
   const creation = useContext(HeaderCreationContext);
   const selection = useThreadSelectionStore();
@@ -50,7 +51,10 @@ export function SidebarHeaderControls({
       primaryAction={
         showNewThread ? (
           <SidebarControlButton
-            label={`New thread in ${label}`}
+            label={t("New thread in {section}").replace(
+              "{section}",
+              () => label,
+            )}
             icon="MessageSquarePlus"
             onClick={() => onNewThread?.()}
             disabled={!onNewThread}
@@ -59,6 +63,7 @@ export function SidebarHeaderControls({
       }
     >
       <ListViewMenu
+        language={language}
         label={label}
         pages={SIDEBAR_VIEW_PAGES.map((page) => ({
           ...page,

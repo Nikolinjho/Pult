@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n";
 import {
   createContext,
   useCallback,
@@ -57,7 +58,10 @@ import { getThreadReadToggleAction } from "@pult/client-core";
 import { getRootComposeRoutePath, getThreadRoutePath } from "@/lib/route-paths";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import { lookupCachedThread, resolveThread } from "@/lib/cached-thread";
-import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
+import {
+  CORE_THREAD_ACTIONS,
+  RUSSIAN_THREAD_ACTIONS,
+} from "@/lib/thread-actions/core-thread-actions";
 import { ThreadActionCollectors } from "@/lib/thread-actions/thread-action-registry";
 import { planThreadSelection } from "@/lib/thread-selection-plan";
 import type { ThreadCascadeAction } from "@pult/server-contract";
@@ -239,6 +243,7 @@ function hasRunningWork(thread: Thread): boolean {
 export function ThreadActionsProvider({
   children,
 }: ThreadActionsProviderProps) {
+  const language = useLanguage();
   const confirmThreadArchive =
     useSystemConfig().data?.generalSettings.confirmThreadArchive ?? true;
   const snoozePickerOpen = useAtomValue(snoozePickerRequestAtom) !== null;
@@ -975,7 +980,9 @@ export function ThreadActionsProvider({
   return (
     <ThreadActionsContext.Provider value={value}>
       <ThreadActionCollectors
-        coreRegistrations={CORE_THREAD_ACTIONS}
+        coreRegistrations={
+          language === "ru" ? RUSSIAN_THREAD_ACTIONS : CORE_THREAD_ACTIONS
+        }
         requestRename={requestRenameById}
       />
       <RenameControllerProvider controller={renameController}>

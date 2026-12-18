@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -17,19 +18,17 @@ import type {
   DiffPatchStates,
 } from "@pult/shared-ui/git-diff/files-view-types";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
-import type { ExperimentalDiffLineComments } from "@pult/plugin-sdk";
+import { LineCommentHint, MrLineComments } from "./MrLineComments";
 import { Button } from "@/components/ui/button";
 import { EmptyStatePanel } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   GUIDE_DIFF_MAX_CHARS,
   type Application,
   type ChangedFile,
-  type DiffSide,
   type GuideFile,
   type GuideState,
   type GuideStep,
@@ -43,10 +42,9 @@ import {
   useChanges,
   useGuide,
   useMrDashboardMutation,
-  useThreadLink,
 } from "../queries";
 import { relativeTime } from "./format";
-import { Chip, useAskAgent, type PanelNavigate } from "./parts";
+import { Chip, type PanelNavigate } from "./parts";
 import { REVIEW_TABS, type ReviewTab } from "./route";
 import { Breadcrumb, ViewBar } from "./ViewBar";
 
@@ -55,7 +53,8 @@ const TAB_LABEL: Record<ReviewTab, string> = {
   changes: "Changes",
 };
 
-export function describeProgress(progress: ViewedProgress): string {
+export function describeProgress(progress: ViewedProgress, ru = false): string {
+  if (ru) return `Просмотрено файлов — ${progress.viewed} из ${progress.total}`;
   return `${progress.viewed} of ${progress.total} ${progress.total === 1 ? "file" : "files"} viewed`;
 }
 
@@ -66,15 +65,18 @@ export function ViewedProgressMeter({
   progress: ViewedProgress;
   className?: string;
 }) {
+  const { ru } = usePanelLanguage();
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <Progress
-        value={progress.total === 0 ? 0 : (progress.viewed / progress.total) * 100}
-        aria-label={describeProgress(progress)}
+        value={
+          progress.total === 0 ? 0 : (progress.viewed / progress.total) * 100
+        }
+        aria-label={describeProgress(progress, ru)}
         className="h-1 w-12"
       />
       <span className="text-xs text-muted-foreground tabular-nums">
-        {describeProgress(progress)}
+        {describeProgress(progress, ru)}
       </span>
     </span>
   );
@@ -95,16 +97,17 @@ export function ReviewView({
   now: number;
   onNavigate: PanelNavigate;
 }) {
+  const { t } = usePanelLanguage();
   const navigate = usePultNavigate();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ViewBar
         breadcrumb={
           <Breadcrumb
-            parent={`${application?.name ?? mergeRequest?.projectPath ?? "Merge request"} › !${mergeRequest?.iid ?? ""}`}
+            parent={`${application?.name ?? mergeRequest?.projectPath ?? t("Merge request")} › !${mergeRequest?.iid ?? ""}`}
             onParent={() => onNavigate({ view: "list", key: mergeRequestKey })}
             trail={[]}
-            current={TAB_LABEL[tab]}
+            current={t(TAB_LABEL[tab])}
           />
         }
       >
@@ -126,7 +129,7 @@ export function ReviewView({
                 value={entry}
                 className="px-2 py-0.5 text-xs"
               >
-                {TAB_LABEL[entry]}
+                {t(TAB_LABEL[entry])}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -137,14 +140,16 @@ export function ReviewView({
             variant="outline"
             onClick={() => navigate.openUrl(`${mergeRequest.webUrl}/diffs`)}
           >
-            Open on site ↗
+            {t("Open on site ↗")}
           </Button>
         ) : null}
       </ViewBar>
       <div
         className={cn(
           "min-h-0 flex-1",
-          tab === "changes" ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+          tab === "changes"
+            ? "flex flex-col overflow-hidden"
+            : "overflow-y-auto",
         )}
       >
         {tab === "changes" ? (
@@ -279,6 +284,7 @@ export function ChangesList({
   onMark: (paths: string[], viewed: boolean) => void;
   onOpenFile?: (path: string) => void;
 }) {
+  const { t } = usePanelLanguage();
   const presentation = useDiffPresentation();
   const [fileFilter, setFileFilter] = useState("");
   const [optimistic, setOptimistic] = useState<{
@@ -361,16 +367,17 @@ export function ChangesList({
   if (changes.files.length === 0)
     return (
       <div className="p-4">
-        <EmptyStatePanel>No changed files.</EmptyStatePanel>
+        <EmptyStatePanel>{t("No changed files.")}</EmptyStatePanel>
       </div>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <ViewedProgressMeter progress={progress} />
+        <LineCommentHint />
         {changes.complete ? null : (
           <span className="text-xs text-muted-foreground">
-            Only the first files of this diff are shown.
+            {t("Only the first files of this diff are shown.")}
           </span>
         )}
         <Button
@@ -380,29 +387,36 @@ export function ChangesList({
           disabled={pending || unviewed.length === 0}
           onClick={() => mark(unviewed, true)}
         >
-          Mark all viewed
+          {t("Mark all viewed")}
         </Button>
       </div>
-      <DiffFilesView
-        files={files}
-        visibleFiles={visibleFiles}
-        diffIdentity={`${mergeRequestKey}:${changes.headSha ?? "none"}`}
-        fileFilter={fileFilter}
-        onFileFilterChange={setFileFilter}
-        viewedRevisionByPath={viewedRevisionByPath}
-        isViewedLoaded={!pending}
-        onViewedChange={markOne}
-        patches={patches}
-        presentation={presentation}
-        ignoreWhitespace={false}
-        isPlaceholder={false}
-        onOpenFilePreview={onOpenFile}
-        renderFileHeaderExtras={(entry) =>
-          entry.file.changedSinceViewed ? (
-            <Chip tone="warning">Changed since viewed</Chip>
-          ) : null
-        }
-      />
+      <MrLineComments
+        key={JSON.stringify([mergeRequestKey, changes.headSha])}
+        mrKey={mergeRequestKey}
+        headSha={changes.headSha}
+        files={changes.files}
+      >
+        <DiffFilesView
+          files={files}
+          visibleFiles={visibleFiles}
+          diffIdentity={`${mergeRequestKey}:${changes.headSha ?? "none"}`}
+          fileFilter={fileFilter}
+          onFileFilterChange={setFileFilter}
+          viewedRevisionByPath={viewedRevisionByPath}
+          isViewedLoaded={!pending}
+          onViewedChange={markOne}
+          patches={patches}
+          presentation={presentation}
+          ignoreWhitespace={false}
+          isPlaceholder={false}
+          onOpenFilePreview={onOpenFile}
+          renderFileHeaderExtras={(entry) =>
+            entry.file.changedSinceViewed ? (
+              <Chip tone="warning">{t("Changed since viewed")}</Chip>
+            ) : null
+          }
+        />
+      </MrLineComments>
     </div>
   );
 }
@@ -465,6 +479,7 @@ export function GuideContent({
   onGenerate: (regenerate: boolean) => void;
   onOpenChanges: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const guide =
     state.state === "ready"
       ? state.guide
@@ -478,49 +493,50 @@ export function GuideContent({
       case "generating":
         return (
           <p className="text-xs text-muted-foreground" role="status">
-            Generating the guide with the default agent… This takes a minute
-            or two.
+            {t(
+              "Generating the guide with the default agent… This takes a minute or two.",
+            )}
           </p>
         );
       case "failed":
         return (
           <p className="text-xs text-destructive-text" role="alert">
-            The guide failed: {state.message}{" "}
+            {t("The guide failed:")} {state.message}{" "}
             <button
               type="button"
               className="text-foreground underline underline-offset-2"
               onClick={() => onGenerate(true)}
             >
-              Try again
+              {t("Try again")}
             </button>
           </p>
         );
       case "too_large":
         return (
           <p className="text-xs text-muted-foreground" role="alert">
-            This diff is too large for a guide:{" "}
-            {state.chars.toLocaleString("en-US")} characters, the limit is{" "}
-            {GUIDE_DIFF_MAX_CHARS.toLocaleString("en-US")}.{" "}
+            {ru
+              ? `Слишком много изменений для обзора. Символов — ${state.chars.toLocaleString("ru-RU")}, максимум — ${GUIDE_DIFF_MAX_CHARS.toLocaleString("ru-RU")}.`
+              : `This diff is too large for a guide: ${state.chars.toLocaleString("en-US")} characters, the limit is ${GUIDE_DIFF_MAX_CHARS.toLocaleString("en-US")}.`}{" "}
             <button
               type="button"
               className="text-foreground underline underline-offset-2"
               onClick={onOpenChanges}
             >
-              Read it in Changes
+              {t("Read it in Changes")}
             </button>
           </p>
         );
       case "ready":
         return state.stale ? (
           <p className="text-xs text-warning-text" role="status">
-            New commits since this guide.{" "}
+            {t("New commits since this guide.")}{" "}
             <button
               type="button"
               className="text-foreground underline underline-offset-2"
               disabled={starting}
               onClick={() => onGenerate(true)}
             >
-              Regenerate
+              {t("Regenerate")}
             </button>
           </p>
         ) : null;
@@ -534,16 +550,16 @@ export function GuideContent({
           <EmptyStatePanel>
             <div className="space-y-2">
               <p>
-                A guide orders this merge request&apos;s diff into reading
-                steps: what to read first and why. The default agent writes it
-                in a hidden helper thread.
+                {t(
+                  "A guide orders this merge request's diff into reading steps: what to read first and why. The default agent writes it in a hidden helper thread.",
+                )}
               </p>
               <Button
                 size="sm"
                 disabled={starting}
                 onClick={() => onGenerate(false)}
               >
-                Generate guide
+                {t("Generate guide")}
               </Button>
             </div>
           </EmptyStatePanel>
@@ -584,30 +600,35 @@ function GuideSteps({
   regenerating: boolean;
   onRegenerate: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [index, setIndex] = useState(0);
   const step = guide.steps[Math.min(index, guide.steps.length - 1)]!;
   return (
     <div className="@container">
       <div className="flex flex-col @3xl:flex-row">
         <nav
-          aria-label="Guide steps"
+          aria-label={t("Guide steps")}
           className="border-b border-border px-3 pt-2.5 pb-3 @3xl:w-72 @3xl:shrink-0 @3xl:border-r @3xl:border-b-0"
         >
           <p className="mb-2 px-1 text-xs text-muted-foreground">
             {guide.generatedBy === null
-              ? "Generated"
-              : `Generated by ${guide.generatedBy}`}{" "}
-            for commit{" "}
+              ? t("Generated")
+              : ru
+                ? `Автор обзора — ${guide.generatedBy}`
+                : `Generated by ${guide.generatedBy}`}{" "}
+            {t("for commit")}{" "}
             <code className="font-mono">{guide.headSha.slice(0, 8)}</code>
             {" · "}
-            {relativeTime(guide.generatedAt, now)} ago{" · "}
+            {relativeTime(guide.generatedAt, now, ru)}
+            {ru ? "" : " ago"}
+            {" · "}
             <button
               type="button"
               className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
               disabled={regenerating}
               onClick={onRegenerate}
             >
-              {regenerating ? "Regenerating…" : "Regenerate"}
+              {regenerating ? t("Regenerating…") : t("Regenerate")}
             </button>
           </p>
           <ol className="space-y-0.5">
@@ -632,7 +653,7 @@ function GuideSteps({
                       {entry.title}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {stepSummary(entry)}
+                      {stepSummary(entry, ru)}
                     </span>
                   </span>
                 </button>
@@ -653,13 +674,16 @@ function GuideSteps({
             <div className="mb-3" />
           )}
           <div className="space-y-2">
-            {step.files.map((file) => (
-              <GuideFileDiff
-                key={`${index}:${file.path}`}
-                file={file}
-                mergeRequest={mergeRequest}
-              />
-            ))}
+            <MrLineComments
+              key={JSON.stringify([mergeRequest?.key, guide.headSha, index])}
+              mrKey={mergeRequest?.key ?? null}
+              headSha={guide.headSha}
+              files={step.files}
+            >
+              {step.files.map((file) => (
+                <GuideFileDiff key={`${index}:${file.path}`} file={file} />
+              ))}
+            </MrLineComments>
           </div>
           <div className="mt-3 flex gap-1.5">
             <Button
@@ -668,7 +692,7 @@ function GuideSteps({
               disabled={index === 0}
               onClick={() => setIndex((value) => Math.max(0, value - 1))}
             >
-              ‹ Previous
+              {t("‹ Previous")}
             </Button>
             <Button
               size="sm"
@@ -677,7 +701,7 @@ function GuideSteps({
                 setIndex((value) => Math.min(guide.steps.length - 1, value + 1))
               }
             >
-              Next step ›
+              {t("Next step ›")}
             </Button>
           </div>
         </div>
@@ -686,19 +710,16 @@ function GuideSteps({
   );
 }
 
-export function stepSummary(step: GuideStep): string {
-  const names = step.files.map((file) => file.path.split("/").pop() ?? file.path);
+export function stepSummary(step: GuideStep, ru = false): string {
+  const names = step.files.map(
+    (file) => file.path.split("/").pop() ?? file.path,
+  );
+  if (ru) return `Файлов — ${step.files.length} · ${names.join(", ")}`;
   return `${step.files.length} ${step.files.length === 1 ? "file" : "files"} · ${names.join(", ")}`;
 }
 
 export function guideFilePatch(file: GuideFile): string {
   return file.hunks.map((hunk) => hunk.patch).join("");
-}
-
-interface LineDraft {
-  side: DiffSide;
-  line: number;
-  excerpt: string;
 }
 
 export function guideFileEntry(file: GuideFile): DiffFilesViewEntry {
@@ -722,15 +743,8 @@ export function guideFileEntry(file: GuideFile): DiffFilesViewEntry {
   };
 }
 
-function GuideFileDiff({
-  file,
-  mergeRequest,
-}: {
-  file: GuideFile;
-  mergeRequest: MergeRequest | null;
-}) {
+function GuideFileDiff({ file }: { file: GuideFile }) {
   const presentation = useDiffPresentation();
-  const [draft, setDraft] = useState<LineDraft | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const entry = useMemo(() => guideFileEntry(file), [file]);
   const patchState = useMemo(
@@ -745,33 +759,6 @@ function GuideFileDiff({
       ),
     [entry, file],
   );
-  const lineComments = useMemo<ExperimentalDiffLineComments>(
-    () => ({
-      anchors:
-        draft === null
-          ? []
-          : [{ id: "draft", side: draft.side, line: draft.line }],
-      render: () =>
-        draft === null || mergeRequest === null ? null : (
-          <LineCommentBox
-            mergeRequest={mergeRequest}
-            file={file}
-            draft={draft}
-            onDone={() => setDraft(null)}
-          />
-        ),
-      onRequest: (request) => {
-        setDraft({
-          side: request.side,
-          line: request.endLine,
-          excerpt: request.lines
-            .map((line) => `${line.prefix}${line.text}`)
-            .join("\n"),
-        });
-      },
-    }),
-    [draft, file, mergeRequest],
-  );
   const toggle = useCallback(() => setCollapsed((value) => !value), []);
   return (
     <DiffFileCard
@@ -779,106 +766,12 @@ function GuideFileDiff({
       presentation={presentation}
       ignoreWhitespace={false}
       isViewed={false}
-      headerExtras={GUIDE_COMMENT_HINT}
-      lineComments={lineComments}
+      headerExtras={<LineCommentHint />}
       isCollapsed={collapsed}
       onToggleCollapsed={toggle}
       patchState={patchState}
       onLoadPatch={IGNORE_PATCH_REQUEST}
       onRetry={IGNORE_PATCH_REQUEST}
     />
-  );
-}
-
-const GUIDE_COMMENT_HINT = (
-  <span className="hidden shrink-0 text-xs text-muted-foreground @md:inline">
-    Click a line number to comment
-  </span>
-);
-
-function LineCommentBox({
-  mergeRequest,
-  file,
-  draft,
-  onDone,
-}: {
-  mergeRequest: MergeRequest;
-  file: GuideFile;
-  draft: LineDraft;
-  onDone: () => void;
-}) {
-  const [body, setBody] = useState("");
-  const comment = useMrDashboardMutation("commentOnLine");
-  const agent = useAskAgent();
-  const { link } = useThreadLink(mergeRequest.key);
-  const empty = body.trim().length === 0;
-  return (
-    <form
-      className="m-2 flex flex-col gap-2 rounded-lg border border-border bg-card p-3 font-sans"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (empty) return;
-        comment
-          .mutate({
-            key: mergeRequest.key,
-            path: file.path,
-            oldPath: file.oldPath,
-            side: draft.side,
-            line: draft.line,
-            body,
-          })
-          .then(() => {
-            toast.success("Comment posted to GitLab");
-            onDone();
-          })
-          .catch((error: unknown) => toast.error(errorText(error)));
-      }}
-    >
-      <p className="text-xs text-muted-foreground">
-        New comment on line {draft.line}
-        {draft.side === "old" ? " (removed)" : ""}
-      </p>
-      <Textarea
-        autoFocus
-        value={body}
-        rows={2}
-        aria-label="Comment"
-        placeholder="Comment or question…"
-        onChange={(event) => setBody(event.target.value)}
-      />
-      <div className="flex flex-wrap justify-end gap-1.5">
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={empty || agent.isPending}
-          onClick={() => {
-            void agent
-              .ask({
-                key: mergeRequest.key,
-                threadId: link?.thread?.threadId ?? null,
-                request: {
-                  kind: "line",
-                  path: file.path,
-                  side: draft.side,
-                  line: draft.line,
-                  excerpt: draft.excerpt,
-                  question: body,
-                },
-                openThread: false,
-              })
-              .then(onDone);
-          }}
-        >
-          Ask agent
-        </Button>
-        <Button type="submit" size="sm" disabled={empty || comment.isPending}>
-          Comment
-        </Button>
-      </div>
-    </form>
   );
 }

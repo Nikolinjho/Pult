@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "./diff-language";
 import { useMemo, type ReactNode } from "react";
 import { DiffStatsTally } from "../ui/diff-stats-tally";
 import { FilePathLink } from "../ui/file-path-link";
@@ -63,9 +64,14 @@ export function GitDiffCardRawToggle({
   isRaw,
   onToggle,
 }: GitDiffCardRawToggleProps) {
+  const ru = useDiffLanguage() === "ru";
   const label = isRaw
-    ? `Show image preview for ${fileLabel}`
-    : `Show raw SVG diff for ${fileLabel}`;
+    ? ru
+      ? `Показать изображение ${fileLabel}`
+      : `Show image preview for ${fileLabel}`
+    : ru
+      ? `Показать изменения кода SVG для ${fileLabel}`
+      : `Show raw SVG diff for ${fileLabel}`;
   return (
     <button
       type="button"
@@ -104,6 +110,7 @@ export function GitDiffCardHeader({
   statSlot,
   actionSlot,
 }: GitDiffCardHeaderProps) {
+  const ru = useDiffLanguage() === "ru";
   const isAddedFile = model.changeKind === "added";
   const isDeletedFile = model.changeKind === "deleted";
   const headerInsertions = isDeletedFile ? 0 : model.insertions;
@@ -137,8 +144,10 @@ export function GitDiffCardHeader({
             disabled={!hasChanges}
             aria-label={
               hasChanges
-                ? `${isCollapsed ? "Expand" : "Collapse"} ${model.label}`
-                : `${model.label} has no changes to expand`
+                ? `${isCollapsed ? (ru ? "Развернуть" : "Expand") : ru ? "Свернуть" : "Collapse"} ${model.label}`
+                : ru
+                  ? `В ${model.label} нет изменений`
+                  : `${model.label} has no changes to expand`
             }
             aria-expanded={hasChanges ? !isCollapsed : undefined}
           >
@@ -180,7 +189,11 @@ export function GitDiffCardHeader({
           {copyablePath ? (
             <GitDiffCopyButton
               text={copyablePath}
-              label={`Copy path for ${model.label}`}
+              label={
+                ru
+                  ? `Скопировать путь к ${model.label}`
+                  : `Copy path for ${model.label}`
+              }
               className="rounded-md hover:bg-state-hover"
             />
           ) : null}
@@ -190,7 +203,11 @@ export function GitDiffCardHeader({
           onOpenFileInEditor ? (
             <OpenInEditorButton
               onClick={() => onOpenFileInEditor(openablePath)}
-              label={`Open ${model.label} in editor`}
+              label={
+                ru
+                  ? `Открыть ${model.label} в редакторе`
+                  : `Open ${model.label} in editor`
+              }
             />
           ) : null}
         </span>
@@ -200,10 +217,14 @@ export function GitDiffCardHeader({
           <button
             type="button"
             className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={`Open file ${model.path} in workspace`}
+            aria-label={
+              ru
+                ? `Открыть файл ${model.path} в рабочей области`
+                : `Open file ${model.path} in workspace`
+            }
             onClick={() => onOpenFilePreview(openablePath)}
           >
-            Open file
+            {ru ? "Открыть файл" : "Open file"}
           </button>
         ) : null}
         {statSlot ?? (

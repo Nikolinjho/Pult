@@ -567,6 +567,8 @@ export const agentRequestSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("line"),
+      newThread: z.literal(true).optional(),
+      startLine: z.number().int().positive().optional(),
       path: z.string().min(1),
       side: z.enum(["old", "new"]),
       line: z.number().int().positive(),
@@ -700,7 +702,10 @@ export const reviewGuideSchema = z
     headSha: z.string().min(1),
     generatedAt: z.string().datetime(),
     generatedBy: z.string().min(1).nullable(),
-    steps: z.array(guideStepSchema).min(1).max(GUIDE_STEPS_MAX + 1),
+    steps: z
+      .array(guideStepSchema)
+      .min(1)
+      .max(GUIDE_STEPS_MAX + 1),
   })
   .strict();
 export type ReviewGuide = z.infer<typeof reviewGuideSchema>;
@@ -980,7 +985,7 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   askAgent: {
     experimental_description:
-      "Send a merge request task to a thread's agent: start (work on or review it), discussion (fix a review comment, with its file and line) or job (fix a failed job, with a failure excerpt). threadId null uses the matching thread, or starts one in the application's project on the source branch. start with an existing thread sends nothing.",
+      "For a selected line or range, send a question and excerpt with kind line. Set newThread to true with a null threadId to start a separate thread. Other tasks: start (work on or review it), discussion (fix a review comment, with its file and line) or job (fix a failed job, with a failure excerpt). threadId null uses the matching thread, or starts one in the application's project on the source branch. start with an existing thread sends nothing.",
     input: z
       .object({
         key: z.string().min(1),
@@ -1082,12 +1087,13 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   commentOnLine: {
     experimental_description:
-      "Start a GitLab discussion on one line of the merge request's current diff. side old comments on a removed line, new on an added or unchanged line. Needs a token with api scope.",
+      "Start a GitLab discussion on one line of the merge request's current diff. Supply headSha to reject comments after a push. side old comments on a removed line, new on an added or unchanged line. Needs a token with api scope.",
     input: z
       .object({
         key: z.string().min(1),
         path: z.string().min(1),
         oldPath: z.string().min(1),
+        headSha: z.string().min(1).optional(),
         side: diffSideSchema,
         line: z.number().int().positive(),
         body: nonBlankString,

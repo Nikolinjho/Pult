@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon, usePultNavigate } from "@pult/plugin-sdk/app";
@@ -92,6 +93,7 @@ export function MergeRequestDetail({
   onNavigate: PanelNavigate;
   onBack: (() => void) | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   const detail = useMergeRequestDetail(mergeRequest.key);
   const { link } = useThreadLink(mergeRequest.key);
   const navigate = usePultNavigate();
@@ -116,7 +118,7 @@ export function MergeRequestDetail({
           onClick={onBack}
         >
           <Icon name="ChevronLeft" className="size-3.5" />
-          Merge requests
+          {t("Merge requests")}
         </Button>
       ) : null}
       <h2 className="text-sm font-medium text-foreground">{current.title}</h2>
@@ -131,7 +133,7 @@ export function MergeRequestDetail({
         {" · "}
         {current.sourceBranch} → {current.targetBranch}
         {" · "}
-        {relativeTime(current.updatedAt, now)}
+        {relativeTime(current.updatedAt, now, ru)}
       </p>
       <DetailActions
         mergeRequest={current}
@@ -192,6 +194,7 @@ function DetailActions({
   link: MergeRequestThreadLink | null;
   approvedByMe: boolean;
 }) {
+  const { t } = usePanelLanguage();
   const navigate = usePultNavigate();
   const agent = useAskAgent();
   const approve = useMrDashboardMutation("approve");
@@ -203,7 +206,7 @@ function DetailActions({
     <div className="mt-3 flex flex-wrap gap-1.5">
       {thread !== null ? (
         <Button size="sm" onClick={() => navigate.toThread(thread.threadId)}>
-          Open thread
+          {t("Open thread")}
         </Button>
       ) : (
         <Button
@@ -218,7 +221,7 @@ function DetailActions({
             });
           }}
         >
-          {reviewOnly ? "Review with agent" : "Start thread"}
+          {reviewOnly ? t("Review with agent") : t("Start thread")}
         </Button>
       )}
       <Button
@@ -226,7 +229,7 @@ function DetailActions({
         variant="outline"
         onClick={() => navigate.openUrl(mergeRequest.webUrl)}
       >
-        Open on site ↗
+        {t("Open on site ↗")}
       </Button>
       {mergeRequest.relations.includes("review") ? (
         <Button
@@ -236,11 +239,11 @@ function DetailActions({
           onClick={() => {
             approve
               .mutate({ key: mergeRequest.key })
-              .then(() => toast.success("Approved"))
+              .then(() => toast.success(t("Approved")))
               .catch((error: unknown) => toast.error(errorText(error)));
           }}
         >
-          {approvedByMe ? "Approved" : "Approve"}
+          {approvedByMe ? t("Approved") : t("Approve")}
         </Button>
       ) : null}
     </div>
@@ -254,7 +257,9 @@ function ReviewLinks({
   mergeRequestKey: string;
   onNavigate: PanelNavigate;
 }) {
-  const progress = useViewedProgress([mergeRequestKey])[mergeRequestKey] ?? null;
+  const { t } = usePanelLanguage();
+  const progress =
+    useViewedProgress([mergeRequestKey])[mergeRequestKey] ?? null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5">
       <Button
@@ -266,7 +271,7 @@ function ReviewLinks({
         }
       >
         <Icon name="ListTree" className="size-3.5" />
-        Guide
+        {t("Guide")}
       </Button>
       <Button
         size="sm"
@@ -277,7 +282,7 @@ function ReviewLinks({
         }
       >
         <Icon name="FileDiff" className="size-3.5" />
-        Changes
+        {t("Changes")}
       </Button>
       {progress !== null && progress.total > 0 ? (
         <ViewedProgressMeter progress={progress} className="ml-1" />
@@ -293,6 +298,7 @@ function WatchToggle({
   mergeRequestKey: string;
   link: MergeRequestThreadLink | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   const state = useWatchState(mergeRequestKey);
   const setWatch = useMrDashboardMutation("setWatch");
   const watching = state?.watching === true;
@@ -316,12 +322,14 @@ function WatchToggle({
         }}
       />
       <label htmlFor={id} className="text-xs text-muted-foreground">
-        <span className="text-foreground">Watch</span>: wake the agent on
-        pipeline failures and comments
+        <span className="text-foreground">{t("Watch")}</span>
+        {t(": wake the agent on pipeline failures and comments")}
         {watching && link?.thread != null
-          ? ` in “${link.thread.title}”`
+          ? ru
+            ? ` в треде «${link.thread.title}»`
+            : ` in “${link.thread.title}”`
           : watching && state?.threadId == null
-            ? ". No thread is on this branch yet"
+            ? t(". No thread is on this branch yet")
             : ""}
       </label>
     </div>
@@ -357,12 +365,13 @@ function JobItem({
   onOpenJob: (jobId: number) => void;
   controls: JobControls | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   const allowedFailure = job.allowFailure && job.status === "failed";
   return (
     <TreeItem
       id={`job:${job.id}`}
       level={level}
-      label={`${job.name}, ${job.status}${allowedFailure ? ", allowed to fail" : ""}`}
+      label={`${job.name}, ${t(job.status)}${allowedFailure ? t(", allowed to fail") : ""}`}
       onActivate={() => onOpenJob(job.id)}
       className={cn(treeLevelTextClass(level), quietClass(job.status))}
     >
@@ -370,11 +379,11 @@ function JobItem({
       <span className="min-w-0 truncate">{job.name}</span>
       {allowedFailure ? (
         <span className="min-w-0 shrink truncate text-xs text-subtle-foreground">
-          allowed to fail
+          {t("allowed to fail")}
         </span>
       ) : null}
       <span className={cn("ml-auto", ROW_META_CLASS)}>
-        {formatDuration(job.durationSeconds)}
+        {formatDuration(job.durationSeconds, ru)}
       </span>
       {controls !== null ? (
         <JobRowAction
@@ -399,6 +408,7 @@ function GroupItem({
   onOpenJob: (jobId: number) => void;
   controls: JobControls | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [open, setOpen] = useState(() => groupOpenByDefault(group));
   const failed = group.jobs.filter(
     (job) => job.status === "failed" && !job.allowFailure,
@@ -407,7 +417,11 @@ function GroupItem({
     <TreeItem
       id={`group:${stageName}:${group.name}`}
       level={2}
-      label={`${group.name}, ${group.jobs.length} jobs, ${group.status}`}
+      label={
+        ru
+          ? `${group.name}, заданий — ${group.jobs.length}, ${t(group.status)}`
+          : `${group.name}, ${group.jobs.length} jobs, ${group.status}`
+      }
       expanded={open}
       onExpandedChange={setOpen}
       className={cn(treeLevelTextClass(2), quietClass(group.status))}
@@ -425,7 +439,9 @@ function GroupItem({
       <span className="min-w-0 truncate">{group.name}</span>
       <span className={ROW_META_CLASS}>×{group.jobs.length}</span>
       {failed > 0 ? (
-        <span className={cn("ml-auto", ROW_META_CLASS)}>{failed} failed</span>
+        <span className={cn("ml-auto", ROW_META_CLASS)}>
+          {ru ? `Ошибок — ${failed}` : `${failed} failed`}
+        </span>
       ) : null}
     </TreeItem>
   );
@@ -440,14 +456,19 @@ function StageItem({
   onOpenJob: (jobId: number) => void;
   controls: JobControls | null;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [open, setOpen] = useState(() => stageOpenByDefault(stage));
-  const name = stage.name.length > 0 ? stage.name : "Jobs";
-  const summary = `${stage.status}${
+  const name = stage.name.length > 0 ? stage.name : t("Jobs");
+  const summary = `${t(stage.status)}${
     stage.allowedFailures > 0
-      ? ` · ${stage.allowedFailures} allowed to fail`
+      ? ru
+        ? ` · допустимых ошибок — ${stage.allowedFailures}`
+        : ` · ${stage.allowedFailures} allowed to fail`
       : ""
-  }${stage.hidden ? " · hidden" : ""}`;
-  const jobs = `${stage.jobCount} ${stage.jobCount === 1 ? "job" : "jobs"}`;
+  }${stage.hidden ? t(" · hidden") : ""}`;
+  const jobs = ru
+    ? `Заданий — ${stage.jobCount}`
+    : `${stage.jobCount} ${stage.jobCount === 1 ? "job" : "jobs"}`;
   return (
     <TreeItem
       id={`stage:${stage.name}`}
@@ -497,9 +518,10 @@ export function PipelineStages({
   onOpenJob: (jobId: number) => void;
   controls?: JobControls | null;
 }) {
+  const { t } = usePanelLanguage();
   const stages = groupPipelineJobs(jobs, hiddenStages);
   return (
-    <TreeView label="Pipeline stages" className="-mx-1">
+    <TreeView label={t("Pipeline stages")} className="-mx-1">
       {stages.map((stage) => (
         <StageItem
           key={stage.name}
@@ -512,17 +534,14 @@ export function PipelineStages({
   );
 }
 
-function DescriptionSection({
-  mergeRequest,
-}: {
-  mergeRequest: MergeRequest;
-}) {
+function DescriptionSection({ mergeRequest }: { mergeRequest: MergeRequest }) {
+  const { t } = usePanelLanguage();
   const [open, setOpen] = useState(true);
   const navigate = usePultNavigate();
   const description = mergeRequest.description;
   const truncated = description.length >= MERGE_REQUEST_DESCRIPTION_MAX_CHARS;
   return (
-    <section aria-label="Description">
+    <section aria-label={t("Description")}>
       <h3 className="mt-4 mb-1.5">
         <button
           type="button"
@@ -537,11 +556,11 @@ function DescriptionSection({
               open && "rotate-90",
             )}
           />
-          Description
+          {t("Description")}
         </button>
       </h3>
       {!open ? null : description.trim().length === 0 ? (
-        <p className="text-xs text-muted-foreground">No description</p>
+        <p className="text-xs text-muted-foreground">{t("No description")}</p>
       ) : (
         <>
           <GitlabMarkdown
@@ -551,13 +570,13 @@ function DescriptionSection({
           />
           {truncated ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              The description is cut short.{" "}
+              {t("The description is cut short.")}{" "}
               <button
                 type="button"
                 className="text-foreground hover:underline"
                 onClick={() => navigate.openUrl(mergeRequest.webUrl)}
               >
-                Open on site ↗
+                {t("Open on site ↗")}
               </button>
             </p>
           ) : null}
@@ -584,6 +603,7 @@ function DetailSections({
   onOpenJob: (jobId: number) => void;
   onOpenDiscussion: (discussion: MergeRequestDiscussion) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const approvals = detail.approvals;
   const [running, setRunning] = useState<MergeRequestJob | null>(null);
   const cancel = useMrDashboardMutation("cancelJob");
@@ -593,20 +613,26 @@ function DetailSections({
     onCancel: (job) => {
       cancel
         .mutate({ key: mergeRequest.key, jobId: job.id })
-        .then(() => toast.success(`${job.name} canceled`))
+        .then(() =>
+          toast.success(
+            ru ? `Задание ${job.name} отменено` : `${job.name} canceled`,
+          ),
+        )
         .catch((error: unknown) => toast.error(errorText(error)));
     },
   };
   return (
     <>
       <div className="mt-4 mb-1.5 flex flex-wrap items-center gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">Pipeline</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">
+          {t("Pipeline")}
+        </h3>
         <div className="ml-auto">
           <PipelineActions mergeRequest={mergeRequest} jobs={detail.jobs} />
         </div>
       </div>
       {detail.jobs.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No pipeline jobs</p>
+        <p className="text-xs text-muted-foreground">{t("No pipeline jobs")}</p>
       ) : (
         <PipelineStages
           jobs={detail.jobs}
@@ -624,11 +650,11 @@ function DetailSections({
           onClose={() => setRunning(null)}
         />
       ) : null}
-      <SectionLabel>Approvals</SectionLabel>
+      <SectionLabel>{t("Approvals")}</SectionLabel>
       <p className="text-sm">
         <span
           className="tabular-nums"
-          aria-label={describeApprovals(approvals)}
+          aria-label={describeApprovals(approvals, ru)}
         >
           {formatApprovals(approvals)}
         </span>
@@ -642,10 +668,10 @@ function DetailSections({
         ) : null}
       </p>
       <SectionLabel>
-        Unresolved discussions ({detail.discussions.length})
+        {t("Unresolved discussions")} ({detail.discussions.length})
       </SectionLabel>
       {detail.discussions.length === 0 ? (
-        <p className="text-xs text-muted-foreground">None</p>
+        <p className="text-xs text-muted-foreground">{t("None")}</p>
       ) : (
         <ul className="space-y-1.5">
           {detail.discussions.map((discussion) => (
@@ -667,7 +693,7 @@ function DetailSections({
                   </code>
                 ) : null}
                 <span className="ml-auto shrink-0 tabular-nums">
-                  {relativeTime(discussion.createdAt, now)} ›
+                  {relativeTime(discussion.createdAt, now, ru)} ›
                 </span>
               </button>
               <GitlabMarkdown

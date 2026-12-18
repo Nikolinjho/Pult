@@ -50,7 +50,16 @@ export function toChangeTally(
   };
 }
 
-function formatWorkspaceChangedFilesLabel(changedFiles: number): string {
+const filePlural = new Intl.PluralRules("ru");
+
+function formatWorkspaceChangedFilesLabel(
+  changedFiles: number,
+  ru: boolean,
+): string {
+  if (ru) {
+    const form = filePlural.select(changedFiles);
+    return `${changedFiles} ${form === "one" ? "файл" : form === "few" ? "файла" : "файлов"}`;
+  }
   return `${changedFiles} file${changedFiles === 1 ? "" : "s"}`;
 }
 
@@ -64,27 +73,28 @@ export function formatOmittedChangedFilesLabel(
 
 function formatChangeSummaryWithoutLineStats(
   tally: ChangeTally,
+  ru: boolean,
 ): string | null {
   if (
     tally.filesCount === 0 &&
     tally.insertions === 0 &&
     tally.deletions === 0
   ) {
-    return "No changes";
+    return ru ? "Нет изменений" : "No changes";
   }
   if (
     !tally.lineStatsComplete ||
     (tally.insertions === 0 && tally.deletions === 0)
   ) {
-    return formatWorkspaceChangedFilesLabel(tally.filesCount);
+    return formatWorkspaceChangedFilesLabel(tally.filesCount, ru);
   }
   return null;
 }
 
-export function formatChangeSummary(tally: ChangeTally): string {
+export function formatChangeSummary(tally: ChangeTally, ru = false): string {
   return (
-    formatChangeSummaryWithoutLineStats(tally) ??
-    `${formatWorkspaceChangedFilesLabel(tally.filesCount)}, ${formatDiffStatsText(
+    formatChangeSummaryWithoutLineStats(tally, ru) ??
+    `${formatWorkspaceChangedFilesLabel(tally.filesCount, ru)}, ${formatDiffStatsText(
       {
         added: tally.insertions,
         removed: tally.deletions,
@@ -93,11 +103,11 @@ export function formatChangeSummary(tally: ChangeTally): string {
   );
 }
 
-export function renderChangeSummary(tally: ChangeTally): ReactNode {
+export function renderChangeSummary(tally: ChangeTally, ru = false): ReactNode {
   return (
-    formatChangeSummaryWithoutLineStats(tally) ?? (
+    formatChangeSummaryWithoutLineStats(tally, ru) ?? (
       <>
-        {formatWorkspaceChangedFilesLabel(tally.filesCount)},{" "}
+        {formatWorkspaceChangedFilesLabel(tally.filesCount, ru)},{" "}
         <DiffStatsTally
           insertions={tally.insertions}
           deletions={tally.deletions}

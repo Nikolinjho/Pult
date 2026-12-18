@@ -267,8 +267,8 @@ export const uiPreferenceDefinitions = {
   ),
   "sidebar.attentionSections": defineUiPreference(
     z.boolean(),
-    false,
-    "Whether the sidebar thread list shows Needs you and Working sections at the top. Needs you holds threads waiting on an answer or approval, with a one-line preview of the request; Working holds threads whose agent is running. Pinned and archived threads keep their place. Off by default so manual order stays put.",
+    true,
+    "Whether the sidebar thread list shows Needs you and Working sections at the top. Needs you holds threads waiting on an answer or approval, with a one-line preview of the request; Working holds threads whose agent is running. Pinned and archived threads keep their place. On by default. Turn off to keep manual order.",
   ),
   "sidebar.updates.providerCli": defineUiPreference(
     z.boolean(),

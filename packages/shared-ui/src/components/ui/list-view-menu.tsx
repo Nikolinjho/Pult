@@ -121,18 +121,20 @@ export function ListViewMenuRadioItem({
 }
 
 export function ListViewSortItems<Value extends string>({
+  language = "en",
   options,
   value,
   direction,
   onChange,
 }: {
+  language?: "en" | "ru";
   options: readonly ListViewSortOption<Value>[];
   value: Value;
   direction: ListViewSortDirection | "default" | null;
   onChange: (value: Value, direction: ListViewSortDirection | null) => void;
 }) {
   return (
-    <DropdownMenuGroup aria-label="Sort">
+    <DropdownMenuGroup aria-label={language === "ru" ? "Сортировка" : "Sort"}>
       {options.map((option) => {
         const selected = value === option.value;
         if (direction === null || option.direction === undefined)
@@ -152,15 +154,19 @@ export function ListViewSortItems<Value extends string>({
             ? "descending"
             : "ascending"
           : option.direction;
+        const directionLabel =
+          language === "ru"
+            ? current === "ascending"
+              ? "по возрастанию. Сортировать по убыванию"
+              : "по убыванию. Сортировать по возрастанию"
+            : `${current}. Sort ${next}`;
         return (
           <DropdownMenuItem
             key={option.value}
             role="menuitemradio"
             aria-checked={selected}
             aria-label={
-              selected
-                ? `${option.label}, ${current}. Sort ${next}`
-                : option.label
+              selected ? `${option.label}, ${directionLabel}` : option.label
             }
             onSelect={(event) => {
               event.preventDefault();
@@ -168,11 +174,7 @@ export function ListViewSortItems<Value extends string>({
             }}
           >
             {option.label}
-            {selected && (
-              <span className="sr-only">
-                , {current}. Sort {next}
-              </span>
-            )}
+            {selected && <span className="sr-only">, {directionLabel}</span>}
             <CheckSlot
               checked={selected}
               icon={current === "ascending" ? "ArrowUp" : "ArrowDown"}
@@ -185,6 +187,7 @@ export function ListViewSortItems<Value extends string>({
 }
 
 export function ListViewMenuContents({
+  language = "en",
   pages,
   compact,
   page,
@@ -192,6 +195,7 @@ export function ListViewMenuContents({
   leading,
   trailing,
 }: {
+  language?: "en" | "ru";
   pages: readonly ListViewMenuPage[];
   compact: boolean;
   page: string | null;
@@ -210,7 +214,7 @@ export function ListViewMenuContents({
           }}
         >
           <Icon name="ChevronLeft" />
-          Back
+          {language === "ru" ? "Назад" : "Back"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {active.render()}
@@ -257,6 +261,7 @@ export function ListViewMenuContents({
 
 export function ListViewMenu({
   label,
+  language = "en",
   pages,
   leading,
   trailing,
@@ -269,6 +274,7 @@ export function ListViewMenu({
   triggerProps,
 }: {
   label: string;
+  language?: "en" | "ru";
   pages: readonly ListViewMenuPage[];
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -286,6 +292,8 @@ export function ListViewMenu({
     if (!next) setPage(null);
     onOpenChange?.(next);
   };
+  const actionsLabel =
+    language === "ru" ? `Действия — ${label}` : `${label} actions`;
   const activePage = pages.find((entry) => entry.id === page);
   return (
     <DropdownMenu open={open} onOpenChange={changeOpen}>
@@ -294,7 +302,7 @@ export function ListViewMenu({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`${label} actions`}
+          aria-label={actionsLabel}
           className={SIDEBAR_CONTROL_BUTTON_CLASS}
           {...triggerProps}
         >
@@ -309,9 +317,10 @@ export function ListViewMenu({
         align={align}
         sideOffset={sideOffset}
         onCloseAutoFocus={onCloseAutoFocus}
-        mobileTitle={activePage?.label ?? `${label} actions`}
+        mobileTitle={activePage?.label ?? actionsLabel}
       >
         <ListViewMenuContents
+          language={language}
           pages={pages}
           compact={compact}
           page={page}

@@ -3,6 +3,7 @@
 ## Task Completion
 
 - Carry the requested change through implementation, relevant verification, and fixes for failures it causes. Continue authorized, reversible local work without asking for approval at each step; ask when a missing user decision blocks progress.
+- Leave completed work local unless the user requested integration. Do not routinely ask whether to merge into the default branch, push, or open a pull or merge request.
 - Match verification to the change. Once relevant checks pass, broaden or repeat them only for new changes, failures, or unresolved concerns.
 - For every Pult bug fix or feature, show the user a mockup of the changed behavior before marking the work complete. Use an interactive preview when the change affects interaction.
 - Read the linked guidance when its topic applies to the task.
@@ -40,6 +41,7 @@
 
 ## UI
 
+- Include English and Russian translations in the same change for every new or changed user-facing string in the app and plugins, including accessibility labels, tooltips, empty states, errors, and plural forms. Use the existing language preference and check both languages before finishing.
 - Follow Pult's existing visual and interaction patterns when adding or changing features. Reuse its components, layout conventions, and design tokens. Before any UI change, read [docs/ui-guidelines.md](docs/ui-guidelines.md) and verify the states it lists in the running app.
 - Use sanctioned typography tokens instead of arbitrary `text-[Npx]` classes.
 - Derive theme colors from `--canvas`/`--ink` or other derived tokens; never use achromatic `oklch(L 0 0)` literals. Mix opaque steps in `oklch` and translucent steps in `oklab`. See `apps/app/src/components/ui/theme.css` and `theme.test.ts`.

@@ -1,3 +1,4 @@
+import { useTranslate } from "../language.js";
 import {
   useCallback,
   type CSSProperties,
@@ -94,6 +95,7 @@ export function TopLevelSidebarSection({
   consumeClickSuppression,
   isDropTargetActive = false,
 }: TopLevelSidebarSectionProps) {
+  const t = useTranslate();
   const threadDropState = useSectionDropTargetState(dropParentKey);
   const isCollapsed = collapseControl?.isCollapsed === true;
   const rollupThreads = collapsedThreads ?? NO_HIDDEN_THREADS;
@@ -121,7 +123,10 @@ export function TopLevelSidebarSection({
       {collapsedSplitIndicator.miniMap ? (
         <SplitPaneMiniMap
           slots={collapsedSplitIndicator.miniMap}
-          label={`${label} — contains a thread open in split`}
+          label={t("{label} — contains a thread open in split").replace(
+            "{label}",
+            () => label,
+          )}
           isWorking={rollup.isWorking}
         />
       ) : (
@@ -226,8 +231,11 @@ export function TopLevelSidebarSection({
               }
               aria-label={
                 collapseControl.isCollapsed
-                  ? `Expand ${label} section`
-                  : `Collapse ${label} section`
+                  ? t("Expand {label} section").replace("{label}", () => label)
+                  : t("Collapse {label} section").replace(
+                      "{label}",
+                      () => label,
+                    )
               }
               className={cn(
                 !collapseControl.isCollapsed && SIDEBAR_HOVER_ACTIONS_CLASS,

@@ -60,10 +60,7 @@ import {
   uiPreferencesQueryKey,
 } from "./query-keys";
 import { requireEnabledQueryArg, type QueryOptions } from "./query-helpers";
-import {
-  SERVER_SESSION_QUERY_POLICY,
-  SESSION_STATIC_QUERY_POLICY,
-} from "./query-policies";
+import { SESSION_STATIC_QUERY_POLICY } from "./query-policies";
 
 interface UseSystemExecutionOptionsArgs {
   selectedModel?: string;
@@ -626,12 +623,33 @@ export function useSystemConfig(options?: QueryOptions) {
   });
 }
 
-export function useSystemVersion(options?: QueryOptions) {
+const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+
+export function useSystemVersion(options?: QueryOptions & { poll?: boolean }) {
+  const client = useQueryClient();
   return useQuery<SystemVersionResponse>({
     queryKey: systemVersionQueryKey(),
-    queryFn: ({ signal }) => sdk.system.version({ signal }),
+    queryFn: async ({ signal }) => {
+      const current = await sdk.system.version({ signal });
+      const previous = client.getQueryData<SystemVersionResponse>(
+        systemVersionQueryKey(),
+      );
+      if (
+        current.latestVersion === null &&
+        !current.isDevelopment &&
+        previous?.updateAvailable &&
+        previous.currentVersion === current.currentVersion
+      )
+        return previous;
+      return current;
+    },
     enabled: options?.enabled ?? true,
-    ...SERVER_SESSION_QUERY_POLICY,
+    staleTime: UPDATE_CHECK_INTERVAL_MS,
+    refetchInterval: (query) =>
+      options?.poll && !query.state.data?.isDevelopment
+        ? UPDATE_CHECK_INTERVAL_MS
+        : false,
+    refetchIntervalInBackground: true,
   });
 }
 

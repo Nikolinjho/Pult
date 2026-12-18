@@ -1,5 +1,5 @@
 import { useTranslate } from "@/lib/i18n";
-import { useId, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useAtom } from "jotai";
 import {
   APPEARANCE_CONTRAST_LIMITS,
@@ -13,7 +13,17 @@ import {
 } from "@pult/domain";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
-import { Input } from "@pult/shared-ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@pult/shared-ui/popover";
+import {
+  BRANCH_PICKER_CONTENT_CLASS_NAME,
+  BranchPickerNavigation,
+  BranchPickerRow,
+  BranchPickerSearch,
+} from "@pult/shared-ui/branch-picker-primitives";
 import { Slider } from "@pult/shared-ui/slider";
 import { Switch } from "@pult/shared-ui/switch";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
@@ -24,7 +34,6 @@ import {
   DropdownMenuTrigger,
 } from "@pult/shared-ui/dropdown-menu";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 import { ChoiceDropdownSetting } from "./ChoiceDropdownSetting";
 import { settingDescription } from "@/components/settings/setting-descriptions";
@@ -168,56 +177,97 @@ export function FontFamilyInput({
   onCommit: (value: string | null) => void;
 }) {
   const t = useTranslate();
-  const listId = useId();
-  const [draft, setDraft] = useState(value ?? "");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
   const [families, setFamilies] = useState<readonly string[]>([]);
-  const [adoptedValue, setAdoptedValue] = useState(value);
-  if (adoptedValue !== value) {
-    setAdoptedValue(value);
-    setDraft(value ?? "");
+  const trimmed = query.trim();
+  const search = trimmed.toLowerCase();
+  const options = families.filter((family) =>
+    family.toLowerCase().includes(search),
+  );
+  if (trimmed && !options.some((family) => family.toLowerCase() === search)) {
+    options.push(trimmed);
   }
-  const trimmed = draft.trim();
-  const missing = trimmed.length > 0 && !isFontFamilyAvailable(trimmed);
-  const commit = () => {
-    const next = trimmed.length === 0 ? null : trimmed;
-    if (next !== value) onCommit(next);
-    setDraft(next ?? "");
+  const updateOpen = (next: boolean) => {
+    setOpen(next);
+    setQuery("");
+    if (next)
+      void queryInstalledFontFamilies().then(({ families }) =>
+        setFamilies(families),
+      );
   };
+  const select = (next: string | null) => {
+    if (next !== value) onCommit(next);
+    updateOpen(false);
+  };
+  const missing = value !== null && !isFontFamilyAvailable(value);
   return (
     <div className="flex min-w-36 flex-1 flex-col gap-0.5 @min-[36rem]/settings:w-44 @min-[36rem]/settings:flex-none">
-      <Input
-        aria-label={label}
-        aria-invalid={missing || undefined}
-        autoCapitalize="off"
-        className="h-7 bg-card px-2 text-xs"
-        list={families.length > 0 ? listId : undefined}
-        maxLength={200}
-        placeholder={placeholder}
-        spellCheck={false}
-        value={draft}
-        onBlur={commit}
-        onChange={(event) => setDraft(event.currentTarget.value)}
-        onFocus={() => {
-          void queryInstalledFontFamilies().then((result) =>
-            setFamilies(result.families),
-          );
-        }}
-        onKeyDown={(event) => {
-          if (isNonImeKey(event, "Enter")) commit();
-          if (isNonImeKey(event, "Escape") && draft !== (value ?? "")) {
-            event.preventDefault();
-            event.stopPropagation();
-            setDraft(value ?? "");
-          }
-        }}
-      />
-      {families.length > 0 ? (
-        <datalist id={listId}>
-          {families.map((family) => (
-            <option key={family} value={family} />
-          ))}
-        </datalist>
-      ) : null}
+      <Popover open={open} onOpenChange={updateOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={t(label)}
+            aria-invalid={missing || undefined}
+            className={CHOICE_TRIGGER_CLASS}
+          >
+            <span className="truncate">{value ?? placeholder}</span>
+            <Icon
+              name="ChevronDown"
+              className={COARSE_POINTER_ICON_SIZE_CLASS}
+            />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          mobileTitle={t(label)}
+          className={BRANCH_PICKER_CONTENT_CLASS_NAME}
+          autoFocusRef={inputRef}
+        >
+          <BranchPickerNavigation
+            query={query}
+            highlight={trimmed ? options[0] : (value ?? "")}
+          >
+            <BranchPickerSearch
+              inputRef={inputRef}
+              query={query}
+              onQueryChange={(next) => setQuery(next.slice(0, 200))}
+              ariaLabel={t("Search fonts")}
+              placeholder={t("Search or enter a font name")}
+            />
+            <div
+              className="min-h-0 max-h-[50vh] overflow-y-auto overscroll-contain p-1"
+              onWheel={(event) => event.stopPropagation()}
+            >
+              {!trimmed && (
+                <BranchPickerRow
+                  title={placeholder}
+                  selected={value === null}
+                  value=""
+                  onSelect={() => select(null)}
+                >
+                  {t("Default")} · {placeholder}
+                </BranchPickerRow>
+              )}
+              {options.map((family) => (
+                <BranchPickerRow
+                  key={family}
+                  value={family}
+                  selected={value === family}
+                  title={family}
+                  onSelect={() => select(family)}
+                >
+                  <span className="truncate" style={{ fontFamily: family }}>
+                    {family}
+                  </span>
+                </BranchPickerRow>
+              ))}
+            </div>
+          </BranchPickerNavigation>
+        </PopoverContent>
+      </Popover>
       {missing ? (
         <span className="text-2xs text-warning-text">
           {t("Not installed on this device")}
@@ -254,7 +304,7 @@ function FontRow({
         reset={
           changed ? (
             <SettingResetButton
-              label={`Reset ${label.toLowerCase()} to default`}
+              label={t(`Reset ${label.toLowerCase()} to default`)}
               onReset={() => {
                 onFamilyChange?.(null);
                 size.onChange(size.defaultValue);
@@ -272,7 +322,7 @@ function FontRow({
           />
         ) : null}
         <FontSizeDropdown
-          label={`${label} size`}
+          label={t(label.endsWith(" size") ? label : `${label} size`)}
           options={size.options}
           value={size.value}
           onChange={size.onChange}

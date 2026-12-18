@@ -571,6 +571,9 @@ describe("builtin plugin reconciliation", () => {
         ]),
       ),
     ).toMatchObject({
+      git: true,
+      files: true,
+      "mr-dashboard": true,
       "prompt-library": false,
       mcp: false,
       "provider-usage": true,
@@ -586,8 +589,11 @@ describe("builtin plugin reconciliation", () => {
     ["provider-usage", "pult--provider-usage"],
     ["provider-retry", "provider-retry"],
     ["browser-tools", "pult--browser-tools"],
+    ["files", "pult--files"],
+    ["git", "pult--git"],
+    ["mr-dashboard", "pult--mr-dashboard"],
   ])(
-    "runs the real %s builtin on a fresh database",
+    "запускает встроенный плагин %s на чистой базе",
     async (builtinName, pluginId) => {
       service = createService({
         db,
@@ -596,6 +602,7 @@ describe("builtin plugin reconciliation", () => {
         pluginId,
         rootDir: resolveBuiltinPluginRootPath(builtinName),
       });
+      service.bindSdk({ baseUrl: "http://127.0.0.1:9" });
       await service.start();
 
       expect(service.list()[0]?.statusDetail).toBeNull();

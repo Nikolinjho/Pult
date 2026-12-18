@@ -1,3 +1,4 @@
+import { useTranslate } from "./language";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,8 +22,6 @@ import type {
   ExperimentalComposerFollowUpBehavior,
   ExperimentalComposerFollowUpBehaviorKind,
 } from "@pult/plugin-sdk/app";
-
-const SWITCH_LABEL = "While the agent works";
 
 const FOLLOW_UP_BEHAVIOR_CHOICES: readonly {
   value: ExperimentalComposerFollowUpBehaviorKind;
@@ -57,6 +56,8 @@ export function ComposerFollowUpBehaviorSwitch({
   behavior: ExperimentalComposerFollowUpBehavior;
   disabled: boolean;
 }) {
+  const t = useTranslate();
+  const switchLabel = t("While the agent works");
   const selected =
     FOLLOW_UP_BEHAVIOR_CHOICES.find(
       (choice) => choice.value === behavior.value,
@@ -70,7 +71,7 @@ export function ComposerFollowUpBehaviorSwitch({
           variant="ghost"
           size="sm"
           data-promptbox-follow-up-behavior={selected.value}
-          aria-label={`${SWITCH_LABEL}: ${selected.label}`}
+          aria-label={`${switchLabel}: ${t(selected.label)}`}
           disabled={disabled}
           className={cn(
             OPTION_BASE_CLASS_NAME,
@@ -82,7 +83,7 @@ export function ComposerFollowUpBehaviorSwitch({
         >
           <span
             className={OPTION_TRIGGER_CONTENT_CLASS_NAME}
-            title={`${SWITCH_LABEL}: ${selected.label} - ${selected.description}`}
+            title={`${switchLabel}: ${t(selected.label)} - ${t(selected.description)}`}
           >
             <Icon
               name={selected.icon}
@@ -93,7 +94,7 @@ export function ComposerFollowUpBehaviorSwitch({
                   "size-3 fill-current [&_*]:stroke-0",
               )}
             />
-            <span className="min-w-0 truncate">{selected.label}</span>
+            <span className="min-w-0 truncate">{t(selected.label)}</span>
           </span>
           <Icon
             name="ChevronDown"
@@ -105,9 +106,9 @@ export function ComposerFollowUpBehaviorSwitch({
         align="end"
         side="top"
         className={cn(OPTION_MENU_CONTENT_CLASS_NAME, "max-w-72")}
-        mobileTitle={SWITCH_LABEL}
+        mobileTitle={switchLabel}
       >
-        <DropdownMenuLabel>{SWITCH_LABEL}</DropdownMenuLabel>
+        <DropdownMenuLabel>{switchLabel}</DropdownMenuLabel>
         {FOLLOW_UP_BEHAVIOR_CHOICES.map((choice) => (
           <DropdownMenuItem
             key={choice.value}
@@ -129,15 +130,15 @@ export function ComposerFollowUpBehaviorSwitch({
               />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">
-                  {choice.label}
+                  {t(choice.label)}
                   {choice.value === behavior.defaultValue ? (
                     <span className="ml-1.5 font-normal text-muted-foreground">
-                      Default
+                      {t("Default")}
                     </span>
                   ) : null}
                 </span>
                 <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                  {choice.description}
+                  {t(choice.description)}
                 </span>
               </span>
             </span>

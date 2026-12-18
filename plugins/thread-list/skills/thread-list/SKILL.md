@@ -160,7 +160,7 @@ turn it on. Parents start collapsed while it is on, without changing
 its place until another thread is opened.
 
 Needs you and Working sections come from Pult's UI preference
-`sidebar.attentionSections` (default `false`), not from these preferences:
+`sidebar.attentionSections` (default `true`), not from these preferences:
 `pult settings ui set sidebar.attentionSections true` or Settings → Interface →
 Show Needs you and Working sections. When on, unpinned active threads whose
 agent waits on an answer or approval (or that have such a child) move with

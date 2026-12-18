@@ -1,3 +1,4 @@
+import { useTranslate } from "./language";
 import { useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,7 @@ export function PromptBoxActionsMenu({
   onAction,
   plugins,
 }: PromptBoxActionsMenuProps) {
+  const t = useTranslate();
   const pluginItems = plugins?.plusMenuItems ?? [];
   const selectedItemRef = useRef(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -131,7 +133,7 @@ export function PromptBoxActionsMenu({
           type="button"
           size="icon"
           variant="ghost"
-          aria-label="Prompt actions"
+          aria-label={t("Prompt actions")}
           className={cn(
             COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS,
             CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
@@ -142,12 +144,12 @@ export function PromptBoxActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        aria-label="Prompt actions"
+        aria-label={t("Prompt actions")}
         align="start"
         side="bottom"
         sideOffset={4}
         className="w-36"
-        mobileTitle="Prompt actions"
+        mobileTitle={t("Prompt actions")}
         onCloseAutoFocus={(event) => {
           if (selectedItemRef.current) {
             event.preventDefault();
@@ -171,7 +173,7 @@ export function PromptBoxActionsMenu({
                 className="size-4 text-muted-foreground"
                 aria-hidden
               />
-              Attach files
+              {t("Attach files")}
             </DropdownMenuItem>
             {visibleActions.length > 0 ? <DropdownMenuSeparator /> : null}
           </>
@@ -191,7 +193,7 @@ export function PromptBoxActionsMenu({
                 className="size-4 text-muted-foreground"
                 aria-hidden
               />
-              {presentation.label}
+              {t(presentation.label)}
             </DropdownMenuItem>
           );
         })}

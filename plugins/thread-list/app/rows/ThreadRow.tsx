@@ -1,3 +1,4 @@
+import { useTranslate, useThreadListLanguage } from "../language.js";
 import {
   memo,
   createContext,
@@ -301,6 +302,11 @@ const ARCHIVED_ROW_ACTION_KEYS = ["pult--core/archive"];
 const CUSTOMIZE_ROW_ACTIONS_KEY = "thread-list/customizeRowActions";
 
 function renderThreadActionsTrigger(props: PluginThreadActionsTriggerProps) {
+  return <ThreadActionsTrigger {...props} />;
+}
+
+function ThreadActionsTrigger(props: PluginThreadActionsTriggerProps) {
+  const t = useTranslate();
   return (
     <Button
       {...props}
@@ -313,7 +319,7 @@ function renderThreadActionsTrigger(props: PluginThreadActionsTriggerProps) {
         "data-[state=open]:bg-state-active data-[state=open]:text-foreground",
         SIDEBAR_CONTROL_BUTTON_CLASS,
       )}
-      aria-label="Thread actions"
+      aria-label={t("Thread actions")}
       data-thread-actions-trigger=""
       onClick={(event) => {
         props.onClick?.(event);
@@ -332,6 +338,8 @@ function ThreadRowComponent({
   onProjectSelect,
   options,
 }: ThreadRowProps) {
+  const t = useTranslate();
+  const language = useThreadListLanguage();
   const [isDropdownActionsOpen, setIsDropdownActionsOpen] = useState(false);
   const [isContextActionsOpen, setIsContextActionsOpen] = useState(false);
   const sdk = useSdk();
@@ -365,8 +373,8 @@ function ThreadRowComponent({
     crossProjectId === null
       ? null
       : crossProjectName
-        ? `In project ${crossProjectName}`
-        : "In another project";
+        ? t("In project {project}").replace("{project}", () => crossProjectName)
+        : t("In another project");
   const handleRename = useCallback(
     async (nextTitle: string) => {
       await sdk.threads.update({ threadId: thread.id, title: nextTitle });
@@ -377,7 +385,7 @@ function ThreadRowComponent({
     kind: "thread",
     id: thread.id,
     name: labelTitle,
-    label: "Thread name",
+    label: t("Thread name"),
     onSave: handleRename,
   });
   const { editor, isEditing, startEditing, startEditingFromDoubleClick } =
@@ -433,7 +441,7 @@ function ThreadRowComponent({
             key: CUSTOMIZE_ROW_ACTIONS_KEY,
             group: experimental_THREAD_ACTION_GROUPS.settings,
             action: {
-              label: "Customize actions",
+              label: t("Customize actions"),
               icon: "FilterHorizontal",
               run: () => {
                 const begin = () => customizeRowActions(thread.id);
@@ -475,11 +483,11 @@ function ThreadRowComponent({
     trailingStatus.indicator === "unread-success" &&
     trailingStatus.rowStatus === null;
   const splitIndicatorLabel = trailingStatus.label
-    ? `${labelTitle} — open in split; ${trailingStatus.label}`
-    : `${labelTitle} — open in split`;
+    ? `${labelTitle} — ${t("open in split")}; ${trailingStatus.label}`
+    : `${labelTitle} — ${t("open in split")}`;
   const linkLabel = hasComposerDraft
-    ? `Open ${labelTitle} (unsubmitted draft)`
-    : `Open ${labelTitle}`;
+    ? t("Open {name} (unsubmitted draft)").replace("{name}", () => labelTitle)
+    : t("Open {name}").replace("{name}", () => labelTitle);
   const rowDragBindings =
     isEditing || isCustomizingActions ? undefined : options.dragBindings;
   const nestTargetState = options.nestDrop?.state ?? null;
@@ -634,10 +642,10 @@ function ThreadRowComponent({
           }}
           aria-label={
             isSelecting
-              ? `${isSelected ? "Deselect" : "Select"} ${labelTitle}`
+              ? `${isSelected ? t("Deselect") : t("Select")} ${labelTitle}`
               : linkLabel
           }
-          aria-description={isArchived ? "Archived thread" : undefined}
+          aria-description={isArchived ? t("Archived thread") : undefined}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           className="absolute inset-0 rounded-md outline-none"
         />
@@ -668,7 +676,7 @@ function ThreadRowComponent({
                   <span
                     className={SIDEBAR_SUCCESS_STATUS_DOT_CLASS}
                     role="img"
-                    aria-label="Unread thread"
+                    aria-label={t("Unread thread")}
                   />
                 )}
               </span>
@@ -760,7 +768,11 @@ function ThreadRowComponent({
             <span
               data-sidebar-unread-children=""
               role="img"
-              aria-label={`${unreadHiddenCount} unread ${unreadHiddenCount === 1 ? "subthread" : "subthreads"}`}
+              aria-label={
+                language === "ru"
+                  ? `Непрочитанных дочерних тредов — ${unreadHiddenCount}`
+                  : `${unreadHiddenCount} unread ${unreadHiddenCount === 1 ? "subthread" : "subthreads"}`
+              }
               className="pointer-events-none shrink-0 text-2xs tabular-nums text-muted-foreground"
             >
               {unreadHiddenCount}
@@ -771,8 +783,14 @@ function ThreadRowComponent({
               disabled={isEditing}
               className={isEditing ? "hidden" : undefined}
               isCollapsed={isParentCollapsed}
-              expandLabel={`Expand ${labelTitle} threads`}
-              collapseLabel={`Collapse ${labelTitle} threads`}
+              expandLabel={t("Expand {name} threads").replace(
+                "{name}",
+                () => labelTitle,
+              )}
+              collapseLabel={t("Collapse {name} threads").replace(
+                "{name}",
+                () => labelTitle,
+              )}
               onToggle={() => parentOptions.onToggleCollapsed(thread.id)}
               revealOnHover={!isParentCollapsed}
             />
@@ -861,7 +879,7 @@ function ThreadRowComponent({
             {thread.snoozedUntil !== null ? (
               <span
                 data-sidebar-thread-snoozed-until=""
-                title={`Snoozed until ${new Date(thread.snoozedUntil).toLocaleString()}`}
+                title={`${t("Snoozed until")} ${new Date(thread.snoozedUntil).toLocaleString(language === "ru" ? "ru-RU" : undefined)}`}
                 className={cn(
                   SIDEBAR_HOVER_ACTIONS_FADE_CLASS,
                   "pointer-events-none mr-1 shrink-0 text-2xs text-muted-foreground tabular-nums",

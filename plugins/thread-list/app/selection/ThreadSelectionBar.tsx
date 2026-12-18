@@ -1,3 +1,4 @@
+import { useTranslate, useThreadListLanguage } from "../language.js";
 import { useSyncExternalStore } from "react";
 import { experimental_useThreadBulkActions } from "@pult/plugin-sdk/app";
 import { SIDEBAR_CONTROL_PRIMARY_BUTTON_CLASS } from "@/components/ui/sidebar-row-classes";
@@ -16,7 +17,12 @@ export const SELECTION_BAR_ACTION_KEYS = [
   "pult--core/delete",
 ] as const;
 
-export function describeSelection(count: number): string {
+export function describeSelection(
+  count: number,
+  language: "en" | "ru" = "en",
+): string {
+  if (language === "ru")
+    return count === 0 ? "Выбрать треды" : `Выбрано тредов — ${count}`;
   if (count === 0) return "Select threads";
   return count === 1 ? "1 thread selected" : `${count} threads selected`;
 }
@@ -29,6 +35,8 @@ export function ThreadSelectionBar() {
 }
 
 function ThreadSelectionBarContent() {
+  const t = useTranslate();
+  const language = useThreadListLanguage();
   const store = useThreadSelectionStore();
   const targets = useSelectionTargets();
   const entries = experimental_useThreadBulkActions(targets, {
@@ -38,7 +46,7 @@ function ThreadSelectionBarContent() {
     <div
       data-sidebar-selection-bar=""
       role="toolbar"
-      aria-label="Selected threads"
+      aria-label={t("Selected threads")}
       className="mx-2 mb-2 flex shrink-0 flex-col gap-1 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
     >
       <div className="flex min-w-0 items-center gap-1 pl-2">
@@ -46,10 +54,10 @@ function ThreadSelectionBarContent() {
           aria-live="polite"
           className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums"
         >
-          {describeSelection(targets.length)}
+          {describeSelection(targets.length, language)}
         </span>
         <SidebarControlButton
-          label="Done selecting"
+          label={t("Done selecting")}
           icon="X"
           onClick={() => {
             store.stopSelecting();
@@ -59,7 +67,7 @@ function ThreadSelectionBarContent() {
       </div>
       {targets.length === 0 ? (
         <p className="px-2 pb-1 text-xs text-muted-foreground">
-          Click threads to select them. Shift-click selects a range.
+          {t("Click threads to select them. Shift-click selects a range.")}
         </p>
       ) : (
         <div className="flex items-center gap-0.5">

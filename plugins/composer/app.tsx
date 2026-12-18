@@ -1,3 +1,4 @@
+import { ComposerLanguage } from "./src/language";
 import {
   definePluginApp,
   experimental_useComposerRenderer as useComposerRenderer,
@@ -7,7 +8,11 @@ import "./src/composer.css";
 
 function Composer() {
   const { input } = useComposerRenderer();
-  return <PromptBoxInternal {...input} />;
+  return (
+    <ComposerLanguage>
+      <PromptBoxInternal {...input} />
+    </ComposerLanguage>
+  );
 }
 
 export default definePluginApp((app) => {

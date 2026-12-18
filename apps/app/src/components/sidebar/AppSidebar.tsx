@@ -286,6 +286,7 @@ export function AppSidebar({
         )}
       >
         <PluginSidebarFooterItems
+          beforeMore={<SidebarUpdateNotice />}
           onCustomize={() => {
             pluginSidebarFooter.dismiss();
             setNavigationCustomizing(false);
@@ -325,7 +326,6 @@ export function AppSidebar({
           className={SIDEBAR_FOOTER_ACTION_CLASS}
           onNavigate={closeOnMobile}
         />
-        <SidebarUpdateNotice />
       </SidebarMenu>
     </SidebarFooter>
   );

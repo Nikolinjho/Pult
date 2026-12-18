@@ -28,6 +28,7 @@ const testState = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/queries/system-queries", () => ({
+  useUiPreferences: () => ({ data: undefined }),
   useSystemConfig: () => ({
     data: {
       generalSettings: { ...defaultAppSettings },

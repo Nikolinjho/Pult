@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPACT_VIEWPORT_QUERY } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { POINTER_COARSE_QUERY } from "@pult/shared-ui/hooks/use-pointer-coarse";
+import { LanguageContext } from "@/lib/i18n";
 import { TimelineSelectionMenu } from "./TimelineSelectionMenu";
 import type { MessageProseSelection } from "./SelectableMessageProse";
 
@@ -69,6 +70,21 @@ function mockLiveSelection(rect: DOMRect | null) {
 }
 
 describe("TimelineSelectionMenu", () => {
+  it("переводит действия выделенного текста на русский", () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <TimelineSelectionMenu
+          selection={makeSelection()}
+          onAddToChat={vi.fn()}
+          onComment={vi.fn()}
+          onDismiss={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(screen.getByRole("button", { name: "Комментировать" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Добавить в чат" })).toBeTruthy();
+  });
+
   it("stays actionable while a scroll moves the selection", () => {
     const onAddToChat = vi.fn();
     const onDismiss = vi.fn();

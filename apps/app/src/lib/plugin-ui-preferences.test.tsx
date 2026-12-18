@@ -38,9 +38,9 @@ describe("usePluginUiPreference", () => {
       () => usePluginUiPreference("sidebar.attentionSections"),
       { wrapper: wrapper(store) },
     );
-    expect(result.current).toBe(false);
-    act(() => store.set(sidebarAttentionSectionsAtom, true));
     expect(result.current).toBe(true);
+    act(() => store.set(sidebarAttentionSectionsAtom, false));
+    expect(result.current).toBe(false);
   });
 
   it("берёт значение незарегистрированного ключа из синхронизированного запроса", () => {

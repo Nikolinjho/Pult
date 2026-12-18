@@ -125,7 +125,13 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Setup guide",
-        keywords: ["onboarding", "getting started", "welcome"],
+        keywords: [
+          "onboarding",
+          "getting started",
+          "welcome",
+          "interface tour",
+          "тур по интерфейсу",
+        ],
       },
       {
         title: "App links",

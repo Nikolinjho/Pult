@@ -456,6 +456,7 @@ export function createGitCli(
     const patch = formatMergeRequestDiff(diff);
     return print(
       `${mergeRequest.reference} ${mergeRequest.title}`,
+      mergeRequest.webUrl,
       `${diff.files.length} files changed, ${additions} insertions(+), ${deletions} deletions(-)`,
       patch.length > 0 && patch,
       !diff.complete &&

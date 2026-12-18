@@ -1,3 +1,4 @@
+import { useTranslate } from "./language";
 import {
   experimental_ComposerRoot as ComposerRoot,
   experimental_FailedVoiceRecordings as FailedVoiceRecordings,
@@ -1012,7 +1013,7 @@ function isIPadHardwareEnterCandidate(event: KeyboardEvent): boolean {
 export function PromptBoxInternal({
   id,
   onEscape,
-  placeholder = "Ask anything. @ to mention files, folders, or sections",
+  placeholder: inputPlaceholder,
   autoFocus = true,
   handoff,
   executionControls,
@@ -1032,9 +1033,15 @@ export function PromptBoxInternal({
   history,
   voice,
 }: ExperimentalComposerInput) {
+  const t = useTranslate();
+  const placeholder =
+    inputPlaceholder ??
+    t("Ask anything. @ to mention files, folders, or sections");
   const compactWhen = compact?.when ?? null;
   const compactPlaceholder = compact?.placeholder;
   const renderer = useComposerRenderer();
+  const translateRef = useRef(t);
+  translateRef.current = t;
   const rendererRef = useRef(renderer);
   rendererRef.current = renderer;
   const composer = useComposer();
@@ -1054,7 +1061,7 @@ export function PromptBoxInternal({
     disabledReason: submitDisabledReason,
     label: submitLabel,
     icon: submitIcon,
-    title: submitTitle = "Submit (Enter)",
+    title: submitTitle = t("Submit (Enter)"),
     isRunning = false,
     onStop,
     enter: primarySubmitAction,
@@ -1918,7 +1925,9 @@ export function PromptBoxInternal({
                       window.location.href === href
                     )
                       rendererRef.current.showError(
-                        "The copied image could not be attached",
+                        translateRef.current(
+                          "The copied image could not be attached",
+                        ),
                       );
                   })
                   .finally(() => clearTimeout(timer));
@@ -2834,7 +2843,7 @@ export function PromptBoxInternal({
   const canPrimarySubmit = canSubmitAction(primarySubmitAction);
   const canSubmit = hasSubmittableInput && canPrimarySubmit;
   const canModifierSubmit = canSubmitAction(modifierSubmitAction);
-  const submittingBlockedReason = composerSubmittingBlockedReason({
+  const blockedReason = composerSubmittingBlockedReason({
     canSubmit: canPrimarySubmit,
     hasSubmittableInput,
     isAttaching,
@@ -2842,6 +2851,8 @@ export function PromptBoxInternal({
     voiceActive: showVoiceActionGroup,
     submitDisabledReason,
   });
+  const submittingBlockedReason =
+    blockedReason === null ? null : t(blockedReason);
   const composerEditorState = useMemo<ExperimentalComposerEditorState>(
     () => ({
       layout: composerLayout,
@@ -2964,7 +2975,7 @@ export function PromptBoxInternal({
     setVoiceActionTransition("exiting");
     voice?.cancel();
   }, [voice]);
-  const attachmentUploadTitle = "Uploading attachments...";
+  const attachmentUploadTitle = t("Uploading attachments...");
   const effectiveSubmitTitle = isAttaching
     ? attachmentUploadTitle
     : !canSubmit && submitDisabledReason
@@ -3445,7 +3456,7 @@ export function PromptBoxInternal({
                         event.preventDefault();
                       }}
                       onClick={collapsePromptBox}
-                      aria-label="Collapse prompt box"
+                      aria-label={t("Collapse prompt box")}
                       className={cn(
                         CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
                         COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS,
@@ -3479,7 +3490,7 @@ export function PromptBoxInternal({
             <ComposerPopupHost
               open={composerMenuOpen}
               placement={mentionMenuPlacement}
-              label={popupContribution?.popup.label ?? "Suggestions"}
+              label={popupContribution?.popup.label ?? t("Suggestions")}
               interactive={popupContribution !== null}
               popupKey={popupContribution?.key ?? null}
               popupRef={typeaheadMenuRef}
@@ -3618,7 +3629,7 @@ export function PromptBoxInternal({
                           aria-label={
                             !voice.isSupported
                               ? voice.unsupportedMessage
-                              : "Start voice input"
+                              : t("Start voice input")
                           }
                           disabled={!canStartVoiceInput}
                           onPointerDown={handleVoicePointerDown}
@@ -3650,7 +3661,7 @@ export function PromptBoxInternal({
                         type="button"
                         size="icon"
                         variant="secondary"
-                        aria-label="Stop run"
+                        aria-label={t("Stop run")}
                         onClick={onStop}
                         className={
                           showCompactLayout
@@ -3670,7 +3681,7 @@ export function PromptBoxInternal({
                         type="button"
                         size={showCompactLayout ? "icon" : "sm"}
                         variant="default"
-                        aria-label="Start voice input"
+                        aria-label={t("Start voice input")}
                         onPointerDown={handleVoicePointerDown}
                         onClick={startVoiceInput}
                         className={cn(

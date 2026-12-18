@@ -32,6 +32,7 @@ This index lists every command path that the core CLI registers, including alias
 - `pult settings ui reset`
 - `pult settings usage`
 - `pult settings version`
+- `pult settings update <version>`
 - `pult settings reload`
 
 `pult settings usage` accepts `--refresh` to fetch fresh provider usage.

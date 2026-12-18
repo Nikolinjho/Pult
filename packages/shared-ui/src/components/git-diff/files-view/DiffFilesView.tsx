@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "../diff-language";
 import {
   useCallback,
   useEffect,
@@ -107,6 +108,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   onRequestFileContents,
   renderFileHeaderExtras,
 }: DiffFilesViewProps<T>) {
+  const ru = useDiffLanguage() === "ru";
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<HTMLDivElement | null>(null);
   const view = useMeasuredValue(
@@ -317,7 +319,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
           onSelect={selectFile}
         />
         <PaneResizeHandle
-          label="Resize changed files"
+          label={ru ? "Изменить размер списка файлов" : "Resize changed files"}
           axis={layout === "side" ? "x" : "y"}
           pane="before"
           size={navigatorSize}
@@ -331,7 +333,9 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
         >
           {visibleFiles.length === 0 ? (
             <EmptyStatePanel className="mt-2 rounded-lg">
-              No changed files match the current filters.
+              {ru
+                ? "Нет изменённых файлов, подходящих под фильтры."
+                : "No changed files match the current filters."}
             </EmptyStatePanel>
           ) : null}
           <div
@@ -498,3 +502,5 @@ function DiffFileRow<T extends DiffFilesViewEntry>({
     />
   );
 }
+
+export { DiffLanguageContext, useDiffLanguage } from "../diff-language";

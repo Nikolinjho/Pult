@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
 import type { ReactNode } from "react";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import { Skeleton } from "@pult/shared-ui/skeleton";
@@ -19,9 +20,14 @@ export function GitDiffMessageSlot({ children }: { children: ReactNode }) {
 }
 
 export function GitDiffLoadingSkeleton() {
+  const ru = useDiffLanguage() === "ru";
   return (
     <GitDiffMessageSlot>
-      <div className="space-y-2 pt-2" role="status" aria-label="Loading diff">
+      <div
+        className="space-y-2 pt-2"
+        role="status"
+        aria-label={ru ? "Загрузка изменений" : "Loading diff"}
+      >
         {Array.from({ length: GIT_DIFF_SKELETON_FILE_COUNT }).map(
           (_, index) => (
             <div
@@ -45,10 +51,13 @@ export function GitDiffLoadingSkeleton() {
 }
 
 function GitDiffUnavailableNotice({ message }: { message: string }) {
+  const ru = useDiffLanguage() === "ru";
   return (
     <GitDiffMessageSlot>
       <div className="rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">Workspace unavailable</p>
+        <p className="font-medium text-foreground">
+          {ru ? "Рабочая область недоступна" : "Workspace unavailable"}
+        </p>
         <p className="mt-1 leading-5">{message}</p>
       </div>
     </GitDiffMessageSlot>
@@ -66,10 +75,11 @@ function GitDiffNotApplicableNotice({ message }: { message: string }) {
 }
 
 export function GitDiffEmptyNotice() {
+  const ru = useDiffLanguage() === "ru";
   return (
     <GitDiffMessageSlot>
       <EmptyStatePanel className="rounded-lg">
-        No diff to display.
+        {ru ? "Нет изменений для просмотра." : "No diff to display."}
       </EmptyStatePanel>
     </GitDiffMessageSlot>
   );
@@ -115,6 +125,7 @@ export function GitDiffTabContent({
   pendingGitDiffScrollPath,
   workspaceRootPath,
 }: GitDiffTabContentProps) {
+  const ru = useDiffLanguage() === "ru";
   const { result, error, isLoading, isPlaceholder } = files;
   const mergeBaseRef =
     result?.outcome === "available" ? result.mergeBaseRef : null;
@@ -136,7 +147,12 @@ export function GitDiffTabContent({
     return (
       <GitDiffMessageSlot>
         <div className="rounded-lg border border-surface-destructive-border bg-surface-destructive px-3 py-2 text-xs text-destructive">
-          <p>{error.message || "Failed to load git diff"}</p>
+          <p>
+            {error.message ||
+              (ru
+                ? "Не удалось загрузить изменения Git"
+                : "Failed to load git diff")}
+          </p>
         </div>
       </GitDiffMessageSlot>
     );
@@ -165,8 +181,9 @@ export function GitDiffTabContent({
           role="status"
           className="mx-4 mb-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs text-muted-foreground"
         >
-          Showing the first {result.files.length} changed files. Additional
-          changes are omitted.
+          {ru
+            ? `Показана только часть изменённых файлов (${result.files.length}).`
+            : `Showing the first ${result.files.length} changed files. Additional changes are omitted.`}
         </div>
       ) : null}
       <DiffFilesPanel

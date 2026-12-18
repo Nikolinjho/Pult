@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import { useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
@@ -31,12 +32,13 @@ export function PipelineActions({
   mergeRequest: MergeRequest;
   jobs: readonly MergeRequestJob[];
 }) {
+  const { t } = usePanelLanguage();
   const action = useMrDashboardMutation("pipelineAction");
   const act = (kind: PipelineAction) => {
     action
       .mutate({ key: mergeRequest.key, action: kind })
       .then(({ pipeline }) =>
-        toast.success(`${PIPELINE_ACTION_DONE[kind]}: #${pipeline.id}`),
+        toast.success(`${t(PIPELINE_ACTION_DONE[kind])}: #${pipeline.id}`),
       )
       .catch((error: unknown) => toast.error(errorText(error)));
   };
@@ -51,7 +53,7 @@ export function PipelineActions({
           disabled={action.isPending}
           onClick={() => act("retry")}
         >
-          Retry failed
+          {t("Retry failed")}
         </Button>
       ) : null}
       {hasPipeline && pipelineIsActive(jobs) ? (
@@ -62,7 +64,7 @@ export function PipelineActions({
           disabled={action.isPending}
           onClick={() => act("cancel")}
         >
-          Cancel
+          {t("Cancel")}
         </Button>
       ) : null}
       <Button
@@ -72,7 +74,7 @@ export function PipelineActions({
         disabled={action.isPending}
         onClick={() => act("run")}
       >
-        Run pipeline
+        {t("Run pipeline")}
       </Button>
     </div>
   );
@@ -89,13 +91,14 @@ export function JobRowAction({
   onRun: (job: MergeRequestJob) => void;
   onCancel: (job: MergeRequestJob) => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   if (job.status === "manual")
     return (
       <Button
         size="sm"
         variant="outline"
         className="h-5 gap-1 px-1.5 text-xs"
-        aria-label={`Run ${job.name}`}
+        aria-label={ru ? `Запустить ${job.name}` : `Run ${job.name}`}
         disabled={busy}
         onClick={(event) => {
           event.stopPropagation();
@@ -104,7 +107,7 @@ export function JobRowAction({
         onKeyDown={(event) => event.stopPropagation()}
       >
         <Icon name="Play" className="size-3" />
-        Run
+        {t("Run")}
       </Button>
     );
   if (
@@ -117,7 +120,7 @@ export function JobRowAction({
         size="sm"
         variant="ghost"
         className="h-5 px-1.5 text-xs"
-        aria-label={`Cancel ${job.name}`}
+        aria-label={ru ? `Отменить ${job.name}` : `Cancel ${job.name}`}
         disabled={busy}
         onClick={(event) => {
           event.stopPropagation();
@@ -125,7 +128,7 @@ export function JobRowAction({
         }}
         onKeyDown={(event) => event.stopPropagation()}
       >
-        Cancel
+        {t("Cancel")}
       </Button>
     );
   return null;
@@ -139,6 +142,7 @@ interface VariableRow {
 
 export function variablesFromRows(
   rows: readonly VariableRow[],
+  ru = false,
 ): { variables: JobVariable[]; error: string | null } {
   const filled = rows.filter(
     (row) => row.key.trim().length > 0 || row.value.length > 0,
@@ -151,8 +155,12 @@ export function variablesFromRows(
       variables: [],
       error:
         invalid.key.trim().length === 0
-          ? "Give every variable a name."
-          : `${invalid.key.trim()} is not a variable name. Use letters, digits and underscores.`,
+          ? ru
+            ? "Укажи имя каждой переменной."
+            : "Give every variable a name."
+          : ru
+            ? `Недопустимое имя переменной «${invalid.key.trim()}». Используй буквы, цифры и подчёркивания.`
+            : `${invalid.key.trim()} is not a variable name. Use letters, digits and underscores.`,
     };
   return {
     variables: filled.map((row) => ({ key: row.key.trim(), value: row.value })),
@@ -171,6 +179,7 @@ export function RunJobCard({
   confirmStages: readonly string[];
   onClose: () => void;
 }) {
+  const { t, ru } = usePanelLanguage();
   const [rows, setRows] = useState<VariableRow[]>([]);
   const [nextId, setNextId] = useState(1);
   const play = useMrDashboardMutation("playJob");
@@ -179,14 +188,14 @@ export function RunJobCard({
     mergeRequest.sourceBranch,
     confirmStages,
   );
-  const { variables, error } = variablesFromRows(rows);
+  const { variables, error } = variablesFromRows(rows, ru);
   const update = (id: number, patch: Partial<VariableRow>) =>
     setRows((current) =>
       current.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     );
   return (
     <form
-      aria-label={`Run ${job.name}`}
+      aria-label={ru ? `Запустить ${job.name}` : `Run ${job.name}`}
       className="mt-2 rounded-lg border border-border bg-card p-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -199,43 +208,53 @@ export function RunJobCard({
             confirm: confirmation !== null,
           })
           .then(({ job: started }) => {
-            toast.success(`${started.name} started`);
+            toast.success(
+              ru
+                ? `Задание ${started.name} запущено`
+                : `${started.name} started`,
+            );
             onClose();
           })
           .catch((failure: unknown) => toast.error(errorText(failure)));
       }}
     >
-      <p className="text-sm font-medium text-foreground">Run {job.name}?</p>
+      <p className="text-sm font-medium text-foreground">
+        {t("Run")} {job.name}?
+      </p>
       {confirmation !== null ? (
         <p className="mt-1 text-xs text-muted-foreground">
-          This deploys{" "}
+          {t("This deploys")}{" "}
           <span className="font-medium text-foreground">
             {confirmation.branch}
           </span>{" "}
-          to the{" "}
+          {t("to the")}{" "}
           <span className="font-medium text-foreground">
             {confirmation.environment}
-          </span>{" "}
-          environment. Deploys can&apos;t be undone from Pult.
+          </span>
+          {ru
+            ? ". Отменить развёртывание из Pult нельзя."
+            : " environment. Deploys can't be undone from Pult."}
         </p>
       ) : (
         <p className="mt-1 text-xs text-muted-foreground">
-          Runs the manual job in the latest pipeline.
+          {t("Runs the manual job in the latest pipeline.")}
         </p>
       )}
       <div className="mt-2 space-y-1.5">
-        <p className="text-xs text-muted-foreground">Variables (optional)</p>
+        <p className="text-xs text-muted-foreground">
+          {t("Variables (optional)")}
+        </p>
         {rows.map((row) => (
           <div key={row.id} className="flex items-center gap-1.5">
             <Input
-              aria-label="Variable name"
+              aria-label={t("Variable name")}
               placeholder="KEY"
               value={row.key}
               className="h-7 w-2/5 font-mono text-xs"
               onChange={(event) => update(row.id, { key: event.target.value })}
             />
             <Input
-              aria-label="Variable value"
+              aria-label={t("Variable value")}
               placeholder="value"
               value={row.value}
               className="h-7 min-w-0 flex-1 font-mono text-xs"
@@ -248,7 +267,7 @@ export function RunJobCard({
               size="sm"
               variant="ghost"
               className="h-7 px-1.5"
-              aria-label="Remove variable"
+              aria-label={t("Remove variable")}
               onClick={() =>
                 setRows((current) =>
                   current.filter((entry) => entry.id !== row.id),
@@ -274,7 +293,7 @@ export function RunJobCard({
           }}
         >
           <Icon name="Plus" className="size-3" />
-          Add variable
+          {t("Add variable")}
         </Button>
         {error !== null ? (
           <p className="text-xs text-destructive-text" role="alert">
@@ -284,7 +303,7 @@ export function RunJobCard({
       </div>
       <div className="mt-3 flex justify-end gap-1.5">
         <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button
           type="submit"
@@ -292,8 +311,10 @@ export function RunJobCard({
           disabled={play.isPending || error !== null}
         >
           {confirmation !== null
-            ? `Deploy to ${confirmation.environment}`
-            : "Run job"}
+            ? ru
+              ? `Развернуть в ${confirmation.environment}`
+              : `Deploy to ${confirmation.environment}`
+            : t("Run job")}
         </Button>
       </div>
     </form>

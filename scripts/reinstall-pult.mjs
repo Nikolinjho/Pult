@@ -164,9 +164,13 @@ async function listThreads(bundle) {
   );
   try {
     const { stdout } = await run(
-      join(bundle, ...BUNDLED_CLI),
-      ["thread", "list", "--json"],
-      { env, timeout: QUERY_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 },
+      join(bundle, "Contents/MacOS/Pult"),
+      [join(bundle, ...BUNDLED_CLI), "thread", "list", "--json"],
+      {
+        env: { ...env, ELECTRON_RUN_AS_NODE: "1", NODE_OPTIONS: "" },
+        timeout: QUERY_TIMEOUT_MS,
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
     const threads = JSON.parse(stdout);
     if (!Array.isArray(threads)) throw new Error("unexpected output");

@@ -1,3 +1,4 @@
+import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
@@ -41,6 +42,7 @@ function ReviewCommentEditor({
   threadId: string;
   comment: DiffReviewComment;
 }) {
+  const ru = useDiffLanguage() === "ru";
   const [draft, setDraft] = useState(comment.body);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isNew = !isSubmittableReviewComment(comment);
@@ -91,8 +93,12 @@ function ReviewCommentEditor({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Message this thread"
-        aria-label={`Comment on ${formatReviewCommentLocation(comment)}`}
+        placeholder={ru ? "Написать в этот тред" : "Message this thread"}
+        aria-label={
+          ru
+            ? `Комментарий к ${formatReviewCommentLocation(comment)}`
+            : `Comment on ${formatReviewCommentLocation(comment)}`
+        }
         enterKeyHint={isPointerCoarse ? "enter" : "send"}
         readOnly={isSending}
         rows={3}
@@ -109,7 +115,7 @@ function ReviewCommentEditor({
           onClick={cancel}
           disabled={isSending}
         >
-          Cancel
+          {ru ? "Отмена" : "Cancel"}
         </Button>
         <Button
           type="button"
@@ -118,7 +124,7 @@ function ReviewCommentEditor({
           disabled={!hasText || isSending}
           onClick={saveDraft}
         >
-          Save draft
+          {ru ? "Сохранить черновик" : "Save draft"}
         </Button>
         <Button
           type="button"
@@ -126,7 +132,13 @@ function ReviewCommentEditor({
           disabled={!hasText || pending.size > 0}
           onClick={submit}
         >
-          {isSending ? "Sending…" : "Send"}
+          {isSending
+            ? ru
+              ? "Отправка…"
+              : "Sending…"
+            : ru
+              ? "Отправить"
+              : "Send"}
         </Button>
       </div>
     </div>
@@ -140,6 +152,7 @@ function ReviewCommentView({
   threadId: string;
   comment: DiffReviewComment;
 }) {
+  const ru = useDiffLanguage() === "ru";
   const location = formatReviewCommentLocation(comment);
   const isSending = usePendingReviewSend(threadId).has(comment.id);
   return (
@@ -159,7 +172,11 @@ function ReviewCommentView({
             variant="ghost"
             size="icon"
             className="size-6 text-muted-foreground"
-            aria-label={`Edit comment on ${location}`}
+            aria-label={
+              ru
+                ? `Изменить комментарий к ${location}`
+                : `Edit comment on ${location}`
+            }
             disabled={isSending}
             onClick={() => setReviewCommentEditing(comment.id, true)}
           >
@@ -170,7 +187,11 @@ function ReviewCommentView({
             variant="ghost"
             size="icon"
             className="size-6 text-muted-foreground"
-            aria-label={`Delete comment on ${location}`}
+            aria-label={
+              ru
+                ? `Удалить комментарий к ${location}`
+                : `Delete comment on ${location}`
+            }
             disabled={isSending}
             onClick={() =>
               removeReviewComments(threadId, new Set([comment.id]))

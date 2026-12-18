@@ -1,3 +1,4 @@
+import { usePanelLanguage } from "./language";
 import {
   useLayoutEffect,
   useMemo,
@@ -116,6 +117,7 @@ function CollapsibleBody({
   className: string | undefined;
   onClick: ((event: MouseEvent<HTMLDivElement>) => void) | undefined;
 }) {
+  const { t } = usePanelLanguage();
   const content = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [limit, setLimit] = useState<number | null>(null);
@@ -162,7 +164,7 @@ function CollapsibleBody({
           className="mt-1 text-xs text-muted-foreground hover:text-foreground"
           onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? "Show less" : "Show more"}
+          {expanded ? t("Show less") : t("Show more")}
         </button>
       ) : null}
     </div>

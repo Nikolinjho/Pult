@@ -263,11 +263,15 @@ export function CodeEntryForm({
 
 export function PasteCodeForm({
   label,
+  placeholder = "Paste the code here",
+  submitLabel = "Complete",
   value,
   onChange,
   onSubmit,
 }: {
   label: string;
+  placeholder?: string;
+  submitLabel?: string;
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
@@ -276,8 +280,8 @@ export function PasteCodeForm({
     <CodeEntryForm
       label={label}
       value={value}
-      placeholder="Paste the code here"
-      submitLabel="Complete"
+      placeholder={placeholder}
+      submitLabel={submitLabel}
       canSubmit={value.trim().length > 0}
       pending={false}
       invalid={false}
@@ -290,12 +294,15 @@ export function PasteCodeForm({
 export type SignInPanelVariant =
   | {
       kind: "code";
+      copyLabel?: string;
       code: string;
       label: string;
       onCopyCode: (code: string) => void;
     }
   | {
       kind: "paste";
+      placeholder?: string;
+      submitLabel?: string;
       label: string;
       value: string;
       onChange: (value: string) => void;
@@ -325,12 +332,14 @@ export function SignInPanel({
         <CodeDisplay
           code={variant.code}
           label={variant.label}
-          copyLabel="Copy code"
+          copyLabel={variant.copyLabel ?? "Copy code"}
           onCopy={variant.onCopyCode}
         />
       ) : variant.kind === "paste" ? (
         <PasteCodeForm
           label={variant.label}
+          placeholder={variant.placeholder}
+          submitLabel={variant.submitLabel}
           value={variant.value}
           onChange={variant.onChange}
           onSubmit={variant.onSubmit}

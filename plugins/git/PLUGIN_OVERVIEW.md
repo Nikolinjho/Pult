@@ -12,7 +12,7 @@ See each thread's git status where you work: the Diff tab, the changed-files seg
 - Live updates: views refresh after the environment's files or refs change, at most once a second, and only rows someone is watching are re-read.
 - Threads whose environment is not a git repository, such as a personal workspace, still get the Diff tab, the Info rows and the changed-files segment for the repositories the agent works in by absolute path. With several, a picker at the top of the Diff tab switches between them, most recently touched first.
 - A parent thread also sees the git environments of its child threads, including those in other projects. The Diff tab picker lists them under Child threads with the owning thread titles, and `pult git repos <thread-id>` marks them `child` with the branch, so the parent can review a child's branch without opening the child.
-- A Merge request view in the Diff tab when the MR dashboard finds merge requests for the thread: the selected merge request's diff from GitLab with the MR dashboard's Viewed marks. The picker lists each repository with its merge requests; the composer segment, the Diff tab and Info share the selection.
+- Diff shows GitLab changes with the MR dashboard's Viewed marks. Pick an MR by repository or click its number to open it in GitLab, even from a local diff. The composer, Diff and Info share the selection.
 
 ## How it works
 
@@ -24,7 +24,7 @@ Use the CLI from any thread:
 - `pult git files <environment-id> --target uncommitted` lists changed files.
 - `pult git diff <environment-id> --target all` prints the diff.
 - `pult git repos <thread-id>` lists the repositories a thread works in, including its descendant threads' environments, and `pult git diff --thread <thread-id> [--repo <path>] --target all` prints one of their diffs. A `--repo` path that exists on several hosts fails with `repository_ambiguous`: pass the repository id from `repos` instead.
-- `pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints the diff of one of the thread's merge requests.
+- `pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints the URL and diff of one of the thread's merge requests.
 - `pult git viewed mark <environment-id> --path <path>` marks a file Viewed.
 - Review comments arrive as an ordinary thread message, so `pult thread send` delivers the same format from the CLI. The git skill describes it.
 

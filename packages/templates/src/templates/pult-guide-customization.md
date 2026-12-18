@@ -121,7 +121,17 @@ pult settings experiment <key> <value>
 pult settings usage [--machine <id-or-name>] [--refresh]
 pult settings mobile-app [--json]
 pult settings version [--force]
+pult settings update <version>
 pult settings reload Reload Pult's managed configuration
+
+The download icon next to provider limits in the thread sidebar always opens
+Pult updates. Check for updates uses `pult settings version --force`'s fresh
+GitHub release check (`sdk.system.version({ force: true })`). On macOS,
+`window.pultDesktop.installUpdate(version, language)` requests native confirmation.
+From a terminal outside Pult, the bundled CLI's `pult settings update <version>`
+installs the latest stable release matching the exact version (without v) on
+Apple Silicon. It waits for idle threads before restarting. The CLI command
+itself confirms installation. Provider CLI updates are separate.
 
 AI services: `pult settings ai-services` shows which AI service writes thread
 titles (and so branch names), commit messages, and voice transcripts, plus
@@ -218,10 +228,12 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
 - `idleProviderSessionTimeoutMinutes` (default `30`; Settings → Providers → Configuration → Release idle agent sessions) sets how long an agent can sit idle after its last turn before every machine stops its provider process. Allowed values are `0` (ASAP), `5`, `10`, `30`, and `60`, for example `pult settings general idleProviderSessionTimeoutMinutes 5`. Machines check every five minutes, so release can take up to five minutes beyond the timeout. Changes apply live and on reconnect. Only restorable sessions without active or pending work are eligible; threads keep their history and resume on the next message. `pult thread stop` still releases a runtime manually. This is not a limit on loaded processes or memory. Read the value with `pult settings show`; SDK callers use `system.config()` and `system.updateGeneralSettings({ ...config.generalSettings, idleProviderSessionTimeoutMinutes: 5 })`.
 - Usage telemetry is disabled in the local Pult build.
 
-`pult settings replay-onboarding` clears `onboardingCompletedAt`, so the
-first-run setup guide (connect an agent, add projects, pick plugins, set up
-devices) shows again in every open client. Settings → General → Setup guide has
-the same button.
+Use `pult settings replay-onboarding` or Settings → General → Setup guide to
+repeat setup in the open clients. Choose agents and plugins, then add projects.
+An optional tour highlights available controls after setup. Settings → General
+also lets you replay only the tour in the current client. To repeat the full
+guide via the SDK, read `const config = await pult.sdk.system.config()` and call
+`await pult.sdk.system.updateGeneralSettings({ ...config.generalSettings, onboardingCompletedAt: null })`.
 
 `pult settings usage --refresh` fetches fresh provider usage; ordinary reads may
 reuse results for 10 seconds. The SDK equivalent is
@@ -413,12 +425,12 @@ the sidebar update button includes provider CLI updates
 that list arrives; `pult settings ui reset sidebar.updates.skipped` shows it
 again.
 
-`sidebar.attentionSections` (default `false`) adds Needs you and Working
+`sidebar.attentionSections` (default `true`) adds Needs you and Working
 sections at the top of the bundled thread list: Needs you holds threads waiting
 on an answer or approval, with a one-line preview of the request and, for
 simple approvals and two-choice questions, buttons to answer from the row;
 Working holds threads whose agent is running. Pinned and archived threads keep
-their place. Turn it on with `pult settings ui set sidebar.attentionSections true`.
+their place. Turn it off with `pult settings ui set sidebar.attentionSections false`.
 
 pult settings ui list [--json]
 pult settings ui get <key> [--json]

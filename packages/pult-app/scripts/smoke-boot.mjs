@@ -17,7 +17,11 @@ const EXPECTED_RUNNING_BUILTIN_PLUGINS = [
   "environment-project-checkout",
   "provider-claude-code",
   "provider-codex",
+  "pult--files",
+  "pult--git",
+  "pult--mr-dashboard",
   "secrets",
+  "thread-list",
 ];
 const HEALTH_TIMEOUT_MS = 120_000;
 const PLUGIN_LOAD_TIMEOUT_MS = 120_000;
@@ -204,6 +208,17 @@ try {
   process.stdout.write(
     `pult-app boot smoke: ${pluginCount} plugins listed, expected builtins running\n`,
   );
+
+  const grouping = JSON.parse(
+    await runCli(
+      ["settings", "ui", "get", "sidebar.attentionSections", "--json"],
+      cliEnv,
+    ),
+  );
+  if (grouping.value !== true) {
+    throw new Error("Expected thread grouping to be enabled on first launch");
+  }
+  process.stdout.write("pult-app boot smoke: thread grouping enabled\n");
 
   const hostDeadline = Date.now() + HEALTH_TIMEOUT_MS;
   while (true) {

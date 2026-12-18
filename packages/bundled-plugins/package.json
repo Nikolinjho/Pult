@@ -20,6 +20,7 @@
     "pult-plugin-environment-personal-workspace": "workspace:*",
     "pult-plugin-environment-project-checkout": "workspace:*",
     "pult-plugin-github": "workspace:*",
+    "pult-plugin-pult--files": "workspace:*",
     "pult-plugin-pult--git": "workspace:*",
     "pult-plugin-pult--github-pr-status": "workspace:*",
     "pult-plugin-inline-vis": "workspace:*",

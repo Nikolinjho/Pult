@@ -1,5 +1,5 @@
 import { Placeholder } from "@tiptap/extensions/placeholder";
-import Blockquote from "@tiptap/extension-blockquote";
+import { PromptBlockquote } from "./PromptBlockquote";
 import Document from "@tiptap/extension-document";
 import HardBreak from "@tiptap/extension-hard-break";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -23,7 +23,7 @@ export function promptEditorExtensions({
   onRuleError,
 }: PromptEditorExtensionsOptions): AnyExtension[] {
   return [
-    Blockquote,
+    PromptBlockquote,
     Document,
     HardBreak,
     UndoRedo,

@@ -125,6 +125,23 @@ describe("createAppVersionService", () => {
     expect(calls).toEqual([]);
   });
 
+  it("для приложения на Mac возвращает страницу релиза без команды переключения ветки", async () => {
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "desktop",
+      config: { appVersion: "0.50.1", isDevelopment: false },
+      fetchImpl: createStubFetch([{ body: release("v0.51.0") }], []),
+      logger: testLogger,
+      repository: REPOSITORY,
+    });
+    expect(await service.getSystemVersion()).toMatchObject({
+      updateAvailable: true,
+      upgradeCommand: "",
+      releaseUrl:
+        "https://github.com/example-owner/example-app/releases/tag/v0.51.0",
+    });
+  });
+
   it("находит обновление в последнем релизе GitHub и отдаёт ссылку на него", async () => {
     const calls: FetchCall[] = [];
     const service = createAppVersionService({
@@ -315,30 +332,36 @@ describe("createAppVersionService", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("по умолчанию держит кэш шесть часов", async () => {
-    const calls: FetchCall[] = [];
-    let currentTime = 1_000;
-    const service = createAppVersionService({
-      sourceCommit: null,
-      installKind: "npm",
-      config: { appVersion: "0.0.5", isDevelopment: false },
-      fetchImpl: createStubFetch(
-        [{ body: release("v0.0.6") }, { body: release("v0.0.7") }],
-        calls,
-      ),
-      logger: testLogger,
-      now: () => currentTime,
-      repository: REPOSITORY,
-    });
-    await service.getSystemVersion();
-    currentTime += 6 * 60 * 60 * 1000 - 1;
-    await service.getSystemVersion();
-    expect(calls).toHaveLength(1);
-    currentTime += 2;
-    const refreshed = await service.getSystemVersion();
-    expect(calls).toHaveLength(2);
-    expect(refreshed.latestVersion).toBe("0.0.7");
-  });
+  it.each([
+    ["desktop", 10],
+    ["npm", 360],
+  ] as const)(
+    "обновляет информацию о релизе для %s через %i минут",
+    async (installKind, minutes) => {
+      const calls: FetchCall[] = [];
+      let currentTime = 1_000;
+      const service = createAppVersionService({
+        sourceCommit: null,
+        installKind,
+        config: { appVersion: "0.0.5", isDevelopment: false },
+        fetchImpl: createStubFetch(
+          [{ body: release("v0.0.6") }, { body: release("v0.0.7") }],
+          calls,
+        ),
+        logger: testLogger,
+        now: () => currentTime,
+        repository: REPOSITORY,
+      });
+      await service.getSystemVersion();
+      currentTime += minutes * 60 * 1000 - 1;
+      await service.getSystemVersion();
+      expect(calls).toHaveLength(1);
+      currentTime += 2;
+      const refreshed = await service.getSystemVersion();
+      expect(calls).toHaveLength(2);
+      expect(refreshed.latestVersion).toBe("0.0.7");
+    },
+  );
 
   it("обходит кэш при принудительной проверке", async () => {
     const calls: FetchCall[] = [];

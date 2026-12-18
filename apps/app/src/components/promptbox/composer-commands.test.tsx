@@ -33,6 +33,7 @@ const SHORTCUT = {
 };
 
 vi.mock("@/hooks/queries/system-queries", () => ({
+  useUiPreferences: () => ({ data: undefined }),
   useSystemConfig: () => ({
     data: {
       generalSettings: { ...defaultAppSettings },

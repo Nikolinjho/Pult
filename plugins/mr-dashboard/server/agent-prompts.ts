@@ -140,7 +140,11 @@ export function linePrompt(
   request: Extract<AgentRequest, { kind: "line" }>,
 ): string {
   const ref = mergeRequestRef(mergeRequest);
-  const where = `\`${request.path}:${request.line}\`${request.side === "old" ? " (a removed line)" : ""}`;
+  const range =
+    request.startLine !== undefined && request.startLine < request.line
+      ? `${request.startLine}-${request.line}`
+      : String(request.line);
+  const where = `\`${request.path}:${range}\`${request.side === "old" ? " (a removed line)" : ""}`;
   const excerpt = request.excerpt.trim();
   return [
     `Question about ${where} in merge request ${ref}: ${mergeRequest.title}`,

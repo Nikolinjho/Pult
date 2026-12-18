@@ -1,7 +1,11 @@
+import { useTranslate } from "@/lib/i18n";
 import { usePageTitleValue } from "@/components/layout/page-title";
 import { PageTitleHeader } from "@/components/layout/PageTitleHeader";
 import { Component, type ReactNode } from "react";
-import type { PluginNavPanelChrome } from "@/lib/plugin-nav-panel-chrome";
+import {
+  pluginPanelTitle,
+  type PluginNavPanelChrome,
+} from "@/lib/plugin-nav-panel-chrome";
 import type { PluginNavPanelSlot } from "@/lib/plugin-slots";
 import { usePluginCss } from "@/lib/plugin-css";
 import { pluginRootProps } from "@/lib/portal-scope";
@@ -73,6 +77,7 @@ function DefaultPluginPanelHeaderCenter({
 }: {
   chrome: Pick<PluginNavPanelChrome, "pluginId" | "icon" | "title">;
 }) {
+  const t = useTranslate();
   const pageTitle = usePageTitleValue();
   return (
     <PageTitleHeader
@@ -83,7 +88,7 @@ function DefaultPluginPanelHeaderCenter({
           className="text-muted-foreground"
         />
       }
-      title={chrome.title}
+      title={pluginPanelTitle(chrome.pluginId, chrome.title, t)}
       value={pageTitle}
     />
   );

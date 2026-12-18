@@ -47,6 +47,7 @@ import {
   collectPluginAppRegistrations,
   definePluginApp,
 } from "@/lib/plugin-app-definition";
+import { LanguageContext } from "@/lib/i18n";
 import { LocationProbe } from "@/test/location-probe";
 
 function registrationSet(
@@ -121,6 +122,30 @@ afterEach(() => {
 });
 
 describe("PluginSidebarFooterItems", () => {
+  it("показывает обновления перед меню дополнительных действий даже при переполнении", () => {
+    const store = createStore();
+    store.set(sidebarFooterCapacityAtom, 0);
+    renderWithProviders(
+      <SidebarMenu>
+        <PluginSidebarFooterItems
+          beforeMore={
+            <li>
+              <button type="button">Updates</button>
+            </li>
+          }
+          onCustomize={vi.fn()}
+          activeDisclosureKey={null}
+          onDisclosureCommand={vi.fn()}
+        />
+      </SidebarMenu>,
+      store,
+    );
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: "Updates" }),
+      screen.getByRole("button", { name: "More footer actions" }),
+    ]);
+  });
+
   it("fills the footer to its measured capacity and keeps overflow in More when an icon is removed", () => {
     setPluginSlotRegistrations(
       "example",
@@ -384,6 +409,29 @@ describe("PluginSidebarFooterItems", () => {
     expect(screen.queryByText("Provider usage content")).toBeNull();
     act(() => controller?.open());
     expect(screen.getByText("Provider usage content")).toBeDefined();
+  });
+
+  it("переводит подсказку и название раскрытого блока лимитов внизу боковой панели", () => {
+    const definition = definePluginApp((app) => {
+      app.experimental_sidebarFooter.register({
+        kind: "disclosure",
+        id: "usage",
+        label: "Provider usage",
+        icon: "ChartColumn",
+        component: UsageDisclosure,
+      });
+    });
+    setPluginSlotRegistrations(
+      "pult--provider-usage",
+      collectPluginAppRegistrations(definition),
+    );
+    renderWithProviders(
+      <LanguageContext.Provider value="ru">
+        <FooterHarness />
+      </LanguageContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Лимиты провайдеров" }));
+    screen.getByRole("region", { name: "Лимиты провайдеров" });
   });
 
   it("toggles and dismisses a disclosure accessibly", () => {
