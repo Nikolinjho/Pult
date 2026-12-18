@@ -535,7 +535,7 @@ async function runSeed(seed: number): Promise<void> {
     ) {
       fail(`NEW sits below ${previousId}, not above ${expected!.row.id}`);
     }
-    if (readerScroll === null && dividerTop !== null) {
+    if (readerScroll === null && saved === null && dividerTop !== null) {
       const atTop = Math.abs(dividerTop) <= 1;
       if (!atTop && !(attached && fromEnd <= THRESHOLD_PX)) {
         fail(`NEW landed at ${Math.round(dividerTop)} instead of the top`);
@@ -556,8 +556,11 @@ async function runSeed(seed: number): Promise<void> {
         `the reader's row ${scrolled.id} moved from ${Math.round(scrolled.top)} to ${Math.round(top)}`,
       );
     }
-  } else if (divider === null && returning && saved !== null) {
+  } else if (returning && saved !== null) {
     const top = rowTop(saved.id);
+    if (top === null && firstPage.some((row) => row.id === saved.id)) {
+      fail("the saved reading row disappeared on return");
+    }
     const clamped = fromEnd <= THRESHOLD_PX;
     if (top !== null && !clamped && Math.abs(top - saved.top) > 1) {
       fail(
@@ -571,7 +574,7 @@ async function runSeed(seed: number): Promise<void> {
 
 describe("thread opening model", () => {
   it(
-    `lands every opening where the read state says, across ${SEED_COUNT} random loading orders`,
+    `сохраняет место чтения даже при новых сообщениях при ${SEED_COUNT} вариантах загрузки`,
     { timeout: SEED_COUNT * 2_000 },
     async () => {
       for (let seed = 1; seed <= SEED_COUNT; seed += 1) {

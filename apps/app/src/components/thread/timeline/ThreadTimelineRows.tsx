@@ -2301,7 +2301,7 @@ function TimelineRowsList({
   useLandOnUnreadDivider({
     items,
     positionKeeper: bottomAnchor?.positionKeeper ?? null,
-    unreadDividerAutoScroll,
+    unreadDividerAutoScroll: unreadDividerAutoScroll && scrollRestore === null,
     unreadDividerPlacement: loadedUnreadDividerPlacement,
   });
   const itemKeys = useMemo(
