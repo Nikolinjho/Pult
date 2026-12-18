@@ -5822,7 +5822,7 @@ requests without importing the provider. Methods:
 - `internal_DO_NOT_USE_threadMergeRequests({ threadId })` returns every merge
   request of a thread (`InternalDoNotUseThreadMergeRequest`: key, project
   reference, iid, title, state, `needsAttention`, `pipelineRunning`, web URL,
-  branches and the thread repository it was found in), open and draft first,
+  branches, repository path and `isInherited` for source-thread matches), open and draft first,
   then merged and closed.
 - `internal_DO_NOT_USE_mergeRequestDiff({ key })` returns its changed files
   with hunks and the viewer's Viewed marks.

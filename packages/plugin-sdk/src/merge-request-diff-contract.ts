@@ -51,6 +51,7 @@ export const internal_DO_NOT_USE_threadMergeRequestSchema = z
     targetBranch: z.string(),
     /** Host path of the thread's repository it was found in, or null when found only by reference. */
     repositoryPath: z.string().min(1).nullable(),
+    isInherited: z.boolean().default(false),
   })
   .strict();
 export type InternalDoNotUseThreadMergeRequest = z.infer<

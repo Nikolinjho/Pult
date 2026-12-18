@@ -457,6 +457,7 @@ export const mergeRequestOriginSchema = z.enum([
   "environment",
   "repository",
   "reference",
+  "source",
 ]);
 export type MergeRequestOrigin = z.infer<typeof mergeRequestOriginSchema>;
 
@@ -939,7 +940,7 @@ export const mrDashboardRpcContract = defineRpcContract({
   },
   threadMergeRequests: {
     experimental_description:
-      "Merge requests from the environment's branch, repositories with completed file changes, and merge requests explicitly selected or successfully created in the thread. Open and draft first, then merged and closed. Each entry includes its origin and watch state.",
+      "Merge requests from the environment's branch, repositories with completed file changes, and merge requests explicitly selected or successfully created in the thread. Forks and handoffs without their own matches use the source thread’s merge requests. Open and draft first, then merged and closed. Each entry includes its origin and watch state.",
     input: z.object({ threadId: z.string().min(1) }).strict(),
     output: threadMergeRequestsSchema,
     tags: ({ threadId }) => [

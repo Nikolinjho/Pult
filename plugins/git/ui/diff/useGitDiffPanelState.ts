@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
+import {
+  createDiffStateStore,
+  useDiffState,
+} from "@pult/shared-ui/git-diff/files-store";
+import { DEFAULT_DIFF_FILE_FILTERS } from "@pult/shared-ui/git-diff/file-filters";
 import type { GitDiffSelectionOption } from "./GitDiffToolbar.js";
 import {
   ALL_GIT_DIFF_SELECTION,
@@ -9,8 +14,12 @@ import {
 } from "./gitDiffPanelHelpers.js";
 import type { WorkspaceStatus } from "../../contract.js";
 
+const selections = createDiffStateStore<GitDiffSelectionValue>(null);
+const fileFilters = createDiffStateStore("");
+const filters = createDiffStateStore(DEFAULT_DIFF_FILE_FILTERS);
+
 interface UseGitDiffPanelStateParams {
-  environmentId: string | null;
+  panelId: string;
   requestedMergeBaseBranch: string | undefined;
   workspaceStatus: WorkspaceStatus | undefined;
   pendingScrollPath: string | null;
@@ -20,7 +29,7 @@ interface UseGitDiffPanelStateParams {
 }
 
 export function useGitDiffPanelState({
-  environmentId,
+  panelId,
   requestedMergeBaseBranch,
   workspaceStatus,
   pendingScrollPath,
@@ -28,9 +37,15 @@ export function useGitDiffPanelState({
   pendingSequence,
   onClearPendingIntent,
 }: UseGitDiffPanelStateParams) {
-  const [selectedGitDiffSelection, setSelectedGitDiffSelection] =
-    useState<GitDiffSelectionValue>(null);
-  const [gitDiffFileFilter, setGitDiffFileFilter] = useState("");
+  const [selectedGitDiffSelection, setSelectedGitDiffSelection] = useDiffState(
+    selections,
+    panelId,
+  );
+  const [gitDiffFileFilter, setGitDiffFileFilter] = useDiffState(
+    fileFilters,
+    panelId,
+  );
+  const [gitDiffFilters, setGitDiffFilters] = useDiffState(filters, panelId);
 
   const gitDiffTarget = useMemo(
     () =>
@@ -39,23 +54,30 @@ export function useGitDiffPanelState({
   );
 
   useEffect(() => {
-    setSelectedGitDiffSelection(null);
-    setGitDiffFileFilter("");
-  }, [environmentId]);
-
-  useEffect(() => {
     if (pendingScrollPath) {
       setSelectedGitDiffSelection(null);
       setGitDiffFileFilter("");
+      setGitDiffFilters(DEFAULT_DIFF_FILE_FILTERS);
     }
-  }, [pendingScrollPath, pendingSequence]);
+  }, [
+    pendingScrollPath,
+    pendingSequence,
+    setGitDiffFileFilter,
+    setGitDiffFilters,
+    setSelectedGitDiffSelection,
+  ]);
 
   useEffect(() => {
     if (pendingCommitSha) {
       setSelectedGitDiffSelection(pendingCommitSha);
       onClearPendingIntent();
     }
-  }, [onClearPendingIntent, pendingCommitSha, pendingSequence]);
+  }, [
+    onClearPendingIntent,
+    pendingCommitSha,
+    pendingSequence,
+    setSelectedGitDiffSelection,
+  ]);
 
   const hasUncommittedChanges =
     (workspaceStatus?.workingTree.fileCount ?? 0) > 0;
@@ -63,6 +85,7 @@ export function useGitDiffPanelState({
 
   useEffect(() => {
     if (
+      pendingCommitSha === null &&
       workspaceStatus !== undefined &&
       shouldResetSelectedGitDiffSelection(
         selectedGitDiffSelection,
@@ -74,7 +97,9 @@ export function useGitDiffPanelState({
     }
   }, [
     hasUncommittedChanges,
+    pendingCommitSha,
     selectedGitDiffSelection,
+    setSelectedGitDiffSelection,
     statusCommits,
     workspaceStatus,
   ]);
@@ -86,13 +111,18 @@ export function useGitDiffPanelState({
     [diffCommits, hasUncommittedChanges],
   );
 
-  const onGitDiffSelectionChange = useCallback((value: string) => {
-    setSelectedGitDiffSelection(
-      value === ALL_GIT_DIFF_SELECTION ? null : value,
-    );
-  }, []);
+  const onGitDiffSelectionChange = useCallback(
+    (value: string) => {
+      setSelectedGitDiffSelection(
+        value === ALL_GIT_DIFF_SELECTION ? null : value,
+      );
+    },
+    [setSelectedGitDiffSelection],
+  );
 
   return {
+    gitDiffFilters,
+    setGitDiffFilters,
     gitDiffFileFilter,
     gitDiffTarget,
     gitDiffSelectOptions,

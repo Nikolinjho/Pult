@@ -11,7 +11,7 @@ import type {
   ExperimentalThreadTabProps,
 } from "@pult/plugin-sdk/app";
 import type { JsonValue } from "@pult/plugin-sdk";
-import { makeWorkspaceStatus } from "../../testing.js";
+import { makeWorkspaceMergeBase, makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { GitStatusRow } from "../../contract.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
@@ -76,16 +76,21 @@ const SDK = {
 function renderTab(
   rpc: Partial<PluginRpcTestHandlers<typeof gitRpcContract>> = {},
   options: {
+    threadId?: string;
     environmentId?: string;
     canOpenFileExternally?: (target: ExperimentalLiveFileTarget) => boolean;
     experimental_fixedTabTarget?: { tabId: string; target: JsonValue };
     tabVisible?: boolean;
   } = {},
 ) {
-  const { environmentId = "env-1", ...slotOptions } = options;
+  const {
+    threadId = PROPS.threadId,
+    environmentId = "env-1",
+    ...slotOptions
+  } = options;
   return renderSlot(
     { component: DiffTab },
-    { ...PROPS, environment: { id: environmentId } },
+    { threadId, environment: { id: environmentId } },
     {
       rpc: { ...RPC, ...rpc } as PluginRpcTestHandlers<typeof gitRpcContract>,
       experimental_rpcContract: gitRpcContract,
@@ -149,6 +154,92 @@ describe("useDiffTabVisible", () => {
 });
 
 describe("DiffTab", () => {
+  it("возвращает коммит, фильтры и раскрытый файл отдельно для каждого треда в общей папке", async () => {
+    const commit = {
+      sha: "abc123456",
+      shortSha: "abc1234",
+      subject: "Расчёт суммы",
+      authorName: "Example",
+      authoredAt: 1,
+    };
+    const open = (threadId: string, commits = [commit]) =>
+      renderTab(
+        {
+          status: statusRows({
+            outcome: "available",
+            workspace: makeWorkspaceStatus({
+              mergeBase: makeWorkspaceMergeBase({ commits }),
+            }),
+          }),
+          files: () => ({
+            outcome: "available",
+            files: [
+              makeDiffFileEntry({
+                path: "src/total.ts",
+                changeKind: "deleted",
+              }),
+              makeDiffFileEntry({ path: "docs/total.md" }),
+            ],
+            truncated: false,
+            shortstat: "",
+            mergeBaseRef: "base",
+            initialPatches: [],
+          }),
+        },
+        { threadId, environmentId: "env-shared" },
+      );
+    const path = () =>
+      screen.findByRole("searchbox", { name: "Filter changed files by path" });
+    const first = "thr-prices";
+    open(first);
+    const all = await screen.findByRole("button", { name: "All changes" });
+    fireEvent.keyDown(all, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByText(commit.subject));
+    fireEvent.change(await path(), { target: { value: "total" } });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Filter files" }), {
+      key: "ArrowDown",
+    });
+    fireEvent.click(await screen.findByText(".ts"));
+    fireEvent.keyDown(screen.getByText(".ts"), { key: "Escape" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Expand src/total.ts" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "File list" }));
+    expect(screen.queryByRole("region", { name: "docs/total.md" })).toBeNull();
+    cleanup();
+
+    open("thr-notes");
+    await screen.findByRole("button", { name: "All changes" });
+    expect((await path()).getAttribute("value")).toBe("");
+    expect(
+      screen
+        .getByRole("button", { name: "Folder tree" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await screen.findByRole("region", { name: "docs/total.md" });
+    await screen.findByRole("button", { name: "Expand src/total.ts" });
+    cleanup();
+
+    const restored = open(first);
+    await screen.findByRole("button", { name: /Расчёт суммы/ });
+    expect((await path()).getAttribute("value")).toBe("total");
+    expect(
+      screen
+        .getByRole("button", { name: "File list" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await screen.findByRole("button", { name: "Collapse src/total.ts" });
+    expect(screen.queryByRole("region", { name: "docs/total.md" })).toBeNull();
+    expect(
+      restored.rpcCalls.find((call) => call.method === "files")?.input,
+    ).toMatchObject({ target: { type: "commit", sha: commit.sha } });
+    cleanup();
+
+    open(first, []);
+    await screen.findByRole("button", { name: "All changes" });
+    expect((await path()).getAttribute("value")).toBe("total");
+  });
+
   it("shows the status failure and retries the status read", async () => {
     const rendered = renderTab(
       {

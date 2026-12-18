@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { isNonImeKey } from "../../../lib/ime-keyboard";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
@@ -6,6 +6,7 @@ import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "../../ui/coarse-pointe
 import { DiffStatsTally } from "../../ui/diff-stats-tally";
 import { Icon } from "../../ui/icon";
 import { Input } from "../../ui/input";
+import { createDiffStateStore, useDiffState } from "./diff-files-store";
 import { diffFileExtension } from "./diff-file-filters";
 import type { DiffNavigatorLayout } from "./diff-navigator-size";
 import type { DiffFilesViewEntry } from "./types";
@@ -35,7 +36,12 @@ function groupFiles<T extends DiffFilesViewEntry>(files: readonly T[]) {
   return root;
 }
 
+const scrollOffsets = createDiffStateStore(0);
+const flatByDiff = createDiffStateStore(false);
+const closedByDiff = createDiffStateStore<ReadonlySet<string>>(new Set());
+
 interface NavigatorProps<T extends DiffFilesViewEntry> {
+  diffIdentity: string;
   layout: DiffNavigatorLayout;
   size: number;
   files: readonly T[];
@@ -47,6 +53,7 @@ interface NavigatorProps<T extends DiffFilesViewEntry> {
 }
 
 export function DiffFileNavigator<T extends DiffFilesViewEntry>({
+  diffIdentity,
   layout,
   size,
   files,
@@ -56,8 +63,17 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   fileFilter,
   onFileFilterChange,
 }: NavigatorProps<T>) {
-  const [flat, setFlat] = useState(false);
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [flat, setFlat] = useDiffState(flatByDiff, diffIdentity);
+  const [closed, setClosed] = useDiffState(closedByDiff, diffIdentity);
+  const listRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = scrollOffsets.read(diffIdentity);
+    return () => {
+      scrollOffsets.write(diffIdentity, list.scrollTop);
+    };
+  }, [diffIdentity]);
   const filterRef = useRef<HTMLInputElement>(null);
   const root = useMemo(() => groupFiles(files), [files]);
 
@@ -129,14 +145,12 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
                 className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent"
                 aria-expanded={expanded}
                 title={folder.path}
-                onClick={() =>
-                  setClosed((previous) => {
-                    const next = new Set(previous);
-                    if (next.has(folder.path)) next.delete(folder.path);
-                    else next.add(folder.path);
-                    return next;
-                  })
-                }
+                onClick={() => {
+                  const next = new Set(closed);
+                  if (expanded) next.add(folder.path);
+                  else next.delete(folder.path);
+                  setClosed(next);
+                }}
               >
                 <Icon
                   name={expanded ? "FolderOpen" : "Folder"}
@@ -219,7 +233,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
           </button>
         ) : null}
       </div>
-      <ul className="min-h-0 flex-1 overflow-auto">
+      <ul ref={listRef} className="min-h-0 flex-1 overflow-auto">
         {flat ? files.map(fileRow) : folderRows(root)}
       </ul>
       {files.length ? (

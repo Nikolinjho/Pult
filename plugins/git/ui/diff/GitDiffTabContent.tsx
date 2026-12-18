@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { DiffLoadingSkeleton } from "@pult/shared-ui/diff-loading-skeleton";
@@ -7,7 +7,6 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import type { GitFilesResult, WorkspaceDiffTarget } from "../../contract.js";
 import type { DiffFileFilters } from "@pult/shared-ui/git-diff/file-filters";
 import { DiffFilesPanel } from "./DiffFilesPanel.js";
-import { clearDiffFileCardStates } from "@pult/shared-ui/git-diff/files-store";
 import { PANEL_SCROLL_SLOT_CLASS } from "./panel-chrome.js";
 import { useDiffFileContentsRequester } from "./useDiffFileContentsRequester.js";
 
@@ -124,10 +123,6 @@ export function GitDiffTabContent({
     target,
     mergeBaseRef,
   });
-
-  useEffect(() => {
-    clearDiffFileCardStates(diffIdentity);
-  }, [diffIdentity]);
 
   const isPreparing =
     target !== undefined &&

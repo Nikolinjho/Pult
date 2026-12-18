@@ -188,6 +188,10 @@ async function setup(
   options: {
     keychainToken?: string | null;
     repositories?: Record<string, TestRepositoryHead[]>;
+    origins?: Record<
+      string,
+      { originKind: "handoff" | "fork"; sourceThreadId: string }
+    >;
     events?: Record<string, TestThreadEvent[]>;
   } = {},
 ) {
@@ -287,6 +291,7 @@ async function setup(
         });
       return {
         id: threadId,
+        ...options.origins?.[threadId],
         environmentId:
           threadId === "thr_payment"
             ? "env_payment"
@@ -1367,6 +1372,110 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       threadId: "thr_personal",
     })).toMatchObject({ mergeRequests: [] });
     expect(await badges()).toEqual({ thr_personal: { outcome: "absent" } });
+  });
+
+  it.each(["handoff", "fork"] as const)(
+    "подхватывает MR исходного треда для %s без своих изменений и не переносит путь старого worktree",
+    async (originKind) => {
+      const { call } = await setup({
+        origins: { thr_main: { originKind, sourceThreadId: "thr_payment" } },
+      });
+      const source = await addTokenSource(call);
+      await call("sync", null);
+      const key = `${source.id}:shop/storefront!482`;
+      const input = { threadId: "thr_main" };
+      const found = await call<ThreadMergeRequests>(
+        "threadMergeRequests",
+        input,
+      );
+      expect(found).toMatchObject({
+        environmentId: "env_main",
+        mergeRequests: [
+          { mergeRequest: { key }, origins: ["source"], repositoryPath: null },
+        ],
+      });
+      expect(
+        await call("internal_DO_NOT_USE_threadMergeRequests", input),
+      ).toMatchObject({
+        mergeRequests: [{ key, isInherited: true, repositoryPath: null }],
+      });
+    },
+  );
+
+  it("сохраняет найденный MR при удалённом worktree исходного треда", async () => {
+    const { call, harness } = await setup({
+      origins: {
+        thr_main: { originKind: "handoff", sourceThreadId: "thr_payment" },
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    await call("threadMergeRequests", { threadId: "thr_payment" });
+    harness.sdk.stub("environments.get", async () => {
+      throw new experimental_PultHttpError({
+        status: 404,
+        message: "Environment not found",
+        body: null,
+        code: null,
+      });
+    });
+    expect(
+      await call("threadMergeRequests", { threadId: "thr_payment" }),
+    ).toMatchObject({
+      mergeRequests: [{ origins: ["environment"], repositoryPath: null }],
+    });
+    expect(
+      await call("threadMergeRequests", { threadId: "thr_main" }),
+    ).toMatchObject({
+      mergeRequests: [{ origins: ["source"], repositoryPath: null }],
+    });
+  });
+
+  it("находит MR через несколько продолжений и останавливается на цикле", async () => {
+    const { call } = await setup({
+      origins: {
+        thr_main: { originKind: "handoff", sourceThreadId: "thr_fork" },
+        thr_fork: { originKind: "fork", sourceThreadId: "thr_payment" },
+        thr_loop: { originKind: "fork", sourceThreadId: "thr_loop" },
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    expect(
+      await call("threadMergeRequests", { threadId: "thr_main" }),
+    ).toMatchObject({
+      mergeRequests: [{ origins: ["source"], repositoryPath: null }],
+    });
+    expect(
+      await call("threadMergeRequests", { threadId: "thr_loop" }),
+    ).toMatchObject({
+      mergeRequests: [],
+    });
+  });
+
+  it("в новом треде собственный MR имеет приоритет над исходным", async () => {
+    const { call } = await setup({
+      origins: {
+        thr_main: { originKind: "handoff", sourceThreadId: "thr_payment" },
+      },
+      repositories: {
+        thr_main: [
+          {
+            path: "/work/api",
+            branch: "perf/category-cache",
+            remoteUrls: [`${gitlab.url}/backend/api.git`],
+          },
+        ],
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    await call("threadMergeRequests", { threadId: "thr_payment" });
+    expect(
+      await call("threadMergeRequests", { threadId: "thr_main" }),
+    ).toMatchObject({
+      mergeRequests: [{ origins: ["repository"], repositoryPath: "/work/api" }],
+    });
   });
 
   it("отдаёт MR треда, дифф и отметки Viewed по внутреннему контракту для вкладки Diff", async () => {

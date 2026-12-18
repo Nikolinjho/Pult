@@ -7,6 +7,10 @@ import type {
 } from "@pult/plugin-sdk";
 import { Button } from "@pult/shared-ui/button";
 import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
+import {
+  createDiffStateStore,
+  useDiffState,
+} from "@pult/shared-ui/git-diff/files-store";
 import { filterDiffFilesByPath } from "@pult/shared-ui/git-diff/file-filters";
 import { buildFilePatch } from "@pult/shared-ui/git-diff/file-patch";
 import { DiffFilesView } from "@pult/shared-ui/git-diff/files-view";
@@ -27,6 +31,7 @@ interface MergeRequestFileEntry extends DiffFilesViewEntry {
   file: MergeRequestDiffFile;
 }
 
+const fileFilters = createDiffStateStore("");
 const EMPTY_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
 const IGNORE_PATCH_REQUEST = () => {};
 
@@ -55,19 +60,19 @@ function errorText(error: unknown): string {
 }
 
 export function MergeRequestDiffFiles({
-  mergeRequestKey,
+  diffIdentity,
   diff,
   presentation,
   pending,
   onMark,
 }: {
-  mergeRequestKey: string;
+  diffIdentity: string;
   diff: MergeRequestDiff;
   presentation: DiffPresentation;
   pending: boolean;
   onMark: (paths: string[], viewed: boolean) => void;
 }) {
-  const [fileFilter, setFileFilter] = useState("");
+  const [fileFilter, setFileFilter] = useDiffState(fileFilters, diffIdentity);
   const [optimistic, setOptimistic] = useState<{
     source: MergeRequestDiff;
     viewed: ReadonlyMap<string, boolean>;
@@ -169,9 +174,10 @@ export function MergeRequestDiffFiles({
         </Button>
       </div>
       <DiffFilesView
+        key={diffIdentity}
         files={files}
         visibleFiles={visibleFiles}
-        diffIdentity={`${mergeRequestKey}:${diff.headSha ?? "none"}`}
+        diffIdentity={diffIdentity}
         fileFilter={fileFilter}
         onFileFilterChange={setFileFilter}
         viewedRevisionByPath={viewedRevisionByPath}
@@ -251,7 +257,11 @@ export function MergeRequestDiffPanel({
       mergeRequestUrl={mergeRequest.webUrl}
     >
       <MergeRequestDiffFiles
-        mergeRequestKey={mergeRequest.key}
+        diffIdentity={JSON.stringify([
+          threadId,
+          mergeRequest.key,
+          diff.data.headSha,
+        ])}
         diff={diff.data}
         presentation={presentation}
         pending={setViewed.isPending}

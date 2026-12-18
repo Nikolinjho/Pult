@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   experimental_useFixedTabTarget as useFixedTabTarget,
   experimental_useTabVisible as useTabVisible,
@@ -23,10 +23,8 @@ import {
 } from "../merge-requests.js";
 import { MergeRequestDiffPanel } from "./MergeRequestDiffPanel.js";
 import {
-  DEFAULT_DIFF_FILE_FILTERS,
   diffExtensionCounts,
   filterDiffFiles,
-  type DiffFileFilters,
 } from "@pult/shared-ui/git-diff/file-filters";
 import { useDiffFiles, useDiffViewedRevisions } from "./diff-data.js";
 import {
@@ -114,11 +112,10 @@ function MergeRequestOnlyDiffTab({
   );
 }
 
-const diffFiltersByEnvironment = new Map<string, DiffFileFilters>();
-
 export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
   const workspace = useThreadGitWorkspace(threadId, environment);
-  const repository = workspace.kind === "repository" ? workspace.repository : null;
+  const repository =
+    workspace.kind === "repository" ? workspace.repository : null;
   const mergeRequests = useSelectedMergeRequest(
     threadId,
     repository?.path ?? null,
@@ -157,7 +154,9 @@ export function DiffTab({ threadId, environment }: ExperimentalThreadTabProps) {
           onPick={
             workspace.kind === "repository" ? workspace.pick : () => undefined
           }
-          onPickMergeRequest={(entry) => mergeRequests.selectMergeRequest(entry)}
+          onPickMergeRequest={(entry) =>
+            mergeRequests.selectMergeRequest(entry)
+          }
         />
       </div>
       {gate}
@@ -177,17 +176,6 @@ function EnvironmentDiffTabGate({
   mergeRequests: SelectedMergeRequest;
 }) {
   const status = useGitStatus(environmentId);
-  const [gitDiffFilters, setGitDiffFilters] = useState(
-    () =>
-      diffFiltersByEnvironment.get(environmentId) ?? DEFAULT_DIFF_FILE_FILTERS,
-  );
-  const changeGitDiffFilters = useCallback(
-    (filters: DiffFileFilters) => {
-      diffFiltersByEnvironment.set(environmentId, filters);
-      setGitDiffFilters(filters);
-    },
-    [environmentId],
-  );
   if (status.workspace !== undefined) {
     return (
       <EnvironmentDiffTab
@@ -195,8 +183,6 @@ function EnvironmentDiffTabGate({
         environmentId={environmentId}
         repository={repository}
         mergeRequests={mergeRequests}
-        gitDiffFilters={gitDiffFilters}
-        onGitDiffFiltersChange={changeGitDiffFilters}
       />
     );
   }
@@ -227,15 +213,11 @@ function EnvironmentDiffTab({
   environmentId,
   repository,
   mergeRequests,
-  gitDiffFilters,
-  onGitDiffFiltersChange: setGitDiffFilters,
 }: {
   threadId: string;
   environmentId: string;
   repository: ThreadRepository | null;
   mergeRequests: SelectedMergeRequest;
-  gitDiffFilters: DiffFileFilters;
-  onGitDiffFiltersChange: (filters: DiffFileFilters) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null!);
   const width = useMeasuredValue<HTMLDivElement, number | undefined>(
@@ -282,7 +264,10 @@ function EnvironmentDiffTab({
     [environmentId, navigate],
   );
 
+  const panelId = JSON.stringify([threadId, environmentId]);
   const {
+    gitDiffFilters,
+    setGitDiffFilters,
     gitDiffFileFilter,
     gitDiffTarget,
     gitDiffSelectOptions,
@@ -290,7 +275,7 @@ function EnvironmentDiffTab({
     onGitDiffSelectionChange,
     setGitDiffFileFilter,
   } = useGitDiffPanelState({
-    environmentId,
+    panelId,
     requestedMergeBaseBranch,
     workspaceStatus: status.workspace,
     pendingScrollPath,
@@ -301,8 +286,14 @@ function EnvironmentDiffTab({
   const [gitDiffIgnoreWhitespace, setGitDiffIgnoreWhitespace] =
     useGitDiffIgnoreWhitespacePreference();
   const selectedMergeRequest = mergeRequests.mergeRequest;
+  const showInheritedDiff =
+    mergeRequests.view === "auto" &&
+    status.workspace?.allChanges.fileCount === 0 &&
+    gitDiffSelectValue === ALL_GIT_DIFF_SELECTION &&
+    pendingScrollPath === null &&
+    pendingCommitSha === null;
   const showsMergeRequest =
-    mergeRequests.view === "merge_request" &&
+    (mergeRequests.view === "merge_request" || showInheritedDiff) &&
     selectedMergeRequest !== null &&
     mergeRequests.providerId !== null;
   const selectionOptions = useMemo(
@@ -388,11 +379,11 @@ function EnvironmentDiffTab({
   const diffIdentity = useMemo(
     () =>
       buildGitDiffIdentity({
-        environmentId,
+        panelId,
         mergeBaseRef: diffMergeBaseRef,
         target: shownTarget,
       }),
-    [diffMergeBaseRef, environmentId, shownTarget],
+    [diffMergeBaseRef, panelId, shownTarget],
   );
   const diffPaths = useMemo(
     () => diffFiles.map((file) => file.path),

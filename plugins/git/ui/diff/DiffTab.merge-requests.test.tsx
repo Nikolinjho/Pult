@@ -130,6 +130,7 @@ function mergeRequest(
     state: "open",
     needsAttention: false,
     pipelineRunning: false,
+    isInherited: false,
     webUrl: `https://git.example.test/team/${project}/-/merge_requests/${iid}`,
     sourceBranch: "feat/totals",
     targetBranch: "main",
@@ -169,6 +170,7 @@ function diffOf(path: string): MergeRequestDiff {
 
 function handlers(options: {
   repositories?: ThreadRepository[];
+  environmentFiles?: number;
   mergeRequests?: ThreadMergeRequest[];
   viewed?: { key: string; paths: string[]; viewed: boolean }[];
 }) {
@@ -179,10 +181,15 @@ function handlers(options: {
       Object.fromEntries(
         keys.map((key) => [
           key,
-          ids.has(key)
+          ids.has(key) || options.environmentFiles !== undefined
             ? {
                 outcome: "available" as const,
-                workspace: makeWorkspaceStatus(),
+                workspace: makeWorkspaceStatus({
+                  allChanges: {
+                    ...makeWorkspaceStatus().allChanges,
+                    fileCount: options.environmentFiles ?? 0,
+                  },
+                }),
               }
             : {
                 outcome: "not_applicable" as const,
@@ -346,11 +353,88 @@ describe("выбор MR в треде", () => {
 });
 
 describe("режим MR во вкладке Diff", () => {
+  it("при пустой ветке показывает исходный MR и позволяет вернуться к локальному диффу", async () => {
+    const inherited = { ...LEDGER_MR, repositoryPath: null, isInherited: true };
+    renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-new" } },
+      renderOptions(
+        handlers({ environmentFiles: 0, mergeRequests: [inherited] }),
+      ),
+    );
+    await screen.findByRole("region", { name: "src/totals.ts" });
+    openSelector(screen.getByRole("button", { name: /Merge request:/ }));
+    fireEvent.click(await screen.findByText("All changes"));
+    await screen.findByRole("button", { name: /All changes/ });
+    expect(screen.queryByRole("region", { name: "src/totals.ts" })).toBeNull();
+    expect(screen.getByTestId("selection").textContent).toBe(
+      ` | ${inherited.key} | local`,
+    );
+  });
+
+  it("собственные изменения нового треда не перекрываются исходным MR", async () => {
+    const inherited = { ...LEDGER_MR, repositoryPath: null, isInherited: true };
+    const rendered = renderSlot(
+      { component: Surfaces },
+      { threadId: THREAD, environment: { id: "env-new" } },
+      renderOptions(
+        handlers({ environmentFiles: 1, mergeRequests: [inherited] }),
+      ),
+    );
+    const trigger = await screen.findByRole("button", { name: /All changes/ });
+    await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
+    openSelector(trigger);
+    await screen.findByText(`Merge request: ${inherited.title}`);
+    expect(
+      rendered.rpcCalls.some(
+        (call) => call.method === "internal_DO_NOT_USE_mergeRequestDiff",
+      ),
+    ).toBe(false);
+  });
+
+  it("восстанавливает поиск и дерево файлов MR только в исходном треде", async () => {
+    const open = (threadId: string) =>
+      renderSlot(
+        { component: Surfaces },
+        { threadId, environment: { id: "env-mr-filter" } },
+        renderOptions(
+          handlers({
+            environmentFiles: 0,
+            mergeRequests: [
+              { ...LEDGER_MR, repositoryPath: null, isInherited: true },
+            ],
+          }),
+        ),
+      );
+    const search = () =>
+      screen.findByRole("searchbox", { name: "Filter changed files by path" });
+    open("thr-invoice");
+    fireEvent.change(await search(), { target: { value: "totals" } });
+    fireEvent.click(screen.getByRole("button", { name: "src" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Collapse src/totals.ts" }),
+    );
+    cleanup();
+    open("thr-fees");
+    expect((await search()).getAttribute("value")).toBe("");
+    await screen.findByRole("button", { name: "Collapse src/totals.ts" });
+    await screen.findByRole("button", {
+      name: "Show changes in src/totals.ts",
+    });
+    cleanup();
+    open("thr-invoice");
+    expect((await search()).getAttribute("value")).toBe("totals");
+    expect(
+      screen.getByRole("button", { name: "src" }).getAttribute("aria-expanded"),
+    ).toBe("false");
+    await screen.findByRole("button", { name: "Expand src/totals.ts" });
+  });
+
   it("показывает дифф выбранного MR из провайдера и пишет Viewed туда же", async () => {
     const viewed: { key: string; paths: string[]; viewed: boolean }[] = [];
     const rendered = renderSlot(
       { component: Surfaces },
-      { threadId: THREAD, environment: { id: "env-personal" } },
+      { threadId: "thr-mark-viewed", environment: { id: "env-personal" } },
       renderOptions(handlers({ viewed })),
     );
     const trigger = await screen.findByRole("button", { name: /All changes/ });
@@ -565,7 +649,7 @@ function mergeRequestModeSurface() {
         const [diff, setDiff] = useState(initial);
         return (
           <MergeRequestDiffFiles
-            mergeRequestKey="src:team/ledger!12"
+            diffIdentity="src:team/ledger!12"
             diff={diff}
             presentation={{
               view: "unified",

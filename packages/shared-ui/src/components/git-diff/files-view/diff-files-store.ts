@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import type { VirtualItem } from "@tanstack/react-virtual";
 import type { GitDiffStats } from "../git-diff-parsing";
 import type { DiffFilesViewEntry as DiffFileEntry } from "./types";
 
@@ -36,29 +37,77 @@ export function resolveDiffFileCardInitialState({
   return { collapsed, viewedRevision: null };
 }
 
-const cardStatesByIdentity = new Map<
-  string,
+export function restoreDiffScrollOffset(
+  position: { key: VirtualItem["key"]; offset: number } | null,
+  measuredSizes: ReadonlyMap<VirtualItem["key"], number>,
+  count: number,
+  getItemKey: (index: number) => VirtualItem["key"],
+  estimateSize: (index: number) => number,
+  padding: number,
+): number {
+  if (!position) return 0;
+  let start = padding;
+  for (let index = 0; index < count; index++) {
+    const key = getItemKey(index);
+    if (key === position.key) return Math.max(0, start + position.offset);
+    start += measuredSizes.get(key) ?? estimateSize(index);
+  }
+  return 0;
+}
+
+const MAX_DIFF_VIEWS = 64;
+
+export function createDiffStateStore<T>(initial: T) {
+  const values = new Map<string, T>();
+  const listeners = new Set<() => void>();
+
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+
+  function read(identity: string): T {
+    return values.get(identity) ?? initial;
+  }
+
+  function write(identity: string, value: T) {
+    values.delete(identity);
+    if (!Object.is(value, initial)) values.set(identity, value);
+    if (values.size > MAX_DIFF_VIEWS) {
+      const oldest = values.keys().next();
+      if (!oldest.done) values.delete(oldest.value);
+    }
+    for (const listener of listeners) listener();
+  }
+
+  return { subscribe, read, write };
+}
+
+export function useDiffState<T>(
+  store: ReturnType<typeof createDiffStateStore<T>>,
+  identity: string,
+) {
+  const value = useSyncExternalStore(store.subscribe, () =>
+    store.read(identity),
+  );
+  const setValue = useCallback(
+    (next: T) => store.write(identity, next),
+    [identity, store],
+  );
+  return [value, setValue] as const;
+}
+
+const cardStates = createDiffStateStore<
   ReadonlyMap<string, DiffFileCardUiState>
->();
-const EMPTY_CARD_STATES: ReadonlyMap<string, DiffFileCardUiState> = new Map();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function notify(): void {
-  for (const listener of listeners) listener();
-}
+>(new Map());
 
 export function readDiffFileCardState(
   diffIdentity: string,
   path: string,
 ): DiffFileCardUiState | null {
-  return cardStatesByIdentity.get(diffIdentity)?.get(path) ?? null;
+  return cardStates.read(diffIdentity).get(path) ?? null;
 }
 
 export function writeDiffFileCardStates(
@@ -66,20 +115,18 @@ export function writeDiffFileCardStates(
   updates: readonly (readonly [path: string, state: DiffFileCardUiState])[],
 ): void {
   if (updates.length === 0) return;
-  const states = new Map(cardStatesByIdentity.get(diffIdentity));
+  const states = new Map(cardStates.read(diffIdentity));
   for (const [path, state] of updates) {
     states.set(path, state);
   }
-  cardStatesByIdentity.set(diffIdentity, states);
-  notify();
+  cardStates.write(diffIdentity, states);
 }
 
 export function useDiffFileCardStates(
   diffIdentity: string,
 ): ReadonlyMap<string, DiffFileCardUiState> {
-  return useSyncExternalStore(
-    subscribe,
-    () => cardStatesByIdentity.get(diffIdentity) ?? EMPTY_CARD_STATES,
+  return useSyncExternalStore(cardStates.subscribe, () =>
+    cardStates.read(diffIdentity),
   );
 }
 
@@ -113,14 +160,6 @@ export function useSetDiffFilesCollapsed(
     },
     [diffIdentity, files],
   );
-}
-
-export function clearDiffFileCardStates(activeDiffIdentity: string): void {
-  for (const diffIdentity of [...cardStatesByIdentity.keys()]) {
-    if (diffIdentity !== activeDiffIdentity) {
-      cardStatesByIdentity.delete(diffIdentity);
-    }
-  }
 }
 
 export const DIFF_CARD_HEADER_HEIGHT_PX = 33;

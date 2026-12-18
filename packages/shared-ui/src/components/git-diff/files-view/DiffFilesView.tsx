@@ -1,12 +1,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import { experimental_useCanOpenFileExternally as useCanOpenFileExternally } from "@pult/plugin-sdk/app";
 import type { ExperimentalLiveFileTarget } from "@pult/plugin-sdk";
 import { cn } from "../../../lib/utils";
@@ -27,7 +28,10 @@ import {
 } from "./diff-navigator-size";
 import {
   type DiffFileCardUiState,
+  createDiffStateStore,
+  useDiffState,
   estimateCardHeight,
+  restoreDiffScrollOffset,
   readDiffFileCardState,
   resolveCardCollapsed,
   resolveDiffFileCardInitialState,
@@ -42,6 +46,14 @@ import type {
 
 const DIFF_FILES_OVERSCAN = 4;
 const DIFF_FILES_GAP_PX = 8;
+const selectedPaths = createDiffStateStore<string | null>(null);
+interface DiffScrollPosition {
+  key: VirtualItem["key"];
+  offset: number;
+  measurements: VirtualItem[];
+}
+
+const scrollPositions = createDiffStateStore<DiffScrollPosition | null>(null);
 const DIFF_FILES_SCROLL_SLOT_CLASS =
   "min-h-0 flex-1 overflow-x-hidden overflow-y-auto";
 
@@ -112,7 +124,10 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   const navigatorSize =
     draggedNavigatorSize ??
     resolveDiffNavigatorSize(layout, storedNavigatorSize, view);
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedPath, setSelectedPath] = useDiffState(
+    selectedPaths,
+    diffIdentity,
+  );
   const [pendingPath, setPendingPath] = useState<string | null>(null);
 
   useEffect(() => {
@@ -152,31 +167,68 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
       files.length,
     );
 
+  const position = useMemo(
+    () => scrollPositions.read(diffIdentity),
+    [diffIdentity],
+  );
+  const measuredSizes = useMemo(
+    () => new Map(position?.measurements.map((item) => [item.key, item.size])),
+    [position],
+  );
+  const estimateSize = (index: number) => {
+    const entry = visibleFiles[index];
+    if (!entry) return 0;
+    return (
+      estimateCardHeight({ entry, collapsed: isCardCollapsed(entry) }) +
+      DIFF_FILES_GAP_PX
+    );
+  };
+  const getItemKey = (index: number) => {
+    const entry = visibleFiles[index];
+    if (!entry) return index;
+    return `${isCardCollapsed(entry) ? "collapsed" : "expanded"}:${entry.path}`;
+  };
+
   // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
     count: visibleFiles.length,
     getScrollElement: () => scrollRef.current,
+    initialMeasurementsCache: position?.measurements,
+    initialOffset: () =>
+      restoreDiffScrollOffset(
+        position,
+        measuredSizes,
+        visibleFiles.length,
+        getItemKey,
+        estimateSize,
+        DIFF_FILES_GAP_PX,
+      ),
     paddingStart: DIFF_FILES_GAP_PX,
     paddingEnd: DIFF_FILES_GAP_PX,
-    estimateSize: (index) => {
-      const entry = visibleFiles[index];
-      if (!entry) {
-        return 0;
-      }
-      return (
-        estimateCardHeight({ entry, collapsed: isCardCollapsed(entry) }) +
-        DIFF_FILES_GAP_PX
-      );
-    },
-    getItemKey: (index) => {
-      const entry = visibleFiles[index];
-      if (!entry) {
-        return index;
-      }
-      return `${isCardCollapsed(entry) ? "collapsed" : "expanded"}:${entry.path}`;
-    },
+    estimateSize,
+    getItemKey,
     overscan: DIFF_FILES_OVERSCAN,
   });
+
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    return () => {
+      const top = scroller.scrollTop;
+      const anchor =
+        top > 0 ? virtualizer.getVirtualItemForOffset(top) : undefined;
+      scrollPositions.write(
+        diffIdentity,
+        anchor
+          ? {
+              key: anchor.key,
+              offset: top - anchor.start,
+              measurements: virtualizer.takeSnapshot(),
+            }
+          : null,
+      );
+    };
+  }, [diffIdentity, virtualizer]);
 
   const virtualItems = virtualizer.getVirtualItems();
   const { startIndex, endIndex } = virtualizer.range ?? {
@@ -215,6 +267,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   }, [
     isPlaceholder,
     pendingPath,
+    setSelectedPath,
     scrollToPath,
     visibleFiles,
     virtualizer,
@@ -253,6 +306,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
         )}
       >
         <DiffFileNavigator
+          diffIdentity={diffIdentity}
           layout={layout}
           size={navigatorSize}
           files={visibleFiles}
@@ -317,6 +371,11 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
                   className="absolute left-0 w-full"
                   style={{
                     top: item.start,
+                    minHeight:
+                      row.patchState.status === "idle" ||
+                      row.patchState.status === "loading"
+                        ? measuredSizes.get(item.key)
+                        : undefined,
                     paddingBottom: DIFF_FILES_GAP_PX,
                   }}
                 >

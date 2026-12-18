@@ -5,37 +5,37 @@ import type {
 } from "../../contract.js";
 
 interface GitDiffIdentityParams {
-  environmentId: string;
+  panelId: string;
   mergeBaseRef: string | null;
   target: WorkspaceDiffTarget | undefined;
 }
 
 export function buildGitDiffIdentity({
-  environmentId,
+  panelId,
   mergeBaseRef,
   target,
 }: GitDiffIdentityParams): string {
-  if (!target) return `${environmentId}:none`;
+  if (!target) return `${panelId}:none`;
 
   switch (target.type) {
     case "uncommitted":
-      return `${environmentId}:uncommitted`;
+      return `${panelId}:uncommitted`;
     case "branch_committed":
       return [
-        environmentId,
+        panelId,
         "branch_committed",
         target.mergeBaseBranch,
         mergeBaseRef ?? "pending",
       ].join(":");
     case "all":
       return [
-        environmentId,
+        panelId,
         "all",
         target.mergeBaseBranch,
         mergeBaseRef ?? "pending",
       ].join(":");
     case "commit":
-      return `${environmentId}:commit:${target.sha}`;
+      return `${panelId}:commit:${target.sha}`;
     default: {
       const _exhaustive: never = target;
       return _exhaustive;

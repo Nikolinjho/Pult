@@ -293,7 +293,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         }));
       },
       applications: () => service.applications(),
-      async threadEnvironment(threadId) {
+      async threadContext(threadId) {
         let thread;
         try {
           thread = await pult.sdk.threads.get({ threadId });
@@ -302,20 +302,28 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
             return null;
           throw error;
         }
-        if (thread.environmentId === null) return null;
+        const sourceThreadId =
+          thread.originKind === "handoff" || thread.originKind === "fork"
+            ? thread.sourceThreadId
+            : null;
+        if (thread.environmentId === null)
+          return { sourceThreadId, environment: null };
         try {
           const environment = await pult.sdk.environments.get({
             environmentId: thread.environmentId,
           });
           return {
-            environmentId: environment.id,
-            projectId: environment.projectId,
-            branchName: environment.branchName,
-            path: environment.isGitRepo ? environment.path : null,
+            sourceThreadId,
+            environment: {
+              environmentId: environment.id,
+              projectId: environment.projectId,
+              branchName: environment.branchName,
+              path: environment.isGitRepo ? environment.path : null,
+            },
           };
         } catch (error) {
           if (error instanceof experimental_PultHttpError && error.status === 404)
-            return null;
+            return { sourceThreadId, environment: null };
           throw error;
         }
       },

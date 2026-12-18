@@ -100,7 +100,7 @@ export interface SelectedMergeRequest {
   providerId: string | null;
   mergeRequests: readonly ThreadMergeRequest[];
   mergeRequest: ThreadMergeRequest | null;
-  view: ThreadDiffSelection["view"];
+  view: ThreadDiffSelection["view"] | "auto";
   selectMergeRequest(
     mergeRequest: ThreadMergeRequest,
     view?: ThreadDiffSelection["view"],
@@ -148,7 +148,12 @@ export function useSelectedMergeRequest(
     providerId,
     mergeRequests,
     mergeRequest,
-    view: mergeRequest === null ? "local" : selection.view,
+    view:
+      mergeRequest === null
+        ? "local"
+        : mergeRequest.isInherited && selection.mergeRequestKey === null
+          ? "auto"
+          : selection.view,
     selectMergeRequest,
     setView,
   };

@@ -68,6 +68,7 @@ const ORIGINS: readonly MergeRequestOrigin[] = [
   "environment",
   "repository",
   "reference",
+  "source",
 ];
 
 function isFound(value: unknown): value is FoundMergeRequest {
@@ -213,9 +214,15 @@ export interface ThreadMergeRequestCollectorOptions {
   store: ThreadMergeRequestStore;
   sources: () => Promise<readonly ReferenceSource[]>;
   applications: () => Promise<readonly Application[]>;
-  threadEnvironment: (
-    threadId: string,
-  ) => Promise<{ environmentId: string; projectId: string; branchName: string | null; path: string | null } | null>;
+  threadContext: (threadId: string) => Promise<{
+    sourceThreadId: string | null;
+    environment: {
+      environmentId: string;
+      projectId: string;
+      branchName: string | null;
+      path: string | null;
+    } | null;
+  } | null>;
   repositoryHeads: (threadId: string) => Promise<readonly RepositoryHead[]>;
   listEvents: (threadId: string, afterSeq: number) => Promise<readonly ThreadEventPage[]>;
   byBranch: (targets: readonly ApplicationTarget[], branch: string) => CachedMergeRequest[];
@@ -261,13 +268,19 @@ export function createThreadMergeRequestCollector(
     );
   }
 
-  async function run(threadId: string): Promise<CollectedThreadMergeRequests> {
-    const [sources, applications, environment, heads] = await Promise.all([
+  async function discover(
+    threadId: string,
+    visited: Set<string>,
+  ): Promise<{ environmentId: string | null; found: FoundMergeRequest[] }> {
+    visited.add(threadId);
+    const [sources, applications, context, heads] = await Promise.all([
       options.sources(),
       options.applications(),
-      options.threadEnvironment(threadId),
+      options.threadContext(threadId),
       options.repositoryHeads(threadId).catch((): RepositoryHead[] => []),
     ]);
+    if (context === null) return { environmentId: null, found: [] };
+    const { environment, sourceThreadId } = context;
     const previous = options.store.read(threadId);
     const scan = await scanThreadReferences({
       afterSeq: previous?.scannedSeq ?? 0,
@@ -303,6 +316,19 @@ export function createThreadMergeRequestCollector(
       if (preferred !== null) addFound(found, preferred.key, "repository", head.path);
     }
     for (const key of referenceKeys) addFound(found, key, "reference", null);
+    if (environment === null && found.size === 0) {
+      for (const entry of previous?.found ?? []) {
+        if (entry.origins.includes("environment"))
+          addFound(found, entry.key, "environment", null);
+      }
+    }
+    if (found.size === 0 && sourceThreadId && !visited.has(sourceThreadId)) {
+      const source =
+        options.store.read(sourceThreadId) ??
+        (await discover(sourceThreadId, visited));
+      for (const entry of source.found)
+        addFound(found, entry.key, "source", null);
+    }
     const foundList = [...found.values()];
     if (
       previous === null ||
@@ -319,8 +345,13 @@ export function createThreadMergeRequestCollector(
     }
     return {
       environmentId: environment?.environmentId ?? null,
-      entries: await resolveEntries(foundList),
+      found: foundList,
     };
+  }
+
+  async function run(threadId: string): Promise<CollectedThreadMergeRequests> {
+    const { environmentId, found } = await discover(threadId, new Set());
+    return { environmentId, entries: await resolveEntries(found) };
   }
 
   return {

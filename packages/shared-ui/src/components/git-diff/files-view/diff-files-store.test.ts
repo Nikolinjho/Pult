@@ -1,11 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
+  createDiffStateStore,
   DIFF_CARD_HEADER_HEIGHT_PX,
   estimateCardHeight,
   GIT_DIFF_AUTO_COLLAPSE_FILE_THRESHOLD,
   resolveDiffFileCardInitialState,
+  restoreDiffScrollOffset,
 } from "./diff-files-store";
 import { makeDiffFileEntry as buildEntry } from "./diff-file-fixtures";
+
+it("ограничивает историю Diff и сохраняет недавно изменённые настройки", () => {
+  const values = createDiffStateStore("");
+  values.write("first", "a");
+  for (let index = 0; index < 63; index++) values.write(String(index), "b");
+  values.write("first", "edited");
+  values.write("next", "c");
+  expect(values.read("first")).toBe("edited");
+  expect(values.read("0")).toBe("");
+  expect(values.read("next")).toBe("c");
+});
+
+describe("прокрутка длинного Diff между тредами", () => {
+  const measured = new Map([
+    ["expanded:earlier", 2900],
+    ["expanded:current", 9100],
+  ]);
+  const position = { key: "expanded:current", offset: 3140 };
+
+  function restore(keys: string[]) {
+    return restoreDiffScrollOffset(
+      position,
+      measured,
+      keys.length,
+      (index) => keys[index] ?? index,
+      () => 40,
+      8,
+    );
+  }
+
+  it("сохраняет место внутри файла с учётом замеров и добавленных выше строк", () => {
+    expect(restore(["expanded:earlier", "expanded:current"])).toBe(6048);
+    expect(
+      restore(["collapsed:new", "expanded:earlier", "expanded:current"]),
+    ).toBe(6088);
+    expect(restore(["expanded:current"])).toBe(3148);
+  });
+
+  it("открывает начало списка, если файл исчез или его свернули", () => {
+    expect(restore(["expanded:earlier"])).toBe(0);
+    expect(restore(["collapsed:current"])).toBe(0);
+  });
+});
 
 describe("resolveDiffFileCardInitialState", () => {
   it("collapses by default once the file count exceeds the threshold", () => {

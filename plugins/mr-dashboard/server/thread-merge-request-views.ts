@@ -8,6 +8,7 @@ import type {
   MergeRequest,
   MergeRequestChanges,
   ThreadMergeRequestBadge,
+  ThreadMergeRequestEntry,
   ThreadMergeRequests,
   WatchState,
 } from "../contract.js";
@@ -25,10 +26,11 @@ function isLive(mergeRequest: MergeRequest): boolean {
   return mergeRequest.state === "open" || mergeRequest.state === "draft";
 }
 
-export function toProviderMergeRequest(
-  mergeRequest: MergeRequest,
-  repositoryPath: string | null,
-): InternalDoNotUseThreadMergeRequest {
+export function toProviderMergeRequest({
+  mergeRequest,
+  repositoryPath,
+  origins,
+}: ThreadMergeRequestEntry): InternalDoNotUseThreadMergeRequest {
   const status = mergeRequest.pipeline?.status;
   return {
     key: mergeRequest.key,
@@ -45,6 +47,7 @@ export function toProviderMergeRequest(
     sourceBranch: mergeRequest.sourceBranch,
     targetBranch: mergeRequest.targetBranch,
     repositoryPath,
+    isInherited: origins.includes("source"),
   };
 }
 
@@ -110,9 +113,7 @@ export function registerMergeRequestDiffProvider(
       async internal_DO_NOT_USE_threadMergeRequests({ threadId }) {
         const { mergeRequests } = await options.threadMergeRequests(threadId);
         return {
-          mergeRequests: mergeRequests.map((entry) =>
-            toProviderMergeRequest(entry.mergeRequest, entry.repositoryPath),
-          ),
+          mergeRequests: mergeRequests.map(toProviderMergeRequest),
         };
       },
       async internal_DO_NOT_USE_mergeRequestDiff({ key }) {

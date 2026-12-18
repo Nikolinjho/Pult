@@ -100,6 +100,9 @@ come from:
   or created successfully in the thread with `glab mr create` or the
   `create_merge_request` tool. Links to uncached merge requests are read from
   GitLab.
+- `source` identifies merge requests inherited by a fork or handoff with no
+  matches of its own. Diff opens the inherited MR when the local diff is
+  empty. Select All changes to stay on the local view.
 
 Open and draft merge requests come first, then merged and closed ones, newest
 first within each. Each line shows the merge request, its URL, where it was
