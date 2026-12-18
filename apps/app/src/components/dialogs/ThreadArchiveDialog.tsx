@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import type { Thread } from "@pult/domain";
 import { Button } from "@pult/shared-ui/button";
 import {
@@ -8,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  useDialogActionFocus,
 } from "@pult/shared-ui/dialog";
 import { formatChildThreadCount } from "@/lib/child-thread-copy";
 
@@ -32,19 +32,9 @@ export function ThreadArchiveDialog<Target extends ThreadArchiveDialogTarget>({
   onOpenChange,
   onArchive,
 }: ThreadArchiveDialogProps<Target>) {
-  const contentRef = useRef<HTMLDivElement>(null);
-
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={contentRef}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          contentRef.current
-            ?.querySelector<HTMLButtonElement>('button[type="submit"]')
-            ?.focus();
-        }}
-      >
+      <DialogContent>
         {target ? (
           <ThreadArchiveDialogContent
             target={target}
@@ -77,6 +67,7 @@ export function ThreadArchiveDialogContent<
 }: ThreadArchiveDialogContentProps<Target>) {
   const { childThreadCount, threads, stopsRunningWork } = target;
   const single = threads.length === 1;
+  const archiveRef = useDialogActionFocus();
 
   return (
     <form
@@ -111,7 +102,7 @@ export function ThreadArchiveDialogContent<
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" ref={archiveRef} disabled={pending}>
           Archive
         </Button>
       </DialogFooter>

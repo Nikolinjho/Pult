@@ -168,6 +168,17 @@ const ContextMenuContent = React.forwardRef<
 ));
 ContextMenuContent.displayName = ContextMenuPrimitive.Content.displayName;
 
+function keepFocusWhileClosing(
+  handler: React.PointerEventHandler<HTMLDivElement> | undefined,
+): React.PointerEventHandler<HTMLDivElement> {
+  return (event) => {
+    handler?.(event);
+    if (event.currentTarget.closest('[role="menu"][data-state="closed"]')) {
+      event.preventDefault();
+    }
+  };
+}
+
 const ContextMenuItem = React.forwardRef<
   ContextMenuItemElement,
   ContextMenuItemProps
@@ -199,6 +210,8 @@ const ContextMenuItem = React.forwardRef<
         )}
         {...props}
         {...hoverProps}
+        onPointerMove={keepFocusWhileClosing(props.onPointerMove)}
+        onPointerLeave={keepFocusWhileClosing(props.onPointerLeave)}
       />
     );
   },

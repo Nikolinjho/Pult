@@ -79,6 +79,7 @@ export function ThreadDeleteDialogContent<
       }
       confirmLabel={`Delete ${label}`}
       pending={pending}
+      autoFocusConfirm
       onConfirm={() => onDelete(target)}
       onCancel={() => onOpenChange(false)}
     />

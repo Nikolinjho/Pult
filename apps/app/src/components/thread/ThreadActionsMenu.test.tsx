@@ -368,6 +368,25 @@ const CUSTOMIZE: PluginThreadActionsInlineItem = {
   },
 };
 
+it("закрывающееся контекстное меню не забирает фокус у подтверждения", async () => {
+  const surface = SURFACES[1]!;
+  renderSurface(surface, { thread: baseThread });
+  await surface.open();
+  const menu = await openMenu();
+  const item = within(menu).getByRole("menuitem", { name: "Delete" });
+  menu.dataset.state = "closed";
+  const confirm = document.createElement("button");
+  document.body.append(confirm);
+  try {
+    confirm.focus();
+    fireEvent.pointerOut(item, { pointerType: "mouse" });
+    fireEvent.pointerMove(item, { pointerType: "mouse" });
+    expect(document.activeElement).toBe(confirm);
+  } finally {
+    confirm.remove();
+  }
+});
+
 describe.each(SURFACES)("thread actions on the $name", (surface) => {
   if (!surface.compact) {
     it("keeps outside controls reachable and dismisses when they receive focus", async () => {

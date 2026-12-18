@@ -41,6 +41,15 @@ function useResponsiveDialog() {
   return React.useContext(ResponsiveDialogContext);
 }
 
+export function useDialogActionFocus(enabled = true) {
+  const { open } = useResponsiveDialog();
+  const ref = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (open && enabled) ref.current?.focus({ preventScroll: true });
+  }, [enabled, open]);
+  return ref;
+}
+
 function Dialog({
   children,
   open: controlledOpen,

@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  useDialogActionFocus,
 } from "./dialog";
 
 interface ConfirmDeleteDialogContentProps {
@@ -15,6 +16,7 @@ interface ConfirmDeleteDialogContentProps {
   confirmLabel: string;
   pending: boolean;
   confirmDisabled?: boolean;
+  autoFocusConfirm?: boolean;
   size?: ButtonProps["size"];
   onConfirm: () => void;
   onCancel?: () => void;
@@ -26,10 +28,12 @@ export function ConfirmDeleteDialogContent({
   confirmLabel,
   pending,
   confirmDisabled = false,
+  autoFocusConfirm = false,
   size,
   onConfirm,
   onCancel,
 }: ConfirmDeleteDialogContentProps) {
+  const confirmRef = useDialogActionFocus(autoFocusConfirm);
   return (
     <>
       <DialogHeader>
@@ -51,6 +55,7 @@ export function ConfirmDeleteDialogContent({
         <Button
           type="button"
           variant="destructive"
+          ref={confirmRef}
           size={size}
           disabled={pending || confirmDisabled}
           onClick={onConfirm}

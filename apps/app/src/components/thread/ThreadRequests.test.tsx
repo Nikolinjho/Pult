@@ -28,7 +28,8 @@ vi.mock("@/lib/sdk", () => ({
     environments: { archiveThreads: vi.fn() },
     threads: {
       archiveAll: vi.fn(),
-      delete: vi.fn(),
+      scheduleDeletion: vi.fn(),
+      pendingDeletion: vi.fn(async () => null),
       experimental_listCascade: vi.fn(),
       get: vi.fn(),
       unarchive: vi.fn(),
@@ -188,8 +189,10 @@ describe("thread requests", () => {
     );
   });
 
-  it("confirms a bulk delete once and stays pending while a failed delete keeps the dialog open", async () => {
-    vi.mocked(sdk.threads.delete).mockRejectedValue(new Error("Delete failed"));
+  it("при ошибке отложенного удаления оставляет диалог открытым для повторного подтверждения", async () => {
+    vi.mocked(sdk.threads.scheduleDeletion).mockRejectedValue(
+      new Error("Delete failed"),
+    );
     const { context } = renderRequests();
     const request = track(context.requestDelete([parent.id, sibling.id]));
 
@@ -197,15 +200,19 @@ describe("thread requests", () => {
     expect(dialog.textContent).toContain("Delete 2 threads?");
     expect(dialog.textContent).toContain("1 child thread");
     fireEvent.click(screen.getByRole("button", { name: "Delete 2 threads" }));
-    await waitFor(() => expect(sdk.threads.delete).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(sdk.threads.scheduleDeletion).toHaveBeenCalledTimes(2),
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(request.settled()).toBe(false);
 
-    vi.mocked(sdk.threads.delete).mockResolvedValue({
-      ok: true,
-      progress: "complete",
-    });
+    vi.mocked(sdk.threads.scheduleDeletion).mockImplementation(
+      async ({ threadId }) => ({
+        requestId: threadId,
+        deleteAfter: Date.now() + 7_000,
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Delete 2 threads" }));
     await waitFor(() => expect(request.settled()).toBe(true));
     expect(screen.queryByRole("dialog")).toBeNull();

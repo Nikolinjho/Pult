@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { makeThread } from "@pult/test-helpers/domain-fixtures";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { ThreadDeleteDialog } from "./ThreadDeleteDialog";
 import { ThreadArchiveDialog } from "./ThreadArchiveDialog";
 
 afterEach(() => {
@@ -31,6 +39,54 @@ function renderDialog({
   );
   return { onArchive, onOpenChange, thread, view };
 }
+
+describe.each([false, true])(
+  "подтверждение действий с тредом, узкий экран — %s",
+  (compact) => {
+    it.each(["Archive", "Delete thread"])(
+      "при открытии и повторном вызове фокусирует кнопку %s для Enter",
+      async (label) => {
+        const target = {
+          threads: [makeThread({ status: "idle" })],
+          childThreadCount: 1,
+          stopsRunningWork: false,
+        };
+        const confirm = vi.fn();
+        const onOpenChange = vi.fn();
+        function dialog(open: boolean) {
+          const props = {
+            target: open ? target : null,
+            pending: false,
+            onOpenChange,
+          };
+          return (
+            <CompactViewportOverrideProvider isCompactViewport={compact}>
+              {label === "Archive" ? (
+                <ThreadArchiveDialog {...props} onArchive={confirm} />
+              ) : (
+                <ThreadDeleteDialog {...props} onDelete={confirm} />
+              )}
+            </CompactViewportOverrideProvider>
+          );
+        }
+        const view = render(dialog(true));
+        const button = await screen.findByRole("button", { name: label });
+        expect(document.activeElement).toBe(button);
+        fireEvent.keyDown(button, { key: "Escape" });
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(confirm).not.toHaveBeenCalled();
+
+        view.rerender(dialog(false));
+        await waitFor(() => expect(button.isConnected).toBe(false));
+        view.rerender(dialog(true));
+        const next = await screen.findByRole("button", { name: label });
+        expect(document.activeElement).toBe(next);
+        fireEvent.click(next);
+        expect(confirm).toHaveBeenCalledExactlyOnceWith(target);
+      },
+    );
+  },
+);
 
 describe("ThreadArchiveDialog", () => {
   it("announces the cascade with singular and plural child counts", () => {
@@ -66,13 +122,6 @@ describe("ThreadArchiveDialog", () => {
   it("omits the active-work warning for an idle thread", () => {
     renderDialog();
     expect(screen.queryByText(/This will stop current work\./)).toBeNull();
-  });
-
-  it("focuses the archive action when opened for keyboard confirmation", () => {
-    renderDialog();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Archive" }),
-    );
   });
 
   it("cancels with Escape without archiving", () => {
