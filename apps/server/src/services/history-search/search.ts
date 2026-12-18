@@ -208,7 +208,7 @@ export async function searchHistory(
       keywordScore,
       sourceKind: match.sourceKind,
       sourceSeq: match.sourceSeq,
-      messageAt: null,
+      messageAt: match.messageAt,
       text: match.text,
       highlightRanges: match.highlightRanges,
     });

@@ -2,7 +2,7 @@ import type {
   ThreadSemanticSearchResponse,
   ThreadSemanticSearchResult,
 } from "@pult/server-contract";
-import { formatRelativeTime } from "@/lib/relative-time";
+import { formatRecentTime } from "@/lib/relative-time";
 
 const DAY_MS = 86_400_000;
 
@@ -37,6 +37,7 @@ export interface HistorySearchRow {
   projectId: string;
   title: string;
   metadata: string;
+  timestamp: number;
   snippet: ThreadSemanticSearchResult["snippet"];
   matchLabel: string;
   messageSeq: number | null;
@@ -58,12 +59,10 @@ export function buildHistorySearchRows(args: {
     const thread = result.thread;
     const title =
       thread.title ?? thread.titleFallback ?? "Untitled thread";
+    const timestamp = result.messageAt ?? thread.updatedAt;
     const metadata = [
       args.projectNamesById.get(thread.projectId) ?? null,
-      formatRelativeTime({
-        timestamp: result.messageAt ?? thread.updatedAt,
-        now: args.now,
-      }),
+      formatRecentTime({ timestamp, now: args.now }),
       args.providerNamesById.get(thread.providerId) ?? thread.providerId,
       thread.archivedAt === null ? null : "Archived",
     ]
@@ -75,6 +74,7 @@ export function buildHistorySearchRows(args: {
       projectId: thread.projectId,
       title,
       metadata,
+      timestamp,
       snippet: result.snippet,
       matchLabel: formatMatchPercent(result.score),
       messageSeq: result.sourceSeq,

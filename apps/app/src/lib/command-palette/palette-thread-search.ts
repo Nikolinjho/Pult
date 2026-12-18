@@ -4,7 +4,7 @@ import type {
   ThreadSearchMatch,
   ThreadSearchResponse,
 } from "@pult/server-contract";
-import { formatRelativeTime } from "@/lib/relative-time";
+import { formatRecentTime } from "@/lib/relative-time";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {
   normalizeThreadLifecycleFilter,
@@ -27,7 +27,8 @@ export interface PaletteThreadSearchRow {
   } | null;
   projectName: string | null;
   projectHighlightRanges: readonly ThreadSearchMatch["highlightRanges"][number][];
-  relativeTime: string;
+  timestamp: number;
+  relativeTime: string | null;
   projectId: string;
   threadId: string;
   thread: ThreadListEntry;
@@ -106,6 +107,10 @@ function serverRow(
     (match) => isTitleMatch(match) && match.text === title,
   );
   const snippetMatch = matches.find((match) => !isTitleMatch(match));
+  const timestamp =
+    sort === "relevance"
+      ? (snippetMatch?.messageAt ?? thread.updatedAt)
+      : sortDate(thread, sort);
   return {
     id: `${lifecycle}:${thread.id}`,
     lifecycle,
@@ -120,10 +125,8 @@ function serverRow(
           },
     projectName: projectMetadata(thread.projectId, projectNamesById),
     projectHighlightRanges: [],
-    relativeTime: formatRelativeTime({
-      timestamp: sortDate(thread, sort),
-      now,
-    }),
+    timestamp,
+    relativeTime: formatRecentTime({ timestamp, now }),
     projectId: thread.projectId,
     threadId: thread.id,
     thread,
@@ -254,6 +257,8 @@ function mergeActiveRows(
           ? row.highlightRanges
           : server.highlightRanges,
       excerpt: server.excerpt,
+      timestamp: server.timestamp,
+      relativeTime: server.relativeTime,
       messageSeq: server.messageSeq,
     };
   });

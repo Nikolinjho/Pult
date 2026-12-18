@@ -613,6 +613,7 @@ export const threadSearchMatchSchema = z
     text: z.string(),
     highlightRanges: z.array(threadSearchHighlightRangeSchema),
     sourceSeq: z.number().int().nonnegative().nullable(),
+    messageAt: z.number().int().nonnegative().nullable(),
   })
   .strict();
 export type ThreadSearchMatch = z.infer<typeof threadSearchMatchSchema>;

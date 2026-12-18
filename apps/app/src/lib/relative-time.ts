@@ -8,10 +8,10 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
 
-export function formatRelativeTime({
+export function formatRecentTime({
   timestamp,
   now,
-}: FormatRelativeTimeArgs): string {
+}: FormatRelativeTimeArgs): string | null {
   const diffMs = now - timestamp;
   if (diffMs < MINUTE_MS) {
     return "just now";
@@ -32,10 +32,17 @@ export function formatRelativeTime({
   if (diffMs < 5 * WEEK_MS) {
     return `${Math.floor(diffMs / WEEK_MS)}w ago`;
   }
-  return new Date(timestamp).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return null;
+}
+
+export function formatRelativeTime(args: FormatRelativeTimeArgs): string {
+  return (
+    formatRecentTime(args) ??
+    new Date(args.timestamp).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    })
+  );
 }
 
 interface FormatScheduledTimeArgs {

@@ -79,7 +79,8 @@ describe("pult thread search --semantic", () => {
         },
       );
       expect(output()).toContain("91%  Sticky header on scroll  (thr_header)");
-      expect(output()).toContain("storefront · 2d ago · agent-one");
+      const date = new Date(NOW - 2 * 86_400_000).toLocaleDateString();
+      expect(output()).toContain(`storefront · ${date} · 2d ago · agent-one`);
     } finally {
       vi.useRealTimers();
     }

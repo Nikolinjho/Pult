@@ -132,6 +132,40 @@ describe("режим палитры «Search history»", () => {
     expect(screen.getByText("By meaning · Vectors")).toBeTruthy();
   });
 
+  it("показывает дату сообщения, а для заголовка — дату обновления треда", () => {
+    const message = new Date(2024, 11, 31, 23, 55);
+    const updated = new Date(2025, 0, 1, 0, 5);
+    const title = result({
+      id: "thr_b",
+      title: "Catalog",
+      sourceKind: "title",
+      messageAt: null,
+      sourceSeq: null,
+    });
+    title.thread.updatedAt = updated.getTime();
+    state.search = {
+      semantic: { kind: "ready", serviceName: "Vectors" },
+      results: [
+        result({ id: "thr_a", title: "Layout", messageAt: message.getTime() }),
+        title,
+      ],
+      stats: { scannedChunks: 1, scanCapped: false, durationMs: 1 },
+    };
+    renderMode();
+
+    const dates = screen
+      .getAllByRole("option")
+      .map((row) => row.querySelector("time"));
+    expect(dates.map((date) => date?.textContent)).toEqual([
+      "12/31/2024",
+      "01/01/2025",
+    ]);
+    expect(dates.map((date) => date?.dateTime)).toEqual([
+      message.toISOString(),
+      updated.toISOString(),
+    ]);
+  });
+
   it("по Enter открывает тред на найденном сообщении, стрелки двигают выбор", () => {
     state.search = {
       semantic: { kind: "ready", serviceName: "Vectors" },

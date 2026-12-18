@@ -274,6 +274,33 @@ describe("поиск по истории: запрос", () => {
     });
   });
 
+  it("возвращает исходную дату сообщения для совпадения по словам", async () => {
+    await withTestHarness({}, async (harness) => {
+      const { header } = seedWorld(harness);
+      const messageAt = new Date(2024, 11, 31, 23, 55).getTime();
+      const segment = {
+        threadId: header.id,
+        sourceKind: "user_message" as const,
+        sourceKey: "event:20",
+        sourceSeq: 20,
+        text: "Adjust alignment",
+      };
+      upsertThreadSearchSegments(harness.db, {
+        segments: [segment],
+        updatedAt: messageAt,
+      });
+      upsertThreadSearchSegments(harness.db, { segments: [segment] });
+
+      const found = await search(harness, { query: "alignment" });
+      expect(found.results[0]).toMatchObject({ sourceSeq: 20, messageAt });
+      const title = await search(harness, { query: "layout" });
+      expect(title.results[0]).toMatchObject({
+        sourceKind: "title",
+        messageAt: null,
+      });
+    });
+  });
+
   it("отвергает слишком короткий запрос", async () => {
     await withTestHarness({}, async (harness) => {
       const response = await harness.app.request("/api/v1/threads/semantic-search", {

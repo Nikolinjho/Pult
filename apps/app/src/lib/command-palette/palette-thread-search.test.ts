@@ -130,6 +130,7 @@ describe("buildPaletteThreadSearchRows", () => {
                   text: "matching saved message",
                   highlightRanges: [{ start: 0, end: 5 }],
                   sourceSeq: null,
+                  messageAt: null,
                 },
               ],
             },
@@ -199,6 +200,7 @@ describe("buildPaletteThreadSearchRows", () => {
                   text: "the matching message",
                   highlightRanges: [{ start: 4, end: 12 }],
                   sourceSeq: 42,
+                  messageAt: NOW,
                 },
               ],
             },
@@ -314,6 +316,7 @@ describe("buildPaletteThreadSearchRows", () => {
         sort: "created",
       });
       expect(result.rows.map((row) => row.threadId)).toEqual(["new", "old"]);
+      expect(result.rows[1]?.timestamp).toBe(NOW - 3_600_000);
       expect(result.rows[1]?.relativeTime).toBe(
         formatRelativeTime({ timestamp: NOW - 3_600_000, now: NOW }),
       );
@@ -535,6 +538,7 @@ describe("buildPaletteThreadSearchRows", () => {
                     text: "we should fix it",
                     highlightRanges: [{ start: 10, end: 13 }],
                     sourceSeq: 7,
+                    messageAt: NOW,
                   },
                 ],
               },
@@ -546,6 +550,7 @@ describe("buildPaletteThreadSearchRows", () => {
                     text: "please fix 4",
                     highlightRanges: [{ start: 7, end: 10 }],
                     sourceSeq: 12,
+                    messageAt: NOW - 60_000,
                   },
                 ],
               },
@@ -572,6 +577,7 @@ describe("buildPaletteThreadSearchRows", () => {
           highlightRanges: [{ start: 7, end: 10 }],
         },
         messageSeq: 12,
+        timestamp: NOW - 60_000,
       });
       expect(result.rows[6]).toMatchObject({
         primaryText: "Weekly sync",
@@ -601,12 +607,14 @@ describe("buildPaletteThreadSearchRows", () => {
                     text: "the fix landed",
                     highlightRanges: [{ start: 4, end: 7 }],
                     sourceSeq: 9,
+                    messageAt: NOW,
                   },
                   {
                     sourceKind: "title",
                     text: "Fix the importer",
                     highlightRanges: [{ start: 0, end: 3 }],
                     sourceSeq: null,
+                    messageAt: null,
                   },
                 ],
               },
@@ -648,6 +656,7 @@ describe("buildPaletteThreadSearchRows", () => {
                     text: "we should fix it",
                     highlightRanges: [{ start: 10, end: 13 }],
                     sourceSeq: 7,
+                    messageAt: NOW,
                   },
                 ],
               },
@@ -659,6 +668,7 @@ describe("buildPaletteThreadSearchRows", () => {
                     text: "Fix the importer",
                     highlightRanges: [{ start: 0, end: 3 }],
                     sourceSeq: null,
+                    messageAt: null,
                   },
                 ],
               },

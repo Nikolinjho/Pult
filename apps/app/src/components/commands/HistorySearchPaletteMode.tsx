@@ -25,6 +25,7 @@ import { Icon } from "@pult/shared-ui/icon";
 import { ListViewMenuRadioItem } from "@pult/shared-ui/list-view-menu";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { PaletteSearchDate } from "./PaletteSearchDate";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import { ThreadTitle } from "@/components/thread/ThreadTitleMentions";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
@@ -189,11 +190,14 @@ function HistorySearchResultRow({ row }: { row: HistorySearchRow }) {
           {row.matchLabel}
         </span>
       </span>
-      <span
-        className="block truncate text-xs leading-4 text-subtle-foreground"
-        data-history-search-metadata
-      >
-        {row.metadata}
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          className="min-w-0 flex-1 truncate text-xs leading-4 text-subtle-foreground"
+          data-history-search-metadata
+        >
+          {row.metadata}
+        </span>
+        <PaletteSearchDate timestamp={row.timestamp} />
       </span>
       <ThreadTitle
         title={row.snippet.text}

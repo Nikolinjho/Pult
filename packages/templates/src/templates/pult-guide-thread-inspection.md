@@ -49,6 +49,11 @@ Listing:
   words differ ("where did we fix the pinned header" finds "the topbar got
   stuck"). It ranks one result per thread by a 0-100% match that mixes meaning
   (75%) with keyword hits (25%) and names the message to open (sourceSeq).
+  The date is local to the client. Message matches use the original message
+  date and title matches use the last thread update. In JSON, `messageAt`
+  is the message time in epoch milliseconds, or null for a title. Look for
+  it on each match in `threads.search` and each result in
+  `threads.experimental_semanticSearch`.
   It needs an embedding service in Settings → AI services → History search
   (`pult settings ai-services set history-search <value>`); without one it
   prints keyword matches and says why. Pult indexes user and assistant

@@ -42,6 +42,7 @@ import {
   hasThreadSearchableQuery,
   useThreadSearch,
 } from "@/hooks/queries/thread-queries";
+import { PaletteSearchDate } from "./PaletteSearchDate";
 import { useRouteNavigate } from "@/components/ui/app-route-anchor";
 import {
   NO_THREADS_MESSAGE,
@@ -564,11 +565,14 @@ function ThreadSearchPaletteRow({ row }: { row: PaletteThreadSearchRow }) {
     .join(" · ");
   return (
     <span className="min-w-0 flex-1">
-      <PaletteMatchText
-        text={row.primaryText}
-        highlightRanges={row.highlightRanges}
-        className="text-foreground"
-      />
+      <span className="flex min-w-0 items-center gap-2">
+        <PaletteMatchText
+          text={row.primaryText}
+          highlightRanges={row.highlightRanges}
+          className="flex-1 text-foreground"
+        />
+        <PaletteSearchDate timestamp={row.timestamp} />
+      </span>
       <span
         className="flex min-h-4 items-center gap-1.5"
         data-palette-thread-details
@@ -598,7 +602,7 @@ function ThreadSearchPaletteRow({ row }: { row: PaletteThreadSearchRow }) {
                   0,
                   row.projectHighlightRanges,
                 )}
-                {" · "}
+                {row.relativeTime === null ? null : " · "}
               </>
             )}
             {row.relativeTime}
@@ -664,7 +668,7 @@ function ThreadSearchPaletteStatus({ row }: { row: PaletteThreadSearchRow }) {
     <>
       <span
         aria-hidden="true"
-        className="shrink-0 text-xs leading-4 text-subtle-foreground"
+        className="shrink-0 text-xs leading-4 text-subtle-foreground first:hidden"
         data-palette-thread-status-separator
       >
         ·

@@ -647,6 +647,7 @@ describe("CommandPalette", () => {
                 sourceKind: "user_message",
                 text: "matching message",
                 sourceSeq: 42,
+                messageAt: threadUpdatedAt,
                 highlightRanges: [{ start: 0, end: 8 }],
               },
             ],
@@ -1138,6 +1139,7 @@ describe("CommandPalette", () => {
     expectClasses(results, "p-1");
     expectClasses(within(results).getByText("Active"), "px-2", "py-1");
     for (const row of rows) {
+      expect(row.querySelector("time")?.textContent).toBeTruthy();
       const metadata = row.querySelector("[data-palette-thread-metadata]");
       expectText(metadata, "Palette project");
       expectClasses(metadata, "min-w-0", "truncate", "text-subtle-foreground");
@@ -1302,6 +1304,7 @@ describe("CommandPalette", () => {
                 text: "Matching active thread",
                 highlightRanges: [{ start: 0, end: 8 }],
                 sourceSeq: null,
+                messageAt: null,
               },
             ],
           },
@@ -1480,6 +1483,7 @@ describe("CommandPalette", () => {
                 text: "we should fix it",
                 highlightRanges: [{ start: 10, end: 13 }],
                 sourceSeq: 7,
+                messageAt: threadUpdatedAt,
               },
             ],
           },
@@ -1491,6 +1495,7 @@ describe("CommandPalette", () => {
                 text: "please fix 2",
                 highlightRanges: [{ start: 7, end: 10 }],
                 sourceSeq: 12,
+                messageAt: threadUpdatedAt,
               },
             ],
           },
@@ -1549,6 +1554,7 @@ describe("CommandPalette", () => {
                 text: "Fx rollout",
                 highlightRanges: [{ start: 0, end: 2 }],
                 sourceSeq: null,
+                messageAt: null,
               },
             ],
           },
@@ -1604,6 +1610,7 @@ describe("CommandPalette", () => {
         },
       ],
       sourceSeq,
+      messageAt: threadUpdatedAt,
     });
     modeState.searchResponse = {
       active: {
@@ -1654,6 +1661,7 @@ describe("CommandPalette", () => {
                 text: "Plugins blog post",
                 highlightRanges: [{ start: 0, end: 7 }],
                 sourceSeq: null,
+                messageAt: null,
               },
             ],
           },
@@ -1978,7 +1986,8 @@ describe("CommandPalette", () => {
     expect(within(row).queryByRole("img")).toBeNull();
   });
 
-  it("opens an archived message match with its anchor", async () => {
+  it("показывает дату архивного сообщения рядом с заголовком и открывает его по Enter", async () => {
+    const message = new Date(2024, 11, 31, 23, 55);
     modeState.searchResponse = {
       active: { total: 0, totalCapped: false, results: [] },
       archived: {
@@ -1994,6 +2003,7 @@ describe("CommandPalette", () => {
                 sourceKind: "user_message",
                 text: "matching archived message",
                 sourceSeq: 42,
+                messageAt: message.getTime(),
                 highlightRanges: [{ start: 0, end: 8 }],
               },
             ],
@@ -2025,6 +2035,8 @@ describe("CommandPalette", () => {
       "Title archived-message",
     );
     const excerpt = option.querySelector("[data-palette-thread-excerpt]");
+    expect(option.querySelector("time")?.textContent).toBe("12/31/2024");
+    expect(option.querySelector("time")?.dateTime).toBe(message.toISOString());
     expect(excerpt?.textContent).toBe("matching archived message");
     expect(excerpt?.querySelector("mark")?.textContent).toBe("matching");
     expect(option.querySelector("[data-palette-thread-metadata]")).toBeNull();

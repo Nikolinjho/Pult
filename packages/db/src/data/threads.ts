@@ -109,6 +109,7 @@ export interface ThreadSearchMatch {
   text: string;
   highlightRanges: ThreadSearchHighlightRange[];
   sourceSeq: number | null;
+  messageAt: number | null;
 }
 
 export interface ThreadSearchResult {
@@ -167,6 +168,7 @@ interface ThreadSearchMatchRow {
   segmentOrder: number;
   sourceKind: string;
   sourceSeq: number | null;
+  createdAt: number;
   text: string;
   threadId: string;
   threadOrder: number;
@@ -1280,6 +1282,7 @@ function listThreadSearchMatchRows(
         ) AS segmentOrder,
         segment.source_kind AS sourceKind,
         segment.source_seq AS sourceSeq,
+        segment.created_at AS createdAt,
         segment.text AS text,
         segment.thread_id AS threadId
       FROM page_segments
@@ -1293,6 +1296,7 @@ function listThreadSearchMatchRows(
       segmentOrder,
       sourceKind,
       sourceSeq,
+      createdAt,
       text,
       threadId
     FROM ranked_segments
@@ -1335,6 +1339,7 @@ function hydrateThreadSearchGroup(
       text: snippet.text,
       highlightRanges: snippet.highlightRanges,
       sourceSeq: row.sourceSeq,
+      messageAt: row.sourceSeq === null ? null : row.createdAt,
     });
     matchesByThreadId.set(row.threadId, matches);
   }

@@ -99,9 +99,11 @@ export function printSemanticResults(
   for (const entry of result.results) {
     const title =
       entry.thread.title ?? entry.thread.titleFallback ?? entry.thread.id;
+    const timestamp = entry.messageAt ?? entry.thread.updatedAt;
     const meta = [
       projectNames.get(entry.thread.projectId) ?? entry.thread.projectId,
-      formatAge(entry.messageAt ?? entry.thread.updatedAt, now),
+      new Date(timestamp).toLocaleDateString(),
+      formatAge(timestamp, now),
       entry.thread.providerId,
       entry.thread.archivedAt === null ? null : "archived",
     ]
