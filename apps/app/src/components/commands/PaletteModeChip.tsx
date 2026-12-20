@@ -19,6 +19,7 @@ export function PaletteModeChip({
 }: PaletteModeChipProps) {
   return (
     <span
+      className="motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in motion-safe:duration-200"
       data-palette-mode-chip
       onKeyDown={(event) => {
         if (!isNonImeKey(event, "Escape")) return;

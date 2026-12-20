@@ -26,6 +26,7 @@
     "detail-view.tsx",
     "metadata.tsx",
     "overview-view.tsx",
+    "run-timing.tsx",
     "lib",
     "vitest.config.ts"
   ]

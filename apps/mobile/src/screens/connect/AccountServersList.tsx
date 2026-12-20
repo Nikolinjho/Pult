@@ -1,19 +1,22 @@
 import type { ConnectCredential } from "@pult/connect-client";
+import type { InterfaceLanguage } from "@pult/domain";
 import { useState } from "react";
 import { View } from "react-native";
 import { useProfiles } from "@/app-shell";
 import { accountServerProfile, useAccountServers } from "@/data/connect";
-import { describeError } from "@/lib/describe-error";
 import { Button, GroupedRow, Spinner, Text, toast } from "@/ui";
 import { SettingsSection } from "../settings/SettingsRows";
 
 export function AccountServersList({
   credential,
+  language,
 }: {
   credential: ConnectCredential;
+  language: InterfaceLanguage;
 }) {
+  const ru = language === "ru";
   const { profiles, addProfile } = useProfiles();
-  const { state, reload } = useAccountServers(credential);
+  const { state, reload } = useAccountServers(credential, language);
   const [adding, setAdding] = useState<string | null>(null);
 
   const savedHandles = new Set(
@@ -30,11 +33,11 @@ export function AccountServersList({
       const profile = await addProfile(
         accountServerProfile(credential, server),
       );
-      toast.success(`Added ${profile.label}`);
-    } catch (error) {
-      toast.error("Could not add server", {
-        description: describeError(error),
-      });
+      toast.success(
+        ru ? `Добавлен сервер ${profile.label}` : `Added ${profile.label}`,
+      );
+    } catch {
+      toast.error(ru ? "Не удалось добавить сервер" : "Could not add server");
     } finally {
       setAdding(null);
     }
@@ -42,15 +45,19 @@ export function AccountServersList({
 
   return (
     <SettingsSection
-      title="Servers on this account"
-      footnote="Your paired servers appear here automatically."
+      title={ru ? "Серверы аккаунта" : "Servers on this account"}
+      footnote={
+        ru
+          ? "Привязанные серверы появятся здесь автоматически."
+          : "Your paired servers appear here automatically."
+      }
       testID="connect-account-servers"
     >
       {state.status === "loading" || state.status === "idle" ? (
         <View className="flex-row items-center gap-2 px-4 py-3">
           <Spinner size="small" />
           <Text variant="footnote" tone="muted">
-            Loading your servers…
+            {ru ? "Загрузка серверов…" : "Loading your servers…"}
           </Text>
         </View>
       ) : state.status === "error" ? (
@@ -64,24 +71,41 @@ export function AccountServersList({
             className="self-start"
             onPress={reload}
           >
-            Try again
+            {ru ? "Повторить" : "Try again"}
           </Button>
         </View>
       ) : state.servers.length === 0 ? (
         <View className="px-4 py-3">
           <Text variant="footnote" tone="muted">
-            No servers are paired with this account yet.
+            {ru
+              ? "К аккаунту пока не привязаны серверы."
+              : "No servers are paired with this account yet."}
           </Text>
         </View>
       ) : (
         state.servers.map((server) => {
           const isSelf = server.handle === state.selfHandle;
           const saved = savedHandles.has(`${server.handle} ${server.url}`);
+          const status = isSelf
+            ? ru
+              ? "Этот сервер"
+              : "This server"
+            : saved
+              ? ru
+                ? "Сохранён"
+                : "Saved"
+              : server.live
+                ? ru
+                  ? "В сети"
+                  : "Online"
+                : ru
+                  ? "Не в сети"
+                  : "Offline";
           return (
             <GroupedRow
               key={server.handle}
               title={server.name}
-              subtitle={`${isSelf ? "This server" : saved ? "Saved" : server.live ? "Online" : "Offline"} · ${server.url}`}
+              subtitle={`${status} · ${server.url}`}
               leading="Globe"
               trailing={
                 isSelf ? (
@@ -96,7 +120,7 @@ export function AccountServersList({
                     onPress={() => void add(server)}
                     testID={`account-server-add-${server.handle}`}
                   >
-                    Add
+                    {ru ? "Добавить" : "Add"}
                   </Button>
                 )
               }

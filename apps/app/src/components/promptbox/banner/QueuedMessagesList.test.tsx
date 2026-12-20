@@ -220,6 +220,182 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("Уход сообщений из очереди", () => {
+  const messages = makeGroupedQueuedMessages();
+
+  function queue(
+    items: readonly ThreadQueuedMessage[],
+    overrides: Partial<Parameters<typeof QueuedMessagesList>[0]> = {},
+  ) {
+    return (
+      <QueuedMessagesList
+        defaultExpanded
+        queuedMessages={items}
+        sendDisabled={false}
+        actionDisabled={false}
+        processingMessageId={null}
+        processingAction={null}
+        onSend={noop}
+        onReorder={noop}
+        onSetGroupBoundary={noop}
+        onEdit={noop}
+        onChangeSendTime={noopAsync}
+        onDelete={noop}
+        {...overrides}
+      />
+    );
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("сворачивает отправленную группу вправо и сразу перенумеровывает остальные строки", () => {
+    vi.useFakeTimers();
+    const view = render(queue(messages));
+    const first = screen.getByText("First queued message").closest("li")!;
+    const animate = vi.fn();
+    Object.defineProperty(first, "animate", { value: animate });
+    const last = screen.getByRole("button", {
+      name: "Send queued message 3 now",
+    });
+    last.focus();
+    view.rerender(queue(messages.slice(2)));
+
+    expect(animate).toHaveBeenCalledWith(
+      [
+        expect.anything(),
+        expect.objectContaining({
+          height: "0px",
+          transform: "translateX(15px)",
+        }),
+      ],
+      expect.objectContaining({ duration: 170 }),
+    );
+    expect(first.hasAttribute("inert")).toBe(true);
+    expect(
+      view.container.querySelectorAll('[data-queued-message-exit="send"]'),
+    ).toHaveLength(2);
+    expect(
+      view.container.querySelector("[data-queued-message-group-divider]"),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Send queued message 1 now" }),
+    ).toBe(last);
+    expect(document.activeElement).toBe(last);
+    act(() => vi.advanceTimersByTime(169));
+    expect(first.isConnected).toBe(true);
+    act(() => vi.advanceTimersByTime(1));
+    expect(view.container.querySelectorAll("ul > li")).toHaveLength(1);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("сворачивает удалённую строку влево и отменяет эффект при откате", () => {
+    vi.useFakeTimers();
+    const view = render(queue(messages));
+    const row = screen.getByText("Second queued message").closest("li")!;
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    Object.defineProperty(row, "animate", { value: animate });
+    view.rerender(
+      queue(messages, {
+        processingAction: "delete",
+        processingMessageId: "q_two",
+      }),
+    );
+    view.rerender(queue(messages.filter((message) => message.id !== "q_two")));
+    expect(animate).toHaveBeenCalledWith(
+      [
+        expect.anything(),
+        expect.objectContaining({ transform: "translateX(-15px)" }),
+      ],
+      expect.objectContaining({ duration: 170 }),
+    );
+    expect(row.dataset.queuedMessageExit).toBe("delete");
+    expect(row.textContent).toContain("Deleting…");
+    view.rerender(queue(messages));
+    expect(cancel).toHaveBeenCalledOnce();
+    act(() => vi.advanceTimersByTime(200));
+    expect(row.hasAttribute("inert")).toBe(false);
+    expect(screen.getByText("Second queued message").closest("li")).toBe(row);
+    expect(
+      view.container.querySelectorAll("[data-queued-message-row]"),
+    ).toHaveLength(3);
+  });
+
+  it("различает удаление по кнопке и отправку в одном обновлении", () => {
+    function InteractiveQueue() {
+      const [items, setItems] = useState(messages);
+      return queue(items, { onDelete: () => setItems(messages.slice(2)) });
+    }
+    const view = render(<InteractiveQueue />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete queued message 2" }),
+    );
+    const exits = view.container.querySelectorAll<HTMLElement>(
+      "[data-queued-message-exit]",
+    );
+    expect(Array.from(exits, (row) => row.dataset.queuedMessageExit)).toEqual([
+      "send",
+      "delete",
+    ]);
+  });
+
+  it("убирает строки без эффекта во время редактирования", () => {
+    const inlineEditor = {
+      queuedMessageId: "q_two",
+      queuedMessageIndex: 1,
+      content: <input aria-label="Правка" />,
+      onDismiss: noop,
+    };
+    const view = render(queue(messages, { inlineEditor }));
+    screen.getByLabelText("Правка").focus();
+    view.rerender(queue(messages.slice(1), { inlineEditor }));
+    expect(screen.queryByText("First queued message")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Правка"));
+  });
+
+  it("не задерживает удаление строки во время перетаскивания с клавиатуры", () => {
+    const view = render(queue(messages));
+    const handle = screen.getByRole("button", {
+      name: "Reorder queued message 2",
+    });
+    fireEvent.keyDown(handle, { key: " ", code: "Space" });
+    expect(handle.getAttribute("aria-pressed")).toBe("true");
+    view.rerender(queue(messages.slice(1)));
+    expect(screen.queryByText("First queued message")).toBeNull();
+  });
+
+  it("прерывает переход и больше не задерживает строки при уменьшении движения", () => {
+    const motion = Object.assign(new EventTarget(), { matches: false });
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(prefers-reduced-motion: reduce)" ? motion : matchMedia(query),
+    );
+    const view = render(queue(messages));
+    view.rerender(queue(messages.slice(1)));
+    expect(screen.getByText("First queued message")).toBeTruthy();
+    act(() => {
+      motion.matches = true;
+      motion.dispatchEvent(new Event("change"));
+    });
+    expect(screen.queryByText("First queued message")).toBeNull();
+    view.rerender(queue([]));
+    expect(view.container.innerHTML).toBe("");
+  });
+
+  it("не показывает предыдущий тред или скрытую очередь при смене списка", () => {
+    const view = render(queue(messages));
+    view.rerender(
+      queue([makeThreadQueuedMessage({ id: "q_next", threadId: "other" })]),
+    );
+    expect(screen.queryByText("First queued message")).toBeNull();
+    expandQueue();
+    view.rerender(queue([]));
+    expect(view.container.innerHTML).toBe("");
+  });
+});
+
 describe("QueuedMessagesList", () => {
   it.each([
     { kind: "host-offline", hostName: "M4" },
@@ -755,6 +931,59 @@ describe("QueuedMessagesList", () => {
         expect(queryByRole("tooltip")).toBeNull();
       });
     }
+  });
+
+  it("учитывает скрытое уведомление на границе группы и не показывает его содержимое", () => {
+    const date = new Date(Date.now() + 2 * 24 * 3_600_000);
+    date.setHours(10, 0, 0, 0);
+    const selected: ThreadQueuedMessage = {
+      ...makeQueuedMessage("q_selected", "Проверка"),
+      groupWithNext: true,
+      sendAt: date.getTime(),
+      state: "scheduled",
+      waitingOn: { kind: "time" },
+    };
+    const notice: ThreadQueuedMessage = {
+      ...selected,
+      id: "q_notice",
+      content: [{ type: "text", text: "Скрытый текст", mentions: [] }],
+      groupWithNext: false,
+      sendAt: date.getTime() + 15 * 60_000,
+      systemNotice: { kind: "child-completed", subject: null },
+    };
+    const next = makeQueuedMessage("q_next", "Следующая группа");
+    const onSend = vi.fn();
+    render(
+      <QueuedMessagesList
+        defaultExpanded
+        queuedMessages={[selected, next]}
+        sendTimeQueue={[selected, notice, next]}
+        sendDisabled={false}
+        actionDisabled={false}
+        processingMessageId={null}
+        processingAction={null}
+        onSend={onSend}
+        onReorder={noop}
+        onSetGroupBoundary={noop}
+        onEdit={noop}
+        onChangeSendTime={noopAsync}
+        onDelete={noop}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Change when queued message 1 sends",
+      }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Wait 15m");
+    expect(dialog.textContent).toContain("System notice");
+    expect(dialog.textContent).not.toContain("Скрытый текст");
+    expect(dialog.textContent).not.toContain("Следующая группа");
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it("changes, removes, or reports a failed change to a scheduled row's send time", async () => {

@@ -736,6 +736,9 @@ describe("Отправка уведомлений", () => {
         }),
       ]);
 
+      expect(host.clientSignals()).toMatchObject([
+        { payload: { kind: "pending-interaction", eventSound: "TwoNotes" } },
+      ]);
       const answered = host.setThread({ id: "thread-answered" });
       const answeredInteraction = pendingQuestion(answered.id, "Continue?");
       host.interactions.set(answered.id, [answeredInteraction]);
@@ -920,6 +923,97 @@ describe("Отправка уведомлений", () => {
 });
 
 describe("Доставка в браузер и приложение", () => {
+  it("доставляет уведомление без звука при сбое чтения настройки", async () => {
+    const host = await setup();
+    try {
+      const read = host.pult.storage.kv.get;
+      vi.spyOn(host.pult.storage.kv, "get").mockImplementation((key) => {
+        if (key === "event-sound:turn-finished") {
+          return Promise.reject(new Error("unavailable"));
+        }
+        return read(key);
+      });
+      const thread = host.setThread();
+      await host.harness.behavior.emitThreadEvent("thread.idle", {
+        thread,
+        lastAssistantText: "Done",
+      });
+      await vi.waitFor(() =>
+        expect(host.clientSignals()).toMatchObject([
+          { payload: { kind: "turn-finished", eventSound: "Silent" } },
+        ]),
+      );
+    } finally {
+      await host.cleanup();
+    }
+  });
+
+  it("сохраняет звук каждого события отдельно и оставляет мобильный звук системным", async () => {
+    const host = await setup();
+    try {
+      const { behavior } = host.harness;
+      await host.addSubscription();
+      expect(await behavior.callRpc("notificationSounds.get", {})).toEqual({
+        "pending-interaction": "TwoNotes",
+        "turn-finished": "Chime",
+        "thread-error": "Descending",
+      });
+      await Promise.all([
+        behavior.callRpc("notificationSounds.set", {
+          kind: "turn-finished",
+          sound: "Silent",
+        }),
+        behavior.callRpc("notificationSounds.set", {
+          kind: "thread-error",
+          sound: "Chime",
+        }),
+      ]);
+      for (const input of [
+        { kind: "message", sound: "Silent" },
+        { kind: "thread-error", sound: "unknown" },
+      ]) {
+        await expect(
+          behavior.callRpc("notificationSounds.set", input),
+        ).rejects.toMatchObject({ code: "invalid_input" });
+      }
+      expect(await behavior.callRpc("notificationSounds.get", {})).toEqual({
+        "pending-interaction": "TwoNotes",
+        "turn-finished": "Silent",
+        "thread-error": "Chime",
+      });
+      const done = host.setThread();
+      const failed = host.setThread({ status: "error" });
+      await behavior.emitThreadEvent("thread.idle", {
+        thread: done,
+        lastAssistantText: "Done",
+      });
+      await behavior.emitThreadEvent("thread.failed", {
+        thread: failed,
+        error: "Stopped",
+      });
+      await vi.waitFor(() => expect(host.expo.requests).toHaveLength(2));
+      expect(host.clientSignals().map(({ payload }) => payload)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            threadId: done.id,
+            kind: "turn-finished",
+            eventSound: "Silent",
+          }),
+          expect.objectContaining({
+            threadId: failed.id,
+            kind: "thread-error",
+            eventSound: "Chime",
+          }),
+        ]),
+      );
+      expect(
+        host.expo.requests.flat().map((entry) => alertMessage(entry).sound),
+      ).toEqual(["default", "default"]);
+    } finally {
+      await host.cleanup();
+    }
+  });
+
   it("доставляет без мобильной подписки и сразу учитывает настройки каналов", async () => {
     const host = await setup();
     try {
@@ -975,6 +1069,8 @@ describe("Доставка в браузер и приложение", () => {
       expect(host.clientSignals().at(-1)?.payload).toMatchObject({
         channels: ["web"],
         threadId: null,
+        kind: "message",
+        eventSound: null,
       });
       await host.harness.behavior.callRpc("notifications.test", {
         channel: "desktop",
@@ -1040,6 +1136,8 @@ describe("Пользовательские уведомления", () => {
             title: expect.stringMatching(/^Urgent .*…$/u),
             body: "Production is down",
             threadId: null,
+            kind: "message",
+            eventSound: null,
             channels: ["web", "desktop"],
           }),
         },
@@ -1834,6 +1932,58 @@ describe("Действия в уведомлениях", () => {
     await vi.waitFor(() => expect(host.clientSignals()).toHaveLength(1));
     return host.clientSignals()[0]?.payload;
   }
+
+  it.each([
+    ["ru", "Разрешить до конца хода", "На всю сессию", "Отказать"],
+    ["en", "Allow until end of turn", "Allow for entire session", "Deny"],
+    [null, "Allow until end of turn", "Allow for entire session", "Deny"],
+  ] as const)(
+    "передаёт срок разрешения в уведомление с языком интерфейса %s",
+    async (language, turn, session, deny) => {
+      const host = await setup();
+      try {
+        host.harness.sdk.stub("system.uiPreferences.list", async () => {
+          if (language === null) throw new Error("offline");
+          return {
+            preferences: {
+              "appearance.language": { value: language, revision: 1 },
+            },
+          };
+        });
+        const thread = host.setThread();
+        const interaction: PendingInteraction = {
+          ...interactionFields(thread.id),
+          payload: {
+            kind: "approval",
+            reason: null,
+            availableDecisions: ["deny", "allow_for_session", "allow_once"],
+            subject: {
+              kind: "permission_grant",
+              itemId: "grant",
+              toolName: null,
+              allowOnceScope: "turn",
+              permissions: { network: { enabled: true }, fileSystem: null },
+            },
+          },
+        };
+        const payload = await notifyPending(host, interaction, thread);
+        expect(payload).toMatchObject({
+          kind: "pending-interaction",
+          eventSound: "TwoNotes",
+          actions: {
+            buttons: [
+              { label: turn, answer: { decision: "allow_once" } },
+              { label: session, answer: { decision: "allow_for_session" } },
+              { label: deny, answer: { decision: "deny" } },
+            ],
+          },
+        });
+        expect(host.harness.sdk.callsTo("system.uiPreferences.list")).toHaveLength(1);
+      } finally {
+        await host.cleanup();
+      }
+    },
+  );
 
   it("добавляет решения одобрения в порядке основного действия", async () => {
     const host = await setup();

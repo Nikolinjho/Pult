@@ -102,6 +102,7 @@ import type {
   SidebarSectionId,
 } from "../model/sidebar-section-id.js";
 import { cn } from "@/lib/utils";
+import { usePortalScopeProps } from "@/lib/portal-scope";
 import {
   REORDER_PLACEMENT_CLASS,
   ThreadRow,
@@ -152,6 +153,7 @@ import type { NeighborReorderRequest } from "../model/neighbor-reorder.js";
 import { SidebarChildToggleChevron } from "../rows/SidebarChildToggleChevron.js";
 import { SidebarSectionOrderList } from "./SidebarSectionOrderList.js";
 import {
+  PINNED_THREAD_PARENT_KEY,
   useSectionThreadDnd,
   type SectionThreadDndState,
 } from "../dnd/useSectionThreadDnd.js";
@@ -172,6 +174,11 @@ import {
   useSidebarThreadDragOverlayModifiers,
   SidebarThreadDragChip,
 } from "../dnd/sidebarThreadDragChip.js";
+import {
+  ChildPinConnection,
+  ChildPinGap,
+  DetachAndPinHint,
+} from "../dnd/ChildPinPreview.js";
 import { useSortableItemIds } from "../dnd/useStableItemIds.js";
 
 const SIDEBAR_STICKY_PARENT_DEPTH_CAP = 4;
@@ -982,13 +989,13 @@ const EnvironmentThreadGroupRow = memo(function EnvironmentThreadGroupRow({
     () => nodes.map((node) => ({ kind: "thread", node })),
     [nodes],
   );
-  const { itemKeys, estimateRows, getNavigationEntries, alwaysMountedKeys } =
-    useWindowedThreadItems({
-      items: nodeItems,
-      collapsedThreadIds,
-      collapsedEnvironmentIds,
-      selectedThreadId,
-    });
+  const windowed = useWindowedThreadItems({
+    items: nodeItems,
+    draggedThreadId: sectionDnd?.childPin ? sectionDnd.activeItemId : null,
+    collapsedThreadIds,
+    collapsedEnvironmentIds,
+    selectedThreadId,
+  });
 
   return (
     <>
@@ -1019,10 +1026,7 @@ const EnvironmentThreadGroupRow = memo(function EnvironmentThreadGroupRow({
           <div className="relative space-y-px">
             <ThreadTreeGroupLine parentRowDepth={rowDepth} />
             <SidebarWindowedItems
-              itemKeys={itemKeys}
-              estimateRows={estimateRows}
-              getNavigationEntries={getNavigationEntries}
-              alwaysMountedKeys={alwaysMountedKeys}
+              {...windowed}
               renderItem={(index) => {
                 const node = nodes[index];
                 if (!node) {
@@ -1232,14 +1236,31 @@ export function SectionThreadDragOverlayPortal({
   activeThread: SidebarThread | null;
 }) {
   const modifiers = useSidebarThreadDragOverlayModifiers();
+  const scope = usePortalScopeProps();
+  const dnd = useChronologicalSectionThreadDnd();
+  const childPin = dnd?.childPin;
+  const detached = Boolean(
+    childPin &&
+    !dnd.nestTarget &&
+    (dnd.reorderTarget || dnd.dragOverParentKey === PINNED_THREAD_PARENT_KEY),
+  );
   return createPortal(
-    <DragOverlay
-      className="cursor-grabbing"
-      dropAnimation={null}
-      modifiers={modifiers}
-    >
-      {activeThread ? <SectionThreadDragOverlay thread={activeThread} /> : null}
-    </DragOverlay>,
+    <div {...(childPin ? scope : undefined)} className="contents">
+      {childPin && !childPin.keyboard && !dnd.nestTarget && (
+        <ChildPinConnection parentId={childPin.parentId} detached={detached} />
+      )}
+      <DragOverlay
+        className={cn("cursor-grabbing", childPin && "pointer-events-none")}
+        dropAnimation={null}
+        modifiers={modifiers}
+        transition={childPin?.keyboard ? "none" : undefined}
+      >
+        {activeThread && !(childPin?.keyboard && dnd?.reorderTarget) ? (
+          <SectionThreadDragOverlay thread={activeThread} />
+        ) : null}
+        {detached && !childPin?.keyboard && <DetachAndPinHint />}
+      </DragOverlay>
+    </div>,
     document.body,
   );
 }
@@ -1306,13 +1327,13 @@ const SectionTreeItemRow = memo(function SectionTreeItemRow({
     () => getProjectThreadItemDescendants(section.items),
     [section.items],
   );
-  const { itemKeys, estimateRows, getNavigationEntries, alwaysMountedKeys } =
-    useWindowedThreadItems({
-      items: section.items,
-      collapsedThreadIds,
-      collapsedEnvironmentIds,
-      selectedThreadId,
-    });
+  const windowed = useWindowedThreadItems({
+    items: section.items,
+    draggedThreadId: sectionDnd?.childPin ? sectionDnd.activeItemId : null,
+    collapsedThreadIds,
+    collapsedEnvironmentIds,
+    selectedThreadId,
+  });
 
   const childrenArea = showChildren ? (
     <div className="relative space-y-px">
@@ -1322,10 +1343,7 @@ const SectionTreeItemRow = memo(function SectionTreeItemRow({
       {showChildren ? (
         <SectionDndSortableList sectionDnd={sectionDnd} parentKey={section.key}>
           <SidebarWindowedItems
-            itemKeys={itemKeys}
-            estimateRows={estimateRows}
-            getNavigationEntries={getNavigationEntries}
-            alwaysMountedKeys={alwaysMountedKeys}
+            {...windowed}
             renderItem={(index) => {
               const item = section.items[index];
               if (!item) {
@@ -1489,10 +1507,19 @@ export const ThreadTreeNodeRow = memo(function ThreadTreeNodeRow({
   const nestPreviewBeforeKey = nestPreviewThread
     ? (sectionDnd?.nestPreviewBeforeKey ?? null)
     : null;
-  const reorderPlacement =
+  const target =
     sectionDnd?.reorderTarget?.threadId === node.thread.id
-      ? sectionDnd.reorderTarget.placement
+      ? sectionDnd.reorderTarget
       : null;
+  const gap =
+    target?.openGap && sectionDnd?.childPin && sectionDnd.activeThread ? (
+      <ChildPinGap
+        target={target}
+        drag={sectionDnd.childPin}
+        title={sectionDnd.activeThread.displayTitle}
+      />
+    ) : null;
+  const reorderPlacement = gap ? null : (target?.placement ?? null);
   const showChildren = !isCollapsed && hasChildren;
   const afterSubtree = showChildren && reorderPlacement === "after";
   const nestDrop = useMemo<ThreadRowNestDrop | undefined>(
@@ -1549,13 +1576,13 @@ export const ThreadTreeNodeRow = memo(function ThreadTreeNodeRow({
   );
   const rowProjectId = node.thread.projectId;
   const crossProjectId = rowProjectId !== projectId ? rowProjectId : null;
-  const { itemKeys, estimateRows, getNavigationEntries, alwaysMountedKeys } =
-    useWindowedThreadItems({
-      items: node.children,
-      collapsedThreadIds,
-      collapsedEnvironmentIds,
-      selectedThreadId,
-    });
+  const windowed = useWindowedThreadItems({
+    items: node.children,
+    draggedThreadId: sectionDnd?.childPin ? sectionDnd.activeItemId : null,
+    collapsedThreadIds,
+    collapsedEnvironmentIds,
+    selectedThreadId,
+  });
   const row = (
     <ThreadRow
       thread={node.thread}
@@ -1578,16 +1605,14 @@ export const ThreadTreeNodeRow = memo(function ThreadTreeNodeRow({
         afterSubtree && REORDER_PLACEMENT_CLASS.after,
       )}
     >
+      {target?.placement === "before" ? gap : null}
       {row}
       {showChildren || nestPreviewThread !== null ? (
         <div className="relative space-y-px">
           <ThreadTreeGroupLine parentRowDepth={parentRowDepth} />
           {showChildren ? (
             <SidebarWindowedItems
-              itemKeys={itemKeys}
-              estimateRows={estimateRows}
-              getNavigationEntries={getNavigationEntries}
-              alwaysMountedKeys={alwaysMountedKeys}
+              {...windowed}
               renderItem={(index) => {
                 const item = node.children[index];
                 if (!item) {
@@ -1633,6 +1658,7 @@ export const ThreadTreeNodeRow = memo(function ThreadTreeNodeRow({
           ) : null}
         </div>
       ) : null}
+      {target?.placement === "after" ? gap : null}
     </SidebarStickyGroup>
   );
 });
@@ -1689,11 +1715,13 @@ function itemContainsRename(
 
 function useWindowedThreadItems({
   items,
+  draggedThreadId,
   collapsedThreadIds,
   collapsedEnvironmentIds,
   selectedThreadId,
 }: {
   items: readonly ProjectThreadItem[];
+  draggedThreadId: string | null;
   collapsedThreadIds: Set<string>;
   collapsedEnvironmentIds: Set<string>;
   selectedThreadId?: string;
@@ -1740,7 +1768,20 @@ function useWindowedThreadItems({
     }
     return keys.size > 0 ? keys : undefined;
   }, [items, selectedThreadId, rename]);
-  return { itemKeys, estimateRows, getNavigationEntries, alwaysMountedKeys };
+  const draggedItemKey = useMemo(() => {
+    if (!draggedThreadId) return undefined;
+    const source = items.find((item) =>
+      projectThreadItemContainsThread(item, draggedThreadId),
+    );
+    return source && getSidebarItemKey(source);
+  }, [items, draggedThreadId]);
+  return {
+    itemKeys,
+    estimateRows,
+    getNavigationEntries,
+    alwaysMountedKeys,
+    draggedItemKey,
+  };
 }
 
 function SectionThreadTreeItems({
@@ -1758,19 +1799,16 @@ function SectionThreadTreeItems({
   onCreateThreadInSection,
   onRemoveSection,
 }: SectionThreadTreeItemsProps) {
-  const { itemKeys, estimateRows, getNavigationEntries, alwaysMountedKeys } =
-    useWindowedThreadItems({
-      items,
-      collapsedThreadIds,
-      collapsedEnvironmentIds,
-      selectedThreadId,
-    });
+  const windowed = useWindowedThreadItems({
+    items,
+    draggedThreadId: sectionDnd?.childPin ? sectionDnd.activeItemId : null,
+    collapsedThreadIds,
+    collapsedEnvironmentIds,
+    selectedThreadId,
+  });
   const rows = (
     <SidebarWindowedItems
-      itemKeys={itemKeys}
-      estimateRows={estimateRows}
-      getNavigationEntries={getNavigationEntries}
-      alwaysMountedKeys={alwaysMountedKeys}
+      {...windowed}
       renderItem={(index) => {
         const item = items[index];
         if (!item) {

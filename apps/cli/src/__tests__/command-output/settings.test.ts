@@ -16,6 +16,26 @@ describe("pult settings commands", () => {
   const register: CommandRegistrar = (program) =>
     registerSettingsCommands(program, () => "http://server");
 
+  it("запрашивает историю установленных версий только с --changes", async () => {
+    const changes = {
+      complete: true,
+      releases: [{ version: "1.1.0", title: "Снимки", body: "Сравнение" }],
+    };
+    const get = vi.fn(async () => ({ previousVersion: "1.0.0", changes }));
+    stubServerApi({ "v1.system.version.$get": get });
+    await runCommand(["settings", "version"], register);
+    expect(get).toHaveBeenCalledWith({ query: {} });
+    await runCommand(["settings", "version", "--changes", "--force"], register);
+    expect(get).toHaveBeenLastCalledWith({
+      query: { changes: "true", force: "true" },
+    });
+    const output = collectLogPayloads(vi.mocked(console.log)).at(-1);
+    expect(JSON.parse(String(output))).toEqual({
+      previousVersion: "1.0.0",
+      changes,
+    });
+  });
+
   it.each(["5", "0"])(
     "sets the idle timeout to %s through general settings",
     async (value) => {

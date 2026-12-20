@@ -132,6 +132,7 @@ interface ThreadScreenProps {
   thread: ThreadResponse;
   timelineEnabled: boolean;
   timelineHost: ThreadScreenTimelineHost;
+  tocTriggerHost?: HTMLElement | null;
 }
 
 interface SentMessageEditSession {
@@ -530,6 +531,7 @@ export function ThreadScreen({
   thread,
   timelineEnabled,
   timelineHost,
+  tocTriggerHost,
 }: ThreadScreenProps) {
   const timeline = useThreadTimelineController({
     enabled: timelineEnabled,
@@ -723,16 +725,16 @@ export function ThreadScreen({
             scrollOverlay={
               <>
                 <ThreadContextCard />
-                <div className="pointer-events-auto my-auto">
-                  <ThreadTableOfContents
-                    contextBoundarySeq={timeline.contextBoundarySeq}
-                    threadId={thread.id}
-                    timelineRows={timelineRows}
-                    hasOlderTimelineRows={timeline.hasOlderTimelineRows}
-                    loadOlderTimelineRows={timeline.loadOlderTimelineRows}
-                    onNavigateToRow={setTimelineNavigationTargetRowId}
-                  />
-                </div>
+                <ThreadTableOfContents
+                  key={timeline.contextBoundarySeq}
+                  contextBoundarySeq={timeline.contextBoundarySeq}
+                  threadId={thread.id}
+                  triggerHost={tocTriggerHost}
+                  timelineRows={timelineRows}
+                  hasOlderTimelineRows={timeline.hasOlderTimelineRows}
+                  loadOlderTimelineRows={timeline.loadOlderTimelineRows}
+                  onNavigateToRow={setTimelineNavigationTargetRowId}
+                />
               </>
             }
           >

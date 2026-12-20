@@ -29,6 +29,7 @@ import {
 import {
   createMemoryRouter,
   MemoryRouter,
+  Outlet,
   RouterProvider,
 } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,6 +71,9 @@ import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { createDeferredPromise } from "@pult/test-helpers";
 import type { PromptDraftAttachment } from "@pult/client-core";
 import { makeProjectWithThreadsResponse } from "@/test/fixtures/projects";
+import { makeThreadResponse } from "@/test/fixtures/thread-responses";
+import { InterfaceTourButton } from "@/components/onboarding/InterfaceTourButton";
+import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { RootComposeView } from "@/views/RootComposeView";
 import { DefaultPaneContextProvider } from "@/views/thread-detail/PaneContext";
 import { ROOT_COMPOSE_FIXED_PANEL_STATE_ID } from "@/views/RootComposePanelTabContent";
@@ -112,6 +116,7 @@ function render(element: ReactNode) {
 
 const mocks = vi.hoisted(() => ({
   unknownReasoning: false,
+  setupCompleted: false,
   visiblePickerProviderCount: undefined as number | undefined,
   promptBoxProps: [] as Array<Record<string, any>>,
   copyAttachments: vi.fn(),
@@ -219,6 +224,7 @@ vi.mock("@/hooks/queries/plugin-settings-queries", () => ({
 vi.mock("@/lib/sdk", () => ({
   sdk: {
     projects: { attachments: { copy: mocks.copyAttachments } },
+    threads: { spawn: vi.fn() },
     system: {
       experimental_recordTelemetryEvent: vi
         .fn()
@@ -304,6 +310,7 @@ vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
 }));
 
 vi.mock("@/hooks/queries/host-queries", () => ({
+  usePrimaryHost: () => ({ id: "host_1" }),
   useHosts: () => ({
     data: [
       { id: "host_1", name: "Machine" },
@@ -328,7 +335,9 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   useSystemConfig: () => ({
     data: {
       primaryHostId: "host_1",
-      generalSettings: defaultAppSettings,
+      generalSettings: mocks.setupCompleted
+        ? { ...defaultAppSettings, onboardingCompletedAt: "2026-10-01" }
+        : defaultAppSettings,
       serverAccess: {
         providers: [
           {
@@ -759,6 +768,8 @@ describe("PluginNewThreadComposer seeding", () => {
   beforeEach(() => {
     resetFixedPanelTabsStateForTest();
     mocks.closeTerminal.mockClear();
+    mocks.setupCompleted = false;
+    vi.mocked(sdk.threads.spawn).mockReset();
     mocks.visiblePickerProviderCount = undefined;
     mocks.modelSessionOptions = undefined;
     mocks.unknownReasoning = false;
@@ -1870,6 +1881,86 @@ describe("PluginNewThreadComposer seeding", () => {
     expect(getFocusedAppPanelController()).toBeNull();
   });
 
+  it("после тура сохраняет подсказку при смене треда и убирает примеры только после успешной отправки", async () => {
+    mocks.setupCompleted = true;
+    window.localStorage.setItem("pult.root-compose.project-id", PROJECT.id);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return this.hasAttribute("data-composer-box")
+          ? new DOMRect(10, 10, 150, 40)
+          : new DOMRect();
+      },
+    );
+    const spawn = vi.mocked(sdk.threads.spawn);
+    spawn
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(makeThreadResponse({ projectId: PROJECT.id }));
+    const other = getPromptDraftAccessor({
+      kind: "thread",
+      projectId: PROJECT.id,
+      threadId: "thr_other",
+    });
+    other.setDraft({ text: "Другой текст", mentions: [], attachments: [] });
+    const router = createMemoryRouter([
+      {
+        element: (
+          <OnboardingGate>
+            <InterfaceTourButton />
+            <Outlet />
+          </OnboardingGate>
+        ),
+        children: [
+          {
+            path: "/",
+            element: (
+              <div data-app-composer-role="primary">
+                <div data-composer-box="" />
+                <PanedRootComposeView />
+              </div>
+            ),
+          },
+          { path: "/threads/:threadId", element: <div /> },
+        ],
+      },
+    ]);
+    render(
+      <Provider>
+        <RouterProvider router={router} />
+      </Provider>,
+    );
+
+    const example = "Explain the project structure";
+    const tour = screen.getByRole("button", {
+      name: "Take the interface tour",
+    });
+    expect(screen.queryByText(example)).toBeNull();
+    fireEvent.click(tour);
+    fireEvent.click(await screen.findByRole("button", { name: "Close tour" }));
+    expect(screen.queryByText(example)).toBeNull();
+    fireEvent.click(tour);
+    fireEvent.click(await screen.findByRole("button", { name: "Finish" }));
+    expect(promptBoxText()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: example }));
+    expect(promptBoxText()).toBe(example);
+    expect(spawn).not.toHaveBeenCalled();
+
+    await act(() => router.navigate("/threads/thr_other"));
+    expect(screen.queryByText(example)).toBeNull();
+    expect(other.getCurrent().text).toBe("Другой текст");
+    await act(() => router.navigate("/"));
+    expect(promptBoxText()).toBe(example);
+    expect(screen.getByText(example).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(latestPromptBoxProps().disabled).toBe(false));
+    await submit();
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(promptBoxText()).toBe(example);
+    expect(screen.getByText(example)).toBeTruthy();
+    await submit();
+    expect(spawn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(example)).toBeNull();
+    expect(other.getCurrent().text).toBe("Другой текст");
+  });
+
   it("renders the root composer with a loading project picker before the sidebar bootstrap settles", () => {
     mocks.sidebarNavigationSettled = false;
     const queryClient = new QueryClient({
@@ -2408,8 +2499,60 @@ describe("PluginNewThreadComposer seeding", () => {
     expect(latestPromptBoxProps().attachments.pendingUploads).toHaveLength(0);
     expect(promptBoxDraft().getCurrent().attachments).toHaveLength(1);
     expect(latestPromptBoxProps().attachments.error).toBe(
-      "Could not reach the server. Check that it is running and try again.",
+      "Could not reach the server",
     );
+    const [failure] = latestPromptBoxProps().attachments.experimental_failedUploads;
+    expect(failure.file.name).toBe("first.txt");
+    act(() => failure.remove());
+    expect(latestPromptBoxProps().attachments.error).toBeNull();
+    expect(promptBoxDraft().getCurrent().attachments).toHaveLength(1);
+  });
+
+  it("продолжает загрузку после сбоя в новом треде и повторяет только один файл", async () => {
+    const files = ["a.txt", "b.txt", "c.txt"].map(
+      (name) => new File([name], name),
+    );
+    const uploaded = (name: string) => ({
+      type: "localFile",
+      path: name,
+      name,
+    });
+    mocks.uploadAttachment
+      .mockResolvedValueOnce(uploaded("a.txt"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(uploaded("c.txt"))
+      .mockResolvedValueOnce(uploaded("b.txt"));
+    renderComposer(STORED_REQUEST, vi.fn(), "retry-file");
+    await waitFor(() => expect(latestPromptBoxProps().disabled).toBe(false));
+    await act(async () => {
+      await latestPromptBoxProps().attachments.onAttachFiles(files);
+    });
+
+    const attachments = latestPromptBoxProps().attachments;
+    expect(attachments.pendingUploads).toEqual([]);
+    expect(attachments.isAttaching).toBe(false);
+    expect(attachments.experimental_failedUploads).toHaveLength(1);
+    expect(promptBoxDraft().getCurrent().attachments).toEqual([
+      uploaded("a.txt"),
+      uploaded("c.txt"),
+    ]);
+    const [failed] = attachments.experimental_failedUploads;
+    expect(failed.file).toBe(files[1]);
+    await act(async () => {
+      await Promise.all([failed.recovery.run(), failed.recovery.run()]);
+    });
+    expect(mocks.uploadAttachment).toHaveBeenCalledTimes(4);
+    expect(mocks.uploadAttachment.mock.calls[3]).toEqual(
+      mocks.uploadAttachment.mock.calls[1],
+    );
+    expect(
+      latestPromptBoxProps().attachments.experimental_failedUploads,
+    ).toEqual([]);
+    expect(promptBoxDraft().getCurrent().attachments).toEqual([
+      uploaded("a.txt"),
+      uploaded("c.txt"),
+      uploaded("b.txt"),
+    ]);
   });
 
   it("keeps the old project when attachment copying fails", async () => {

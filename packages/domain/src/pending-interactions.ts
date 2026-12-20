@@ -158,6 +158,7 @@ export const pendingInteractionPermissionGrantApprovalSubjectSchema = z.object({
   kind: z.literal("permission_grant"),
   itemId: z.string().min(1),
   toolName: z.string().nullable(),
+  allowOnceScope: z.literal("turn").optional(),
   permissions: pendingInteractionGrantablePermissionProfileSchema,
 });
 export type PendingInteractionPermissionGrantApprovalSubject = z.infer<

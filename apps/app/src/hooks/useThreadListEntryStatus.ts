@@ -2,6 +2,7 @@ import type { ThreadListEntry } from "@pult/domain";
 import type { PluginThreadStatus } from "@pult/plugin-sdk";
 import { experimental_resolveThreadStatus } from "@pult/plugin-sdk/internal/thread-status";
 import { usePromptDraftHasInput } from "@/hooks/usePromptDraftStorage";
+import { useTranslate } from "@/lib/i18n";
 import { toThreadStatusThread } from "@/lib/plugin-sidebar-threads";
 import { usePluginThreadRowStatus } from "@/lib/plugin-thread-row-status";
 
@@ -22,10 +23,14 @@ export function useThreadListEntryStatus(
     threadId: thread.id,
   });
   const rowStatus = usePluginThreadRowStatus(thread.id);
-  return experimental_resolveThreadStatus({
+  const t = useTranslate();
+  const status = experimental_resolveThreadStatus({
     thread: toThreadStatusThread(thread),
     hiddenThreads: hidden.threads.map(toThreadStatusThread),
     hasUnsubmittedDraft: hasDraft || hidden.haveDraft,
     rowStatus,
   });
+  return status.indicator === "waiting-for-host" && status.label
+    ? { ...status, label: t(status.label) }
+    : status;
 }

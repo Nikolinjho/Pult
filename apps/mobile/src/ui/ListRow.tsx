@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { IconPressable as Pressable } from "@/ui/IconMotion";
+import { View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "./cn";
 import { Icon } from "./Icon";

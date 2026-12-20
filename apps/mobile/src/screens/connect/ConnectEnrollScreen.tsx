@@ -5,32 +5,45 @@ import {
   useNavigation,
   useRouter,
 } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useProfiles } from "@/app-shell";
 import {
   CONNECT_APEX_URL_PLACEHOLDER,
   describeEnrollmentError,
-  redeemEnrollment,
+  httpOrigin,
+  pairDevice,
+  scannedEnrollmentInput,
+  useConnectLanguage,
   resolveEnrollmentTarget,
+  type AddressChange,
   type ConnectPairingInput,
   type EnrollmentFailure,
   type EnrollmentTargetInput,
 } from "@/data/connect";
 import { describeThisDevice } from "@/lib/device-label";
+import { getProfileStore } from "@/lib/native";
 import type { SessionState } from "@/lib/session";
 import { useTheme } from "@/theme";
 import { Button, GroupedRow, Icon, Input, Spinner, Text, toast } from "@/ui";
 import { GroupedScreen } from "../settings/GroupedScreen";
 import { useBadgeColors } from "../settings/settings-badges";
 import { SettingsSection } from "../settings/SettingsRows";
+import { firstParam } from "../shell/hrefs";
 import { AccountServersList } from "./AccountServersList";
+import { AddressChangeReview } from "./AddressChangeReview";
 import { ConnectScanner } from "./ConnectScanner";
 
 const IS_IOS = process.env.EXPO_OS === "ios";
 
 type Phase =
   | { kind: "form" }
+  | {
+      kind: "review";
+      change: AddressChange;
+      label: string;
+      decide(confirmed: boolean): void;
+    }
   | { kind: "redeeming" }
   | { kind: "saving" }
   | { kind: "failed"; failure: EnrollmentFailure }
@@ -50,28 +63,31 @@ export function ConnectEnrollScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const colors = useBadgeColors();
+  const language = useConnectLanguage();
+  const ru = language === "ru";
+  const attempt = useRef<AbortController | null>(null);
+  useEffect(() => () => attempt.current?.abort(), []);
   const params = useLocalSearchParams<{
     code?: string;
     serverUrl?: string;
     apex?: string;
     profileId?: string;
   }>();
-  const { profiles, connection, addProfile, updateProfile, setActiveProfile } =
-    useProfiles();
-  const reauthProfile =
-    params.profileId !== undefined
-      ? (profiles.find(
-          (profile) =>
-            profile.id === params.profileId && profile.mode === "connect",
-        ) ?? null)
-      : null;
-  const reauth = reauthProfile?.mode === "connect" ? reauthProfile : null;
-
-  const [code, setCode] = useState(params.code ?? "");
-  const [server, setServer] = useState(
-    params.serverUrl ?? reauth?.serverUrl ?? "",
+  const { profiles, connection } = useProfiles();
+  const profileId = firstParam(params.profileId);
+  const existing = profiles.find((profile) => profile.id === profileId);
+  const reauth = existing?.mode === "connect" ? existing : null;
+  const savedServer = httpOrigin(reauth?.serverUrl) ?? "";
+  const initialServer = firstParam(params.serverUrl) ?? savedServer;
+  const [code, setCode] = useState(firstParam(params.code) ?? "");
+  const [server, setServer] = useState(() =>
+    /^[a-z0-9-]+$/iu.test(initialServer)
+      ? initialServer
+      : (httpOrigin(initialServer) ?? ""),
   );
-  const [apexUrl, setApexUrl] = useState(params.apex ?? "");
+  const [apexUrl, setApexUrl] = useState(
+    () => httpOrigin(firstParam(params.apex)) ?? "",
+  );
   const [showAdvanced, setShowAdvanced] = useState(Boolean(params.apex));
   const [scanning, setScanning] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
@@ -84,66 +100,87 @@ export function ConnectEnrollScreen() {
       ? connection.session
       : null;
 
-  const submitTarget = async (input: EnrollmentTargetInput) => {
+  const submitTarget = async (
+    input: EnrollmentTargetInput,
+    source: "form" | "qr",
+  ) => {
+    if (attempt.current || (profileId !== undefined && !reauth)) return;
+    setScanning(false);
     setFieldError(null);
-    const target = resolveEnrollmentTarget(input);
+    const target = resolveEnrollmentTarget(input, language);
     if (!target.ok) {
       setFieldError({ field: target.field, message: target.message });
+      if (target.field === "apexUrl") setShowAdvanced(true);
       return;
     }
-    setPhase({ kind: "redeeming" });
+    const controller = new AbortController();
+    attempt.current = controller;
+    let result;
     try {
-      const redeemed = await redeemEnrollment({
-        apexUrl: target.apexUrl,
-        code: target.code,
+      result = await pairDevice({
+        target,
+        source,
+        profile: reauth,
         deviceName: describeThisDevice(),
-        label: reauth?.label,
+        store: getProfileStore(),
+        signal: controller.signal,
+        onProgress: (kind) => setPhase({ kind }),
+        confirm: (change) =>
+          new Promise<boolean>((decide) => {
+            setPhase({
+              kind: "review",
+              change,
+              label: reauth?.label ?? "",
+              decide,
+            });
+          }),
       });
-      setPhase({ kind: "saving" });
-      let profileId: string;
-      if (reauth) {
-        const updated = await updateProfile(reauth.id, {
-          serverUrl: redeemed.profile.serverUrl,
-          handle: redeemed.profile.handle,
-          credential: redeemed.profile.credential,
-        });
-        profileId = updated.id;
-      } else {
-        const added = await addProfile(redeemed.profile);
-        profileId = added.id;
-      }
-      await setActiveProfile(profileId);
-      setPhase({
-        kind: "enrolled",
-        profileId,
-        label: reauth?.label ?? redeemed.profile.label,
-        credential: redeemed.credential,
-      });
-      toast.success(
-        reauth
-          ? `Paired ${reauth.label} again`
-          : `Paired with ${redeemed.profile.label}`,
-      );
     } catch (error) {
-      setPhase({ kind: "failed", failure: describeEnrollmentError(error) });
+      attempt.current = null;
+      if (!controller.signal.aborted) {
+        setPhase({
+          kind: "failed",
+          failure: describeEnrollmentError(error, language),
+        });
+      }
+      return;
     }
+    attempt.current = null;
+    if (controller.signal.aborted) return;
+    if (!result) {
+      setCode("");
+      setServer(savedServer);
+      setApexUrl("");
+      setShowAdvanced(false);
+      setPhase({ kind: "form" });
+      return;
+    }
+    setCode("");
+    setPhase({ kind: "enrolled", ...result });
+    toast.success(
+      reauth
+        ? ru
+          ? `Телефон снова привязан к ${result.label}`
+          : `Paired ${result.label} again`
+        : ru
+          ? `Телефон привязан к ${result.label}`
+          : `Paired with ${result.label}`,
+    );
   };
 
-  const submit = () => void submitTarget({ code, server, apexUrl });
+  const submit = () => void submitTarget({ code, server, apexUrl }, "form");
 
-  const onScanned = (input: ConnectPairingInput) => {
-    setScanning(false);
-    setCode(input.code);
-    if (input.serverUrl) setServer(input.serverUrl);
-    if (input.apexUrl) {
-      setApexUrl(input.apexUrl);
-      setShowAdvanced(true);
-    }
-    void submitTarget({
-      code: input.code,
-      server: input.serverUrl ?? server,
-      apexUrl: input.apexUrl ?? apexUrl,
+  const onScanned = (scan: ConnectPairingInput) => {
+    if (attempt.current) return;
+    const input = scannedEnrollmentInput(scan, {
+      server: reauth ? savedServer : server,
+      apexUrl,
     });
+    setCode(input.code);
+    setServer(input.server);
+    setApexUrl(input.apexUrl);
+    setShowAdvanced(Boolean(input.apexUrl));
+    void submitTarget(input, "qr");
   };
 
   const done = () => router.dismissTo("/");
@@ -155,27 +192,63 @@ export function ConnectEnrollScreen() {
     else router.replace("/settings/servers/add");
   };
 
+  if (profileId !== undefined && !reauth) {
+    return (
+      <GroupedScreen testID="connect-profile-unavailable">
+        <Text tone="destructive">
+          {ru
+            ? "Сохранённый профиль недоступен."
+            : "Saved profile unavailable."}
+        </Text>
+        <Button onPress={done}>{ru ? "Готово" : "Done"}</Button>
+      </GroupedScreen>
+    );
+  }
+
+  if (phase.kind === "review") {
+    return (
+      <AddressChangeReview
+        change={phase.change}
+        label={phase.label}
+        decide={phase.decide}
+        language={language}
+      />
+    );
+  }
+
   if (phase.kind === "enrolled") {
     return (
       <>
         <Stack.Screen
           options={{
-            title: reauth ? "Paired again" : "Paired with cloud relay",
+            title: reauth
+              ? ru
+                ? "Телефон снова привязан"
+                : "Paired again"
+              : ru
+                ? "Телефон привязан"
+                : "Paired with cloud relay",
           }}
         />
         {IS_IOS ? (
           <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
               variant="done"
-              accessibilityLabel="Done"
+              accessibilityLabel={ru ? "Готово" : "Done"}
               onPress={done}
             >
-              Done
+              {ru ? "Готово" : "Done"}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         ) : null}
         <GroupedScreen testID="connect-enrolled-screen">
-          <SettingsSection footnote="Manage this phone’s access in the relay dashboard → Machines.">
+          <SettingsSection
+            footnote={
+              ru
+                ? "Управлять доступом телефона можно в разделе «Устройства» на панели ретранслятора."
+                : "Manage this phone’s access in the relay dashboard → Machines."
+            }
+          >
             <View
               className="flex-row items-center gap-3 px-4 py-3"
               testID="connect-enrolled-card"
@@ -193,12 +266,15 @@ export function ConnectEnrollScreen() {
                 <Text variant="caption" mono numberOfLines={1} selectable>
                   {phase.credential.serverUrl}
                 </Text>
-                <SessionStatusLine session={session} />
+                <SessionStatusLine session={session} ru={ru} />
               </View>
             </View>
           </SettingsSection>
 
-          <AccountServersList credential={phase.credential} />
+          <AccountServersList
+            credential={phase.credential}
+            language={language}
+          />
 
           <Button
             onPress={done}
@@ -206,7 +282,7 @@ export function ConnectEnrollScreen() {
             iconPosition="right"
             testID="connect-done"
           >
-            Done
+            {ru ? "Готово" : "Done"}
           </Button>
         </GroupedScreen>
       </>
@@ -218,20 +294,26 @@ export function ConnectEnrollScreen() {
       <Stack.Screen
         options={{
           title: reauth
-            ? `Sign in again to ${reauth.label}`
+            ? ru
+              ? `Повторный вход в ${reauth.label}`
+              : `Sign in again to ${reauth.label}`
             : firstRun
-              ? "Connect to a cloud relay"
-              : "Pair with cloud relay",
+              ? ru
+                ? "Подключение к ретранслятору"
+                : "Connect to a cloud relay"
+              : ru
+                ? "Привязка через ретранслятор"
+                : "Pair with cloud relay",
         }}
       />
       {IS_IOS ? (
         <Stack.Toolbar placement="left">
           <Stack.Toolbar.Button
-            accessibilityLabel="Cancel"
+            accessibilityLabel={ru ? "Отмена" : "Cancel"}
             disabled={busy}
             onPress={() => router.back()}
           >
-            Cancel
+            {ru ? "Отмена" : "Cancel"}
           </Stack.Toolbar.Button>
         </Stack.Toolbar>
       ) : null}
@@ -239,12 +321,24 @@ export function ConnectEnrollScreen() {
         <SettingsSection
           footnote={
             reauth
-              ? "Generate a new pairing code on the server to reconnect this phone. Your saved server keeps its place."
-              : "Pair this phone with your pult server through a cloud relay. Generate a code with the cloud relay plugin on your Pult server."
+              ? ru
+                ? "Создайте новый код привязки на сервере. Профиль сохранит своё место в списке."
+                : "Generate a new pairing code on the server to reconnect this phone. Your saved server keeps its place."
+              : ru
+                ? "Создайте код привязки в плагине ретранслятора на сервере Pult."
+                : "Pair this phone with your pult server through a cloud relay. Generate a code with the cloud relay plugin on your Pult server."
           }
         >
           <GroupedRow
-            title={scanning ? "Stop scanning" : "Scan QR code"}
+            title={
+              scanning
+                ? ru
+                  ? "Прекратить сканирование"
+                  : "Stop scanning"
+                : ru
+                  ? "Сканировать QR-код"
+                  : "Scan QR code"
+            }
             badge={{
               icon: "GridView",
               symbol: "qrcode.viewfinder",
@@ -256,11 +350,15 @@ export function ConnectEnrollScreen() {
           />
         </SettingsSection>
         {scanning ? (
-          <ConnectScanner active={!busy} onScanned={onScanned} />
+          <ConnectScanner
+            active={!busy}
+            onScanned={onScanned}
+            language={language}
+          />
         ) : null}
 
         <SettingsSection
-          title="Pairing code"
+          title={ru ? "Код привязки" : "Pairing code"}
           footnote={
             fieldError?.field === "code" ? (
               <Text variant="footnote" tone="destructive">
@@ -272,6 +370,7 @@ export function ConnectEnrollScreen() {
           <View className="px-1">
             <Input
               value={code}
+              secureTextEntry
               onChangeText={(next) => {
                 setCode(next);
                 if (phase.kind === "failed") setPhase({ kind: "form" });
@@ -290,14 +389,20 @@ export function ConnectEnrollScreen() {
         </SettingsSection>
 
         <SettingsSection
-          title="Server (handle or URL)"
+          title={ru ? "Сервер (имя или URL)" : "Server (handle or URL)"}
           footnote={
             fieldError?.field === "server" ? (
               <Text variant="footnote" tone="destructive">
                 {fieldError.message}
               </Text>
             ) : reauth ? (
-              "The server is fixed when signing in again."
+              ru ? (
+                "Если адрес изменился, подтвердите его перед привязкой."
+              ) : (
+                "If the address changes, you’ll be asked to confirm it."
+              )
+            ) : ru ? (
+              "Можно пропустить. По адресу сервера можно определить адрес ретранслятора."
             ) : (
               "Optional: the code already names the server. A URL also sets the cloud relay address for self-hosted gates."
             )
@@ -307,7 +412,11 @@ export function ConnectEnrollScreen() {
             <Input
               value={server}
               onChangeText={setServer}
-              placeholder="bee or https://bee.relay.example.com"
+              placeholder={
+                ru
+                  ? "bee или https://bee.relay.example.com"
+                  : "bee or https://bee.relay.example.com"
+              }
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
@@ -324,12 +433,14 @@ export function ConnectEnrollScreen() {
 
         {showAdvanced ? (
           <SettingsSection
-            title="Cloud relay address"
+            title={ru ? "Адрес ретранслятора" : "Cloud relay address"}
             footnote={
               fieldError?.field === "apexUrl" ? (
                 <Text variant="footnote" tone="destructive">
                   {fieldError.message}
                 </Text>
+              ) : ru ? (
+                "Адрес вашего ретранслятора для привязки телефона."
               ) : (
                 "The self-hosted cloud relay gate this phone pairs through."
               )
@@ -359,7 +470,7 @@ export function ConnectEnrollScreen() {
             onPress={() => setShowAdvanced(true)}
             testID="connect-advanced-toggle"
           >
-            Self-hosted cloud relay…
+            {ru ? "Свой ретранслятор…" : "Self-hosted cloud relay…"}
           </Button>
         )}
 
@@ -388,12 +499,20 @@ export function ConnectEnrollScreen() {
             testID="connect-submit"
           >
             {phase.kind === "redeeming"
-              ? "Pairing…"
+              ? ru
+                ? "Привязка…"
+                : "Pairing…"
               : phase.kind === "saving"
-                ? "Saving…"
+                ? ru
+                  ? "Сохранение…"
+                  : "Saving…"
                 : reauth
-                  ? "Sign in again"
-                  : "Pair"}
+                  ? ru
+                    ? "Войти снова"
+                    : "Sign in again"
+                  : ru
+                    ? "Привязать"
+                    : "Pair"}
           </Button>
           {!reauth ? (
             <Button
@@ -402,7 +521,7 @@ export function ConnectEnrollScreen() {
               disabled={busy}
               testID="connect-use-direct"
             >
-              Use a direct URL instead
+              {ru ? "Подключиться напрямую" : "Use a direct URL instead"}
             </Button>
           ) : null}
         </View>
@@ -411,13 +530,19 @@ export function ConnectEnrollScreen() {
   );
 }
 
-function SessionStatusLine({ session }: { session: SessionState | null }) {
+function SessionStatusLine({
+  session,
+  ru,
+}: {
+  session: SessionState | null;
+  ru: boolean;
+}) {
   const { tokens } = useTheme();
   if (session === null || session.status === "idle") {
     return (
       <View className="flex-row items-center gap-2 pt-1">
         <Spinner size="small" />
-        <Text variant="caption">Activating…</Text>
+        <Text variant="caption">{ru ? "Активация…" : "Activating…"}</Text>
       </View>
     );
   }
@@ -427,7 +552,7 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
         <View className="flex-row items-center gap-2 pt-1">
           <Spinner size="small" />
           <Text variant="caption" testID="connect-session-authenticating">
-            Signing in…
+            {ru ? "Вход…" : "Signing in…"}
           </Text>
         </View>
       );
@@ -445,7 +570,7 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
             tone="success"
             testID="connect-session-authenticated"
           >
-            Signed in
+            {ru ? "Вход выполнен" : "Signed in"}
           </Text>
         </View>
       );
@@ -457,7 +582,9 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
           selectable
           testID="connect-session-auth-required"
         >
-          cloud relay could not sign this phone in. Try pairing with a new code.
+          {ru
+            ? "Не удалось войти. Привяжите телефон с новым кодом."
+            : "Cloud relay could not sign this phone in. Try pairing with a new code."}
         </Text>
       );
     case "error":
@@ -468,7 +595,9 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
           selectable
           testID="connect-session-error"
         >
-          Could not sign in yet ({session.detail}). Retrying…
+          {ru
+            ? "Не удалось войти. Пробуем ещё раз…"
+            : "Could not sign in yet. Retrying…"}
         </Text>
       );
   }

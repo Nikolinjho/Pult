@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
   definePluginApp,
   experimental_useRpcQuery as useRpcQuery,
@@ -10,15 +10,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Icon } from "@/components/ui/icon";
-import { TreeItem, TreeView } from "@/components/ui/tree-view";
-import { buildTree, filterTree, type TreeNode } from "@/components/ui/file-tree";
+import { buildTree, filterTree } from "@/components/ui/file-tree";
+import { FileTree } from "./app/FileTree.js";
 import { filesContract } from "./contract.js";
 
 function WorkspaceTree({ environmentId }: { environmentId: string }) {
   const ru = useUiPreference("appearance.language") === "ru";
   const navigate = usePultNavigate();
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(new Set<string>());
   const tree = useRpcQuery({
     contract: filesContract,
     method: "tree",
@@ -29,51 +28,6 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
   const filtered = useMemo(() => filterTree(nodes, query), [nodes, query]);
   const search = ru ? "Поиск файлов" : "Search files";
   const refresh = ru ? "Обновить дерево файлов" : "Refresh file tree";
-  function rows(items: TreeNode[], level: number): ReactNode {
-    return items.map((node) => {
-      const folder = node.kind === "directory";
-      const open = expanded.has(node.path) || filtered.expand.has(node.path);
-      return (
-        <TreeItem
-          key={node.path}
-          id={node.path}
-          level={level}
-          label={node.name}
-          title={node.path}
-          expanded={folder ? open : undefined}
-          onExpandedChange={(next) =>
-            setExpanded((current) => {
-              const changed = new Set(current);
-              if (next) changed.add(node.path);
-              else changed.delete(node.path);
-              return changed;
-            })
-          }
-          onActivate={
-            folder
-              ? undefined
-              : () =>
-                  navigate.experimental_openFilePreview({
-                    target: {
-                      kind: "workspace",
-                      environmentId,
-                      path: node.path,
-                    },
-                    location: null,
-                  })
-          }
-          group={folder && open ? rows(node.children, level + 1) : undefined}
-        >
-          <Icon
-            name={folder ? (open ? "FolderOpen" : "Folder") : "FileText"}
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <span className="truncate">{node.name}</span>
-        </TreeItem>
-      );
-    });
-  }
   const status = tree.error
     ? ru
       ? "Не удалось загрузить файлы. Обнови список."
@@ -134,9 +88,17 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
         </span>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <TreeView label={ru ? "Файлы" : "Files"}>
-          {rows(filtered.nodes, 1)}
-        </TreeView>
+        <FileTree
+          nodes={filtered.nodes}
+          searching={query.trim() !== ""}
+          ru={ru}
+          onOpen={(path) =>
+            navigate.experimental_openFilePreview({
+              target: { kind: "workspace", environmentId, path },
+              location: null,
+            })
+          }
+        />
       </div>
     </div>
   );

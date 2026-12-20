@@ -1,5 +1,9 @@
 import { outputJson } from "../../command-result.js";
 import { Command } from "commander";
+import {
+  getAutoCompactEstimate,
+  getCurrentContextSnapshot,
+} from "@pult/thread-view";
 import { action } from "../../action.js";
 import { createCliPultSdk } from "../../client.js";
 import { requireThreadIdOrSelf } from "../helpers.js";
@@ -40,9 +44,16 @@ export function registerContextCommand(
               `Session cost: ${usage.cost.amount} ${usage.cost.currency}`,
             );
           }
-          if (!usage.snapshot) return;
-          console.log(`Captured: ${usage.snapshot.capturedAt}`);
-          for (const category of usage.snapshot.categories) {
+          const snapshot = getCurrentContextSnapshot(usage);
+          if (!snapshot) return;
+          const estimate = getAutoCompactEstimate(snapshot);
+          if (estimate) {
+            console.log(
+              `Until auto-compaction: ≈ ${count(estimate.remainingTokens)} tokens (threshold: ${count(estimate.thresholdTokens)})`,
+            );
+          }
+          console.log(`Captured: ${snapshot.capturedAt}`);
+          for (const category of snapshot.categories) {
             const kind = category.kind === "used" ? "" : ` (${category.kind})`;
             console.log(`${category.label}${kind}: ${count(category.tokens)}`);
             for (const entry of category.entries)

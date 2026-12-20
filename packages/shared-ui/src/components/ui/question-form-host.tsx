@@ -8,6 +8,7 @@ export interface QuestionShortcut {
 export type QuestionFormAction = "submit" | "previous" | "next" | "cancel";
 
 export interface QuestionFormHost {
+  language: "en" | "ru";
   density: "default" | "compact";
   promptShownAbove: string | null;
   closeInline: (() => void) | null;
@@ -20,6 +21,7 @@ export interface QuestionFormHost {
 }
 
 const QuestionFormHostContext = createContext<QuestionFormHost>({
+  language: "en",
   density: "default",
   promptShownAbove: null,
   closeInline: null,

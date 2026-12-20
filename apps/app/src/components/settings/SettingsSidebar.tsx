@@ -224,7 +224,7 @@ interface SettingsSearchResultsProps {
   isLoading: boolean;
   listboxId: string;
   onActiveIndexChange: (index: number) => void;
-  onOpen: (item: SettingsSearchItem) => void;
+  onOpen: (item: SettingsSearchItem, source: HTMLElement | null) => void;
   results: readonly SettingsSearchItem[];
 }
 
@@ -279,7 +279,7 @@ function SettingsSearchResults({
               "bg-sidebar-accent text-sidebar-foreground",
           )}
           onPointerMove={() => onActiveIndexChange(index)}
-          onClick={() => onOpen(item)}
+          onClick={(event) => onOpen(item, event.currentTarget)}
         >
           <span className="flex h-5 shrink-0 items-center">
             <SettingsSearchResultIcon item={item} />
@@ -360,15 +360,20 @@ export function SettingsSidebarContent({
     setActiveResultIndex(0);
   };
 
-  const openResult = (item: SettingsSearchItem) => {
+  const openResult = (item: SettingsSearchItem, source: HTMLElement | null) => {
+    const state =
+      item.anchor === null
+        ? null
+        : {
+            [SETTINGS_SEARCH_ANCHOR_STATE_KEY]: item.anchor,
+            settingsSearchLabel: item.title,
+            settingsSearchSource: source?.getBoundingClientRect(),
+          };
     changeQuery("");
     closeOnMobile();
     void navigate(item.to, {
       replace: pathname === item.to,
-      state:
-        item.anchor === null
-          ? null
-          : { [SETTINGS_SEARCH_ANCHOR_STATE_KEY]: item.anchor },
+      state,
     });
   };
 
@@ -399,7 +404,14 @@ export function SettingsSidebarContent({
       moveActiveResult(-1);
     } else if (isNonImeKey(event, "Enter")) {
       event.preventDefault();
-      openResult(activeResult);
+      event.stopPropagation();
+      if (event.repeat) return;
+      openResult(
+        activeResult,
+        document.getElementById(
+          settingsSearchOptionId(searchListboxId, activeIndex),
+        ),
+      );
     }
   };
 

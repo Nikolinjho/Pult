@@ -1,4 +1,9 @@
-import { useTranslate, useThreadListLanguage } from "../language.js";
+import {
+  QUEUE_FILTER_LABELS,
+  useTranslate,
+  useThreadListLanguage,
+} from "../language.js";
+import { useSidebarData } from "../model/use-sidebar-data.js";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   DropdownMenuGroup,
@@ -13,6 +18,7 @@ import {
   type ListViewMenuPage,
 } from "@/components/ui/list-view-menu";
 import {
+  sidebarQueueFilterAtom,
   sidebarThreadLifecyclesAtom,
   sidebarOrganizationModeAtom,
   sidebarChronologicalSortAtom,
@@ -62,6 +68,8 @@ export const SIDEBAR_VIEW_PAGES: readonly ListViewMenuPage[] = [
 function SidebarFilterItems() {
   const t = useTranslate();
   const [lifecycles, setLifecycles] = useAtom(sidebarThreadLifecyclesAtom);
+  const [filter, setFilter] = useAtom(sidebarQueueFilterAtom);
+  const { queueThreads } = useSidebarData();
   const organization = useAtomValue(sidebarOrganizationModeAtom);
   const [showEmptyProjects, setShowEmptyProjects] = useAtom(
     sidebarShowEmptyProjectsAtom,
@@ -99,6 +107,18 @@ function SidebarFilterItems() {
           {t("Empty projects")}
         </ListViewMenuCheckItem>
       )}
+      <DropdownMenuSeparator />
+      <ListViewMenuSection label={t("Send status")}>
+        {(["all", "waiting", "failed"] as const).map((value) => (
+          <ListViewMenuRadioItem
+            key={value}
+            checked={filter === value}
+            onSelect={() => setFilter(value)}
+          >
+            {t(QUEUE_FILTER_LABELS[value])} · {queueThreads[value].length}
+          </ListViewMenuRadioItem>
+        ))}
+      </ListViewMenuSection>
     </DropdownMenuGroup>
   );
 }

@@ -5,7 +5,7 @@ Keep Pult from starting more agent threads than your machines can handle. When a
 - An automatic limit for each host: one running thread per available processor.
 - A per-host override. Set a fixed number, or set it back to `auto`.
 - An overall limit across all hosts, or `unlimited`.
-- A Settings section that lists every host with its capacity, its automatic limit, and its effective limit.
+- A Settings section that lists every host with its capacity, its automatic limit, and its effective limit. Select a host to see which threads wait for capacity and open a thread from the queue.
 
 ## How it works
 
@@ -15,7 +15,7 @@ Before Pult sends a message to an idle thread, the plugin counts the threads tha
 
 Use the `pult concurrency-limit` command:
 
-- `pult concurrency-limit status` shows the effective limits.
+- `pult concurrency-limit status` shows the effective limits, running counts and queues. The plugin RPC `getUsage` returns the running counts and one entry per waiting thread.
 - `pult concurrency-limit global unlimited|<limit>` sets the overall limit.
 - `pult concurrency-limit host <host-id> auto|<limit>` sets one host.
 

@@ -454,12 +454,52 @@ export function reorderSidebarTab(
   };
 }
 
+function nextSidebarSplitGroupId(state: SidebarSplitState): string {
+  let sequence = 1;
+  while (state.groups[`group-split-${sequence}`] !== undefined) sequence += 1;
+  return `group-split-${sequence}`;
+}
+
+export function sidebarTabSideTarget(
+  state: SidebarSplitState,
+  paneId: string,
+  side: SplitSide,
+): SplitDropTarget | null {
+  const group = getSidebarGroupForPane(state, paneId);
+  if (!group) return null;
+  if (group.tabIds.length > 1) return { paneId, zone: side };
+  const rects = computePaneRects(state.layout.root);
+  const target = listPanes(state.layout.root)
+    .filter((pane) => pane.paneId !== paneId)
+    .sort((first, second) => {
+      const a = rects.get(first.paneId);
+      const b = rects.get(second.paneId);
+      if (a === undefined || b === undefined) return 0;
+      const edge = (rect: typeof a) => {
+        switch (side) {
+          case "left":
+            return rect.x;
+          case "right":
+            return -(rect.x + rect.w);
+          case "top":
+            return rect.y;
+          case "bottom":
+            return -(rect.y + rect.h);
+        }
+      };
+      return edge(a) - edge(b);
+    })[0];
+  return target ? { paneId: target.paneId, zone: side } : null;
+}
+
 export function moveSidebarTab(
   state: SidebarSplitState,
   sourcePaneId: string,
   tabId: string,
   target: SplitDropTarget,
-  ids: Pick<SidebarSplitIds, "groupId">,
+  ids: Pick<SidebarSplitIds, "groupId"> = {
+    groupId: nextSidebarSplitGroupId(state),
+  },
 ): SidebarSplitState {
   const sourcePaneGroup = findSidebarPaneGroup(state, sourcePaneId);
   const targetPaneGroup = findSidebarPaneGroup(state, target.paneId);
@@ -512,13 +552,12 @@ export function moveSidebarTab(
   }
 
   if (sourceGroup.tabIds.length === 1) {
-    const layout = movePane(
-      state.layout,
+    return moveSidebarPaneToSide(
+      state,
       sourcePaneId,
       target.paneId,
       target.zone,
     );
-    return layout === state.layout ? state : { ...state, layout };
   }
   if (countPanes(state.layout.root) >= MAX_PANES) return state;
   if (state.groups[ids.groupId] !== undefined) return state;

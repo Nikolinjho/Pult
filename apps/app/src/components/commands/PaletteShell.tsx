@@ -1,5 +1,7 @@
 import {
   useId,
+  useLayoutEffect,
+  useRef,
   type KeyboardEventHandler,
   type ReactNode,
   type Ref,
@@ -23,6 +25,16 @@ export function PaletteShortcut({ children }: { children: string }) {
     >
       {children}
     </kbd>
+  );
+}
+
+export function PaletteCursor() {
+  return (
+    <span
+      aria-hidden
+      data-palette-cursor
+      className="pointer-events-none absolute inset-0 -z-10 origin-top rounded-[inherit] bg-timeline-accent/10 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-timeline-accent"
+    />
   );
 }
 
@@ -74,7 +86,54 @@ export function PaletteShell({
   } = useScrollOverflowState<HTMLDivElement>({
     measureOverflow: true,
   });
-  const composedListRef = useComposedRefs(listRef, overflowScrollRef);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const previousRow = useRef<HTMLElement | null>(null);
+  const composedListRef = useComposedRefs(
+    listRef,
+    overflowScrollRef,
+    viewportRef,
+  );
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const cursor = viewport?.querySelector<HTMLElement>(
+      "[data-palette-cursor]",
+    );
+    const row = cursor?.parentElement;
+    const from = previousRow.current;
+    previousRow.current = row ?? null;
+    if (
+      !viewport ||
+      !cursor ||
+      !row ||
+      !from ||
+      from === row ||
+      !viewport.contains(from) ||
+      !cursor.animate ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    const start = from.getBoundingClientRect();
+    const end = row.getBoundingClientRect();
+    const delta = start.top - end.top;
+    if (!delta || !end.height || Math.abs(delta) > viewport.clientHeight)
+      return;
+    const movement = cursor.animate(
+      [
+        {
+          transform:
+            "translateY(" +
+            delta +
+            "px) scaleY(" +
+            start.height / end.height +
+            ")",
+        },
+        { transform: "none" },
+      ],
+      { duration: 210, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" },
+    );
+    return () => movement.cancel();
+  }, [activeDescendantId, value]);
   const resultsMask =
     aboveOverflow && belowOverflow
       ? "linear-gradient(to bottom, transparent 0, black 1.5rem, black calc(100% - 1.5rem), transparent 100%)"
@@ -112,7 +171,12 @@ export function PaletteShell({
       </PaletteInputBand>
       {toolbar}
       <div
-        className="relative min-h-0 overflow-hidden rounded-b-[inherit] bg-background"
+        className={cn(
+          "relative min-h-0 overflow-hidden rounded-b-[inherit] bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200",
+          modeChip
+            ? "motion-safe:slide-in-from-right-4"
+            : "motion-safe:slide-in-from-bottom-2",
+        )}
         data-palette-results-clip
       >
         <div

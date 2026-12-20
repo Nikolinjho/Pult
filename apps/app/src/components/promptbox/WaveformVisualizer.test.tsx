@@ -17,9 +17,11 @@ function setupAudio(reducedMotion: boolean) {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+  vi.stubGlobal("IntersectionObserver", undefined);
   let sample = 128;
+  const readAudio = vi.fn((data: Uint8Array) => data.fill(sample));
   const analysisTrack = { stop: vi.fn() };
-  const recordingTrack = { clone: () => analysisTrack, stop: vi.fn() };
+  const recordingTrack = { clone: vi.fn(() => analysisTrack), stop: vi.fn() };
   class TestMediaStream {
     getAudioTracks() {
       return [recordingTrack];
@@ -38,7 +40,7 @@ function setupAudio(reducedMotion: boolean) {
       createAnalyser() {
         return {
           fftSize: 1024,
-          getByteTimeDomainData: (data: Uint8Array) => data.fill(sample),
+          getByteTimeDomainData: readAudio,
           disconnect: vi.fn(),
         };
       }
@@ -70,7 +72,17 @@ function setupAudio(reducedMotion: boolean) {
     HTMLCanvasElement.prototype,
     "getBoundingClientRect",
   ).mockReturnValue(new DOMRect(0, 0, 100, 40));
+  function tick(timestamp: number) {
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const callback of pending) callback(timestamp);
+  }
+
+  let now = 0;
   return {
+    tick,
+    readAudio,
+    draw: context.clearRect,
     stream: new MediaStream(),
     recordingTrack,
     analysisTrack,
@@ -79,13 +91,8 @@ function setupAudio(reducedMotion: boolean) {
       sample = value;
       moveTo.mockClear();
       lineTo.mockClear();
-      act(() => {
-        for (let iteration = 0; iteration < 2; iteration++) {
-          const pending = [...frames.values()];
-          frames.clear();
-          for (const callback of pending) callback(0);
-        }
-      });
+      tick(now);
+      now += 1000 / 30;
       return lineTo.mock.calls.map(
         ([, bottom], index) => bottom - moveTo.mock.calls[index][1],
       );
@@ -93,9 +100,154 @@ function setupAudio(reducedMotion: boolean) {
   };
 }
 
+function observeVisibility() {
+  let intersect: (entries: { isIntersecting: boolean }[]) => void;
+  let resize: (entries: ResizeObserverEntry[]) => void;
+  const disconnect = vi.fn();
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: typeof intersect) {
+        intersect = callback;
+      }
+      observe = vi.fn();
+      disconnect = disconnect;
+    },
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: typeof resize) {
+        resize = callback;
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  return {
+    disconnect,
+    resize: () => act(() => resize([])),
+    inView: (isIntersecting: boolean) => intersect([{ isIntersecting }]),
+    documentVisible(visible: boolean) {
+      visibility.mockReturnValue(visible ? "visible" : "hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+  };
+}
+
 describe("WaveformVisualizer", () => {
+  it.each([60, 120])(
+    "за 10 секунд делает 300 замеров и отрисовок на экране %i Гц",
+    (hz) => {
+      const audio = setupAudio(false);
+      render(<WaveformVisualizer active stream={audio.stream} />);
+      for (let frame = 0; frame < hz * 10; frame++) {
+        audio.tick((frame * 1000) / hz);
+      }
+      expect(audio.readAudio).toHaveBeenCalledTimes(300);
+      expect(audio.draw).toHaveBeenCalledTimes(300);
+    },
+  );
+
+  it("не рисует при скрытии холста или вкладки и не прерывает запись", () => {
+    const audio = setupAudio(false);
+    const visibility = observeVisibility();
+    const view = render(<WaveformVisualizer active stream={audio.stream} />);
+    visibility.inView(false);
+    expect(audio.frames.size).toBe(0);
+    expect(audio.recordingTrack.clone).not.toHaveBeenCalled();
+    visibility.inView(true);
+    audio.tick(0);
+    expect(audio.draw).toHaveBeenCalledOnce();
+    visibility.resize();
+    audio.tick(12);
+    expect(audio.draw).toHaveBeenCalledOnce();
+
+    visibility.inView(false);
+    visibility.resize();
+    audio.tick(200);
+    expect(audio.frames.size).toBe(0);
+    expect(audio.readAudio).toHaveBeenCalledOnce();
+    expect(audio.draw).toHaveBeenCalledOnce();
+    visibility.documentVisible(false);
+    visibility.inView(true);
+    expect(audio.frames.size).toBe(0);
+    visibility.documentVisible(true);
+    visibility.inView(true);
+    expect(audio.frames.size).toBe(1);
+    audio.tick(10000);
+    audio.tick(10001);
+    expect(audio.draw).toHaveBeenCalledTimes(2);
+    expect(audio.readAudio).toHaveBeenCalledTimes(2);
+
+    visibility.documentVisible(false);
+    expect(audio.frames.size).toBe(0);
+    expect(audio.recordingTrack.stop).not.toHaveBeenCalled();
+    view.unmount();
+    expect(visibility.disconnect).toHaveBeenCalledOnce();
+    visibility.documentVisible(true);
+    visibility.inView(true);
+    expect(audio.frames.size).toBe(0);
+    expect(audio.analysisTrack.stop).toHaveBeenCalledOnce();
+    expect(audio.recordingTrack.stop).not.toHaveBeenCalled();
+  });
+
+  it("ждёт изменения размера, пока у холста нет ширины", () => {
+    const audio = setupAudio(false);
+    const visibility = observeVisibility();
+    vi.mocked(HTMLCanvasElement.prototype.getBoundingClientRect)
+      .mockReturnValueOnce(new DOMRect(0, 0, 0, 40));
+    render(<WaveformVisualizer active stream={audio.stream} />);
+    visibility.inView(true);
+    audio.tick(0);
+    expect(audio.readAudio).not.toHaveBeenCalled();
+    expect(audio.draw).not.toHaveBeenCalled();
+    expect(audio.frames.size).toBe(0);
+    visibility.resize();
+    audio.tick(100);
+    expect(audio.draw).toHaveBeenCalledOnce();
+  });
+
+  it("при сбое анализатора освобождает копию дорожки и оставляет статичную волну", () => {
+    const audio = setupAudio(false);
+    const close = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        close = close;
+        createMediaStreamSource() {
+          throw new DOMException("Unavailable", "InvalidStateError");
+        }
+      },
+    );
+    render(<WaveformVisualizer active stream={audio.stream} />);
+    expect(audio.draw).toHaveBeenCalledOnce();
+    expect(audio.frames.size).toBe(0);
+    expect(audio.analysisTrack.stop).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+    expect(audio.recordingTrack.stop).not.toHaveBeenCalled();
+  });
+
+  it("оставляет последний замер при расшифровке и игнорирует скрытые изменения размера", () => {
+    const audio = setupAudio(false);
+    const visibility = observeVisibility();
+    const view = render(<WaveformVisualizer active stream={audio.stream} />);
+    visibility.inView(true);
+    audio.drawSample(160);
+    view.rerender(<WaveformVisualizer active={false} stream={null} />);
+    visibility.inView(false);
+    visibility.resize();
+    expect(audio.draw).toHaveBeenCalledOnce();
+    visibility.inView(true);
+    expect(audio.draw).toHaveBeenCalledTimes(2);
+    expect(audio.readAudio).toHaveBeenCalledOnce();
+    expect(audio.frames.size).toBe(0);
+    expect(audio.recordingTrack.stop).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])(
-    "shows changing input levels with reduced motion %s without stopping the recording track",
+    "показывает уровень звука при настройке уменьшения движения %s и сохраняет запись",
     (reducedMotion) => {
       const audio = setupAudio(reducedMotion);
       const view = render(<WaveformVisualizer active stream={audio.stream} />);
@@ -116,7 +268,7 @@ describe("WaveformVisualizer", () => {
     },
   );
 
-  it("keeps inactive input static", () => {
+  it("оставляет неактивную волну неподвижной", () => {
     const audio = setupAudio(false);
     render(<WaveformVisualizer active={false} stream={audio.stream} />);
     expect(audio.frames.size).toBe(0);

@@ -7,7 +7,7 @@ description: "Inspect or change the sidebar thread list's layout preferences: or
 
 The Thread list plugin owns the sidebar's layout state. Read it with
 `pult thread-list prefs list --json`; keys are `showProviderIcons`, `showRowMetadata`, `showRowBranch`,
-`showRowUpdatedAt`, `showRowDiffStats`, `rowMetadataPlacement`, `showEmptyProjects`, `threadLifecycles`, `organizationMode`,
+`showRowUpdatedAt`, `showRowDiffStats`, `rowMetadataPlacement`, `showEmptyProjects`, `threadLifecycles`, `queueFilter`, `organizationMode`,
 `environmentGrouping`, `groupByReadStatus`, `chronologicalSort`, `sortDirection`, `sectionOrder`,
 `manualSectionOrder`, `machineSectionOrder`, `hiddenGroups` (including the
 built-in `threads` group), `rowActions`,
@@ -91,6 +91,21 @@ archived rows at the bottom of the list, after active groups in every mode.
 Use `'["active"]'` to hide archived threads. Archived results load in pages;
 use Show more at the end of the list. The same preference is available through
 `setPreference` RPC.
+
+The Filter menu counts threads by `queuedWork` within the selected lifecycles.
+It includes subthreads of collapsed parents and excludes hidden threads.
+Archive counts cover only the pages that Pult loaded. The `setPreference`
+RPC accepts the same `queueFilter` values as the CLI.
+
+- For failed sends, run `pult thread-list prefs set queueFilter failed`.
+- For queued sends, run `pult thread-list prefs set queueFilter waiting`.
+- To restore the grouped list, run `pult thread-list prefs reset queueFilter`.
+  The default value is `all`. Clear filter restores the same view.
+
+In `pult thread list --json`, check `runtime.displayStatus` for
+`waiting-for-host`. The SDK exposes this value in
+`PluginSidebarThread.runtimeStatus`. A request for input takes priority over
+the static host indicator.
 
 Snoozed threads (`pult thread snooze`) and their child threads leave their
 groups and wait in a Snoozed section after the active groups, sorted by wake

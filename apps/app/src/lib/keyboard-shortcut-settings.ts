@@ -1,3 +1,4 @@
+import { SHORTCUT_MODIFIERS } from "./app-keybindings";
 import { shortcutsConflict } from "./plugin-command-keybindings";
 import {
   QUESTION_ACTION_APP_COMMAND_IDS,
@@ -15,7 +16,12 @@ import {
   type AppShortcutInput,
 } from "@pult/domain";
 
-const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "OS", "Shift"]);
+export function shortcutModifierFlag(key: string) {
+  if (key === "OS") return "metaKey";
+  if (key === "AltGraph") return "altKey";
+  return SHORTCUT_MODIFIERS.find((modifier) => modifier.key === key)?.flag;
+}
+
 const QUESTION_COMMANDS = new Set<KeyboardCommandId>([
   ...QUESTION_SELECT_APP_COMMAND_IDS,
   ...QUESTION_ACTION_APP_COMMAND_IDS,
@@ -26,7 +32,7 @@ export function appShortcutFromInput(
   platform: string,
 ): AppShortcut | null {
   if (
-    MODIFIER_KEYS.has(input.key) ||
+    shortcutModifierFlag(input.key) !== undefined ||
     input.key === "Dead" ||
     input.key === "Unidentified"
   ) {

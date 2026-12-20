@@ -416,7 +416,12 @@ export const SETTINGS_SEARCH_INDEX: Record<
         group.commands.map((command) => ({
           title: command.label,
           anchor: command.command,
-          keywords: [group.label, command.command, command.description],
+          keywords: [
+            group.label,
+            command.command,
+            command.description,
+            ...command.keywords,
+          ],
         })),
       ),
     ],
@@ -783,8 +788,16 @@ export function buildSettingsSearchItems(
               section.experimental_page === "mobile" ? "iPhone" : plugin.label,
             icon,
             id: `plugin-section:${plugin.id}:${section.id}`,
-            keywords: [section.id, plugin.label, section.description ?? ""],
-            title: section.title ?? section.id.replace(/[-_]/gu, " "),
+            keywords: [
+              section.id,
+              plugin.label,
+              section.title ?? "",
+              section.description ?? "",
+              t(section.description ?? ""),
+            ],
+            title: section.title
+              ? t(section.title)
+              : section.id.replace(/[-_]/gu, " "),
             to: section.experimental_page
               ? getSettingsSectionRoutePath(section.experimental_page)
               : to,

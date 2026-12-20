@@ -22,12 +22,14 @@ import {
 
 interface ThreadHandoffCommandOptions {
   baseBranch?: string;
+  expectRevision?: string;
   file?: string[];
   image?: string[];
   json?: boolean;
   model?: string;
   newEnvironment?: string;
   permissionMode?: string;
+  preview?: boolean;
   prompt?: string;
   promptFile?: string;
   provider?: string;
@@ -86,7 +88,15 @@ export function registerHandoffCommand(
     .description(
       "Continue a thread in another agent, starting from a handoff brief",
     )
-    .requiredOption("--provider <id>", "Provider ID for the new thread")
+    .option(
+      "--provider <id>",
+      "Provider ID (required unless you use --preview)",
+    )
+    .option("--preview", "Show the brief without a new thread or uploads")
+    .option(
+      "--expect-revision <revision>",
+      "Stop if the brief differs from this preview revision",
+    )
     .option(
       "--model <model>",
       "Model ID for the new thread. Omit to use the provider's default",
@@ -140,11 +150,38 @@ export function registerHandoffCommand(
           if (!sourceThreadId) {
             throw new Error("Source thread ID is required.");
           }
+          const environment = parseHandoffEnvironment(opts);
+          if (opts.preview) {
+            if (
+              opts.expectRevision !== undefined ||
+              opts.prompt !== undefined ||
+              opts.promptFile !== undefined ||
+              opts.file?.length ||
+              opts.image?.length
+            ) {
+              throw new Error(
+                "Use --expect-revision, prompts and attachments only when you create the thread.",
+              );
+            }
+            const preview = await createCliPultSdk(
+              getUrl(),
+            ).threads.experimental_previewHandoff({
+              sourceThreadId,
+              environment,
+            });
+            if (outputJson(opts, preview)) return;
+            const total = preview.includedMessages + preview.omittedMessages;
+            console.log(
+              `Messages: ${preview.includedMessages} of ${total} (${preview.omittedMessages} omitted)`,
+            );
+            console.log(`Revision: ${preview.revision}\n`);
+            console.log(preview.text);
+            return;
+          }
           const providerId = opts.provider?.trim();
           if (!providerId) {
             throw new Error("--provider is required.");
           }
-          const environment = parseHandoffEnvironment(opts);
           const permissionMode = parsePermissionMode(opts.permissionMode);
           const reasoningLevel = parseReasoningLevel(opts.reasoningLevel);
           const serviceTier = parseServiceTier(opts.serviceTier);
@@ -169,6 +206,9 @@ export function registerHandoffCommand(
               origin: "cli",
               environment,
               input,
+              ...(opts.expectRevision === undefined
+                ? {}
+                : { expectedPreviewRevision: opts.expectRevision }),
               ...(opts.model === undefined ? {} : { model: opts.model }),
               ...(reasoningLevel === undefined ? {} : { reasoningLevel }),
               ...(serviceTier === undefined ? {} : { serviceTier }),

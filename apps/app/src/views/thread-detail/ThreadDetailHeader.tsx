@@ -7,6 +7,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { useAtomValue } from "jotai";
@@ -121,6 +122,7 @@ export interface ThreadDetailHeaderActionsMenuArgs {
 interface ThreadDetailHeaderProps {
   actionsMenu: ((args: ThreadDetailHeaderActionsMenuArgs) => ReactNode) | null;
   contextCardButton?: ReactNode;
+  tocTriggerRef?: Ref<HTMLSpanElement>;
   environmentId: string | null;
   isSecondaryPanelOpen: boolean;
   onClosePane?: () => void;
@@ -142,6 +144,7 @@ export function ThreadDetailHeader({
   threadTitle,
   workspaceOpenButton,
   contextCardButton,
+  tocTriggerRef,
 }: ThreadDetailHeaderProps) {
   const isCompactViewport = useIsCompactViewport();
   const threadId = thread.id;
@@ -375,6 +378,7 @@ export function ThreadDetailHeader({
             <Icon name="CloseThreadPane" />
           </Button>
         ) : null}
+        <span ref={tocTriggerRef} className="contents" />
         {contextCardButton}
         {mountRightPanelToggle ? (
           <Button

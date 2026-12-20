@@ -12,6 +12,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { AccountComparison } from "./AccountComparison.js";
+import {
+  formatUsageReset,
+  formatUsdCents,
+  usageLabel,
+} from "./usage-format.js";
+import { UsageLanguage, useRussian } from "./usage-language.js";
+import { StaleUsage, UsageMeter } from "./usage-meter.js";
+import { UsageHistory } from "./UsageHistory.js";
 import type { providerUsageRpcContract, UsageRequest } from "./server.js";
 import {
   emptyUsageMessage,
@@ -44,92 +53,37 @@ interface ProviderConfig {
   provider: UsageProvider;
 }
 
-function barColorClass(usedPercent: number): string {
-  if (usedPercent >= 95) {
-    return "bg-destructive";
-  }
-  if (usedPercent >= 80) {
-    return "bg-warning";
-  }
-  return "bg-primary";
-}
-
-function formatReset(resetsAt: string | null): string | null {
-  if (!resetsAt) {
-    return null;
-  }
-  const reset = new Date(resetsAt);
-  if (Number.isNaN(reset.getTime())) {
-    return null;
-  }
-  const diffMs = reset.getTime() - Date.now();
-  if (diffMs <= 0) {
-    return "Resetting now";
-  }
-
-  const diffMinutes = Math.round(diffMs / 60_000);
-  if (diffMinutes < 60) {
-    return `Resets in ${diffMinutes} min`;
-  }
-
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) {
-    const minutes = diffMinutes % 60;
-    return minutes > 0
-      ? `Resets in ${diffHours} hr ${minutes} min`
-      : `Resets in ${diffHours} hr`;
-  }
-
-  const withinWeek = diffMs < 7 * 24 * 60 * 60_000;
-  const formatted = reset.toLocaleString(undefined, {
-    weekday: withinWeek ? "short" : undefined,
-    month: withinWeek ? undefined : "short",
-    day: withinWeek ? undefined : "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `Resets ${formatted}`;
-}
-
-function formatUsdCents(cents: number, alwaysShowCents: boolean): string {
-  const hasFractionalDollar = cents % 100 !== 0;
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: alwaysShowCents || hasFractionalDollar ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
-}
-
-function usageWindowValue(window: UsageWindow): string {
-  if (!window.cost) {
-    return `${window.usedPercent}% used`;
-  }
-  return `${formatUsdCents(window.cost.usedUsdCents, true)} / ${formatUsdCents(window.cost.limitUsdCents, false)}`;
-}
-
-function UsageWindowRow({ window }: { window: UsageWindow }) {
-  const reset = formatReset(window.resetsAt);
+function UsageWindowRow({
+  window,
+  stale,
+  observedAt,
+}: {
+  window: UsageWindow;
+  stale: boolean;
+  observedAt: number | null;
+}) {
+  const ru = useRussian();
+  const reset = formatUsageReset(window.resetsAt, ru);
+  const value = window.cost
+    ? `${formatUsdCents(window.cost.usedUsdCents, true)} / ${formatUsdCents(window.cost.limitUsdCents, false)}`
+    : ru
+      ? `Использовано ${window.usedPercent}%`
+      : `${window.usedPercent}% used`;
   return (
     <div className="space-y-1">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs text-foreground">{window.label}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-xs text-foreground">
+          {usageLabel(window, ru)}
+        </span>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {usageWindowValue(window)}
+          {value}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn(
-            "h-full rounded-full",
-            barColorClass(window.usedPercent),
-          )}
-          style={{
-            width: `${Math.min(100, Math.max(window.usedPercent, 2))}%`,
-          }}
-        />
+      <UsageMeter usedPercent={window.usedPercent} stale={stale} />
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        {reset && <p className="text-xs text-muted-foreground">{reset}</p>}
+        <UsageHistory quota={window} observedAt={observedAt} />
       </div>
-      {reset ? <p className="text-xs text-muted-foreground">{reset}</p> : null}
     </div>
   );
 }
@@ -159,6 +113,7 @@ function UsageLocationPicker({
   selectedLocationId: string | null;
   onSelectLocation: (locationId: string) => void;
 }) {
+  const ru = useRussian();
   const selectedLocation =
     locations.find((location) => location.id === selectedLocationId) ??
     locations[0];
@@ -171,7 +126,7 @@ function UsageLocationPicker({
           variant="outline"
           size="sm"
           className="max-w-48 gap-1.5"
-          aria-label="Usage source"
+          aria-label={ru ? "Источник данных" : "Usage source"}
         >
           <Icon
             name={selectedLocation?.kind === "source" ? "Layers" : "Laptop"}
@@ -183,7 +138,10 @@ function UsageLocationPicker({
           <Icon name="ChevronDown" className="size-3.5 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" mobileTitle="Usage source">
+      <DropdownMenuContent
+        align="end"
+        mobileTitle={ru ? "Источник данных" : "Usage source"}
+      >
         {locations.map((location) => {
           const connected = !location.disabled;
           return (
@@ -217,12 +175,12 @@ function ProviderUsageBlock({
   isLoading,
   isError,
 }: ProviderUsageBlockProps) {
+  const stale = isError || !!refreshError;
   const planLabel = usage?.status === "ok" ? usage.planLabel : null;
   const accountEmail =
     accountLabel ?? (usage?.status === "ok" ? usage.accountEmail : null);
   const headingId = useId();
-  const showsUsageWindows =
-    !isError && usage?.status === "ok" && usage.windows.length > 0;
+  const showsUsageWindows = usage?.status === "ok" && usage.windows.length > 0;
 
   return (
     <section
@@ -250,10 +208,8 @@ function ProviderUsageBlock({
                 {accountEmail}
               </p>
             ) : null}
-            {refreshError ? (
-              <p className="text-xs text-muted-foreground">
-                {refreshError} Showing last update.
-              </p>
+            {showsUsageWindows && stale ? (
+              <StaleUsage observedAt={usage.observedAt} error={refreshError} />
             ) : null}
             {!showsUsageWindows ? (
               <div className={accountEmail ? "mt-1.5" : undefined}>
@@ -275,7 +231,7 @@ function ProviderUsageBlock({
             config={config}
             usage={usage}
             isLoading={isLoading}
-            isError={isError}
+            isError={stale}
           />
         </div>
       ) : null}
@@ -295,26 +251,28 @@ function UsageResourceGroup({
   isError: boolean;
 }) {
   return (
-    <div className="py-3.5 first:pt-0 last:pb-0">
-      {resources.map((resource) => {
-        const email =
-          resource.usage?.status === "ok"
-            ? (resource.usage.accountEmail ?? resource.accountLabel)
-            : resource.accountLabel;
-        const usage = resource.usage ?? undefined;
-        return (
-          <ProviderUsageBlock
-            key={resource.id}
-            refreshError={resource.refreshError}
-            accountLabel={email ?? undefined}
-            config={config}
-            usage={usage}
-            isLoading={isLoading}
-            isError={isError && usage === undefined}
-          />
-        );
-      })}
-    </div>
+    <AccountComparison accounts={resources} unavailable={isError}>
+      <div className="py-3.5 first:pt-0 last:pb-0">
+        {resources.map((resource) => {
+          const email =
+            resource.usage?.status === "ok"
+              ? (resource.usage.accountEmail ?? resource.accountLabel)
+              : resource.accountLabel;
+          const usage = resource.usage ?? undefined;
+          return (
+            <ProviderUsageBlock
+              key={resource.id}
+              refreshError={resource.refreshError}
+              accountLabel={email ?? undefined}
+              config={config}
+              usage={usage}
+              isLoading={isLoading}
+              isError={isError}
+            />
+          );
+        })}
+      </div>
+    </AccountComparison>
   );
 }
 
@@ -324,17 +282,22 @@ function ProviderUsageBody({
   isLoading,
   isError,
 }: ProviderUsageBlockProps) {
-  if (isError) {
+  const ru = useRussian();
+  if (isError && !usage) {
     return (
       <p className="text-xs text-muted-foreground">
-        {usageFeedbackMessages.unavailable}
+        {usageFeedbackMessages(ru).unavailable}
       </p>
     );
   }
   if (!usage) {
     return (
       <p className="text-xs text-muted-foreground">
-        {isLoading ? "Loading usage…" : "Usage not provided."}
+        {isLoading
+          ? usageFeedbackMessages(ru).loading
+          : ru
+            ? "Нет данных о квоте."
+            : "Usage not provided."}
       </p>
     );
   }
@@ -343,30 +306,43 @@ function ProviderUsageBody({
       if (usage.windows.length === 0) {
         return (
           <p className="text-xs text-muted-foreground">
-            No usage limits reported for this plan.
+            {ru
+              ? "Для этого тарифа нет данных о лимитах."
+              : "No usage limits reported for this plan."}
           </p>
         );
       }
       return (
         <div className="space-y-3.5">
           {usage.windows.map((window) => (
-            <UsageWindowRow key={window.label} window={window} />
+            <UsageWindowRow
+              key={window.historyId}
+              window={window}
+              stale={isError}
+              observedAt={usage.observedAt}
+            />
           ))}
         </div>
       );
     case "not_installed":
       return (
         <p className="text-xs text-muted-foreground">
-          Not installed on this machine.
+          {ru
+            ? "Не установлен на этой машине."
+            : "Not installed on this machine."}
         </p>
       );
     case "unauthenticated":
       return (
-        <p className="text-xs text-muted-foreground">{config.signInHint}</p>
+        <p className="text-xs text-muted-foreground">
+          {ru ? "Войди в аккаунт." : config.signInHint}
+        </p>
       );
     case "expired":
       return (
-        <p className="text-xs text-muted-foreground">{config.expiredHint}</p>
+        <p className="text-xs text-muted-foreground">
+          {ru ? "Сессия истекла. Войди снова." : config.expiredHint}
+        </p>
       );
     case "error":
       return <p className="text-xs text-muted-foreground">{usage.message}</p>;
@@ -390,6 +366,7 @@ export function UsageSettingsContent({
   onSelect: (machineId: string) => void;
   onRefresh: () => void;
 }) {
+  const ru = useRussian();
   const selected = selectUsageMachine(machines, selectedId, null);
   const groups = new Map<string, UsageProvider[]>();
   for (const provider of selected?.providers ?? []) {
@@ -398,19 +375,23 @@ export function UsageSettingsContent({
     if (group) group.push(provider);
     else groups.set(provider.providerId, [provider]);
   }
+  const retry =
+    error ||
+    !!selected?.error ||
+    selected?.providers.some((account) => account.refreshError);
   const notice =
     selected?.status === "disconnected"
-      ? offlineUsageMessage(selected, hasReportedUsage(selected.providers))
+      ? offlineUsageMessage(selected, hasReportedUsage(selected.providers), ru)
       : error || selected?.error
         ? hasReportedUsage(selected?.providers ?? [])
-          ? usageFeedbackMessages.refreshFailed
-          : usageFeedbackMessages.loadFailed
+          ? usageFeedbackMessages(ru).refreshFailed
+          : usageFeedbackMessages(ru).loadFailed
         : selected === null
           ? loading
-            ? usageFeedbackMessages.loading
-            : usageFeedbackMessages.noSources
+            ? usageFeedbackMessages(ru).loading
+            : usageFeedbackMessages(ru).noSources
           : groups.size === 0
-            ? emptyUsageMessage(selected)
+            ? emptyUsageMessage(selected, ru)
             : null;
   return (
     <section className="@container/usage-settings space-y-3">
@@ -424,15 +405,17 @@ export function UsageSettingsContent({
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
             <h2 className="min-w-0 text-sm font-semibold text-foreground">
-              Usage limits
+              {ru ? "Лимиты провайдеров" : "Usage limits"}
             </h2>
           </div>
           <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-            Your provider subscription usage.
+            {ru
+              ? "Расход квот по подпискам."
+              : "Your provider subscription usage."}
           </p>
         </div>
-        <div className="shrink-0 self-start">
-          <div className="flex items-center gap-1">
+        <div className="max-w-full self-start">
+          <div className="flex flex-wrap items-center gap-1">
             {machines.length > 1 ? (
               <UsageLocationPicker
                 locations={machines.map((machine) => ({
@@ -447,18 +430,35 @@ export function UsageSettingsContent({
             ) : null}
             <Button
               variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground hover:text-foreground"
+              size={retry ? "sm" : "icon"}
+              className={cn(
+                "text-muted-foreground hover:text-foreground",
+                !retry && "size-7",
+              )}
               disabled={loading}
               onClick={onRefresh}
               aria-label={
-                loading ? "Reloading usage data" : "Reload usage data"
+                ru
+                  ? loading
+                    ? "Обновляем квоты"
+                    : "Обновить квоты"
+                  : loading
+                    ? "Reloading usage data"
+                    : "Reload usage data"
               }
             >
               <Icon
                 name="RotateCcw"
                 className={cn("size-3.5", loading && "animate-spin")}
               />
+              {retry &&
+                (ru
+                  ? loading
+                    ? "Обновляем…"
+                    : "Обновить"
+                  : loading
+                    ? "Refreshing…"
+                    : "Refresh")}
             </Button>
           </div>
         </div>
@@ -467,7 +467,7 @@ export function UsageSettingsContent({
         {notice ? (
           <UsageFeedback
             message={notice}
-            loading={notice === usageFeedbackMessages.loading}
+            loading={notice === usageFeedbackMessages(ru).loading}
             className={groups.size > 0 ? "mb-3" : undefined}
           />
         ) : null}
@@ -476,7 +476,7 @@ export function UsageSettingsContent({
             const provider = resources[0]!;
             return (
               <UsageResourceGroup
-                key={id}
+                key={JSON.stringify([selected?.id, id])}
                 config={{
                   name: provider.displayName,
                   providerId: id,
@@ -486,7 +486,11 @@ export function UsageSettingsContent({
                 }}
                 resources={resources}
                 isLoading={loading}
-                isError={error || Boolean(selected?.error)}
+                isError={
+                  error ||
+                  Boolean(selected?.error) ||
+                  selected?.status === "disconnected"
+                }
               />
             );
           })}
@@ -508,7 +512,6 @@ export async function loadUsage(
   force: boolean,
   target: UsageLoadTarget,
 ): Promise<void> {
-  target.setError(false);
   try {
     const inventory = await getUsage({
       force: false,
@@ -532,6 +535,7 @@ export async function loadUsage(
       if (target.disposed()) return;
       target.setMachines(result.machines);
     }
+    target.setError(false);
   } catch {
     if (!target.disposed()) target.setError(true);
   }
@@ -546,24 +550,23 @@ export function UsageSettings() {
   const [refresh, setRefresh] = useState(0);
   const forceGeneration = useRef(0);
   useEffect(() => {
-    let disposed = false;
-    let running = false;
+    const request = { disposed: false, running: false };
     const force = refresh > forceGeneration.current;
     forceGeneration.current = refresh;
     async function load(force: boolean) {
-      if (running) return;
-      running = true;
+      if (request.running) return;
+      request.running = true;
       setLoading(true);
       try {
         await loadUsage(
           (input) => rpc.call("getUsage", input),
           selectedId,
           force,
-          { disposed: () => disposed, setMachines, setError },
+          { disposed: () => request.disposed, setMachines, setError },
         );
       } finally {
-        running = false;
-        if (!disposed) setLoading(false);
+        request.running = false;
+        if (!request.disposed) setLoading(false);
       }
     }
     void load(force);
@@ -571,18 +574,20 @@ export function UsageSettings() {
       if (document.visibilityState === "visible") void load(false);
     }, 60_000);
     return () => {
-      disposed = true;
+      request.disposed = true;
       window.clearInterval(timer);
     };
   }, [rpc, selectedId, refresh]);
   return (
-    <UsageSettingsContent
-      machines={machines}
-      selectedId={selectedId}
-      loading={loading}
-      error={error}
-      onSelect={setSelectedId}
-      onRefresh={() => setRefresh((value) => value + 1)}
-    />
+    <UsageLanguage>
+      <UsageSettingsContent
+        machines={machines}
+        selectedId={selectedId}
+        loading={loading}
+        error={error}
+        onSelect={setSelectedId}
+        onRefresh={() => setRefresh((value) => value + 1)}
+      />
+    </UsageLanguage>
   );
 }

@@ -326,16 +326,61 @@ describe("desktop collapsed rail", () => {
     }).parentElement;
     expect(body.hasAttribute("inert")).toBe(false);
     expect(content?.style.width).toBe("calc(281px)");
+    const { gap, panel } = getDesktopSidebarParts();
+    expect(content?.style.opacity).toBe("1");
+    expect(content?.style.transitionDelay).toBe(panel.style.transitionDuration);
+    expect(panel.style.transitionDelay).toBe("0ms");
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
 
     expect(body.hasAttribute("inert")).toBe(true);
     expect(content?.style.width).toBe("calc(281px)");
+    expect(content?.style.opacity).toBe("0");
+    expect(content?.style.transitionDelay).toBe("0ms");
+    for (const part of [gap, panel]) {
+      expect(part.style.transitionDelay).toBe("var(--sidebar-fade)");
+      expect(part.style.transitionDelay).toBe(
+        content?.style.transitionDuration,
+      );
+      expect(part.style.transitionDuration).toBe("var(--sidebar-slide)");
+    }
     expect(body.className).toContain("group-data-[collapsible=rail]:invisible");
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
 
     expect(body.hasAttribute("inert")).toBe(false);
+    expect(content?.style.opacity).toBe("1");
+    expect(content?.style.transitionDelay).toBe("var(--sidebar-slide)");
+    expect(panel.style.transitionDelay).toBe("0ms");
+  });
+
+  it("сворачивает панель без задержек при уменьшении движения", () => {
+    render(
+      <CompactViewportOverrideProvider isCompactViewport={false}>
+        <SidebarProvider collapsedRailWidth="52px" defaultOpen={false}>
+          <Sidebar>
+            <SidebarCollapsibleBody>Строка</SidebarCollapsibleBody>
+          </Sidebar>
+          <SidebarTrigger />
+        </SidebarProvider>
+      </CompactViewportOverrideProvider>,
+    );
+
+    const { root, panel } = getDesktopSidebarParts();
+    expect(
+      root.parentElement?.classList.contains(
+        "motion-reduce:[--pult-panel-duration:0ms]",
+      ),
+    ).toBe(true);
+    expect(panel.style.getPropertyValue("--sidebar-fade")).toContain(
+      "var(--pult-panel-duration, 200ms)",
+    );
+    expect(panel.style.getPropertyValue("--sidebar-slide")).toContain(
+      "var(--pult-panel-duration, 200ms) - var(--sidebar-fade)",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
+    expect(root.dataset.state).toBe("expanded");
+    expect(screen.getByText("Строка").style.opacity).toBe("1");
   });
 
   it("slides fully off canvas when no rail width is configured", () => {

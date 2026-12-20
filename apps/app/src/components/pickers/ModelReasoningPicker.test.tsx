@@ -24,6 +24,8 @@ import type {
   SystemProvidersQuery,
 } from "@pult/server-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resolveModelCatalogSelection } from "@/hooks/thread-creation-options/model-catalog-selection";
+import { reasoningEffortsForLevels } from "@pult/domain";
 import { systemExecutionOptionsQueryKey } from "@/hooks/queries/query-keys";
 import { sdk } from "@/lib/sdk";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
@@ -324,6 +326,145 @@ afterEach(() => {
 });
 
 await ModelReasoningMenu.preload();
+
+describe("Подсказка при смене модели", () => {
+  const full = {
+    ...availableModel({ value: "peak", label: "Peak", isDefault: true }),
+    supportedReasoningEfforts: reasoningEffortsForLevels([
+      "medium",
+      "high",
+      "max",
+    ]),
+  };
+  const short = {
+    ...availableModel({ value: "ridge", label: "Ridge" }),
+    supportedReasoningEfforts: reasoningEffortsForLevels(["medium", "high"]),
+  };
+  const catalog = resolveModelCatalogSelection({
+    models: [full, short],
+    selectedOnlyModels: [availableModel({ value: "vale", label: "Vale" })],
+    selectedModel: "peak",
+    preferredReasoningLevel: "max",
+    provider: undefined,
+    catalogIsVerified: true,
+    formatModelLabel: (name) => name,
+  });
+  const defaults = {
+    modelOptions: catalog.modelOptions,
+    moreModelOptions: catalog.moreModelOptions,
+    reasoningValue: catalog.reasoningLevel,
+    pickerReasoningOptions: catalog.reasoningOptions,
+  };
+  const high = "Reasoning will change from Max to High";
+  const medium = "Reasoning will change from Max to Medium";
+
+  function open() {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+    );
+  }
+
+  it("обновляет подсказку стрелками без поиска и при входе в подменю", async () => {
+    const { onModelChange, onReasoningChange, onSelectedProviderChange } =
+      renderPicker(defaults);
+    open();
+    const peak = screen.getByRole("button", { name: "Peak" });
+    const provider = screen.getByTitle(providerOptions[0].label);
+    act(() => provider.focus());
+    fireEvent.keyDown(provider, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(peak);
+    fireEvent.keyDown(peak, { key: "ArrowDown" });
+    const ridge = screen.getByRole("button", { name: "Ridge" });
+    expect(document.activeElement).toBe(ridge);
+    expect(screen.getByTitle(high)).toBeTruthy();
+    fireEvent.keyDown(ridge, { key: "ArrowDown" });
+    expect(screen.queryByTitle(high)).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More models" }), {
+      key: "ArrowRight",
+    });
+    expect(await screen.findByTitle(medium)).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Vale" }), {
+      key: "ArrowLeft",
+    });
+    expect(screen.queryByTitle(medium)).toBeNull();
+    expect(onSelectedProviderChange).not.toHaveBeenCalled();
+    expect(onModelChange).not.toHaveBeenCalled();
+    expect(onReasoningChange).not.toHaveBeenCalled();
+  });
+
+  it("различает наведение и выделение в поиске, выбирает клавишей Enter", () => {
+    const { onModelChange, onReasoningChange } = renderPicker({
+      ...defaults,
+      modelOptions: [...catalog.modelOptions, ...manyCodexModels],
+    });
+    open();
+    const search = screen.getByRole("combobox");
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(screen.queryByTitle(medium)).toBeNull();
+    const active = search.getAttribute("aria-activedescendant");
+    fireEvent.pointerEnter(screen.getByRole("option", { name: "Ridge" }));
+    expect(screen.getByTitle(high)).toBeTruthy();
+    expect(search.getAttribute("aria-activedescendant")).toBe(active);
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(screen.queryByTitle(high)).toBeNull();
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(screen.getByTitle(high)).toBeTruthy();
+    expect(screen.getByRole("option", { selected: true }).textContent).toBe(
+      "Peak",
+    );
+    fireEvent.change(search, { target: { value: "vale" } });
+    expect(screen.queryByTitle(high)).toBeNull();
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(screen.getByTitle(medium)).toBeTruthy();
+    expect(onModelChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onModelChange).toHaveBeenCalledExactlyOnceWith("vale");
+    expect(onReasoningChange).not.toHaveBeenCalled();
+  });
+
+  it("в компактном меню показывает переход до первого касания", async () => {
+    const { onModelChange } = renderPicker({ ...defaults, compact: true });
+    open();
+    const ridge = await screen.findByRole("option", { name: "Ridge" });
+    expect(ridge.getAttribute("aria-description")).toBe(high);
+    expect(ridge.contains(screen.getByTitle(high))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "More models" }));
+    expect(
+      screen
+        .getByRole("option", { name: "Vale" })
+        .getAttribute("aria-description"),
+    ).toBe(medium);
+    expect(onModelChange).not.toHaveBeenCalled();
+    fireEvent.click(ridge);
+    expect(onModelChange).toHaveBeenCalledExactlyOnceWith("ridge");
+  });
+
+  it("передаёт в новый тред тот уровень, который показан в подсказке", () => {
+    const onSelect = vi.fn();
+    const { onModelChange } = renderPicker({
+      ...defaults,
+      handoff: {
+        sourceProviderId: providerOptions[0].value,
+        active: true,
+        onStart: vi.fn(),
+        onExit: vi.fn(),
+        onSelect,
+      },
+    });
+    open();
+    const ridge = screen.getByRole("button", { name: "Ridge" });
+    fireEvent.pointerEnter(ridge);
+    expect(screen.getByTitle(high)).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(ridge);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({
+      providerId: providerOptions[0].value,
+      model: "ridge",
+      reasoningLevel: "high",
+    });
+    expect(onModelChange).not.toHaveBeenCalled();
+  });
+});
 
 describe("ModelReasoningPicker", () => {
   it.each([

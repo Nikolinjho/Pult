@@ -1,4 +1,5 @@
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { useTranslate } from "@/lib/i18n";
 import { useId } from "react";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -30,6 +31,7 @@ function CommandPaletteBodyPlaceholder({
   onQueryChange,
   retry,
 }: CommandPaletteBodyProps & { retry?: () => void }) {
+  const t = useTranslate();
   const descriptionId = useId();
   const isCompact = useIsCompactViewport();
   return (
@@ -37,17 +39,17 @@ function CommandPaletteBodyPlaceholder({
       <PaletteInputBand>
         <input
           autoFocus
-          aria-label={COMMAND_PALETTE_INPUT.label}
+          aria-label={t(COMMAND_PALETTE_INPUT.label)}
           aria-describedby={descriptionId}
           autoComplete="off"
           spellCheck={false}
           className={cn(PALETTE_INPUT_CLASS, isCompact && "text-base")}
-          placeholder={COMMAND_PALETTE_INPUT.placeholder}
+          placeholder={t(COMMAND_PALETTE_INPUT.placeholder)}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
         <span id={descriptionId} className="sr-only">
-          {COMMAND_PALETTE_INPUT.description}
+          {t(COMMAND_PALETTE_INPUT.description)}
         </span>
       </PaletteInputBand>
       <div className="min-h-0 overflow-hidden rounded-b-[inherit] bg-background">
@@ -56,7 +58,7 @@ function CommandPaletteBodyPlaceholder({
         ) : (
           <div
             role="status"
-            aria-label="Loading commands"
+            aria-label={t("Loading commands")}
             className="h-[min(24rem,50dvh)] overflow-hidden p-1"
           >
             {SKELETON_ROW_WIDTHS.map((width, index) => (

@@ -21,6 +21,7 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { Icon } from "@pult/shared-ui/icon";
 import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { RouteAnchor } from "@/components/ui/app-route-anchor.js";
+import { useLanguage } from "@/lib/i18n";
 import { LiveDurationText } from "./LiveDurationText.js";
 import {
   ThreadTitleMentions,
@@ -88,6 +89,11 @@ function badgeToneClass(tone: "neutral" | "destructive"): string {
     : "text-muted-foreground";
 }
 
+const russianStatusLabels = {
+  error: "ошибка",
+  interrupted: "прервано",
+  denied: "отказано",
+};
 const STATUS_DECORATION_TONE_CLASS = "text-subtle-foreground";
 const STATUS_DECORATION_TEXT_CLASS = cn(
   "font-mono text-xs font-normal leading-none",
@@ -209,6 +215,7 @@ function renderDecoration(
   decoration: TimelineTitleDecoration,
   index: number,
   tone: TimelineTitleTone,
+  russian: boolean,
 ): ReactNode {
   const baseClass = cn("shrink-0 whitespace-pre", plainToneClass(tone));
 
@@ -229,48 +236,39 @@ function renderDecoration(
         </span>
       );
     }
-    case "status":
+    case "status": {
+      const durationText =
+        decoration.durationMs === null
+          ? null
+          : durationToCompactString(decoration.durationMs);
+      return (
+        <span
+          key={index}
+          className={cn(
+            "shrink-0 whitespace-pre",
+            STATUS_DECORATION_TONE_CLASS,
+            "inline-flex items-baseline gap-1",
+          )}
+        >
+          {durationText ? (
+            <span className="tabular-nums">{durationText}</span>
+          ) : null}
+          {renderStatusDecorationText(
+            russian
+              ? russianStatusLabels[decoration.status]
+              : decoration.status,
+            decoration.status === "error" && decoration.emphasis
+              ? "text-destructive-text"
+              : undefined,
+          )}
+        </span>
+      );
+    }
     case "summary-status": {
-      if (decoration.kind === "status") {
-        const durationText =
-          decoration.durationMs === null
-            ? null
-            : durationToCompactString(decoration.durationMs);
-        return (
-          <span
-            key={index}
-            className={cn(
-              "shrink-0 whitespace-pre",
-              STATUS_DECORATION_TONE_CLASS,
-              "inline-flex items-baseline gap-1",
-            )}
-          >
-            {durationText ? (
-              <span className="tabular-nums">{durationText}</span>
-            ) : null}
-            {renderStatusDecorationText(
-              decoration.status,
-              decoration.status === "error" && decoration.emphasis
-                ? "text-destructive-text"
-                : undefined,
-            )}
-          </span>
-        );
-      }
-
-      const parts: string[] = [];
-      if (decoration.errorCount > 0) {
-        parts.push(
-          `${decoration.errorCount} ${
-            decoration.errorCount === 1 ? "error" : "errors"
-          }`,
-        );
-      }
-      if (decoration.interruptedCount > 0) {
-        parts.push(`${decoration.interruptedCount} interrupted`);
-      }
-      const text = parts.join(", ");
-      if (text.length === 0) return null;
+      if (decoration.interruptedCount === 0) return null;
+      const text = russian
+        ? `Прервано ${decoration.interruptedCount}`
+        : `${decoration.interruptedCount} interrupted`;
       return (
         <span key={index} className="shrink-0 whitespace-pre">
           {renderStatusDecorationText(text)}
@@ -330,11 +328,16 @@ export function TimelineTitleView({
 }: TimelineTitleViewProps) {
   const onClick =
     title.action && onTitleAction ? onTitleAction(title.action) : null;
+  const russian = useLanguage() === "ru";
   const resolveTitle = useResolveThreadTitle();
   const threadRoutePath = useThreadRoutePath();
-  const plainTitle = title.segments.some((segment) => segment.link)
-    ? resolveTitle(title.plain)
-    : title.plain;
+  const plainTitle = title.decorations.some(
+    (item) => item.kind === "summary-status",
+  )
+    ? title.segments.map((segment) => segment.text).join(" ")
+    : title.segments.some((segment) => segment.link)
+      ? resolveTitle(title.plain)
+      : title.plain;
 
   return (
     <span
@@ -366,7 +369,7 @@ export function TimelineTitleView({
       {title.decorations.map((decoration, index) => (
         <Fragment key={`decoration-${index}`}>
           {" "}
-          {renderDecoration(decoration, index, title.tone)}
+          {renderDecoration(decoration, index, title.tone, russian)}
         </Fragment>
       ))}
     </span>

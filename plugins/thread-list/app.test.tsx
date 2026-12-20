@@ -116,8 +116,9 @@ function props(): PluginThreadListProps {
 function renderList(
   preferences: Partial<PreferenceValues>,
   options: RenderSlotOptions = {},
+  isCompactViewport = false,
 ) {
-  return renderSlot(registration, props(), {
+  return renderSlot(registration, { ...props(), isCompactViewport }, {
     sidebarThreads: {
       projects: PROJECTS,
       sections: SECTIONS,
@@ -151,6 +152,188 @@ afterEach(() => {
   cleanup();
   resetPreferencesSyncForTest();
   setPreferencesMirrorStorageForTest(undefined);
+});
+
+describe("фильтр очереди", () => {
+  it.each([
+    {
+      language: "en",
+      menu: "Pinned actions",
+      resultsMenu: "Threads actions",
+      compact: false,
+      filter: "Filter",
+      all: "All",
+      failed: "Send failed",
+      waiting: "Queued",
+      child: "Subthread",
+      clear: "Clear filter",
+    },
+    {
+      language: "ru",
+      menu: "Действия — Закреплённые",
+      resultsMenu: "Действия — Треды",
+      compact: true,
+      filter: "Фильтр",
+      all: "Все",
+      failed: "Ошибка отправки",
+      waiting: "В очереди",
+      child: "Дочерний тред",
+      clear: "Сбросить фильтр",
+    },
+  ] as const)(
+    "считает треды по их очереди и возвращает свёрнутый список после сброса ($language)",
+    async ({
+      language,
+      menu,
+      resultsMenu,
+      compact,
+      filter,
+      all,
+      failed,
+      waiting,
+      child,
+      clear,
+    }) => {
+      setPreferencesMirrorStorageForTest(null);
+      renderList(
+        { collapsedThreads: ["thr_parent"] },
+        {
+          uiPreferences: {
+            "appearance.language": language,
+            "sidebar.attentionSections": false,
+          },
+          sidebarThreads: {
+            projects: PROJECTS,
+            threads: [
+              makeSidebarThread({
+                ...THREADS[0],
+                queuedWork: "failed",
+                runtimeStatus: "active",
+                status: "active",
+              }),
+              THREADS[1],
+              makeSidebarThread({
+                ...THREADS[2],
+                queuedWork: "failed",
+                hasPendingInteraction: true,
+              }),
+              makeSidebarThread({
+                ...THREADS[3],
+                parentThreadId: "thr_child",
+                queuedWork: "waiting",
+                runtimeStatus: "waiting-for-host",
+              }),
+              makeSidebarThread({
+                ...THREADS[4],
+                isHidden: true,
+                queuedWork: "failed",
+              }),
+            ],
+          },
+        },
+        compact,
+      );
+      async function openFilter(name: string) {
+        const trigger = await screen.findByRole("button", { name });
+        if (compact) fireEvent.click(trigger);
+        else fireEvent.keyDown(trigger, { key: "Enter" });
+        const item = await screen.findByRole("menuitem", { name: filter });
+        if (compact) fireEvent.click(item);
+        else fireEvent.keyDown(item, { key: "ArrowRight" });
+      }
+      await openFilter(menu);
+      expect(threadIds()).toEqual(["thr_pinned", "thr_parent"]);
+      const option = (name: string) =>
+        screen.findByRole("menuitemradio", { name });
+      expect((await option(`${all} · 4`)).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+      expect(await option(`${waiting} · 1`)).toBeTruthy();
+      fireEvent.click(await option(`${failed} · 2`));
+      expect(threadIds()).toEqual(["thr_pinned", "thr_child"]);
+      expect(
+        screen.getByText(`${failed} · ${child} · Parent thread`),
+      ).toBeTruthy();
+      expect(
+        document.querySelector('[data-thread-status-glyph="runtime"]'),
+      ).toBeTruthy();
+      expect(
+        document.querySelector(
+          '[data-thread-status-glyph="waiting-for-input"]',
+        ),
+      ).toBeTruthy();
+      await openFilter(resultsMenu);
+      expect((await option(`${failed} · 2`)).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+      fireEvent.click(await option(`${waiting} · 1`));
+      expect(threadIds()).toEqual(["thr_later"]);
+      expect(
+        document.querySelector('[data-thread-status-glyph="waiting-for-host"]'),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: clear }));
+      expect(threadIds()).toEqual(["thr_pinned", "thr_parent"]);
+      expect(screen.queryByRole("menuitem", { name: filter })).toBeNull();
+    },
+  );
+
+  it.each(["project", "machine", "chronological"] as const)(
+    "находит треды в свёрнутых группах, отложенных и архиве (%s)",
+    async (organizationMode) => {
+      setPreferencesMirrorStorageForTest(null);
+      const fetchNextPage = vi.fn().mockResolvedValue(undefined);
+      renderList(
+        { organizationMode, queueFilter: "waiting", groupByReadStatus: true },
+        {
+          sidebarThreads: {
+            projects: PROJECTS,
+            threads: [
+              makeSidebarThread({ ...THREADS[0], queuedWork: "failed" }),
+              makeSidebarThread({ ...THREADS[1], queuedWork: "waiting" }),
+              makeSidebarThread({ ...THREADS[2], queuedWork: "waiting" }),
+              makeSidebarThread({
+                ...THREADS[3],
+                queuedWork: "waiting",
+                snoozedUntil: Date.now() + 60_000,
+              }),
+              makeSidebarThread({
+                ...THREADS[4],
+                queuedWork: "waiting",
+                archivedAt: 1,
+              }),
+            ],
+            experimental_archived: {
+              status: "ready",
+              hasNextPage: true,
+              isFetchingNextPage: false,
+              isFetchNextPageError: false,
+              fetchNextPage,
+            },
+          },
+        },
+      );
+      await screen.findByText("Queued · 4");
+      expect(threadIds().sort()).toEqual([
+        "thr_child",
+        "thr_later",
+        "thr_parent",
+        "thr_personal",
+      ]);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Load more archived threads" }),
+      );
+      expect(fetchNextPage).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("оставляет доступ к сбросу, когда очередь пуста", async () => {
+    setPreferencesMirrorStorageForTest(null);
+    renderList({ queueFilter: "failed" });
+    expect(await screen.findByText("No matching threads")).toBeTruthy();
+    expect(threadIds()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(await screen.findByText("Parent thread")).toBeTruthy();
+  });
 });
 
 describe("thread-list plugin", () => {

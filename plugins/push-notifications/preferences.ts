@@ -57,10 +57,12 @@ export const NOTIFICATION_LEVEL_LABELS: Record<OwnNotificationLevel, string> = {
   muted: "Muted",
 };
 
-export type PushNotificationKind =
-  | "pending-interaction"
-  | "turn-finished"
-  | "thread-error";
+export const pushNotificationKindSchema = z.enum([
+  "pending-interaction",
+  "turn-finished",
+  "thread-error",
+]);
+export type PushNotificationKind = z.infer<typeof pushNotificationKindSchema>;
 
 export const NOTIFICATION_KINDS_BY_LEVEL: Record<
   NotificationLevel,

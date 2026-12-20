@@ -8,7 +8,11 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { AvailableModel, ProviderInfo, ReasoningLevel } from "@pult/domain";
+import type {
+  AvailableModel,
+  ProviderInfo,
+  ReasoningLevel,
+} from "@pult/domain";
 import { makeProviderInfo } from "@pult/test-helpers/domain-fixtures";
 import type { SystemExecutionOptionsResponse } from "@pult/server-contract";
 import type { ExperimentalProviderModelPickerValue } from "@pult/plugin-sdk";
@@ -23,6 +27,7 @@ import {
   writeCachedProviderList,
 } from "@/lib/provider-list-cache";
 import { sdk } from "@/lib/sdk";
+import { LanguageContext } from "@/lib/i18n";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { PluginProviderModelPicker } from "./PluginProviderModelPicker";
 import { ModelReasoningMenu } from "@/components/pickers/ModelReasoningMenuSplit";
@@ -135,6 +140,85 @@ afterEach(() => {
 });
 
 describe("PluginProviderModelPicker", () => {
+  it("предупреждает о смене Max на High, отменяет по Escape и применяет показанный уровень по клику", async () => {
+    const { queryClient, wrapper } = createQueryClientTestHarness();
+    const providerId = "mist";
+    cacheCatalog(queryClient, providerId, {
+      ...executionOptions([
+        model("peak", "Peak", ["medium", "high", "max"], true),
+        model("ridge", "Ridge", ["low", "medium", "high"]),
+        model("crest", "Crest", ["max"]),
+        { ...model("cloud", "Cloud", ["low"]), reasoningDiscovery: "unknown" },
+      ]),
+      providers: [provider(providerId, "Mist", "Mist ", false)],
+    });
+    const onChange = vi.fn();
+    function Picker() {
+      const [value, setValue] = useState<ExperimentalProviderModelPickerValue>({
+        providerId,
+        model: "peak",
+        reasoningLevel: "max",
+      });
+      return (
+        <LanguageContext.Provider value="ru">
+          <PluginProviderModelPicker
+            value={value}
+            onChange={(next) => {
+              onChange(next);
+              setValue(next);
+            }}
+          />
+        </LanguageContext.Provider>
+      );
+    }
+    render(<Picker />, { wrapper });
+    const trigger = screen.getByRole("button", {
+      name: "Provider, model and reasoning",
+    });
+    fireEvent.click(trigger);
+    const target = screen.getByRole("button", { name: "Ridge" });
+    const hint = "Уровень рассуждения изменится с Max на High";
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    fireEvent.pointerEnter(target);
+    expect(
+      Array.from(
+        screen.getByTitle(hint).querySelectorAll("span[aria-hidden]"),
+        (level) => level.textContent,
+      ),
+    ).toEqual(["Max", "High"]);
+    expect(
+      screen.getByRole("radio", { name: "Max", checked: true }),
+    ).toBeTruthy();
+    fireEvent.pointerLeave(target);
+    expect(status.textContent).toBe("");
+    for (const name of ["Crest", "Cloud", "Peak"]) {
+      fireEvent.pointerEnter(screen.getByRole("button", { name }));
+      expect(status.textContent).toBe("");
+    }
+    fireEvent.pointerEnter(target);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect(screen.queryByTitle(hint)).toBeNull();
+    const row = screen.getByRole("button", { name: "Ridge" });
+    fireEvent.pointerEnter(row);
+    expect(screen.getByTitle(hint)).toBeTruthy();
+    fireEvent.click(row);
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledExactlyOnceWith({
+        providerId,
+        model: "ridge",
+        reasoningLevel: "high",
+      }),
+    );
+    expect(
+      screen.getByRole("radio", { name: "High", checked: true }),
+    ).toBeTruthy();
+    expect(screen.queryByTitle(hint)).toBeNull();
+  });
+
   it("resolves provider, default model, reasoning, and service tier atomically", async () => {
     const { queryClient, wrapper } = createQueryClientTestHarness();
     const hostId = "host-remote";

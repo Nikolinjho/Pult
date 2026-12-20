@@ -10,9 +10,17 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useTranslate } from "@/lib/i18n";
+import {
+  QUEUE_EXIT_MS,
+  useQueueRowExit,
+  useQueueRows,
+  type QueueExit,
+} from "./useQueueRows";
 import {
   useSenderThreadMetadataById,
   type SenderThreadMetadata,
@@ -132,6 +140,8 @@ interface QueuedMessagePreviewText {
 }
 
 interface QueuedMessageRowProps {
+  exit: QueueExit | null;
+  finishExit: (id: string) => void;
   senderLabel: string | null;
   queuedMessage: ThreadQueuedMessage;
   resolveMentionLink?: PromptMentionLinkResolver;
@@ -796,7 +806,7 @@ function QueuedMessageProcessingLine({ label }: { label: string }) {
     >
       <Icon
         name="Spinner"
-        className="size-3 shrink-0 animate-spin"
+        className="size-3 shrink-0 motion-safe:animate-spin"
         aria-hidden
       />
       <span className="min-w-0 truncate">{label}</span>
@@ -805,6 +815,8 @@ function QueuedMessageProcessingLine({ label }: { label: string }) {
 }
 
 const QueuedMessageRow = memo(function QueuedMessageRow({
+  exit,
+  finishExit,
   senderLabel,
   queuedMessage,
   resolveMentionLink,
@@ -825,6 +837,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
   isGroupBoundary,
   threadStatus,
 }: QueuedMessageRowProps) {
+  const t = useTranslate();
   const actionsRef = useRef<HTMLDivElement>(null);
   const focusActionsOnExpandRef = useRef(false);
   useLayoutEffect(() => {
@@ -865,6 +878,8 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
     id: queuedMessage.id,
     disabled: dragDisabled,
   });
+  const exitRef = useQueueRowExit(queuedMessage.id, exit, finishExit);
+  const rowRef = useComposedRefs(setNodeRef, exitRef);
   const rowStyle = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -872,13 +887,17 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
 
   return (
     <li
-      ref={setNodeRef}
+      ref={rowRef}
       style={rowStyle}
-      data-queued-message-row=""
+      inert={exit !== null || undefined}
+      aria-hidden={exit !== null || undefined}
+      data-queued-message-exit={exit ?? undefined}
+      data-queued-message-row={exit === null ? "" : undefined}
       data-queued-message-id={queuedMessage.id}
       data-queued-message-group-boundary-row={isGroupBoundary ? "" : undefined}
       className={cn(
         "group/dispatch-row relative border-b border-border/35 px-2.5 py-0.5",
+        exit && "overflow-hidden",
         !isGroupBoundary && "last:border-b-0",
         isDragging &&
           "z-20 rounded-lg border border-border bg-background opacity-90 shadow-lift",
@@ -1072,13 +1091,15 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                         )}
                         disabled={actionDisabled}
                         onClick={() => onChangeSendTime(queuedMessage.id)}
-                        aria-label={`Change when queued message ${index + 1} sends`}
+                        aria-label={t(
+                          "Change when queued message {number} sends",
+                        ).replace("{number}", String(index + 1))}
                       >
                         <Icon name="Calendar" className="size-4" aria-hidden />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent className="max-md:hidden">
-                      Change send time
+                      {t("Change send time")}
                     </TooltipContent>
                   </Tooltip>
                 ) : null}
@@ -1264,9 +1285,27 @@ function QueuedMessageInlineEditorSlot({
   );
 }
 
-export function QueuedMessagesList({
+export function QueuedMessagesList(props: QueuedMessagesListProps) {
+  const queue = useQueueRows(props);
+  if (!queue.rows.length && !props.inlineEditor) return null;
+  return (
+    <QueuedMessagesCard
+      {...props}
+      {...queue}
+      expanded={props.expanded || props.queuedMessages.length === 0}
+    />
+  );
+}
+
+function QueuedMessagesCard({
+  rows,
+  finishExit,
+  setDragging,
+  sendTimeQueuedMessage,
+  setSendTimeQueuedMessageId,
   attachedToComposer,
   queuedMessages,
+  sendTimeQueue = queuedMessages,
   resolveMentionLink,
   sendAction,
   sendDisabled,
@@ -1283,14 +1322,14 @@ export function QueuedMessagesList({
   expanded,
   onExpandedChange,
   threadStatus,
-}: QueuedMessagesListProps) {
+}: QueuedMessagesListProps & ReturnType<typeof useQueueRows>) {
+  const t = useTranslate();
   const senderThreadMetadataById = useSenderThreadMetadataById();
-  const processingLabel =
-    processingAction === "edit"
-      ? "Editing…"
-      : processingAction === "delete"
-        ? "Deleting…"
-        : "Sending…";
+  const processingLabels = {
+    edit: t("Editing…"),
+    delete: t("Deleting…"),
+    send: t("Sending…"),
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 4 },
@@ -1518,6 +1557,7 @@ export function QueuedMessagesList({
   );
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      setDragging(false);
       if (!event.over) {
         return;
       }
@@ -1539,7 +1579,7 @@ export function QueuedMessagesList({
 
       onReorder(dragResult.request);
     },
-    [combinedIds, onReorder, onSetGroupBoundary, orderedMessages],
+    [combinedIds, onReorder, onSetGroupBoundary, orderedMessages, setDragging],
   );
   const restrictToListBounds = useCallback<Modifier>(
     ({ draggingNodeRect, transform }) => {
@@ -1590,21 +1630,13 @@ export function QueuedMessagesList({
     },
     [onEdit, openWorkspace],
   );
-  const [sendTimeQueuedMessageId, setSendTimeQueuedMessageId] = useState<
-    string | null
-  >(null);
-  const sendTimeQueuedMessage =
-    sendTimeQueuedMessageId === null
-      ? null
-      : (queuedMessages.find(
-          (queuedMessage) =>
-            queuedMessage.id === sendTimeQueuedMessageId &&
-            queuedMessage.state === "scheduled",
-        ) ?? null);
-  const handleOpenSendTime = useCallback((id: string) => {
-    setExpandedMobileActionsId(null);
-    setSendTimeQueuedMessageId(id);
-  }, []);
+  const handleOpenSendTime = useCallback(
+    (id: string) => {
+      setExpandedMobileActionsId(null);
+      setSendTimeQueuedMessageId(id);
+    },
+    [setSendTimeQueuedMessageId],
+  );
   const windowHeight = useWindowHeight();
   const systemNoticeCount = queuedMessages.filter(
     (queuedMessage) => queuedMessage.systemNotice !== null,
@@ -1640,17 +1672,8 @@ export function QueuedMessagesList({
   const queueItems: ReactNode[] = [];
   let messageIndex = 0;
   let inlineEditorInserted = false;
-  for (const id of combinedIds) {
-    if (id === GROUP_DIVIDER_ID) {
-      queueItems.push(
-        <SortableGroupBoundaryHandle
-          key={GROUP_DIVIDER_ID}
-          disabled={sortingDisabled || inlineEditor !== undefined}
-        />,
-      );
-      continue;
-    }
-    const queuedMessage = orderedMessages.find((message) => message.id === id);
+  for (const { message, exit, isProcessing } of rows) {
+    const queuedMessage = exit ? message : orderedMessages[messageIndex];
     if (!queuedMessage) continue;
     if (
       inlineEditor &&
@@ -1669,6 +1692,8 @@ export function QueuedMessagesList({
       queueItems.push(
         <QueuedMessageRow
           key={queuedMessage.id}
+          exit={exit}
+          finishExit={finishExit}
           queuedMessage={queuedMessage}
           senderLabel={queuedMessageSenderLabel(
             queuedMessage,
@@ -1676,9 +1701,12 @@ export function QueuedMessagesList({
           )}
           resolveMentionLink={resolveMentionLink}
           index={messageIndex}
-          isProcessing={processingMessageId === queuedMessage.id}
-          processingLabel={processingLabel}
+          isProcessing={
+            exit ? isProcessing : processingMessageId === queuedMessage.id
+          }
+          processingLabel={processingLabels[exit ?? processingAction ?? "send"]}
           dragDisabled={
+            exit !== null ||
             sortingDisabled ||
             inlineEditor !== undefined ||
             queuedMessage.systemNotice !== null
@@ -1689,12 +1717,21 @@ export function QueuedMessagesList({
           mobileActionsExpanded={expandedMobileActionsId === queuedMessage.id}
           onExpandMobileActions={setExpandedMobileActionsId}
           compact={mode !== "workspace"}
-          isGroupBoundary={messageIndex === groupBoundaryIndex}
+          isGroupBoundary={!exit && messageIndex === groupBoundaryIndex}
           threadStatus={threadStatus}
           onSend={onSend}
           onEdit={handleEdit}
           onChangeSendTime={handleOpenSendTime}
           onDelete={onDelete}
+        />,
+      );
+    }
+    if (exit) continue;
+    if (orderedMessages.length > 1 && messageIndex === groupBoundaryIndex) {
+      queueItems.push(
+        <SortableGroupBoundaryHandle
+          key={GROUP_DIVIDER_ID}
+          disabled={sortingDisabled || inlineEditor !== undefined}
         />,
       );
     }
@@ -1709,22 +1746,32 @@ export function QueuedMessagesList({
     );
   }
 
-  if (queuedMessages.length === 0 && !inlineEditor) return null;
+  const exiting = rows.length > queuedMessages.length;
+  const closing = exiting && queuedMessages.length === 0;
 
   return (
     <PromptStackCard
       rootRef={surfaceRef}
       ariaLabel="Queued messages"
-      style={{ height: surfaceHeight }}
+      style={{
+        height: closing ? 0 : surfaceHeight,
+        ...(exiting ? { transitionDuration: `${QUEUE_EXIT_MS}ms` } : {}),
+      }}
       className={cn(
         "relative z-10 flex min-h-0 flex-col overflow-hidden bg-surface-raised-solid shadow-lift",
         inlineEditor || !attachedToComposer
           ? "mb-0 rounded-xl pb-4"
           : "-mb-5 rounded-xl rounded-b-none border-b-0 pb-3",
-        "transition-[height,margin,border-radius,padding] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+        "transition-[height,margin,border-radius,padding,opacity] duration-[260ms] motion-reduce:transition-none",
+        exiting ? "ease-out" : "ease-[cubic-bezier(0.16,1,0.3,1)]",
+        closing && "pointer-events-none mb-0 pb-0 opacity-0",
       )}
     >
-      <header data-queued-messages-mode={mode} className="shrink-0">
+      <header
+        data-queued-messages-mode={mode}
+        className="shrink-0"
+        inert={closing || undefined}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -1763,8 +1810,8 @@ export function QueuedMessagesList({
         className="relative min-h-0 flex-1"
         id={listId}
         data-queued-messages-scroll-frame=""
-        aria-hidden={mode === "collapsed"}
-        inert={mode === "collapsed" ? true : undefined}
+        aria-hidden={closing || mode === "collapsed"}
+        inert={closing || mode === "collapsed" || undefined}
       >
         <div
           ref={scrollRef}
@@ -1777,6 +1824,8 @@ export function QueuedMessagesList({
             sensors={sensors}
             collisionDetection={queuedMessageCollisionDetection}
             modifiers={[restrictToListBounds, snapGroupBoundaryToRowStroke]}
+            onDragStart={() => setDragging(true)}
+            onDragCancel={() => setDragging(false)}
             onDragEnd={handleDragEnd}
           >
             <SortableContext items={sortableIds} strategy={sortingStrategy}>
@@ -1805,7 +1854,7 @@ export function QueuedMessagesList({
         ) : null}
       </div>
       {isExpanded ? (
-        <div className="shrink-0">
+        <div className="shrink-0" inert={closing || undefined}>
           <PromptStackCollapseRow
             buttonRef={collapseRef}
             className={cn(
@@ -1820,6 +1869,7 @@ export function QueuedMessagesList({
       ) : null}
       <QueuedMessageSendTimeDialog
         queuedMessage={sendTimeQueuedMessage}
+        queuedMessages={sendTimeQueue}
         onOpenChange={(open) => {
           if (!open) setSendTimeQueuedMessageId(null);
         }}

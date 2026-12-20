@@ -1,10 +1,16 @@
+import { openUsageDatabase } from "./usage-database.js";
+import {
+  createUsageHistoryStore,
+  usageHistoryId,
+} from "./usage-history-store.js";
+import { compareAccounts, comparisonSchema } from "./usage-comparison.js";
 import { createLimitNoticeStore } from "./limit-notice-store.js";
 import {
   normalizeUsageMeasurement,
   selectUsageResources,
 } from "./usage-normalization.js";
 import { defineRpcContract, type PultPluginApi } from "@pult/plugin-sdk";
-import { z } from "zod/mini";
+import { z } from "zod";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   limitReachedChannel,
@@ -13,6 +19,9 @@ import {
 } from "./limit-notification.js";
 import {
   usageSnapshotSchema,
+  usageSampleSchema,
+  usageProviderSchema,
+  usageWindowSchema,
   type ProviderUsage,
   type UsageMachine,
   type UsageProvider,
@@ -47,6 +56,33 @@ export const providerUsageRpcContract = defineRpcContract({
       maxAgeMs: z.number().check(z.int(), z.nonnegative()),
     }),
     output: usageSnapshotSchema,
+    experimental_description:
+      "List sources and accounts. Specify providerIds to collect measurements. Set force to true to request new measurements. Each window includes a historyId.",
+  },
+  getUsageHistory: {
+    input: z.strictObject({
+      historyId: z.string().check(z.regex(/^[a-f0-9]{64}$/u)),
+    }),
+    output: z.strictObject({ samples: z.array(usageSampleSchema) }),
+    experimental_description:
+      "Read up to 512 measurements from the last 14 days for one window. Use the historyId from getUsage. The oldest measurement comes first.",
+  },
+  compareUsage: {
+    input: z.strictObject({
+      machineId: z.string().check(z.minLength(1)),
+      providerId: z.string().check(z.minLength(1)),
+      comparison: comparisonSchema,
+    }),
+    output: z.strictObject({
+      rows: z.array(
+        z.strictObject({
+          account: usageProviderSchema,
+          quota: z.nullable(usageWindowSchema),
+        }),
+      ),
+    }),
+    experimental_description:
+      "Compare accounts for one provider and period. The comparison excludes model quotas. Set highOnly to true to select accounts that use at least 80%.",
   },
 });
 
@@ -67,16 +103,26 @@ function normalizedTint(
 }
 
 function normalizedUsage(
-  usage: Resource["usage"] | undefined,
-): ProviderUsage | null {
-  if (usage === undefined) return null;
+  measurement: UsageMeasurement,
+  resourceKey: string,
+): ProviderUsage {
+  const { usage } = measurement;
   switch (usage.status) {
     case "ok":
       return {
         status: "ok",
+        observedAt:
+          measurement.observedAt !== null &&
+          Number.isFinite(new Date(measurement.observedAt).getTime())
+            ? measurement.observedAt
+            : null,
         accountEmail: usage.accountEmail || null,
         planLabel: usage.planLabel || null,
         windows: usage.windows.map((window) => ({
+          id: window.id,
+          kind: window.kind ?? "custom",
+          model: window.model,
+          historyId: usageHistoryId(resourceKey, measurement, window),
           label: window.label,
           usedPercent: window.usedPercent,
           resetsAt: window.resetsAt || null,
@@ -106,7 +152,7 @@ function normalizedProvider(
     Provider,
     "id" | "displayName" | "logoUrl" | "icon" | "strings"
   >,
-  usage: Resource["usage"] | undefined,
+  usage: ProviderUsage | null,
 ): UsageProvider {
   return {
     id: provider.id,
@@ -124,13 +170,13 @@ function normalizedProvider(
       "Your " +
         provider.displayName +
         " session expired. Sign in again, then reload usage.",
-    usage: normalizedUsage(usage),
+    usage,
   };
 }
 
 function resourceProvider(
   resource: UsageResourceList["resources"][number],
-  measurement: UsageMeasurement | undefined,
+  usage: ProviderUsage | null,
   pluginId: string,
   providers: Provider[],
 ): UsageProvider {
@@ -144,7 +190,7 @@ function resourceProvider(
         displayName: resource.providerId,
         logoUrl: null,
       },
-      measurement?.usage,
+      usage,
     ),
     ...(resource.scope.kind === "shared"
       ? {
@@ -157,7 +203,9 @@ function resourceProvider(
     id: `${pluginId}:${resource.id}`,
     accountLabel:
       resource.scope.kind === "shared"
-        ? (measurement?.usage.accountEmail ?? resource.label)
+        ? usage?.status === "ok"
+          ? (usage.accountEmail ?? resource.label)
+          : resource.label
         : null,
   };
 }
@@ -181,7 +229,9 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
     },
   });
   const dueProviders = new Set<string>();
-  const recordThreshold = createLimitNoticeStore(pult.storage);
+  const db = openUsageDatabase(pult.storage);
+  const recordThreshold = createLimitNoticeStore(db);
+  const history = createUsageHistoryStore(db);
   const blockedByThread = new Map<
     string,
     { id: number; attempt: number; at: number }
@@ -189,50 +239,103 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
   const inventories = new Map<string, SourceResult>();
   const measurements = new Map<
     string,
-    { value: UsageMeasurement; loadedAt: number }
+    { value: UsageMeasurement; usage: ProviderUsage; loadedAt: number }
   >();
   const failures = new Map<string, string>();
   const pending = new Map<
     string,
-    { force: boolean; promise: Promise<UsageMeasurement> }
+    { force: boolean; promise: Promise<UsageMeasurement | null> }
   >();
-  const keyOf = (pluginId: string, resourceId: string) =>
-    JSON.stringify([pluginId, resourceId]);
+  const keyOf = (
+    pluginId: string,
+    resource: UsageResourceList["resources"][number],
+  ) =>
+    JSON.stringify([
+      pluginId,
+      resource.id,
+      resource.providerId,
+      resource.scope.kind === "shared" ? null : resource.scope.hostId,
+    ]);
+  const isCurrent = (
+    pluginId: string,
+    resource: UsageResourceList["resources"][number],
+  ) =>
+    inventories
+      .get(pluginId)
+      ?.resources.some(
+        (item) =>
+          item.id === resource.id &&
+          item.accountKey === resource.accountKey &&
+          keyOf(pluginId, item) === keyOf(pluginId, resource),
+      );
+  const record = (key: string, usage: ProviderUsage | null) => {
+    try {
+      history.record(measurements.get(key)?.usage, usage);
+    } catch (error) {
+      pult.log.warn(`Usage history write failed: ${String(error)}`);
+    }
+  };
   const fetchResource = async (
     pluginId: string,
-    resourceId: string,
+    resource: UsageResourceList["resources"][number],
     force: boolean,
-  ): Promise<UsageMeasurement> => {
-    const key = keyOf(pluginId, resourceId);
-    const running = pending.get(key);
+  ): Promise<UsageMeasurement | null> => {
+    const key = keyOf(pluginId, resource);
+    const pendingKey = JSON.stringify([key, resource.accountKey]);
+    const running = pending.get(pendingKey);
     if (running) {
       if (!force || running.force) return running.promise;
       await running.promise.catch(() => undefined);
-      return fetchResource(pluginId, resourceId, force);
+      return fetchResource(pluginId, resource, force);
     }
     const promise = pult.sdk.plugins
       .callRpc({
         pluginId,
         method: usageFetchMethod,
-        input: { resourceId, refresh: force },
+        input: { resourceId: resource.id, refresh: force },
         outputSchema: usageSourceRpcContract[usageFetchMethod].output,
         signal: AbortSignal.timeout(45_000),
       })
       .then((raw) => {
-        const value = normalizeUsageMeasurement(raw);
+        if (!isCurrent(pluginId, resource)) return null;
+        const value = normalizeUsageMeasurement({
+          ...raw,
+          accountKey: raw.accountKey ?? resource.accountKey ?? null,
+        });
+        const previous = measurements.get(key);
+        if (
+          value.accountKey &&
+          previous &&
+          previous.value.accountKey !== value.accountKey
+        )
+          measurements.delete(key);
         if (value.usage.status === "error") {
+          record(key, null);
           failures.set(
             key,
             value.usage.message || "Usage could not be refreshed.",
           );
           return value;
         }
-        measurements.set(key, { value, loadedAt: Date.now() });
+        const usage = normalizedUsage(value, key);
+        const cached = measurements.get(key);
+        if (
+          usage.status === "ok" &&
+          cached?.usage.status === "ok" &&
+          usage.observedAt !== null &&
+          cached.usage.observedAt !== null &&
+          (usage.observedAt < cached.usage.observedAt ||
+            (failures.has(key) && usage.observedAt === cached.usage.observedAt))
+        ) {
+          return null;
+        }
+        record(key, usage);
+        measurements.set(key, { value, usage, loadedAt: Date.now() });
         failures.delete(key);
         return value;
       })
-      .finally(() => pending.delete(key));
-    pending.set(key, { force, promise });
+      .finally(() => pending.delete(pendingKey));
+    pending.set(pendingKey, { force, promise });
     return promise;
   };
   const knownAccounts = (providerId: string): Set<string> => {
@@ -240,7 +343,7 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
     for (const source of inventories.values()) {
       for (const resource of source.resources) {
         if (resource.providerId !== providerId) continue;
-        const key = keyOf(source.pluginId, resource.id);
+        const key = keyOf(source.pluginId, resource);
         accounts.add(
           measurements.get(key)?.value.accountKey ?? resource.accountKey ?? key,
         );
@@ -358,7 +461,19 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
     }
     const keys = new Set(
       [...inventories.values()].flatMap((source) =>
-        source.resources.map((resource) => keyOf(source.pluginId, resource.id)),
+        source.resources.map((resource) => {
+          const key = keyOf(source.pluginId, resource);
+          const cached = measurements.get(key);
+          if (
+            cached &&
+            resource.accountKey &&
+            resource.accountKey !== cached.value.accountKey
+          ) {
+            measurements.delete(key);
+            failures.delete(key);
+          }
+          return key;
+        }),
       ),
     );
     for (const key of [...measurements.keys(), ...failures.keys()])
@@ -391,7 +506,7 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
     for (let offset = 0; offset < selected.length; offset += 3) {
       await Promise.all(
         selected.slice(offset, offset + 3).map(async ({ source, resource }) => {
-          const key = keyOf(source.pluginId, resource.id);
+          const key = keyOf(source.pluginId, resource);
           const cached = measurements.get(key);
           if (
             !request.force &&
@@ -402,11 +517,14 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
           try {
             const measurement = await fetchResource(
               source.pluginId,
-              resource.id,
+              resource,
               request.force,
             );
-            observeUsage(resource, key, measurement, notificationFrequency);
+            if (measurement)
+              observeUsage(resource, key, measurement, notificationFrequency);
           } catch {
+            if (!isCurrent(source.pluginId, resource)) return;
+            record(key, null);
             failures.set(key, "Usage could not be refreshed.");
           }
         }),
@@ -453,18 +571,17 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
         candidates.filter((candidate) => candidate.machineId === machine.id),
         ({ source, resource }) => ({
           ...resource,
-          accountKey: measurements.has(keyOf(source.pluginId, resource.id))
-            ? measurements.get(keyOf(source.pluginId, resource.id))!.value
-                .accountKey
-            : resource.accountKey,
+          accountKey:
+            measurements.get(keyOf(source.pluginId, resource))?.value
+              .accountKey ?? resource.accountKey,
         }),
       );
       for (const { source, resource } of visible) {
-        const key = keyOf(source.pluginId, resource.id);
+        const key = keyOf(source.pluginId, resource);
         const cached = measurements.get(key);
         const provider = resourceProvider(
           resource,
-          cached?.value,
+          cached?.usage ?? null,
           source.pluginId,
           providers,
         );
@@ -488,7 +605,35 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
       );
     return { machines };
   };
-  pult.rpc.register(providerUsageRpcContract, { getUsage: readUsage });
+  pult.rpc.register(
+    providerUsageRpcContract,
+    {
+      getUsage: readUsage,
+      async getUsageHistory({ historyId }) {
+        return { samples: history.samples(historyId) };
+      },
+      async compareUsage({ machineId, providerId, comparison }) {
+        const { machines } = await readUsage({
+          machineIds: [machineId],
+          providerIds: [providerId],
+          force: false,
+          maxAgeMs: 60_000,
+        });
+        const accounts =
+          machines
+            .find((machine) => machine.id === machineId)
+            ?.providers.filter(
+              (provider) => provider.providerId === providerId,
+            ) ?? [];
+        return {
+          rows: compareAccounts(accounts, comparison).map(
+            ({ account, quota }) => ({ account, quota }),
+          ),
+        };
+      },
+    },
+    { experimental_discoverable: true },
+  );
   const markDirty = () => {
     for (const value of measurements.values()) value.loadedAt = 0;
   };
@@ -612,5 +757,7 @@ export default function providerUsagePlugin(pult: PultPluginApi): void {
     publishRetry(entry, entry.sendAt),
   );
   pult.events.on("message.cancelled", ({ entry }) => publishRetry(entry, null));
-  pult.events.on("message.dispatched", ({ entry }) => publishRetry(entry, null));
+  pult.events.on("message.dispatched", ({ entry }) =>
+    publishRetry(entry, null),
+  );
 }

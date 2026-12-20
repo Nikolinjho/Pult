@@ -20,6 +20,7 @@ import {
   setPluginSlotRegistrations,
   removePluginSlotRegistrations,
 } from "@/lib/plugin-slots";
+import { LanguageContext } from "@/lib/i18n";
 import { KeyboardSettingsSection } from "./KeyboardSettingsSection";
 
 const testState = vi.hoisted(() => {
@@ -630,6 +631,163 @@ describe("KeyboardSettingsSection", () => {
     expect(testState.generalMutate).toHaveBeenCalledWith({
       showKeyboardHints: false,
     });
+  });
+
+  it("показывает зажатые модификаторы на Mac и записывает физическую клавишу только после завершения сочетания", () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    render(
+      <LanguageContext.Provider value="ru">
+        <KeyboardSettingsSection />
+      </LanguageContext.Provider>,
+    );
+    const recorder = screen.getByRole("button", {
+      name: /^Назначить сочетание для команды «Новый тред»/,
+    });
+    fireEvent.click(recorder);
+    fireEvent.keyDown(recorder, { key: "Meta", metaKey: true });
+    expect(recorder.textContent).toBe("⌘");
+    fireEvent.keyDown(recorder, {
+      key: "Shift",
+      metaKey: true,
+      shiftKey: true,
+    });
+    expect(recorder.textContent).toBe("⇧ ⌘");
+    expect(screen.getByRole("status").textContent).toContain("Жду клавишу");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.keyUp(recorder, { key: "Shift", metaKey: true });
+    expect(recorder.textContent).toBe("⌘");
+    fireEvent.keyUp(recorder, { key: "Meta" });
+    expect(recorder.textContent).toBe("Нажми клавиши");
+    expect(testState.mutate).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(recorder, { key: "Meta", metaKey: true });
+    fireEvent.keyDown(recorder, { key: "л", code: "KeyK", metaKey: true });
+    expect(testState.mutate).toHaveBeenCalledTimes(1);
+    expect(testState.mutate.mock.lastCall?.[0]).toEqual([
+      {
+        command: "thread.new",
+        platform: "mac",
+        shortcut: expect.objectContaining({
+          key: "k",
+          mod: true,
+          shift: false,
+        }),
+      },
+    ]);
+    expect(recorder.textContent).toBe("⌘ K");
+  });
+
+  it("различает ошибку, ожидание клавиши и отмену без сохранения", () => {
+    render(<KeyboardSettingsSection />);
+    const recorder = screen.getByRole("button", {
+      name: /^Record shortcut for New thread,/,
+    });
+    fireEvent.click(recorder);
+    fireEvent.keyDown(recorder, { key: "a" });
+    expect(screen.getByRole("alert").textContent).toContain("Use Command");
+    fireEvent.keyDown(recorder, { key: "Control", ctrlKey: true });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.keyDown(recorder, { key: "Alt", ctrlKey: true, altKey: true });
+    expect(recorder.textContent).toBe("Ctrl + Alt");
+    expect(screen.getByRole("status").textContent).toContain(
+      "Waiting for a key",
+    );
+    fireEvent.keyDown(recorder, {
+      key: "Enter",
+      ctrlKey: true,
+      isComposing: true,
+    });
+    fireEvent.keyDown(recorder, { key: "Escape", keyCode: 229 });
+    fireEvent.keyDown(recorder, { key: "x", ctrlKey: true, repeat: true });
+    expect(recorder.textContent).toBe("Ctrl + Alt");
+    fireEvent.keyDown(recorder, { key: "Escape" });
+    expect(recorder.textContent).toBe("Ctrl + Shift + O");
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(recorder);
+    expect(recorder.textContent).toBe("Press keys");
+    fireEvent.keyDown(recorder, { key: "Dead", altKey: true });
+    expect(screen.getByRole("alert").textContent).toContain("non-modifier");
+    fireEvent.blur(recorder);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(testState.mutate).not.toHaveBeenCalled();
+  });
+
+  it("пропускает Tab и Shift+Tab, отменяет запись при уходе из поля или окна", () => {
+    render(<KeyboardSettingsSection />);
+    const recorder = screen.getByRole("button", {
+      name: /^Record shortcut for Choose answer 1,/,
+    });
+    for (const shiftKey of [true, false]) {
+      fireEvent.click(recorder);
+      if (shiftKey) fireEvent.keyDown(recorder, { key: "Shift", shiftKey });
+      expect(fireEvent.keyDown(recorder, { key: "Tab", shiftKey })).toBe(true);
+      fireEvent.blur(recorder);
+      expect(recorder.getAttribute("aria-pressed")).toBe("false");
+    }
+    fireEvent.click(recorder);
+    fireEvent.keyDown(recorder, { key: "AltGraph", altKey: true });
+    expect(recorder.textContent).toBe("Alt");
+    fireEvent.blur(window);
+    expect(recorder.textContent).toBe("1");
+    expect(testState.mutate).not.toHaveBeenCalled();
+  });
+
+  it("очищает выбранные кнопками клавиши без сброса привязки и проверяет конфликт до замены", () => {
+    render(<KeyboardSettingsSection />);
+    const recorder = screen.getByRole("button", {
+      name: /^Record shortcut for Rename thread,/,
+    });
+    fireEvent.click(recorder);
+    const control = screen.getByRole("button", { name: "Control" });
+    fireEvent.click(control);
+    expect(recorder.textContent).toBe("Ctrl");
+    fireEvent.click(screen.getByRole("button", { name: "Clear keys" }));
+    expect(recorder.textContent).toBe("Press keys");
+    expect(control.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(control);
+    fireEvent.click(screen.getByRole("button", { name: "Shift" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose a key" }));
+    fireEvent.click(screen.getByRole("button", { name: "O" }));
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Ctrl + Shift + O");
+    expect(alert.textContent).toContain("New thread");
+    expect(testState.mutate).not.toHaveBeenCalled();
+    fireEvent.click(recorder);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Control" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose a key" }));
+    fireEvent.click(screen.getByRole("button", { name: "T" }));
+    expect(testState.mutate.mock.lastCall?.[0]).toEqual([
+      {
+        command: "thread.rename",
+        platform: "linux",
+        shortcut: expect.objectContaining({
+          key: "t",
+          mod: true,
+          shift: false,
+        }),
+      },
+    ]);
+  });
+
+  it("находит команды по русским словам и английским названиям в русских настройках", () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <KeyboardSettingsSection />
+      </LanguageContext.Provider>,
+    );
+    const input = screen.getByRole("textbox", {
+      name: "Поиск сочетаний клавиш",
+    });
+    for (const [query, title] of [
+      ["журнал", "Открыть локальные логи"],
+      ["address", "Фокус на адресной строке"],
+      ["New thread", "Новый тред"],
+    ]) {
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByText(title)).toBeDefined();
+    }
   });
 
   it("records, clears, and resets a command shortcut", () => {

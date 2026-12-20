@@ -58,3 +58,38 @@ it("показывает подсказку и не читает диск, ес�
   );
   expect(view.rpcCalls).toHaveLength(0);
 });
+
+it("отключает жест на время поиска и не сохраняет его глубину после очистки", async () => {
+  const view = renderSlot(
+    { component: FilesTab },
+    { threadId: "thr-c", environment: { id: "env-c" } },
+    {
+      pluginId: "pult--files",
+      experimental_rpcContract: filesContract,
+      uiPreferences: { "appearance.language": "ru" },
+      rpc: {
+        tree: () => ({
+          root: "/work/sample",
+          truncated: false,
+          entries: [{ path: "ink/pad/leaf.txt", kind: "file" as const }],
+        }),
+      },
+    },
+  );
+  const root = await screen.findByRole("treeitem", { name: "ink" });
+  const search = screen.getByLabelText("Поиск файлов");
+  fireEvent.click(screen.getByText("ink"));
+  fireEvent.keyDown(root, { key: "ArrowRight", shiftKey: true });
+  expect(screen.getByRole("status").textContent).toBe("Глубина · 2");
+  fireEvent.change(search, { target: { value: "leaf" } });
+  expect(root.querySelector("[data-depth-handle]")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByText("leaf.txt")).toBeTruthy();
+  fireEvent.keyDown(root, { key: "ArrowLeft", shiftKey: true });
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.change(search, { target: { value: "" } });
+  expect(root.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.queryByText("leaf.txt")).toBeNull();
+  expect(root.querySelector("[data-depth-handle]")).toBeTruthy();
+  expect(view.navigateCalls).toHaveLength(0);
+});

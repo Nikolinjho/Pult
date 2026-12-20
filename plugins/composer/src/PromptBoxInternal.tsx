@@ -20,6 +20,7 @@ import {
   type ExperimentalComposerCommandSuggestion,
   type ExperimentalComposerEditor,
   type ExperimentalComposerEditorState,
+  type ExperimentalComposerFailedUpload,
   type ExperimentalComposerAction,
   type ExperimentalComposerInput,
   type ExperimentalDroppedThreadMention,
@@ -86,6 +87,9 @@ import { blurActiveKeyboardInputWithin } from "@/components/ui/overlay-trigger";
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import { cn } from "@/lib/utils";
 import { AttachmentPreview } from "./AttachmentPreview";
+import type { AttachmentMentionAction } from "./AttachmentMentionHandle";
+import { AttachmentMentionPreview } from "./editor/attachment-mention";
+import { FailedAttachmentUploads } from "./FailedAttachmentUploads";
 import { areDraftsEqual, isDraftEmpty } from "./composer-draft";
 import {
   commandMentionTarget,
@@ -1074,6 +1078,7 @@ export function PromptBoxInternal({
   const {
     items: attachments = [],
     pendingUploads,
+    experimental_failedUploads: failedUploads,
     isAttaching = false,
     error: attachmentError = null,
     onAttachFiles,
@@ -1386,8 +1391,9 @@ export function PromptBoxInternal({
     attachmentNamesRef.current = new Set([
       ...attachments.map((attachment) => attachment.name),
       ...(pendingUploads ?? []).map((upload) => upload.file.name),
+      ...(failedUploads ?? []).map((upload) => upload.file.name),
     ]);
-  }, [attachments, pendingUploads]);
+  }, [attachments, failedUploads, pendingUploads]);
 
   useEffect(() => {
     onUpdateAttachmentsRef.current = onUpdateAttachments;
@@ -1463,10 +1469,11 @@ export function PromptBoxInternal({
     [removeHistoryAttachments, restoreHistoryAttachments],
   );
 
-  const attachFilesWithHistory = useCallback(
-    (files: File[], recordHistory?: (id: string, editor: Editor) => void) => {
-      const attach = onAttachFilesRef.current;
-      if (!attach || files.length === 0) return;
+  const uploadWithHistory = useCallback(
+    (
+      upload: () => Promise<readonly ComposerAttachment[]>,
+      recordHistory?: (id: string, editor: Editor) => void,
+    ) => {
       const id = nanoid();
       const entry: AttachmentHistoryEntry = {
         attachments: null,
@@ -1480,15 +1487,57 @@ export function PromptBoxInternal({
         if (recordHistory) recordHistory(id, currentEditor);
         else recordAttachmentHistory(currentEditor.view, id, true);
       }
-      void attach(
-        withUniqueAttachmentNames(files, attachmentNamesRef.current),
-      ).then((added) => {
+      return upload().then((added) => {
+        if (entry.draftKey !== attachmentDraftKeyRef.current) return [];
         entry.attachments = added;
-        if (!entry.present) removeHistoryAttachments(entry, added);
+        if (entry.present) return added;
+        removeHistoryAttachments(entry, added);
+        return [];
       });
     },
     [removeHistoryAttachments],
   );
+
+  const attachFilesWithHistory = useCallback(
+    (files: File[], recordHistory?: (id: string, editor: Editor) => void) => {
+      const attach = onAttachFilesRef.current;
+      if (!attach || files.length === 0) return;
+      void uploadWithHistory(
+        () =>
+          attach(withUniqueAttachmentNames(files, attachmentNamesRef.current)),
+        recordHistory,
+      );
+    },
+    [uploadWithHistory],
+  );
+
+  const recoverUpload = async (
+    upload: ExperimentalComposerFailedUpload,
+    replacement?: File,
+  ) => {
+    const { recovery } = upload;
+    if (recovery.kind === "retry") {
+      return uploadWithHistory(() => recovery.run());
+    }
+    if (replacement) {
+      const taken = new Set(attachmentNamesRef.current);
+      taken.delete(upload.file.name);
+      const [file] = withUniqueAttachmentNames([replacement], taken);
+      if (file) return uploadWithHistory(() => recovery.run(file));
+    }
+    return [];
+  };
+
+  const failedAttachmentRows = failedUploads ? (
+    <FailedAttachmentUploads
+      key={composerKey}
+      uploads={failedUploads}
+      attached={attachments.length}
+      pending={pendingUploads?.length ?? 0}
+      disabled={isSubmitting || composerInputLocked || showVoiceActionGroup}
+      onRecover={recoverUpload}
+    />
+  ) : null;
 
   const removeAttachment = useCallback(
     (path: string) => {
@@ -1718,6 +1767,7 @@ export function PromptBoxInternal({
         resolveThreads: (threadIds, signal, onBatch) =>
           rendererRef.current.threadLinks.resolve(threadIds, signal, onBatch),
       }),
+      AttachmentMentionPreview,
       AttachmentHistory.configure({
         onChange: (id, present) =>
           setAttachmentPresenceRef.current(id, present),
@@ -2454,12 +2504,14 @@ export function PromptBoxInternal({
       editor: targetEditor,
       range,
       pills,
+      leadingText = "",
       trailingText,
       dismissedTrigger,
     }: {
       editor: Editor;
       range: { from: number; to: number };
       pills: readonly { mention: MentionTarget; serializedText: string }[];
+      leadingText?: string;
       trailingText: string;
       dismissedTrigger: DismissedTriggerRange | null;
     }) => {
@@ -2474,8 +2526,8 @@ export function PromptBoxInternal({
         targetEditor
           .chain()
           .focus()
-          .deleteRange(range)
-          .insertContent([
+          .insertContentAt(range, [
+            ...(leadingText ? [{ type: "text", text: leadingText }] : []),
             ...pills.flatMap(({ mention, serializedText }, index) => [
               ...(index > 0 ? [{ type: "text", text: " " }] : []),
               {
@@ -2496,6 +2548,29 @@ export function PromptBoxInternal({
     },
     [finishApply, setComposerMenu],
   );
+
+  const insertAttachmentMention: AttachmentMentionAction["insert"] = (
+    mention,
+    position,
+  ) => {
+    if (!editor || editor.isDestroyed || !editor.isEditable) return;
+    const { doc } = editor.state;
+    const previous = doc.resolve(position).nodeBefore;
+    const needsSpace =
+      previous &&
+      previous.type.name !== "hardBreak" &&
+      !/\s$/u.test(previous.text ?? "");
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    insertPromptMentionPill({
+      editor,
+      range: { from: position, to: position },
+      pills: [{ mention, serializedText: `@${mention.label}` }],
+      leadingText: needsSpace ? " " : "",
+      trailingText: mentionPillTrailingText(doc, position),
+      dismissedTrigger: null,
+    });
+    editor.view.dispatch(closeHistory(editor.state.tr));
+  };
 
   const insertDroppedThreads = useCallback(
     (
@@ -3393,6 +3468,7 @@ export function PromptBoxInternal({
           onDiscard={voice.discard}
         />
       ) : null}
+      {showCompactLayout ? failedAttachmentRows : null}
       <div
         data-promptbox-layout=""
         className={cn(COLLAPSING_GRID_CLASS, showCompactLayout && "relative")}
@@ -3521,6 +3597,15 @@ export function PromptBoxInternal({
                 inert={showVoiceActionGroup ? true : undefined}
               >
                 <AttachmentPreview
+                  key={composerKey}
+                  mentionAction={
+                    editor &&
+                    !composerInputLocked &&
+                    !isSubmitting &&
+                    !showVoiceActionGroup
+                      ? { editor, insert: insertAttachmentMention }
+                      : undefined
+                  }
                   attachments={attachments}
                   pendingUploads={pendingUploads}
                   attachmentProjectId={attachmentProjectId}
@@ -3531,7 +3616,8 @@ export function PromptBoxInternal({
                   }
                 />
 
-                {attachmentError ? (
+                {failedAttachmentRows}
+                {attachmentError && attachmentError !== failedUploads?.[0]?.reason ? (
                   <div className="mx-3 mb-1 mt-1 text-xs text-destructive">
                     {attachmentError}
                   </div>

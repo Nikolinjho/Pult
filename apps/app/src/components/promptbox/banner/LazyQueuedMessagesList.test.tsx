@@ -111,3 +111,26 @@ it("downloads the queue only for queued work, warming it from the pending summar
   screen.getByRole("button", { name: "Send queued message 1 now" });
   screen.getByRole("button", { name: "Reorder queued message 2" });
 });
+
+it("даёт последней строке свернуться перед закрытием карточки", async () => {
+  const view = render(
+    <Queue
+      initiallyExpanded
+      queuedMessages={[makeThreadQueuedMessage({ id: "q_last" })]}
+    />,
+  );
+  await settleLazyModules();
+  const card = screen.getByLabelText("Queued messages");
+  vi.useFakeTimers();
+  try {
+    view.rerender(<Queue queuedMessages={[]} />);
+    expect(card.style.height).toBe("0px");
+    expect(
+      card.querySelector('[data-queued-message-exit="send"]'),
+    ).not.toBeNull();
+    act(() => vi.advanceTimersByTime(170));
+    expect(view.container.innerHTML).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -66,6 +66,46 @@ describe("resolveModelReasoningLevel", () => {
   });
 });
 
+describe("Прогноз уровня рассуждения", () => {
+  function options(target: AvailableModel, catalogIsVerified = true) {
+    return resolveModelCatalogSelection({
+      models: [model(["high", "max"], "max")],
+      selectedOnlyModels: [{ ...target, id: "mist", model: "mist" }],
+      selectedModel: "atlas",
+      preferredReasoningLevel: "max",
+      provider: {
+        reasoningLevels: [
+          { id: "deep", label: "Thinking: deep" },
+          { id: "light", label: "Thinking: light" },
+        ],
+      },
+      catalogIsVerified,
+      formatModelLabel: (name) => name,
+    }).moreModelOptions[0];
+  }
+
+  it("учитывает уровень по умолчанию и подписи провайдера в подменю", () => {
+    const target = options(model(["light", "deep"], "deep"));
+    expect(target?.resolveReasoning?.("max")).toEqual({
+      value: "deep",
+      label: "Deep",
+    });
+    expect(target?.resolveReasoning?.("light")).toEqual({
+      value: "light",
+      label: "Light",
+    });
+  });
+
+  it("пропускает неподтверждённый каталог, неизвестные и пустые уровни", () => {
+    const target = model(["medium", "high"], "medium");
+    expect(options(target, false)?.resolveReasoning).toBeUndefined();
+    expect(
+      options({ ...target, reasoningDiscovery: "unknown" })?.resolveReasoning,
+    ).toBeUndefined();
+    expect(options(model([], "medium"))?.resolveReasoning).toBeUndefined();
+  });
+});
+
 function daybreakModel(
   id: string,
   daybreak: { value: boolean; fixed: boolean },

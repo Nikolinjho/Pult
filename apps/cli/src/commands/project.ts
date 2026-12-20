@@ -89,6 +89,7 @@ interface ProjectDeleteCommandOptions {
 }
 
 interface ProjectAttachmentUploadCommandOptions {
+  uploadId?: string;
   clientFile: string;
   filename?: string;
   json?: boolean;
@@ -274,6 +275,10 @@ export function registerProjectCommands(
       "--mime-type <type>",
       "MIME type (inferred from filename by default)",
     )
+    .option(
+      "--upload-id <id>",
+      "Reuse this ID to retry the same file without creating another copy",
+    )
     .option("--json", "Print the uploaded attachment DTO")
     .action(
       action(
@@ -287,6 +292,7 @@ export function registerProjectCommands(
             getUrl(),
           ).projects.attachments.upload({
             clientFile: bytes,
+            ...(opts.uploadId === undefined ? {} : { uploadId: opts.uploadId }),
             filename,
             mimeType: await attachmentMimeType(
               opts.clientFile,

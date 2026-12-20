@@ -49,6 +49,7 @@ const LEGACY_SETTING_KEYS = [
 ];
 const APP_UPDATE_SEND_HOLD_KEY = "appUpdateSendHold";
 const SKIPPED_APP_UPDATE_KEY = "skippedAppUpdate";
+const INSTALLED_APP_VERSION_KEY = "installedAppVersion";
 const AUTO_APP_UPDATE_KEY = "autoAppUpdate";
 const SERVER_ACCESS_ORIGINS_KEY = "serverAccessOrigins";
 
@@ -410,6 +411,41 @@ export function setAppUpdateSendHold(
       .where(eq(appSettingsValues.key, APP_UPDATE_SEND_HOLD_KEY))
       .run().changes > 0
   );
+}
+
+export function recordInstalledAppVersion(
+  db: DbConnection,
+  current: string,
+): string | null {
+  return db.transaction((transaction) => {
+    const row = transaction
+      .select({ value: appSettingsValues.value })
+      .from(appSettingsValues)
+      .where(eq(appSettingsValues.key, INSTALLED_APP_VERSION_KEY))
+      .get();
+    const stored = row && parseStoredValue(row.value);
+    let previous: string | null = null;
+    if (
+      stored !== null &&
+      typeof stored === "object" &&
+      "current" in stored &&
+      typeof stored.current === "string"
+    ) {
+      if (stored.current === current) {
+        return "previous" in stored && typeof stored.previous === "string"
+          ? stored.previous
+          : null;
+      }
+      previous = stored.current;
+    }
+    writeValue(
+      transaction,
+      INSTALLED_APP_VERSION_KEY,
+      { current, previous },
+      Date.now(),
+    );
+    return previous;
+  });
 }
 
 export function getSkippedAppUpdate(db: DbQueryConnection): string | null {

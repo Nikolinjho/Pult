@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   getEnvironment,
   getLatestCompletedRootCommandExecutionEventRow,
@@ -8,6 +9,8 @@ import type { PromptInput, Thread } from "@pult/domain";
 import type {
   CreateThreadEnvironmentArgs,
   HandoffThreadRequest,
+  PreviewThreadHandoffRequest,
+  ThreadHandoffPreview,
 } from "@pult/server-contract";
 import { ApiError } from "../../errors.js";
 import type { LoggedPendingInteractionWorkSessionDeps } from "../../types.js";
@@ -194,24 +197,41 @@ async function readChanges(
   }
 }
 
-export async function createThreadHandoffFromRequest(
+function stalePreviewError() {
+  return new ApiError(
+    409,
+    "handoff_preview_stale",
+    "The handoff brief changed. Refresh the preview before continuing.",
+  );
+}
+
+async function prepareHandoff(
   deps: ThreadHandoffDeps,
   plugins: GitPluginRpc,
-  request: HandoffThreadRequest,
+  request: PreviewThreadHandoffRequest | HandoffThreadRequest,
 ) {
-  const sourceThread = requireHandoffSourceThread(
-    deps,
-    request.sourceThreadId,
-  );
-  if (deps.providerRegistry.get(request.providerId) === undefined) {
+  const source = requireHandoffSourceThread(deps, request.sourceThreadId);
+  if (
+    "providerId" in request &&
+    deps.providerRegistry.get(request.providerId) === undefined
+  ) {
     throw new ApiError(
       400,
       "invalid_request",
       `Unknown provider ${request.providerId}`,
     );
   }
-  const sourceEnvironment = liveSourceEnvironment(deps, sourceThread);
+  const sourceEnvironment = liveSourceEnvironment(deps, source);
   const environment = resolveHandoffEnvironment(request, sourceEnvironment);
+  const changes = await readChanges(deps, plugins, sourceEnvironment);
+  const sourceThread = requireHandoffSourceThread(deps, request.sourceThreadId);
+  const currentEnvironment = liveSourceEnvironment(deps, sourceThread);
+  if (
+    currentEnvironment?.id !== sourceEnvironment?.id ||
+    currentEnvironment?.path !== sourceEnvironment?.path
+  ) {
+    throw stalePreviewError();
+  }
   const sourceExecution = getLastExecutionOptions(deps, sourceThread.id);
   const brief = buildThreadHandoffBrief({
     sourceThread: {
@@ -224,13 +244,45 @@ export async function createThreadHandoffFromRequest(
       sourceThread.providerId,
     sourceModel: sourceExecution?.model ?? null,
     messages: listBriefMessages(deps, sourceThread),
-    changes: await readChanges(deps, plugins, sourceEnvironment),
+    changes,
     lastCommand: readLastCommand(deps, sourceThread),
     sourceWorkspacePath:
       request.environment.type === "new-worktree"
         ? (sourceEnvironment?.path ?? null)
         : null,
   });
+  const revision = createHash("sha256")
+    .update(JSON.stringify({ brief, environment }))
+    .digest("base64url");
+  return { sourceThread, environment, brief, revision };
+}
+
+export async function previewThreadHandoff(
+  deps: ThreadHandoffDeps,
+  plugins: GitPluginRpc,
+  request: PreviewThreadHandoffRequest,
+): Promise<ThreadHandoffPreview> {
+  const { brief, revision } = await prepareHandoff(deps, plugins, request);
+  const { mentions: _mentions, ...preview } = brief;
+  return { ...preview, revision };
+}
+
+export async function createThreadHandoffFromRequest(
+  deps: ThreadHandoffDeps,
+  plugins: GitPluginRpc,
+  request: HandoffThreadRequest,
+) {
+  const { sourceThread, environment, brief, revision } = await prepareHandoff(
+    deps,
+    plugins,
+    request,
+  );
+  if (
+    request.expectedPreviewRevision !== undefined &&
+    request.expectedPreviewRevision !== revision
+  ) {
+    throw stalePreviewError();
+  }
   const input: PromptInput[] = [
     { type: "text", text: brief.text, mentions: brief.mentions },
     ...(request.input.length === 0

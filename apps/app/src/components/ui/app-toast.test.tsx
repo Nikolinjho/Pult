@@ -2,10 +2,12 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "@/lib/i18n";
 import { AppToastContent } from "./app-toast";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("AppToastContent", () => {
@@ -43,6 +45,65 @@ describe("AppToastContent", () => {
     expect(
       screen.getByRole("button", { name: "Dismiss notification" }),
     ).toBeDefined();
+  });
+
+  it.each([
+    ["success", "CircleCheck"],
+    ["error", "AlertCircle"],
+  ] as const)(
+    "меняет индикатор на %s без перемещения текста и фокуса",
+    (tone, icon) => {
+      const toast = (state: "loading" | typeof tone) => (
+        <AppToastContent id="job" title="Notes" tone={state} />
+      );
+      const view = render(toast("loading"));
+      const title = screen.getByTestId("app-toast-title");
+      const dismiss = screen.getByRole("button");
+      dismiss.focus();
+      const slot = view.container.querySelector(
+        '[data-icon="Loading"]',
+      )!.parentElement!;
+      const cancel = vi.fn();
+      const animate = vi.fn(() => ({ cancel }));
+      Object.defineProperty(slot, "animate", { value: animate });
+
+      view.rerender(toast(tone));
+      expect(slot.querySelector(`[data-icon="${icon}"]`)).not.toBeNull();
+      expect(slot.querySelector('[data-icon="Loading"]')).toBeNull();
+      expect(screen.getByTestId("app-toast-title")).toBe(title);
+      expect(document.activeElement).toBe(dismiss);
+      expect(animate).toHaveBeenCalledWith(
+        expect.any(Array),
+        expect.objectContaining({ duration: 180 }),
+      );
+      view.rerender(toast(tone));
+      expect(animate).toHaveBeenCalledOnce();
+      view.unmount();
+      expect(cancel).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("сразу показывает результат при уменьшении движения", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const toast = (tone: "loading" | "error") => (
+      <LanguageContext.Provider value="ru">
+        <AppToastContent id="job" title="Заметки" tone={tone} />
+      </LanguageContext.Provider>
+    );
+    const view = render(toast("loading"));
+    const slot = view.container.querySelector(
+      '[data-icon="Loading"]',
+    )!.parentElement!;
+    const animate = vi.fn();
+    Object.defineProperty(slot, "animate", { value: animate });
+    view.rerender(toast("error"));
+    expect(slot.querySelector('[data-icon="AlertCircle"]')).not.toBeNull();
+    expect(animate).not.toHaveBeenCalled();
+    screen.getByRole("button", { name: "Закрыть уведомление" });
   });
 
   it("neutralizes Sonner margins on custom toast icons", () => {

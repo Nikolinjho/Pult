@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { MemoryRouter } from "react-router-dom";
+import { LanguageContext } from "@/lib/i18n";
 import { createStore, Provider } from "jotai";
 import { paletteThreadLifecyclesAtom } from "@/lib/command-palette/palette-preferences";
 import { splitLayoutAtom } from "@/lib/split-layout/atoms";
@@ -369,11 +370,13 @@ function PaletteActionProbe({ id }: { id: string }) {
 }
 
 function renderPalette({
+  language = "en",
   compact = false,
   layout = null,
   lifecycles = ["active"],
   probeId = null,
 }: {
+  language?: "en" | "ru";
   compact?: boolean;
   layout?: SplitLayout | null;
   lifecycles?: ThreadArchiveFilter[];
@@ -399,10 +402,10 @@ function renderPalette({
                 <Handler command="terminal.open" />
                 <Handler command="composer.focus" />
                 <Handler command="browser.reload" />
-                <CommandPalette threadId={null} projectId={null} />
-                {probeId === null ? null : (
-                  <PaletteActionProbe id={probeId} />
-                )}
+                <LanguageContext.Provider value={language}>
+                  <CommandPalette threadId={null} projectId={null} />
+                </LanguageContext.Provider>
+                {probeId === null ? null : <PaletteActionProbe id={probeId} />}
                 <LocationProbe />
               </AppCommandProvider>
             </PluginActionContextProvider>
@@ -791,6 +794,29 @@ describe("CommandPalette", () => {
       ]),
     );
     expect(titles.length).toBeGreaterThan(5);
+  });
+
+  it("перемещает единственное выделение за мышью и клавиатурой и убирает его при пустой выдаче", async () => {
+    renderPalette();
+    await openPalette();
+    await waitFor(() => expect(searchField()).toBeTruthy());
+    const cursor = () =>
+      commandList().querySelectorAll("[data-palette-cursor]");
+    const options = within(commandList()).getAllByRole("option");
+    fireEvent.pointerMove(options[2]!);
+    expect(cursor()).toHaveLength(1);
+    expect(cursor()[0]?.parentElement).toBe(options[2]);
+    fireEvent.keyDown(searchField(), { key: "ArrowUp" });
+    expect(cursor()[0]?.parentElement).toBe(options[1]);
+    expect(cursor()[0]?.parentElement?.id).toBe(
+      searchField().getAttribute("aria-activedescendant"),
+    );
+    fireEvent.change(searchField(), {
+      target: { value: "nonexistent-action-xyz" },
+    });
+    expect(cursor()).toHaveLength(0);
+    fireEvent.change(searchField(), { target: { value: "" } });
+    expect(cursor()).toHaveLength(1);
   });
 
   it("groups resting commands, hides empty plugins, and distinguishes drill-in rows", async () => {
@@ -1680,7 +1706,9 @@ describe("CommandPalette", () => {
       screen
         .getAllByRole("option")
         .slice(0, 2)
-        .map((option) => option.querySelector(".pult-thread-title")?.textContent)
+        .map(
+          (option) => option.querySelector(".pult-thread-title")?.textContent,
+        )
         .sort(),
     ).toEqual(["Moss editor in Pult", "Moss plugins"]);
 
@@ -2052,6 +2080,27 @@ describe("CommandPalette", () => {
       { state },
     );
   });
+
+  it.each([
+    ["en", "New thread", "тред", "Matched by keyword"],
+    ["ru", "Новый тред", "new thread", "Совпадение по ключевому слову"],
+  ] as const)(
+    "показывает источник совпадения и запускает найденную команду (%s)",
+    async (language, title, keyword, hint) => {
+      renderPalette({ language });
+      await openPalette();
+      const input = await screen.findByRole("combobox");
+      expect(screen.queryByText(hint)).toBeNull();
+      fireEvent.change(input, { target: { value: title } });
+      expect(selectedOption()?.textContent).toContain(title);
+      expect(selectedOption()?.textContent).not.toContain(hint);
+      fireEvent.change(input, { target: { value: `> ${keyword}` } });
+      expect(selectedOption()?.textContent).toContain(title);
+      expect(selectedOption()?.textContent).toContain(hint);
+      fireEvent.keyDown(input, { key: "Enter" });
+      await waitFor(() => expect(testState.calls).toEqual(["thread.new"]));
+    },
+  );
 
   it("filters as the user types and keeps the selection on a live row", async () => {
     renderPalette();
@@ -2629,13 +2678,9 @@ describe("действие палитры по id: палитра и experimenta
 
   it("хук возвращает null для действия, которого палитра не показала бы", async () => {
     renderPalette({ probeId: "app:thread.searchHistory" });
-    expect(screen.getByTestId("palette-action-probe").textContent).toBe(
-      "none",
-    );
+    expect(screen.getByTestId("palette-action-probe").textContent).toBe("none");
     cleanup();
     renderPalette({ probeId: "plugin-page:automations/automations" });
-    expect(screen.getByTestId("palette-action-probe").textContent).toBe(
-      "none",
-    );
+    expect(screen.getByTestId("palette-action-probe").textContent).toBe("none");
   });
 });

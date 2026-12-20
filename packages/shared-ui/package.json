@@ -249,6 +249,11 @@
       "types": "./src/components/ui/toggle-group.tsx",
       "default": "./src/components/ui/toggle-group.tsx"
     },
+    "./tree-view": {
+      "source": "./src/components/ui/tree-view.tsx",
+      "types": "./src/components/ui/tree-view.tsx",
+      "default": "./src/components/ui/tree-view.tsx"
+    },
     "./tooltip": {
       "source": "./src/components/ui/tooltip.tsx",
       "types": "./src/components/ui/tooltip.tsx",
@@ -303,6 +308,11 @@
       "source": "./src/lib/utils.ts",
       "types": "./src/lib/utils.ts",
       "default": "./src/lib/utils.ts"
+    },
+    "./lib/icon-motion": {
+      "source": "./src/lib/icon-motion.ts",
+      "types": "./src/lib/icon-motion.ts",
+      "default": "./src/lib/icon-motion.ts"
     },
     "./lib/ime-keyboard": {
       "source": "./src/lib/ime-keyboard.ts",

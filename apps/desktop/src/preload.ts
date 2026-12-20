@@ -1,6 +1,7 @@
 import {
   MACOS_TRAFFIC_LIGHT_INSET_PX,
   MACOS_TRAFFIC_LIGHT_TOP_INSET_PX,
+  macEventSoundSchema,
 } from "@pult/desktop-contract";
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 import { appCommandIdSchema, type AppCommandId } from "@pult/domain";
@@ -482,6 +483,7 @@ const pultDesktopApi: PultDesktopApi = {
   setAttentionThreads(threads) {
     ipcRenderer.send(PULT_DESKTOP_SET_ATTENTION_THREADS_CHANNEL, threads);
   },
+  notificationEventSounds: macEventSoundSchema.options,
   async showNotification(request) {
     const clicked: unknown = await ipcRenderer.invoke(
       PULT_DESKTOP_SHOW_NOTIFICATION_CHANNEL,

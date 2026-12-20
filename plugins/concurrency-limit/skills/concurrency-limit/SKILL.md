@@ -1,11 +1,16 @@
 ---
 name: concurrency-limit
-description: "Inspect or change global and per-host limits on concurrently running Pult threads."
+description: "Inspect or change global and per-host thread limits. Check why a thread waits for capacity."
 ---
 
 # Concurrency limits
 
-Use `pult concurrency-limit status --json` to inspect current limits.
+Run `pult concurrency-limit status --json` to check limits and thread counts.
+For each host, `waiting` lists each thread once. The field `queuedAt` gives
+the time of its oldest message in this queue in epoch milliseconds.
+Check `blockedBy` for the current limit. The global limit takes priority
+over the host limit. A null value means that neither limit prevents a start.
+The `unassigned` list contains threads without a matching host.
 
 ```sh
 pult concurrency-limit global [unlimited|<limit>] [--json]

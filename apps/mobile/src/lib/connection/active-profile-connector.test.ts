@@ -159,6 +159,30 @@ describe("createActiveProfileConnector", () => {
     vi.useRealTimers();
   });
 
+  it("повторяет вход после второго сбоя и прекращает попытки при смене профиля", async () => {
+    const { connector, fetchSession } = setup();
+    fetchSession
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(sessionCookie("restored"));
+    connector.activate(connect);
+    await flush();
+    const failed = connector.getSnapshot();
+    expect(failed?.session.status).toBe("error");
+    failed?.retrySession?.();
+    expect(connector.getSnapshot()?.session.status).toBe("authenticating");
+    await flush();
+    expect(connector.getSnapshot()?.session.status).toBe("error");
+    connector.getSnapshot()?.retrySession?.();
+    await flush();
+    expect(connector.getSnapshot()?.session.status).toBe("authenticated");
+    connector.activate(direct);
+    failed?.retrySession?.();
+    expect(fetchSession).toHaveBeenCalledTimes(3);
+    expect(connector.getSnapshot()?.session.status).toBe("idle");
+    connector.activate(null);
+  });
+
   it("opens the socket immediately for a direct profile and reuses the client on re-activation", () => {
     const { sockets, registry, connector } = setup();
     connector.activate(direct);

@@ -19,7 +19,11 @@ import {
 } from "../../ui/disclosure.js";
 import type { IconName } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { useTimelineReasoningExpansion } from "./TimelineReasoningExpansion.js";
+import {
+  TimelineCallFilter,
+  TimelineErrorCount,
+} from "./TimelineCallFilter.js";
+import { useTimelineRowExpansion } from "./TimelineReasoningExpansion.js";
 import {
   TIMELINE_ROW_HEADER_CONTENT_CLASS_NAME,
   TimelineLeadingIcon,
@@ -35,10 +39,12 @@ import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 interface ExpandableTimelineRowProps {
   reasoningExpansionKey?: string;
+  callExpansionKey?: string;
   autoExpanded?: boolean;
   forceExpanded?: boolean;
   terminalAutoExpanded?: boolean;
-  renderBody: () => ReactNode;
+  callCount?: number;
+  renderBody: (errorsOnly: boolean) => ReactNode;
   title: TimelineTitle;
   titleContent?: ReactNode;
   collapsedPreview?: ReactNode;
@@ -125,6 +131,8 @@ function useRowIntentHandlers(
 
 function ExpandableTimelineRowComponent({
   autoExpanded = false,
+  callCount,
+  callExpansionKey,
   collapsedPreview,
   expandable = true,
   forceExpanded = false,
@@ -144,7 +152,7 @@ function ExpandableTimelineRowComponent({
   titleContent,
 }: ExpandableTimelineRowProps) {
   const [manualExpansionOverride, setManualExpansionOverride] =
-    useTimelineReasoningExpansion(reasoningExpansionKey);
+    useTimelineRowExpansion(reasoningExpansionKey, callExpansionKey);
   const [terminalAutoExpandedLatch, setTerminalAutoExpandedLatch] =
     useState(terminalAutoExpanded);
   const [collapsedPreviewActive, setCollapsedPreviewActive] = useState(false);
@@ -163,6 +171,50 @@ function ExpandableTimelineRowComponent({
       setCollapsedPreviewActive(false);
     }
   }
+  const errorCount =
+    title.decorations.find((item) => item.kind === "summary-status")
+      ?.errorCount ?? 0;
+  const [errorsOnly, setErrorsOnly] = useState(false);
+  if (errorsOnly && (!isExpanded || errorCount === 0)) {
+    setErrorsOnly(false);
+  }
+  const selectFilter = useCallback(
+    (next: boolean) => {
+      setManualExpansionOverride(true);
+      setErrorsOnly(next);
+    },
+    [setManualExpansionOverride],
+  );
+  const summaryRef = useRef<HTMLSpanElement>(null);
+  const returnFocusOnRemoval = useCallback((control: HTMLElement | null) => {
+    if (!control) return;
+    return () => {
+      if (control.contains(control.ownerDocument.activeElement)) {
+        summaryRef.current?.closest("button")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+  const renderPanelBody = useCallback(() => {
+    if (callCount === undefined) return renderBody(false);
+    return (
+      <TimelineCallFilter
+        count={callCount}
+        controlRef={returnFocusOnRemoval}
+        errorCount={errorCount}
+        errorsOnly={errorsOnly}
+        onChange={selectFilter}
+      >
+        {renderBody(errorsOnly)}
+      </TimelineCallFilter>
+    );
+  }, [
+    callCount,
+    errorCount,
+    errorsOnly,
+    renderBody,
+    returnFocusOnRemoval,
+    selectFilter,
+  ]);
   const intentHandlers = useRowIntentHandlers(onIntent);
   const horizontalPaddingClass =
     timelineRowHorizontalPaddingClassName(horizontalPadding);
@@ -215,6 +267,15 @@ function ExpandableTimelineRowComponent({
       intentHandlers={intentHandlers}
       isExpanded={isExpanded}
       onToggle={expandable ? handleToggle : undefined}
+      headerAction={
+        errorCount > 0 ? (
+          <TimelineErrorCount
+            count={errorCount}
+            controlRef={returnFocusOnRemoval}
+            onShowErrors={() => selectFilter(true)}
+          />
+        ) : null
+      }
       headerToneClass={
         expandable
           ? headerToneClass(title, isExpanded)
@@ -250,6 +311,7 @@ function ExpandableTimelineRowComponent({
       }
       summaryContent={
         <span
+          ref={summaryRef}
           className={cn(
             "inline-flex min-w-0 max-w-full items-center gap-1.5",
             summaryClassName,
@@ -273,10 +335,11 @@ function ExpandableTimelineRowComponent({
       className="w-full"
       headerClassName={cn(
         timelineRowHeaderClassName(horizontalPadding),
+        errorCount > 0 && "min-w-0 flex-1",
         headerClassName,
       )}
       contentClassName={cn(horizontalPaddingClass, "pb-1 pt-0.5")}
-      renderBody={renderBody}
+      renderBody={renderPanelBody}
     />
   );
 }

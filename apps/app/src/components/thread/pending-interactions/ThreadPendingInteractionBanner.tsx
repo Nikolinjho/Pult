@@ -4,6 +4,7 @@ import {
   assertNever,
   buildPendingInteractionApprovalResolution,
   describePendingInteractionToolUse,
+  formatApprovalDecisionLabel,
   formatPendingInteractionSubjectDetailLines,
   type PendingInteractionToolUseAsk,
 } from "@pult/core-ui";
@@ -16,7 +17,6 @@ import {
   type ApprovalPendingInteractionPayload,
   type PendingInteraction,
   type PendingInteractionApprovalDecision,
-  type PendingInteractionApprovalSubject,
   type PendingInteractionResolution,
   type PendingInteractionUserQuestionQuestion,
 } from "@pult/domain";
@@ -31,6 +31,7 @@ import {
   classifyInteractionRequest,
   type InteractionRequestView,
 } from "./interaction-request";
+import { useLanguage } from "@/lib/i18n";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import {
   presentationIconName,
@@ -83,6 +84,7 @@ const APPROVAL_DECISION_ORDER: Record<
 > = { deny: 0, allow_for_session: 1, allow_once: 2 };
 
 interface BuildApprovalSubjectInput {
+  ru: boolean;
   interaction: PendingInteraction;
   payload: ApprovalPendingInteractionPayload;
   subject: ApprovalBannerSubject;
@@ -241,11 +243,10 @@ function PlanReviewRequestBanner({
       testId="plan-review-banner"
       footer={
         <ApprovalDecisionButtons
-          decisions={approval.availableDecisions}
+          approval={approval}
           disabled={submitDisabled}
           loadingDecision={loadingDecision}
           onDecide={submitDecision}
-          subjectKind="plan"
         />
       }
     >
@@ -290,31 +291,33 @@ function ApprovalPendingInteractionBanner({
   threadId,
   collapsedByDefault,
 }: ApprovalPendingInteractionBannerProps) {
+  const ru = useLanguage() === "ru";
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
-      fallbackMessage: "Failed to resolve pending interaction",
+      fallbackMessage: ru
+        ? "Не удалось отправить решение"
+        : "Failed to resolve pending interaction",
       interaction,
       threadId,
     });
   const view = useMemo(
-    () => buildApprovalSubject({ interaction, payload, subject }),
-    [interaction, payload, subject],
+    () => buildApprovalSubject({ interaction, payload, subject, ru }),
+    [interaction, payload, subject, ru],
   );
 
   return (
     <PendingInteractionShell
-      label="Approval needed"
+      label={ru ? "Запрос прав" : "Approval needed"}
       title={view.title}
       expandedByDefault={!collapsedByDefault}
       errorMessage={errorMessage}
       testId="approval-banner"
       footer={
         <ApprovalDecisionButtons
-          decisions={payload.availableDecisions}
+          approval={payload}
           disabled={submitDisabled}
           loadingDecision={loadingDecision}
           onDecide={submitDecision}
-          subjectKind={subject.kind}
         />
       }
     >
@@ -329,12 +332,19 @@ function ThreadUserQuestionPendingInteractionBanner({
   threadId,
   collapsedByDefault,
 }: UserQuestionPendingInteractionBannerProps) {
+  const ru = useLanguage() === "ru";
   const isResolving = interaction.status === "resolving";
 
   return (
     <PendingInteractionShell
       label={
-        questions.length === 1 ? "Question" : `${questions.length} questions`
+        ru
+          ? questions.length === 1
+            ? "Вопрос агента"
+            : "Вопросы агента"
+          : questions.length === 1
+            ? "Question"
+            : `${questions.length} questions`
       }
       expandedByDefault={!collapsedByDefault}
       testId="user-question-banner"
@@ -352,21 +362,20 @@ function ThreadUserQuestionPendingInteractionBanner({
 }
 
 interface ApprovalDecisionButtonsProps {
-  decisions: readonly PendingInteractionApprovalDecision[];
+  approval: ApprovalPendingInteractionPayload;
   disabled: boolean;
   loadingDecision: PendingInteractionApprovalDecision | null;
   onDecide: (decision: PendingInteractionApprovalDecision) => void;
-  subjectKind: PendingInteractionApprovalSubject["kind"];
 }
 
 function ApprovalDecisionButtons({
-  decisions,
+  approval,
   disabled,
   loadingDecision,
   onDecide,
-  subjectKind,
 }: ApprovalDecisionButtonsProps) {
-  const denyFirst = [...decisions].sort(
+  const language = useLanguage();
+  const denyFirst = [...approval.availableDecisions].sort(
     (left, right) =>
       APPROVAL_DECISION_ORDER[left] - APPROVAL_DECISION_ORDER[right],
   );
@@ -377,7 +386,7 @@ function ApprovalDecisionButtons({
       disabled={disabled}
       isLoading={loadingDecision === decision}
       onClick={() => onDecide(decision)}
-      subjectKind={subjectKind}
+      label={formatApprovalDecisionLabel(approval.subject, decision, language)}
       className={index === 0 && decision === "deny" ? "mr-auto" : undefined}
     />
   ));
@@ -389,7 +398,7 @@ interface ApprovalDecisionButtonProps {
   disabled: boolean;
   isLoading: boolean;
   onClick: () => void;
-  subjectKind: PendingInteractionApprovalSubject["kind"];
+  label: string;
 }
 
 function ApprovalDecisionButton({
@@ -398,9 +407,8 @@ function ApprovalDecisionButton({
   disabled,
   isLoading,
   onClick,
-  subjectKind,
+  label,
 }: ApprovalDecisionButtonProps) {
-  const label = labelForApprovalDecision(decision, subjectKind);
   const spinner = isLoading ? (
     <Icon name="Spinner" className="size-3 animate-spin" />
   ) : null;
@@ -411,7 +419,10 @@ function ApprovalDecisionButton({
       variant={approvalDecisionButtonVariant(decision)}
       disabled={disabled}
       onClick={onClick}
-      className={className}
+      className={cn(
+        "h-auto min-h-8 max-w-full whitespace-normal py-1",
+        className,
+      )}
     >
       {spinner}
       {label}
@@ -557,6 +568,7 @@ function CommandPreview({
 }
 
 function buildApprovalSubject({
+  ru,
   interaction,
   payload,
   subject,
@@ -582,7 +594,9 @@ function buildApprovalSubject({
           line.startsWith("Cwd: ") ? line.slice("Cwd: ".length) : line,
         );
       return {
-        title: payload.reason ?? "Do you want to run this command?",
+        title:
+          payload.reason ??
+          (ru ? "Выполнить эту команду?" : "Do you want to run this command?"),
         body: command ? (
           <CommandPreview command={command} detailLines={detailLines} />
         ) : null,
@@ -596,8 +610,12 @@ function buildApprovalSubject({
         title:
           payload.reason ??
           (subject.kind === "file_change"
-            ? "Do you want to make these changes?"
-            : "Do you want to grant this permission?"),
+            ? ru
+              ? "Внести эти изменения?"
+              : "Do you want to make these changes?"
+            : ru
+              ? "Предоставить эти права?"
+              : "Do you want to grant this permission?"),
         body:
           detailLines.length > 0 ? (
             <ApprovalDetailList
@@ -616,22 +634,5 @@ function buildApprovalSubject({
     }
     default:
       return assertNever(subject);
-  }
-}
-
-function labelForApprovalDecision(
-  decision: PendingInteractionApprovalDecision,
-  subjectKind: PendingInteractionApprovalSubject["kind"],
-): string {
-  if (subjectKind === "plan") {
-    return decision === "deny" ? "Keep planning" : "Approve plan";
-  }
-  switch (decision) {
-    case "allow_once":
-      return "Allow once";
-    case "allow_for_session":
-      return "Allow for session";
-    case "deny":
-      return "Deny";
   }
 }

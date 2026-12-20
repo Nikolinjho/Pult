@@ -773,6 +773,7 @@ export function registerSystemRoutes(
   get(routes.version, async (context, query) =>
     context.json(
       await deps.appVersion.getSystemVersion({
+        includeChanges: query.changes === "true",
         forceRefresh: query.force === "true",
       }),
     ),

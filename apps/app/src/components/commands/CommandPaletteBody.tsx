@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { useTranslate } from "@/lib/i18n";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
@@ -22,6 +23,7 @@ import { usePaletteNavigationActions } from "@/lib/command-palette/use-palette-a
 import type { PluginSettingsCandidate } from "@/components/settings/plugin-settings-entries";
 import {
   PALETTE_SECTION_LABEL_CLASS,
+  PaletteCursor,
   PaletteShell,
   PaletteShortcut,
 } from "./PaletteShell";
@@ -50,6 +52,7 @@ export function CommandPaletteBody({
   onQueryChange,
   onChoose,
 }: CommandPaletteBodyProps) {
+  const t = useTranslate();
   const isCompactViewport = useIsCompactViewport();
   const listId = useId();
   const optionIdPrefix = useId();
@@ -150,10 +153,10 @@ export function CommandPaletteBody({
       activeDescendantId={
         activeIndex === -1 ? undefined : `${optionIdPrefix}-${activeIndex}`
       }
-      inputDescription={COMMAND_PALETTE_INPUT.description}
-      inputLabel={COMMAND_PALETTE_INPUT.label}
+      inputDescription={t(COMMAND_PALETTE_INPUT.description)}
+      inputLabel={t(COMMAND_PALETTE_INPUT.label)}
       listId={listId}
-      listLabel="Commands"
+      listLabel={t("Commands")}
       listRef={listRef}
       onInputChange={(value) => {
         onQueryChange(value);
@@ -161,12 +164,12 @@ export function CommandPaletteBody({
         if (listRef.current !== null) listRef.current.scrollTop = 0;
       }}
       onInputKeyDown={handleKeyDown}
-      placeholder={COMMAND_PALETTE_INPUT.placeholder}
+      placeholder={t(COMMAND_PALETTE_INPUT.placeholder)}
       value={query}
     >
       {!isGroupedRoot && visibleEntries.length === 0 ? (
         <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-          No matching commands
+          {t("No matching commands")}
         </p>
       ) : isGroupedRoot ? (
         rootGroups.map((group) => {
@@ -179,7 +182,7 @@ export function CommandPaletteBody({
               data-palette-bucket={group.bucket}
             >
               <div id={labelId} className={PALETTE_SECTION_LABEL_CLASS}>
-                {group.bucket}
+                {t(group.bucket)}
               </div>
               {group.entries.map((entry, index) => {
                 const visibleIndex = group.startIndex + index;
@@ -206,6 +209,7 @@ export function CommandPaletteBody({
           <PaletteRow
             key={entry.action.id}
             entry={entry}
+            matchedByKeyword={entry.positions.length === 0}
             id={`${optionIdPrefix}-${index}`}
             isActive={index === activeIndex}
             isDrillIn={DRILL_IN_ACTION_IDS.has(entry.action.id)}
@@ -226,6 +230,7 @@ function PaletteRow({
   id,
   isActive,
   isDrillIn,
+  matchedByKeyword = false,
   showShortcut,
   onActivate,
   onSelect,
@@ -234,10 +239,12 @@ function PaletteRow({
   id: string;
   isActive: boolean;
   isDrillIn: boolean;
+  matchedByKeyword?: boolean;
   showShortcut: boolean;
   onActivate: () => void;
   onSelect: () => void;
 }) {
+  const t = useTranslate();
   const metadataGroup =
     entry.action.group === "Browser" || entry.action.id.startsWith("plugin:")
       ? entry.action.group
@@ -253,26 +260,43 @@ function PaletteRow({
       data-palette-action-kind={isDrillIn ? "drill-in" : "terminal"}
       className={cn(
         "flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm outline-none",
+        "relative isolate motion-safe:transition-colors motion-safe:duration-150",
         isActive && "bg-state-hover text-foreground",
       )}
       onPointerMove={onActivate}
       onClick={onSelect}
     >
-      <span className="min-w-0 truncate">
+      {isActive && <PaletteCursor />}
+      <span
+        className={cn(
+          "min-w-0 truncate motion-safe:transition-transform motion-safe:duration-200",
+          isActive && "motion-safe:translate-x-1",
+        )}
+      >
         <HighlightedTitle title={title} positions={entry.positions} />
+        {matchedByKeyword ? (
+          <span className="block truncate text-xs text-muted-foreground">
+            {t("Matched by keyword")}
+          </span>
+        ) : null}
       </span>
       {hasTrailing ? (
-        <span className="ml-auto flex shrink-0 items-center gap-2">
+        <span
+          className={cn(
+            "ml-auto flex shrink-0 items-center gap-2 motion-safe:transition-transform motion-safe:duration-200",
+            isActive && "motion-safe:-translate-x-1",
+          )}
+        >
           {metadataGroup === null ? null : (
             <span className="text-xs text-muted-foreground">
-              {metadataGroup}
+              {metadataGroup === "Browser" ? t("Browser") : metadataGroup}
             </span>
           )}
           {shortcut === null ? null : (
             <PaletteShortcut>{shortcut.label}</PaletteShortcut>
           )}
           {isDrillIn ? (
-            <span className="sr-only">Opens a search view</span>
+            <span className="sr-only">{t("Opens a search view")}</span>
           ) : null}
         </span>
       ) : null}

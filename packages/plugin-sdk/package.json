@@ -1,6 +1,6 @@
 {
   "name": "@pult/plugin-sdk",
-  "version": "0.6.179",
+  "version": "0.6.180",
   "license": "MIT",
   "type": "module",
   "publishConfig": {

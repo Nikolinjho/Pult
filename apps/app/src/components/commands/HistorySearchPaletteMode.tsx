@@ -51,7 +51,7 @@ import {
 } from "@/lib/command-palette/palette-preferences";
 import { getSettingsRoutePath, getThreadRoutePath } from "@/lib/route-paths";
 import { PaletteStatusMessage } from "./ThreadSearchPalettePlaceholder";
-import { PaletteShell } from "./PaletteShell";
+import { PaletteCursor, PaletteShell } from "./PaletteShell";
 
 export const HISTORY_SEARCH_INPUT = {
   label: "Search history",
@@ -456,12 +456,14 @@ export function HistorySearchPaletteMode({
             aria-selected={rowIndex === activeIndex}
             className={cn(
               "flex min-w-0 cursor-pointer select-none rounded-md px-2 py-1.5 text-left text-sm",
+              "relative isolate motion-safe:transition-colors motion-safe:duration-150",
               rowIndex === activeIndex && "bg-state-hover text-foreground",
             )}
             onClick={() => openRow(row)}
             onPointerMove={() => setHighlightedIndex(rowIndex)}
             data-history-search-row
           >
+            {rowIndex === activeIndex && <PaletteCursor />}
             <HistorySearchResultRow row={row} />
           </div>
         ))

@@ -411,10 +411,17 @@ provider's current display.
 plugins and add projects. After setup, an optional tour highlights the controls
 available in the current workspace. Skip it at any time or replay just the tour
 from Settings → General. The tour leaves drafts and agent sessions untouched.
+Finishing the tour shows examples in New thread until the first successful
+submission in this client session. Choosing an example fills an empty draft
+without sending it. The project structure example requires a Git repository.
+Switching threads keeps the draft.
 
 `onboardingCompletedAt` records when setup was finished or skipped.
 `pult settings replay-onboarding` and Settings → General → Setup guide clear it
-to show the full guide again. Agent and plugin choices use the same settings
+to show the full guide again. The SDK equivalent is
+`pult.sdk.system.updateGeneralSettings({ ...config.generalSettings, onboardingCompletedAt: null })`
+with `config` from `await pult.sdk.system.config()`.
+Agent and plugin choices use the same settings
 as `pult provider enable`,
 `pult provider disable`, `pult plugin enable` and `pult plugin disable`.
 The projects step lists what `pult project discover` and
@@ -1508,11 +1515,23 @@ top-level and child thread levels. Set them with
 `pult plugin config push-notifications set <key> <value>`. Web and desktop
 notifications need an open Pult tab or window, HTTPS or localhost, and
 per-device permission; the plugin's settings page offers permission and test
-controls. On macOS, `macSound` selects the native notification sound. It defaults
-to `Glass` and also accepts `System`, `Ripple`, `Tick`,
-and `Silent`. On first use, the desktop app copies each bundled sound into
-`~/Library/Sounds` under a name containing its content hash. Notification
-Center plays that sound for regular thread updates and test notifications.
+controls. On macOS, `macSound` defaults to `Auto`. Input requests use `TwoNotes`,
+completed turns use `Chime`, and errors use `Descending`. Test notifications
+and messages use `Glass`. An explicit `System`, `Glass`, `Ripple`, `Tick`, or
+`Silent` setting applies to all events until you select `Auto` again.
+On first use, the desktop app copies each bundled sound into
+`~/Library/Sounds` under a name containing its content hash.
+
+**Background event sounds on macOS** saves one choice per event on the server.
+The speaker plays a preview only on the current device. To read or change
+the choices, use `sdk.plugins.callRpc` or
+`pult plugin rpc call push-notifications <method> --input-file <path>`.
+`notificationSounds.get` takes `{}` and returns the event-to-sound map.
+`notificationSounds.set` takes, for example,
+`{"kind":"thread-error","sound":"Silent"}` and returns `{"ok":true}`.
+Each of `pending-interaction`, `turn-finished`, and `thread-error` accepts
+`TwoNotes`, `Chime`, `Descending`, or `Silent`. These choices affect only macOS
+desktop notifications.
 
 `foregroundMode` (default `full`) decides what happens while a Pult window or
 tab is visible and focused. `full` shows the banner with sound for every thread
@@ -1694,6 +1713,7 @@ a string). See the `thread-list` skill.
 | `sortDirection`        | `default`                         | `default`, `ascending`, or `descending`                                                                                                     |
 | `sectionOrder`         | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
 | `hiddenGroups`         | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
+| `queueFilter`          | `all`                             | `all` – все треды, `waiting` – в очереди, `failed` – ошибка отправки. Фильтр учитывает дочерние треды и загруженные страницы архива.       |
 | `threadLifecycles`     | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
 | `rowActions`           | `["pult--core/archive"]`          | Up to three thread action keys in display order; see below                                                                                  |
 | `showProviderIcons`    | `true`                            | Shows the provider icon before each thread title                                                                                            |

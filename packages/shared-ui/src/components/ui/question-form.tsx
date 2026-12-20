@@ -21,6 +21,7 @@ import {
 } from "react";
 import { Button } from "./button";
 import { Icon } from "./icon";
+import { CONTROL_HOVER_TRANSITION } from "./motion";
 import { OverflowFade } from "./overflow-fade";
 import { VoiceInputTextarea } from "./voice-input-textarea";
 import { usePointerCoarse } from "./hooks/use-pointer-coarse";
@@ -28,17 +29,14 @@ import { observeSharedResize } from "../../lib/shared-resize-observer";
 import { cn } from "../../lib/utils";
 import {
   answerStateFor,
-  areRequiredQuestionsAnswered,
   buildQuestionAnswers,
-  isQuestionAnswered,
+  questionFormProgress,
   resolveQuestionShortcutChoice,
   type QuestionAnswerState,
-  type QuestionFormState,
 } from "./question-form-state";
 import { useQuestionFormDraft } from "./question-form-draft";
 import { isNonImeKey } from "../../lib/ime-keyboard";
 
-const OTHER_OPTION_LABEL = "Other…";
 const FREE_TEXT_MIN_HEIGHT = 84;
 const FREE_TEXT_MAX_HEIGHT = 158;
 const PREVIEW_MAX_HEIGHT = 220;
@@ -97,7 +95,8 @@ function QuestionOptionRow({
       aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors",
+        "flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left motion-reduce:transition-none",
+        CONTROL_HOVER_TRANSITION,
         checked ? "bg-surface-selected" : "hover:bg-state-hover",
       )}
     >
@@ -162,7 +161,8 @@ function QuestionOptionPreview({ preview }: { preview: string }) {
 interface QuestionTabsProps {
   disabled: boolean;
   currentIndex: number;
-  formState: QuestionFormState;
+  progress: ReturnType<typeof questionFormProgress>;
+  ru: boolean;
   onSelect: (index: number) => void;
   questions: readonly Question[];
 }
@@ -183,10 +183,21 @@ function readTabOverflow(viewport: HTMLElement): TabOverflow {
 function QuestionTabs({
   disabled,
   currentIndex,
-  formState,
+  progress,
+  ru,
   onSelect,
   questions,
 }: QuestionTabsProps) {
+  const answeredLabel = ru
+    ? `Отвечено ${progress.answeredCount} из ${questions.length}`
+    : `Answered ${progress.answeredCount} of ${questions.length}`;
+  const statusLabels = ru
+    ? {
+        answered: "Есть ответ",
+        required: "Нужен ответ",
+        optional: "Необязательно",
+      }
+    : { answered: "Answered", required: "Required", optional: "Optional" };
   const viewportRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [overflow, setOverflow] = useState<TabOverflow>({
@@ -233,7 +244,7 @@ function QuestionTabs({
   }, [currentIndex, measure, questions.length]);
 
   return (
-    <div className="mb-2 flex shrink-0 items-center gap-2">
+    <div className="mb-2 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5">
       <div className="relative min-w-0 flex-1">
         <OverflowFade
           placement="left"
@@ -252,10 +263,7 @@ function QuestionTabs({
           className="relative flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {questions.map((question, index) => {
-            const answered = isQuestionAnswered(
-              question,
-              answerStateFor(formState, question),
-            );
+            const answered = progress.answered[index];
             const isActive = index === currentIndex;
             return (
               <div
@@ -264,7 +272,8 @@ function QuestionTabs({
                   tabRefs.current[index] = element;
                 }}
                 className={cn(
-                  "relative inline-flex h-7 shrink-0 items-center rounded-md",
+                  "relative inline-flex h-7 shrink-0 items-center rounded-md motion-reduce:transition-none",
+                  CONTROL_HOVER_TRANSITION,
                   isActive
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-state-hover",
@@ -274,15 +283,32 @@ function QuestionTabs({
                   type="button"
                   disabled={disabled}
                   onClick={() => onSelect(index)}
+                  aria-current={isActive ? "step" : undefined}
                   aria-pressed={isActive}
+                  aria-description={
+                    answered
+                      ? statusLabels.answered
+                      : question.required
+                        ? statusLabels.required
+                        : statusLabels.optional
+                  }
                   title={question.prompt}
-                  className="flex h-full min-w-0 items-center rounded-md px-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="flex h-full min-w-0 items-center gap-1 rounded-md px-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                 >
-                  <span
+                  <Icon
+                    name={answered ? "Check" : "Circle"}
+                    aria-hidden
                     className={cn(
-                      "truncate text-xs",
-                      answered ? "line-through" : undefined,
+                      "size-3.5 shrink-0",
+                      answered
+                        ? "text-success-foreground"
+                        : question.required
+                          ? "text-attention"
+                          : undefined,
                     )}
+                  />
+                  <span
+                    className="truncate text-xs"
                     style={{ maxWidth: "180px" }}
                   >
                     {question.shortLabel}
@@ -293,14 +319,49 @@ function QuestionTabs({
           })}
         </div>
       </div>
-      <span className="shrink-0 text-xs text-muted-foreground">
-        {currentIndex + 1} of {questions.length}
+      <span
+        role="status"
+        className="flex shrink-0 flex-col items-end text-xs tabular-nums text-muted-foreground"
+      >
+        <span className="font-medium text-foreground">
+          {ru
+            ? `Вопрос ${currentIndex + 1} из ${questions.length}`
+            : `Question ${currentIndex + 1} of ${questions.length}`}
+        </span>
+        <span>{answeredLabel}</span>
       </span>
+      <div
+        role="progressbar"
+        aria-label={ru ? "Ответы" : "Answers"}
+        aria-valuetext={answeredLabel}
+        aria-valuenow={progress.answeredCount}
+        aria-valuemax={questions.length}
+        aria-valuemin={0}
+        className="flex h-1 basis-full gap-1"
+      >
+        {questions.map((question, index) => (
+          <span
+            key={question.id}
+            className={cn(
+              "flex-1 overflow-hidden rounded-full motion-safe:transition-colors",
+              index === currentIndex ? "bg-foreground/30" : "bg-border",
+            )}
+          >
+            <span
+              className={cn(
+                "block size-full origin-left bg-success motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out",
+                !progress.answered[index] && "scale-x-0",
+              )}
+            />
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
 interface QuestionInputBlockProps {
+  ru: boolean;
   density: QuestionFormHost["density"];
   showPrompt: boolean;
   disabled: boolean;
@@ -315,6 +376,7 @@ interface QuestionInputBlockProps {
 }
 
 function QuestionInputBlock({
+  ru,
   density,
   showPrompt,
   disabled,
@@ -334,7 +396,9 @@ function QuestionInputBlock({
     maxHeight: FREE_TEXT_MAX_HEIGHT,
   });
   const options = question.options;
-  const freeTextLabel = `${question.shortLabel} answer`;
+  const freeTextLabel = ru
+    ? `Ответ на вопрос «${question.shortLabel}»`
+    : `${question.shortLabel} answer`;
 
   useLayoutEffect(() => {
     if (!state.otherSelected) return;
@@ -367,7 +431,9 @@ function QuestionInputBlock({
         </div>
       ) : null}
       {question.required ? null : (
-        <div className="text-xs text-muted-foreground">Optional</div>
+        <div className="text-xs text-muted-foreground">
+          {ru ? "Необязательно" : "Optional"}
+        </div>
       )}
       <div
         className={cn(
@@ -398,7 +464,7 @@ function QuestionInputBlock({
           <QuestionOptionRow
             checked={state.otherSelected}
             density={density}
-            label={OTHER_OPTION_LABEL}
+            label={ru ? "Другой ответ…" : "Other…"}
             multiSelect={question.multiSelect}
             onSelect={onSelectOther}
             shortcut={shortcuts.get(String(options.length))}
@@ -416,7 +482,7 @@ function QuestionInputBlock({
           onValueChange={onFreeTextChange}
           onVoiceInputActiveChange={onVoiceInputActiveChange}
           onKeyDown={handleFreeTextKeyDown}
-          placeholder="Type your own answer…"
+          placeholder={ru ? "Введи свой ответ…" : "Type your own answer…"}
           className="mt-2 block w-full resize-none overflow-y-auto rounded-md border border-border bg-surface-raised px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:border-ring/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
           style={{
             minHeight: `${FREE_TEXT_MIN_HEIGHT}px`,
@@ -452,8 +518,13 @@ export function QuestionForm({
   >(null);
   const disabled = inputDisabled || settledAction !== null;
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [direction, setDirection] = useState<"forward" | "backward" | null>(
+    null,
+  );
   const formRef = useRef<HTMLDivElement>(null);
   const {
+    language,
     density,
     promptShownAbove,
     closeInline,
@@ -463,14 +534,21 @@ export function QuestionForm({
     registerActionHandler,
   } = useQuestionFormHost();
 
+  const ru = language === "ru";
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentIndex] ?? null;
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === totalQuestions - 1;
-  const canSubmit = useMemo(
-    () => areRequiredQuestionsAnswered(questions, formState),
+  const progress = useMemo(
+    () => questionFormProgress(questions, formState),
     [formState, questions],
   );
+  const { canSubmit, firstMissing } = progress;
+  const showSubmit = isLast || reviewing;
+  const showJump =
+    firstMissing >= 0 &&
+    firstMissing !== currentIndex &&
+    (firstMissing < currentIndex || reviewing);
   const navigationDisabled = disabled || voiceBusy;
   const cancelBlocked =
     closeInline === null && (cancelDisabled || settledAction !== null);
@@ -527,17 +605,27 @@ export function QuestionForm({
     } catch {}
   };
 
+  const navigate = (index: number, review = false): void => {
+    if (navigationDisabled) return;
+    if (index !== currentIndex) {
+      setDirection(index > currentIndex ? "forward" : "backward");
+    }
+    setReviewing(review);
+    setCurrentIndex(index);
+    if (review) formRef.current?.focus();
+  };
+
   const handleAdvance = (): void => {
     if (navigationDisabled) return;
-    if (isLast) {
+    if (showSubmit) {
       void submitAnswer();
       return;
     }
-    setCurrentIndex((index) => Math.min(index + 1, totalQuestions - 1));
+    navigate(currentIndex + 1);
   };
 
   const handleBack = (): void => {
-    setCurrentIndex((index) => Math.max(index - 1, 0));
+    navigate(Math.max(currentIndex - 1, 0));
   };
 
   const handleCancel = async (): Promise<void> => {
@@ -560,14 +648,14 @@ export function QuestionForm({
     }
     if (navigationDisabled) return false;
     if (action === "submit") {
-      if (isLast && !canSubmit) return false;
+      if (showSubmit && !canSubmit) return false;
       handleAdvance();
     } else if (action === "previous") {
       if (isFirst) return false;
       handleBack();
     } else {
       if (isLast) return false;
-      setCurrentIndex(currentIndex + 1);
+      navigate(currentIndex + 1);
     }
     formRef.current?.focus();
     return true;
@@ -606,6 +694,13 @@ export function QuestionForm({
 
   const currentState = answerStateFor(formState, currentQuestion);
   const compactButtonClass = density === "compact" ? "font-normal" : undefined;
+  const submitLabel = ru
+    ? density === "compact"
+      ? "Отправить"
+      : "Отправить ответ"
+    : density === "compact"
+      ? "Submit"
+      : "Submit answer";
 
   return (
     <div
@@ -627,20 +722,29 @@ export function QuestionForm({
         event.preventDefault();
         handleAdvance();
       }}
-      className="-m-1 flex min-h-0 flex-col rounded-md p-1 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+      className="-m-1 flex min-h-0 flex-col overflow-x-clip rounded-md p-1 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {totalQuestions > 1 ? (
         <QuestionTabs
           disabled={navigationDisabled}
           currentIndex={currentIndex}
-          formState={formState}
-          onSelect={setCurrentIndex}
+          progress={progress}
+          ru={ru}
+          onSelect={navigate}
           questions={questions}
         />
       ) : null}
-      <div>
+      <div
+        key={currentQuestion.id}
+        className={cn(
+          direction &&
+            "motion-safe:animate-in motion-safe:fade-in-25 motion-safe:duration-200 motion-safe:ease-out",
+          direction === "forward" && "motion-safe:slide-in-from-right-4",
+          direction === "backward" && "motion-safe:slide-in-from-left-4",
+        )}
+      >
         <QuestionInputBlock
-          key={currentQuestion.id}
+          ru={ru}
           density={density}
           showPrompt={
             density !== "compact" ||
@@ -664,7 +768,7 @@ export function QuestionForm({
       </div>
       <div
         className={cn(
-          "flex shrink-0 items-center justify-between gap-2",
+          "flex shrink-0 flex-wrap items-center gap-2",
           density === "compact" ? "mt-1.5" : "mt-3",
         )}
       >
@@ -677,9 +781,29 @@ export function QuestionForm({
           disabled={cancelBlocked}
           onClick={() => void handleCancel()}
         >
-          Cancel
+          {ru ? "Отмена" : "Cancel"}
         </Button>
-        <div className="flex items-center gap-2">
+        {showJump ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="link"
+            className="px-1"
+            disabled={navigationDisabled}
+            onClick={() => navigate(firstMissing, true)}
+          >
+            {ru
+              ? `К вопросу № ${firstMissing + 1}`
+              : `Go to question ${firstMissing + 1}`}
+          </Button>
+        ) : null}
+        {totalQuestions > 1 && firstMissing === currentIndex ? (
+          <span>{ru ? "Обязательный вопрос" : "Required question"}</span>
+        ) : null}
+        {totalQuestions > 1 && progress.answeredCount === totalQuestions ? (
+          <span>{ru ? "Всё заполнено" : "All answered"}</span>
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {!isFirst ? (
             <Button
               type="button"
@@ -692,7 +816,7 @@ export function QuestionForm({
               disabled={navigationDisabled}
               onClick={handleBack}
             >
-              Back
+              {ru ? "Назад" : "Back"}
             </Button>
           ) : null}
           <Button
@@ -700,17 +824,16 @@ export function QuestionForm({
             size="sm"
             className={compactButtonClass}
             aria-keyshortcuts={actionShortcuts.get("submit")?.ariaKeyshortcuts}
-            disabled={navigationDisabled || (isLast && !canSubmit)}
+            disabled={navigationDisabled || (showSubmit && !canSubmit)}
             onClick={handleAdvance}
           >
             {inputDisabled || settledAction === "submit" ? (
-              <Icon name="Spinner" className="size-3 animate-spin" />
+              <Icon
+                name="Spinner"
+                className="size-3 motion-safe:animate-spin"
+              />
             ) : null}
-            {isLast
-              ? density === "compact"
-                ? "Submit"
-                : "Submit answer"
-              : "Next"}
+            {showSubmit ? submitLabel : ru ? "Далее" : "Next"}
           </Button>
         </div>
       </div>

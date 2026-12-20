@@ -100,3 +100,63 @@ it.skipIf(!["darwin", "linux"].includes(process.platform)).each([
   },
   30_000,
 );
+
+it.skipIf(!["darwin", "linux"].includes(process.platform))(
+  "отклоняет старое подтверждение после открытия второго порта и проверяет оба порта после остановки",
+  async () => {
+    const path = await mkdtemp(join(tmpdir(), "harbor-ports-"));
+    const scope = { threadId: "harbor", terminalIds: [], path };
+    const child = spawn(
+      process.execPath,
+      [
+        "-e",
+        `function listen() {
+          const s = require("node:net").createServer();
+          s.listen(0, "127.0.0.1", () => console.log(s.address().port));
+        }
+        process.stdin.once("data", listen);
+        listen();`,
+      ],
+      { cwd: path, env: { PULT_THREAD_ID: scope.threadId } },
+    );
+    const exit = once(child, "exit");
+    const lines = createInterface({ input: child.stdout });
+    const owned = async () =>
+      (await discover(scope)).filter((row) => row.pid === child.pid);
+    try {
+      const [first] = await once(lines, "line");
+      const [initial] = await owned();
+      expect(initial.port).toBe(Number(first));
+      const next = once(lines, "line");
+      child.stdin.write("another");
+      const [second] = await next;
+      await expect(
+        stopServer({
+          ...scope,
+          identity: initial.identity,
+          confirmExternal: false,
+        }),
+      ).rejects.toThrow("listener changed");
+      const rows = await owned();
+      expect(rows.map((row) => row.port)).toEqual(
+        [Number(first), Number(second)].sort((a, b) => a - b),
+      );
+      expect(new Set(rows.map((row) => row.identity)).size).toBe(2);
+      await expect(
+        stopServer({
+          ...scope,
+          identity: rows[0].identity,
+          confirmExternal: false,
+        }),
+      ).resolves.toEqual({ stopped: true });
+      await exit;
+      expect(await owned()).toEqual([]);
+    } finally {
+      lines.close();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await exit;
+      await rm(path, { recursive: true, force: true });
+    }
+  },
+  30_000,
+);

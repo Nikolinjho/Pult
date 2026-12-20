@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { defineSplit } from "@/lib/define-split";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -69,6 +70,7 @@ export interface CommandPaletteProps {
 }
 
 export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
+  const t = useTranslate();
   const isCompact = useIsCompactViewport();
   const runner = useAppCommandRunner();
   const bindPluginActionContext = useBindPluginActionContext();
@@ -249,7 +251,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
         }}
         data-testid="command-palette"
       >
-        <DialogTitle className="sr-only">Quick palette</DialogTitle>
+        <DialogTitle className="sr-only">{t("Quick palette")}</DialogTitle>
         {mode === "commands" ? (
           <LazyCommandPaletteBody
             key={openCount}

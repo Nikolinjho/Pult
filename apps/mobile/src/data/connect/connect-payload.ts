@@ -3,6 +3,7 @@ import {
   parseMobilePairingPayload,
   serverUrlForHandle,
 } from "@pult/connect-client";
+import type { InterfaceLanguage } from "@pult/domain";
 
 export const CONNECT_APEX_URL_PLACEHOLDER = "https://relay.example.com";
 
@@ -23,8 +24,9 @@ function isValidConnectCode(code: string): boolean {
   return CODE_PATTERN.test(code);
 }
 
-function httpOrigin(value: unknown): string | null {
-  if (typeof value !== "string" || value.trim().length === 0) return null;
+export function httpOrigin(value: unknown): string | null {
+  if (typeof value !== "string" || !/^https?:\/\//iu.test(value.trim()))
+    return null;
   try {
     const url = new URL(value.trim());
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
@@ -51,12 +53,12 @@ function fromRecord(
   if (typeof record.code !== "string") return null;
   const code = normalizeConnectCode(record.code);
   if (!isValidConnectCode(code)) return null;
-  return {
-    code,
-    serverUrl: httpOrigin(record.serverUrl),
-    apexUrl: httpOrigin(record.apex ?? record.apexUrl),
-    expiresAt: epochMs(record.expiresAt),
-  };
+  const serverUrl = httpOrigin(record.serverUrl);
+  const apex = record.apex ?? record.apexUrl;
+  const apexUrl = httpOrigin(apex);
+  if (record.serverUrl != null && !serverUrl) return null;
+  if (apex != null && !apexUrl) return null;
+  return { code, serverUrl, apexUrl, expiresAt: epochMs(record.expiresAt) };
 }
 
 export function parseConnectPairingPayload(
@@ -66,16 +68,7 @@ export function parseConnectPairingPayload(
   if (trimmed.length === 0) return null;
   if (trimmed.startsWith("{")) {
     const shared = parseMobilePairingPayload(trimmed);
-    if (shared) {
-      const code = normalizeConnectCode(shared.code);
-      if (!isValidConnectCode(code)) return null;
-      return {
-        code,
-        serverUrl: httpOrigin(shared.serverUrl),
-        apexUrl: httpOrigin(shared.apex),
-        expiresAt: shared.expiresAt,
-      };
-    }
+    if (shared) return fromRecord({ ...shared });
     try {
       const parsed: unknown = JSON.parse(trimmed);
       if (typeof parsed !== "object" || parsed === null) return null;
@@ -107,6 +100,17 @@ export function parseConnectPairingPayload(
     : null;
 }
 
+export function scannedEnrollmentInput(
+  scan: ConnectPairingInput,
+  form: Pick<EnrollmentTargetInput, "server" | "apexUrl">,
+): EnrollmentTargetInput {
+  return {
+    code: scan.code,
+    server: scan.serverUrl ?? form.server,
+    apexUrl: scan.apexUrl ?? (scan.serverUrl ? "" : form.apexUrl),
+  };
+}
+
 export interface EnrollmentTargetInput {
   code: string;
   server: string;
@@ -124,17 +128,24 @@ export type EnrollmentTarget =
 
 export function resolveEnrollmentTarget(
   input: EnrollmentTargetInput,
+  language: InterfaceLanguage = "en",
 ): EnrollmentTarget {
+  const ru = language === "ru";
   const code = normalizeConnectCode(input.code);
   if (code.length === 0) {
-    return { ok: false, field: "code", message: "Enter the pairing code." };
+    return {
+      ok: false,
+      field: "code",
+      message: ru ? "Введите код привязки." : "Enter the pairing code.",
+    };
   }
   if (!isValidConnectCode(code)) {
     return {
       ok: false,
       field: "code",
-      message:
-        "That does not look like a pairing code (letters, digits, dashes).",
+      message: ru
+        ? "Код состоит из латинских букв, цифр и дефисов."
+        : "That does not look like a pairing code (letters, digits, dashes).",
     };
   }
   const explicitApex = input.apexUrl.trim();
@@ -145,7 +156,9 @@ export function resolveEnrollmentTarget(
       return {
         ok: false,
         field: "apexUrl",
-        message: "The relay address must be an http(s) URL.",
+        message: ru
+          ? "Адрес ретранслятора должен начинаться с http:// или https://."
+          : "The relay address must be an http(s) URL.",
       };
     }
   }
@@ -158,7 +171,9 @@ export function resolveEnrollmentTarget(
         return {
           ok: false,
           field: "server",
-          message: "The server must be a handle or an http(s) URL.",
+          message: ru
+            ? "Укажите имя сервера или адрес с http:// или https://."
+            : "The server must be a handle or an http(s) URL.",
         };
       }
       apexUrl ??= deriveConnectBaseUrl(serverUrl);
@@ -167,7 +182,9 @@ export function resolveEnrollmentTarget(
         return {
           ok: false,
           field: "apexUrl",
-          message: "Enter the relay address to pair by handle.",
+          message: ru
+            ? "Для привязки по имени сервера укажите адрес ретранслятора."
+            : "Enter the relay address to pair by handle.",
         };
       }
       serverUrl = serverUrlForHandle(apexUrl, server.toLowerCase());
@@ -175,7 +192,9 @@ export function resolveEnrollmentTarget(
       return {
         ok: false,
         field: "server",
-        message: "Enter the server's handle (like bee) or its URL.",
+        message: ru
+          ? "Укажите имя или адрес сервера."
+          : "Enter the server's handle (like bee) or its URL.",
       };
     }
   }
@@ -183,7 +202,7 @@ export function resolveEnrollmentTarget(
     return {
       ok: false,
       field: "apexUrl",
-      message: "Enter the relay address.",
+      message: ru ? "Введите адрес ретранслятора." : "Enter the relay address.",
     };
   }
   return {

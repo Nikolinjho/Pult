@@ -1,5 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
+export const NO_AUDIO_WARNING = "No audio detected for 5 seconds.";
+
 interface MicrophoneSignal {
   level: number;
   silent: boolean;

@@ -2,6 +2,7 @@ import { handoffThreadRequestSchema } from "@pult/server-contract";
 import { describe, expect, it, vi } from "vitest";
 import {
   collectLogLines,
+  createClientMock,
   runCommand,
   setupCommandOutputTestEnvironment,
   stubServerApi,
@@ -24,6 +25,99 @@ describe("вывод команды pult thread handoff", () => {
     providerId: "claude-code",
     sourceThreadId: "thread-source",
     status: "starting",
+  });
+
+  const preview = {
+    text: "Continue the parser work",
+    includedMessages: 9,
+    omittedMessages: 12,
+    hasSeparateFirstRequest: true,
+    revision: "preview-1",
+  };
+
+  it("показывает сводку без выбора агента и создания треда", async () => {
+    const read = vi.fn(async () => preview);
+    const post = vi.fn(async () => handedOff);
+    stubServerApi({
+      "v1.threads.handoff.preview.$post": read,
+      "v1.threads.handoff.$post": post,
+    });
+
+    await runCommand(
+      [
+        "thread",
+        "handoff",
+        "thread-source",
+        "--preview",
+        "--new-environment",
+        "worktree",
+      ],
+      register,
+    );
+
+    expect(read).toHaveBeenCalledWith({
+      json: {
+        sourceThreadId: "thread-source",
+        environment: { type: "new-worktree" },
+      },
+    });
+    expect(post).not.toHaveBeenCalled();
+    const lines = collectLogLines(vi.mocked(console.log));
+    expect(lines).toContain("Messages: 9 of 21 (12 omitted)");
+    expect(lines.join("\n")).toContain("Revision: preview-1");
+    expect(lines).toContain(preview.text);
+  });
+
+  it("возвращает JSON сводки и передаёт её версию при продолжении", async () => {
+    const post = vi.fn(async () => handedOff);
+    stubServerApi({
+      "v1.threads.handoff.preview.$post": async () => preview,
+      "v1.threads.handoff.$post": post,
+    });
+    await runCommand(
+      ["thread", "handoff", "thread-source", "--preview", "--json"],
+      register,
+    );
+    expect(
+      JSON.parse(collectLogLines(vi.mocked(console.log)).join("")),
+    ).toEqual(preview);
+    await runCommand(
+      [
+        "thread",
+        "handoff",
+        "thread-source",
+        "--provider",
+        "agent-b",
+        "--expect-revision",
+        preview.revision,
+      ],
+      register,
+    );
+    expect(post).toHaveBeenCalledWith({
+      json: expect.objectContaining({
+        expectedPreviewRevision: preview.revision,
+      }),
+    });
+  });
+
+  it("отклоняет вложения до загрузки файлов при предпросмотре", async () => {
+    const read = vi.fn(async () => preview);
+    stubServerApi({ "v1.threads.handoff.preview.$post": read });
+    await expect(
+      runCommand(
+        [
+          "thread",
+          "handoff",
+          "thread-source",
+          "--preview",
+          "--file",
+          "/sample/file",
+        ],
+        register,
+      ),
+    ).rejects.toThrow("process.exit:1");
+    expect(read).not.toHaveBeenCalled();
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 
   it("по умолчанию продолжает поток в исходном окружении", async () => {

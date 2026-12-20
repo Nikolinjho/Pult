@@ -40,6 +40,22 @@ export function pickZone(
   return "center";
 }
 
+export function splitZoneProgress(
+  rect: Rect,
+  zone: SplitZone,
+  clientX: number,
+  clientY: number,
+): number {
+  if (zone === "center") return 1;
+  const horizontal = zone === "left" || zone === "right";
+  const extent = horizontal ? rect.width : rect.height;
+  if (extent <= 0) return 0;
+  const offset = horizontal ? clientX - rect.left : clientY - rect.top;
+  const distance = zone === "left" || zone === "top" ? offset : extent - offset;
+  const band = extent * (horizontal ? EDGE_X_FRACTION : EDGE_Y_FRACTION);
+  return Math.min(1, Math.max(0, (1 - distance / band) / 0.75));
+}
+
 export function zoneBox(rect: Rect, zone: SplitZone): Rect {
   const m = ZONE_MARGIN_PX;
   switch (zone) {

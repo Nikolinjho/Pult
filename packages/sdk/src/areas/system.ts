@@ -74,6 +74,7 @@ export interface SystemUsageLimitsArgs extends Omit<
 }
 
 export interface SystemVersionArgs {
+  changes?: boolean;
   force?: boolean;
   signal?: AbortSignal;
 }
@@ -252,9 +253,11 @@ export interface SystemArea {
 }
 
 function versionQuery(args: SystemVersionArgs | undefined): SystemVersionQuery {
-  return args?.force === undefined
-    ? {}
-    : { force: args.force ? "true" : "false" };
+  const query: SystemVersionQuery = {};
+  if (args?.force !== undefined) query.force = args.force ? "true" : "false";
+  if (args?.changes !== undefined)
+    query.changes = args.changes ? "true" : "false";
+  return query;
 }
 
 function appUpdateQuery(

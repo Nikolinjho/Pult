@@ -16,6 +16,7 @@ export interface ActiveProfileConnection {
   profile: ServerProfile;
   client: ProfileClient;
   session: SessionState;
+  retrySession: (() => void) | null;
 }
 
 export interface ActiveProfileConnector {
@@ -70,7 +71,7 @@ export function createActiveProfileConnector(
   function activateDirect(profile: ServerProfile, client: ProfileClient): void {
     const disconnectRealtime = connectProfileClient(client, deps.appState);
     teardown = disconnectRealtime;
-    setSnapshot({ profile, client, session: IDLE_SESSION });
+    setSnapshot({ profile, client, session: IDLE_SESSION, retrySession: null });
   }
 
   function activateConnect(
@@ -208,7 +209,12 @@ export function createActiveProfileConnector(
       disconnectRealtime = null;
       scheduler.stop();
     };
-    setSnapshot({ profile, client, session: scheduler.getState() });
+    setSnapshot({
+      profile,
+      client,
+      session: scheduler.getState(),
+      retrySession: scheduler.renewIfDue,
+    });
     void scheduler.start(profile);
   }
 

@@ -66,7 +66,7 @@ const CASES: StatusCase[] = [
       isWorking: true,
     }),
   ),
-  ...(["error", "idle", "pending", "waiting-for-host"] as const).map(
+  ...(["error", "idle", "pending"] as const).map(
     (runtime): StatusCase => ({
       name: `a ${runtime} runtime`,
       thread: { runtime },
@@ -87,6 +87,39 @@ const CASES: StatusCase[] = [
     indicator,
     isWorking: true,
   })),
+  {
+    name: "ожидание хоста без индикатора работы",
+    thread: { status: "active", runtime: "waiting-for-host" },
+    indicator: "waiting-for-host",
+    label: "Waiting for host",
+    isWorking: false,
+  },
+  {
+    name: "ожидание хоста важнее очереди, режима плана, черновика и статуса плагина",
+    thread: { runtime: "waiting-for-host", queued: "waiting", planMode: 1 },
+    draft: true,
+    rowStatus: ROW_STATUS,
+    rowStatusShown: false,
+    indicator: "waiting-for-host",
+  },
+  {
+    name: "вопрос важнее ожидания хоста",
+    thread: { runtime: "waiting-for-host", pending: true },
+    indicator: "waiting-for-input",
+  },
+  {
+    name: "вопрос в свёрнутом треде важнее ожидания хоста",
+    thread: { runtime: "waiting-for-host" },
+    hidden: [{ parented: true, pending: true }],
+    indicator: "waiting-for-input",
+  },
+  {
+    name: "ожидание хоста у дочернего треда не заменяет статус родителя",
+    thread: RUNNING,
+    hidden: [{ parented: true, runtime: "waiting-for-host" }],
+    indicator: "runtime",
+    isWorking: true,
+  },
   {
     name: "an unread idle root",
     thread: UNREAD_SUCCESS,

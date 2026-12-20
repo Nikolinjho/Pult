@@ -18,6 +18,7 @@ import {
 import { useSettingsNavSections } from "@/components/settings/settings-nav";
 import { pluginListQueryOptions } from "@/hooks/queries/plugin-settings-queries";
 import { useServerChoices } from "@/hooks/useServerChoices";
+import { useTranslate } from "@/lib/i18n";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useBindPluginActionContext } from "@/lib/plugin-action-context-provider";
 import { usePluginSlotKind, type PluginCommandPaletteActionSlot } from "@/lib/plugin-slots";
@@ -50,6 +51,7 @@ export function usePaletteCommandActions(args: {
 }): PaletteCommandActions {
   const { projectId, threadId } = args;
   const runner = useAppCommandRunner();
+  const translate = useTranslate();
   const shortcuts = useAppCommandShortcuts(PALETTE_COMMAND_IDS);
   const bindPluginActionContext = useBindPluginActionContext();
   const navigationHost = useAppNavigationHost();
@@ -78,6 +80,7 @@ export function usePaletteCommandActions(args: {
     (target: EventTarget | null) => [
       ...buildAppCommandActions({
         target,
+        translate,
         isCommandAvailable: runner.isCommandAvailable,
         dispatch: runner.dispatch,
         shortcuts,
@@ -113,6 +116,7 @@ export function usePaletteCommandActions(args: {
       runner.isCommandAvailable,
       shortcuts,
       threadId,
+      translate,
     ],
   );
 

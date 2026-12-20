@@ -5,8 +5,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Button } from "@pult/shared-ui/button";
+import { COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { useTranslate } from "@/lib/i18n";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { InlineImageGalleryContext } from "@/components/ui/inline-image-gallery-context";
+import { TimelineImageComparison } from "./TimelineImageComparison";
 
 interface GalleryImage {
   key: string;
@@ -70,6 +75,8 @@ function reconcileGallery(
 }
 
 export function TimelineImageGallery({ children }: { children: ReactNode }) {
+  const t = useTranslate();
+  const [pinned, setPinned] = useState<GalleryImage | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const [gallery, setGallery] = useState<GalleryState | null>(null);
   const open = gallery !== null;
@@ -176,15 +183,77 @@ export function TimelineImageGallery({ children }: { children: ReactNode }) {
     });
   };
   const selected = gallery?.images[gallery.index];
+  const comparing =
+    pinned &&
+    selected &&
+    (pinned.key !== selected.key || pinned.src !== selected.src);
+  const unpin = () => setPinned(null);
   return (
     <InlineImageGalleryContext.Provider value={openImage}>
+      {pinned && !open ? (
+        <div className="pointer-events-none sticky top-2 z-10 flex h-0 justify-center">
+          <div className="pointer-events-auto flex h-fit min-w-0 items-center gap-2 rounded-lg border bg-popover p-1 pl-3 text-xs text-popover-foreground shadow-md">
+            <span className="min-w-0 truncate" role="status">
+              {t("Open another image to compare")}
+              {pinned.alt && ` · ${pinned.alt}`}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS}
+              onClick={unpin}
+            >
+              <Icon name="PinOff" />
+              {t("Unpin")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <div ref={timelineRef} className="contents">
         {children}
       </div>
       <ImageLightbox
         imageSrc={selected?.src ?? null}
-        imageAlt={selected?.alt ?? "Image"}
-        title="Timeline image preview"
+        imageAlt={selected?.alt || t("Image")}
+        title={comparing ? t("Compare images") : t("Timeline image preview")}
+        imageAction={
+          selected && !comparing ? (
+            <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] flex max-w-[calc(100%-7rem)] cursor-default flex-wrap items-center justify-center gap-1 rounded-lg bg-popover p-1 text-popover-foreground shadow-md">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS}
+                onClick={() => setPinned(pinned ? null : selected)}
+              >
+                <Icon name={pinned ? "PinOff" : "Pin"} />
+                {pinned ? t("Unpin") : t("Pin for comparison")}
+              </Button>
+              {pinned ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS}
+                  onClick={() => setGallery(null)}
+                >
+                  {t("Choose in thread")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null
+        }
+        comparison={
+          comparing ? (
+            <TimelineImageComparison
+              key={selected.key}
+              before={pinned}
+              after={selected}
+              onUnpin={unpin}
+            />
+          ) : null
+        }
         hasMultipleImages={gallery !== null && gallery.images.length > 1}
         previousDisabled={gallery?.index === 0}
         nextDisabled={
@@ -195,7 +264,10 @@ export function TimelineImageGallery({ children }: { children: ReactNode }) {
             ? `${gallery.index + 1} / ${gallery.images.length}`
             : undefined
         }
-        onClose={() => setGallery(null)}
+        onClose={() => {
+          setGallery(null);
+          if (comparing) unpin();
+        }}
         onPrevious={() => navigate("previous")}
         onNext={() => navigate("next")}
       />

@@ -7,6 +7,7 @@ import {
   SIDEBAR_SUCCESS_STATUS_COLOR_CLASS,
   SIDEBAR_WORKING_STATUS_COLOR_CLASS,
 } from "@pult/shared-ui/sidebar-row-classes";
+import { LanguageContext } from "@/lib/i18n";
 import { ThreadStatusGlyph } from "./ThreadStatusGlyph";
 
 afterEach(() => {
@@ -32,6 +33,37 @@ describe("ThreadStatusGlyph", () => {
       render(<ThreadStatusGlyph indicator={indicator} />);
 
       expect(screen.getByLabelText(label).getAttribute("data-icon")).toBe(icon);
+    },
+  );
+
+  it.each([
+    ["en", "Waiting for host"],
+    ["ru", "Ожидание хоста"],
+  ] as const)(
+    "показывает статичный значок до возврата хоста (%s)",
+    (language, label) => {
+      const { rerender } = render(
+        <LanguageContext.Provider value={language}>
+          <ThreadStatusGlyph
+            indicator="waiting-for-host"
+            rowStatus={{ icon: "Edit", label: "Editing", tone: "running" }}
+          />
+        </LanguageContext.Provider>,
+      );
+      const glyph = screen.getByLabelText(label);
+      expect(glyph.getAttribute("data-icon")).toBe("CloudOff");
+      expect(glyph.getAttribute("class")).not.toContain("animate-");
+      expect(screen.getByTitle(label).contains(glyph)).toBe(true);
+
+      rerender(
+        <LanguageContext.Provider value={language}>
+          <ThreadStatusGlyph indicator="runtime" />
+        </LanguageContext.Provider>,
+      );
+      expect(screen.queryByLabelText(label)).toBeNull();
+      expect(screen.getByLabelText("Thread working").classList).toContain(
+        "animate-spin",
+      );
     },
   );
 

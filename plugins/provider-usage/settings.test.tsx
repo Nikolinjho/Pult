@@ -24,10 +24,15 @@ function account(id: string, providerId = "codex"): UsageProvider {
     expiredHint: "Session expired.",
     usage: {
       status: "ok",
+      observedAt: Date.now(),
       accountEmail: `${id}@example.com`,
       planLabel: "Ultra",
       windows: [
         {
+          id: "weekly",
+          historyId: "weekly",
+          kind: "weekly",
+          model: null,
           label: "Weekly limit",
           usedPercent: 42,
           resetsAt: new Date(Date.now() + 3600_000).toISOString(),
@@ -190,11 +195,13 @@ describe("UsageSettingsContent", () => {
         ]),
       ],
     });
-    expect(html.match(/<h3[^>]*>Codex<\/h3>/g)).toHaveLength(2);
+    expect(html.match(/Codex<\/h3>/g)).toHaveLength(1);
+    expect(html).toContain("Until reset");
+    expect(html.match(/>1h<\/td>/g)).toHaveLength(2);
     expect(html).toContain("first@example.com");
     expect(html).toContain("second@example.com");
     expect(html).not.toContain("local@example.com");
-    expect(html.match(/Resets in/g)).toHaveLength(3);
+    expect(html.match(/Resets in/g)).toHaveLength(1);
   });
 
   it("renders loading before any source is known", () => {
@@ -230,6 +237,7 @@ describe("UsageSettingsContent", () => {
     const third = account("unlimited");
     third.usage = {
       status: "ok",
+      observedAt: Date.now(),
       accountEmail: "unlimited@example.com",
       planLabel: null,
       windows: [],

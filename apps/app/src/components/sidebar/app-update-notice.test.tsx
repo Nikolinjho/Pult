@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   desktop: vi.fn(),
   preferences: vi.fn(),
   message: vi.fn(),
+  success: vi.fn(),
   dismiss: vi.fn(),
   copy: vi.fn(),
   openExternal: vi.fn(),
@@ -42,7 +43,11 @@ vi.mock("@/hooks/queries/system-queries", () => ({
   useUiPreferences: mocks.preferences,
 }));
 vi.mock("@/components/ui/app-toast", () => ({
-  appToast: { message: mocks.message, dismiss: mocks.dismiss },
+  appToast: {
+    message: mocks.message,
+    success: mocks.success,
+    dismiss: mocks.dismiss,
+  },
 }));
 vi.mock("@/lib/clipboard", () => ({
   copyToClipboardWithToast: mocks.copy,
@@ -115,6 +120,169 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+});
+
+describe("история установленного обновления", () => {
+  const installed = versionResponse({
+    previousVersion: "1.4.0",
+    currentVersion: "1.4.2",
+    latestVersion: "1.5.0",
+    releaseUrl: "https://example.test/releases/1.5.0",
+    installKind: "desktop",
+    upgradeCommand: "",
+  });
+  const first = {
+    version: "1.4.2",
+    title: "Снимки",
+    body: "## Added\n- **Сравнение** снимков\n## Исправлено\n- Сохранение масштаба",
+  };
+  const second = {
+    version: "1.4.1",
+    title: "Очередь",
+    body: "- Фильтр [заданий](https://example.test)",
+  };
+
+  it.each([
+    [
+      "ru",
+      "Pult обновился",
+      "Что нового",
+      "2 изменения",
+      "1 изменение",
+      "Новое",
+      "Исправлено",
+    ],
+    [
+      "en",
+      "Pult updated",
+      "What's new",
+      "2 changes",
+      "1 change",
+      "New features",
+      "Bug fixes",
+    ],
+  ] as const)(
+    "один раз сообщает об установке и независимо раскрывает выпуски (%s)",
+    async (language, title, action, two, one, added, fixed) => {
+      setVersion(installed);
+      mocks.check.mockResolvedValue({
+        ...installed,
+        changes: { complete: true, releases: [first, second] },
+      });
+      const store = createStore();
+      const view = render(tree(store, language));
+      expect(mocks.success).toHaveBeenCalledWith(
+        title,
+        expect.objectContaining({ description: "1.4.0 → 1.4.2" }),
+      );
+      expect(mocks.check).not.toHaveBeenCalled();
+      const toast = mocks.success.mock.calls[0]?.[1];
+      expect(toast.action.label).toBe(action);
+      act(() => toast.action.onClick());
+      expect(await screen.findByRole("tree", { name: action })).toBeTruthy();
+      expect(mocks.check).toHaveBeenCalledWith({
+        changes: true,
+        signal: expect.anything(),
+      });
+      expect(screen.getByText(two)).toBeTruthy();
+      expect(screen.getByText(one)).toBeTruthy();
+      expect(screen.getByText(added)).toBeTruthy();
+      expect(screen.getByText(fixed)).toBeTruthy();
+      expect(screen.getByText("Сравнение снимков")).toBeTruthy();
+      expect(screen.queryByText("Фильтр заданий")).toBeNull();
+      fireEvent.click(screen.getByText("Очередь"));
+      expect(screen.getByText("Фильтр заданий")).toBeTruthy();
+      expect(screen.getByText("Сохранение масштаба")).toBeTruthy();
+      const latest = screen.getByRole("treeitem", { name: /1\.4\.2 Снимки/ });
+      fireEvent.keyDown(latest, { key: "ArrowLeft" });
+      expect(screen.queryByText("Сравнение снимков")).toBeNull();
+      expect(screen.getByText("Фильтр заданий")).toBeTruthy();
+      expect(mocks.openExternal).not.toHaveBeenCalled();
+      view.unmount();
+      render(tree(createStore(), language));
+      expect(mocks.success).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("оставляет ссылку на новый релиз и открывает историю установки из меню", async () => {
+    setVersion(installed);
+    mocks.check.mockResolvedValue({
+      ...installed,
+      changes: { complete: true, releases: [] },
+    });
+    renderNotice();
+    fireEvent.click(updateButton());
+    fireEvent.click(screen.getByText("Открыть релиз"));
+    expect(mocks.openExternal).toHaveBeenCalledWith(installed.releaseUrl);
+    fireEvent.click(screen.getByText("Что нового"));
+    expect(
+      await screen.findByText("Описаний изменений пока нет."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(badge()).not.toBeNull();
+  });
+
+  it("различает ошибку, частичный ответ и выпуск без описания", async () => {
+    const offline = {
+      ...installed,
+      releaseUrl: null,
+      latestVersion: null,
+      updateAvailable: false,
+    };
+    setVersion(offline);
+    mocks.check
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        ...offline,
+        changes: { complete: false, releases: [first] },
+      })
+      .mockResolvedValueOnce({
+        ...offline,
+        changes: { complete: true, releases: [first, { ...second, body: "" }] },
+      });
+    renderNotice();
+    fireEvent.click(updateButton());
+    fireEvent.click(screen.getByText("Что нового"));
+    await screen.findByText("Не удалось загрузить список изменений.");
+    fireEvent.click(screen.getByText("Повторить"));
+    await screen.findByText("Не удалось загрузить часть выпусков.");
+    expect(screen.getByText("Сравнение снимков")).toBeTruthy();
+    fireEvent.click(screen.getByText("Повторить"));
+    fireEvent.click(await screen.findByText("Очередь"));
+    expect(screen.getByText("Описаний изменений пока нет.")).toBeTruthy();
+    expect(screen.queryByText("0 изменений")).toBeNull();
+    expect(screen.queryByText("Повторить")).toBeNull();
+  });
+
+  it("не показывает заметки другого обновления и использует форму множественного числа", async () => {
+    const many = { ...first, body: "- Пункт\n".repeat(11) };
+    setVersion(installed);
+    mocks.check
+      .mockResolvedValueOnce({
+        ...installed,
+        currentVersion: "1.4.3",
+        changes: { complete: true, releases: [many] },
+      })
+      .mockResolvedValueOnce({
+        ...installed,
+        changes: { complete: true, releases: [many] },
+      });
+    renderNotice();
+    fireEvent.click(updateButton());
+    fireEvent.click(screen.getByText("Что нового"));
+    fireEvent.click(await screen.findByText("Повторить"));
+    expect(await screen.findByText("11 изменений")).toBeTruthy();
+  });
+
+  it("без известной прошлой версии сохраняет обычную проверку", () => {
+    setVersion(versionResponse({ installKind: "desktop" }));
+    renderNotice();
+    fireEvent.click(updateButton());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(screen.queryByText("Что нового")).toBeNull();
+    expect(screen.getByText("Открыть релиз")).toBeTruthy();
+  });
 });
 
 describe("тост о новой версии", () => {

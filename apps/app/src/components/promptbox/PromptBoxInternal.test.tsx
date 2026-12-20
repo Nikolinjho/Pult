@@ -5611,6 +5611,74 @@ describe("ComposerBox prompt actions", () => {
     );
   });
 
+  it.each([true, false])(
+    "показывает сбой один раз и повторяет выбранный файл в редакторе (свёрнут — %s)",
+    async (compact) => {
+      const retry = vi.fn().mockResolvedValue([]);
+      const replace = vi.fn().mockResolvedValue([]);
+      const remove = vi.fn();
+      const onAttachFiles = vi.fn().mockResolvedValue([]);
+      const props = createPromptBoxProps({
+        value: "draft",
+        compact: compact ? { when: "always", placeholder: "Ask" } : undefined,
+        attachments: {
+          items: uploadedAs([new File(["x"], "notes.txt")]),
+          onAttachFiles,
+          onUpdate: vi.fn(),
+          error: "Connection lost",
+          experimental_failedUploads: [
+            {
+              id: "retry",
+              file: new File(["a"], "draft.txt"),
+              reason: "Connection lost",
+              recovery: { kind: "retry", run: retry },
+              remove,
+            },
+            {
+              id: "replace",
+              file: new File(["b"], "large.txt"),
+              reason: "File too large",
+              recovery: { kind: "replace", run: replace },
+              remove: vi.fn(),
+            },
+          ],
+        },
+      });
+      render(<ControlledComposerBox {...props} />);
+      expect(screen.getAllByText(/Connection lost/)).toHaveLength(1);
+      expect(screen.getByText("1 of 3")).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: "Retry large.txt" }),
+      ).toBeNull();
+      const retryButton = screen.getByRole("button", {
+        name: "Retry draft.txt",
+      });
+      expect(fireEvent.mouseDown(retryButton)).toBe(false);
+      fireEvent.click(retryButton);
+      expect(retry).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole("button", { name: "Remove draft.txt" }));
+      expect(remove).toHaveBeenCalledOnce();
+      const picker = document.querySelector(
+        'input[type="file"]:not([multiple])',
+      );
+      if (!(picker instanceof HTMLInputElement))
+        throw new Error("Нет выбора файла");
+      const click = vi.spyOn(picker, "click");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Replace large.txt" }),
+      );
+      expect(click).toHaveBeenCalledOnce();
+      fireEvent.change(picker, { target: { files: [] } });
+      expect(replace).not.toHaveBeenCalled();
+      fireEvent.change(picker, {
+        target: { files: [new File(["n"], "notes.txt")] },
+      });
+      expect(replace).toHaveBeenCalledOnce();
+      expect(replace.mock.calls[0]![0].name).toBe("notes 2.txt");
+      expect(onAttachFiles).not.toHaveBeenCalled();
+    },
+  );
+
   it("names pasted text after the attached and uploading pastes", async () => {
     const onAttachFiles = vi.fn().mockResolvedValue([]);
     const { promptBoxRef } = renderPromptBox("", {

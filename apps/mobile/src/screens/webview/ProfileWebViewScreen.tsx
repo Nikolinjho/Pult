@@ -3,13 +3,17 @@ import {
   buildBridgeInjectionScript,
   type NativeShellHandshake,
 } from "@pult/mobile-bridge";
+import type { InterfaceLanguage } from "@pult/domain";
 import Constants from "expo-constants";
 import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import CookieManager from "@react-native-cookies/cookies";
 import {
   Redirect,
   useFocusEffect,
+  useIsFocused,
   useLocalSearchParams,
+  useNavigation,
+  type NativeStackNavigationProp,
   useRouter,
 } from "expo-router";
 import {
@@ -20,17 +24,17 @@ import {
   useState,
   type Ref,
 } from "react";
-import { AppState, BackHandler, Platform, View } from "react-native";
+import { AppState, BackHandler, Linking, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebViewKeyboardFrame } from "./WebViewKeyboardFrame";
 import { WebView, type WebViewProps } from "react-native-webview";
 import { revealApp, useProfiles } from "@/app-shell";
+import { useConnectLanguage } from "@/data/connect/use-connect-language";
 import { nativeSessionCache } from "@/lib/native";
 import {
   allowsSubframeLoad,
   bridgeServersForProfiles,
   buildShellUrl,
-  canSwitchToProfile,
   isExternallyOpenable,
   isShellNavigation,
   resolveOpenWindowAction,
@@ -43,11 +47,15 @@ import {
   subscribeToShellCommands,
   type ShellLoadPhase,
 } from "@/lib/shell";
-import { firstParam, settingsSectionHref } from "@/screens/shell/hrefs";
+import {
+  connectEnrollHref,
+  firstParam,
+  settingsSectionHref,
+} from "@/screens/shell/hrefs";
 import { useTheme } from "@/theme";
-import { Button, EmptyStatePanel, Spinner, Text, toast } from "@/ui";
-import { describeError } from "@/lib/describe-error";
-import { Linking } from "react-native";
+import { Button, Spinner, Text, toast } from "@/ui";
+import { ProfileLoadError } from "./ProfileLoadError";
+import { createProfileRoute, type ShellParams } from "./profile-route";
 import { useShellBridge } from "./useShellBridge";
 import {
   SHELL_NATIVE_DOWNLOADS_SUPPORTED,
@@ -61,42 +69,92 @@ const ANDROID_VERSION_CODE = Number(nativeBuildVersion);
 const IDLE_SESSION = { status: "idle" } as const;
 
 export function ProfileWebViewScreen() {
+  const params = useLocalSearchParams<ShellParams>();
+  const profileId = firstParam(params.profileId);
+  const path = firstParam(params.path);
+  return (
+    <ProfileRoute
+      key={JSON.stringify([profileId, path])}
+      profileId={profileId}
+      path={path}
+    />
+  );
+}
+
+function ProfileRoute({ profileId, path }: ShellParams) {
+  const store = useProfiles();
+  const { activeProfile } = store;
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<{ webview: ShellParams }, "webview">
+    >();
+  const focused = useIsFocused();
+  const language = useConnectLanguage();
+  const [route] = useState(() =>
+    createProfileRoute({ profileId, path }, activeProfile?.id),
+  );
+  const [switching, setSwitching] = useState(false);
+  const failureMessage =
+    language === "ru"
+      ? "Не удалось сменить профиль"
+      : "Could not switch server";
+
+  useEffect(() => {
+    if (!focused || store.status !== "ready") return;
+    void route.open(store).catch(() => toast.error(failureMessage));
+  }, [failureMessage, focused, route, store]);
+
+  const switchServer = (id: string) => {
+    void route
+      .switchTo(id, store, navigation, setSwitching)
+      .catch(() => toast.error(failureMessage));
+  };
+
+  return (
+    <ProfileShell
+      key={JSON.stringify([activeProfile?.id, activeProfile?.serverUrl])}
+      requestedPath={route.pathFor(activeProfile?.id)}
+      language={language}
+      focused={focused}
+      switching={switching}
+      onSwitch={switchServer}
+    />
+  );
+}
+
+function ProfileShell({
+  requestedPath,
+  language,
+  focused,
+  switching,
+  onSwitch,
+}: {
+  requestedPath?: string;
+  language: InterfaceLanguage;
+  focused: boolean;
+  switching: boolean;
+  onSwitch(id: string): void;
+}) {
   const { tokens } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ profileId?: string; path?: string }>();
-  const { status, profiles, activeProfile, connection, setActiveProfile } =
-    useProfiles();
-
-  const requestedProfileId = firstParam(params.profileId);
-  const requestedPath = firstParam(params.path);
-
-  useEffect(() => {
-    if (requestedProfileId === undefined) return;
-    if (activeProfile?.id === requestedProfileId) return;
-    if (!profiles.some((profile) => profile.id === requestedProfileId)) return;
-    void setActiveProfile(requestedProfileId);
-  }, [activeProfile?.id, profiles, requestedProfileId, setActiveProfile]);
-
-  const profile = activeProfile;
-  const session = connection?.session ?? IDLE_SESSION;
+  const {
+    status,
+    profiles,
+    activeProfile: profile,
+    connection,
+  } = useProfiles();
+  const session =
+    connection?.profile === profile ? connection.session : IDLE_SESSION;
   const webViewRef = useRef<WebView>(null);
   const canGoBack = useRef(false);
   const [load, setLoad] = useState<ShellLoadPhase>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
-  const [visited, setVisited] = useState<{
-    scope: string;
-    path: string;
-  } | null>(null);
-
-  const loadScope =
-    profile === null
-      ? null
-      : `${profile.id}#${profile.serverUrl}#${requestedPath ?? ""}`;
+  const [visitedPath, rememberPath] = useState<string | null>(null);
 
   useEffect(() => {
     canGoBack.current = false;
-  }, [loadScope, reloadKey]);
+  }, [reloadKey]);
 
   useFocusEffect(
     useCallback(() => {
@@ -115,27 +173,9 @@ export function ProfileWebViewScreen() {
 
   const sourceUrl = useMemo(() => {
     if (profile === null) return null;
-    const path = resolveShellLoadPath({
-      visitedPath:
-        visited !== null && visited.scope === loadScope ? visited.path : null,
-      requestedPath,
-    });
+    const path = resolveShellLoadPath({ visitedPath, requestedPath });
     return buildShellUrl(profile.serverUrl, path);
-  }, [loadScope, profile, requestedPath, visited]);
-
-  const rememberPath = useCallback(
-    (path: string) => {
-      if (loadScope === null) return;
-      setVisited((previous) =>
-        previous !== null &&
-        previous.scope === loadScope &&
-        previous.path === path
-          ? previous
-          : { scope: loadScope, path },
-      );
-    },
-    [loadScope],
-  );
+  }, [profile, requestedPath, visitedPath]);
 
   const openDeviceSettings = useCallback(() => {
     router.push(settingsSectionHref("device"));
@@ -154,20 +194,12 @@ export function ProfileWebViewScreen() {
       if (screen === "device-settings") openDeviceSettings();
       if (screen === "add-server") router.push("/settings/servers/add");
     },
-    onSwitchServer: (id) => {
-      if (!canSwitchToProfile(profiles, activeProfile?.id ?? null, id)) return;
-      router.setParams({ profileId: undefined, path: undefined });
-      setActiveProfile(id).catch((error: unknown) => {
-        toast.error("Could not switch server", {
-          description: describeError(error),
-        });
-      });
-    },
+    onSwitchServer: onSwitch,
   });
 
   const servers = useMemo(
-    () => bridgeServersForProfiles(profiles, activeProfile?.id ?? null),
-    [activeProfile?.id, profiles],
+    () => bridgeServersForProfiles(profiles, profile?.id ?? null),
+    [profile?.id, profiles],
   );
   const hasSentServers = useRef(false);
   useEffect(() => {
@@ -265,14 +297,17 @@ export function ProfileWebViewScreen() {
     setReloadKey((value) => value + 1);
   }, []);
 
-  const screen = resolveShellScreenState({
-    storeReady: status === "ready",
-    hasAnyProfile: profiles.length > 0,
-    hasProfile: profile !== null && sourceUrl !== null,
-    requiresSession: profile?.mode === "connect",
-    session,
-    load,
-  });
+  const screen = resolveShellScreenState(
+    {
+      storeReady: status === "ready",
+      hasAnyProfile: profiles.length > 0,
+      hasProfile: profile !== null && sourceUrl !== null,
+      requiresSession: profile?.mode === "connect",
+      session,
+      load,
+    },
+    language,
+  );
 
   const showsFailure = revealsShellFailure(screen, profile?.mode === "connect");
   useEffect(() => {
@@ -296,54 +331,34 @@ export function ProfileWebViewScreen() {
   }
 
   if (screen.kind === "error") {
+    if (!focused) return null;
     return (
-      <View className="flex-1 justify-center p-6" testID="shell-error">
-        <EmptyStatePanel>
-          <View className="items-center gap-3">
-            <Text className="text-center text-base font-semibold">
-              {screen.title}
-            </Text>
-            <Text className="text-center text-sm text-muted-foreground">
-              {screen.detail}
-            </Text>
-            {screen.action === "retry" ? (
-              <Button testID="shell-retry" onPress={retry}>
-                Try again
-              </Button>
-            ) : null}
-            {screen.action === "re-pair" ? (
-              <Button
-                testID="shell-repair"
-                onPress={() =>
-                  router.push(
-                    profile === null
-                      ? "/settings/servers"
-                      : `/connect?profileId=${encodeURIComponent(profile.id)}`,
-                  )
-                }
-              >
-                Pair again
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              testID="shell-device-settings"
-              onPress={openDeviceSettings}
-            >
-              Device settings
-            </Button>
-          </View>
-        </EmptyStatePanel>
-      </View>
+      <ProfileLoadError
+        key={JSON.stringify(servers)}
+        language={language}
+        servers={servers}
+        error={screen}
+        switching={switching}
+        onAction={
+          screen.action === "retry"
+            ? () => {
+                if (session.status === "error") connection?.retrySession?.();
+                retry();
+              }
+            : () =>
+                router.push(
+                  profile
+                    ? connectEnrollHref({ profileId: profile.id })
+                    : "/settings/servers",
+                )
+        }
+        onSettings={openDeviceSettings}
+        onSwitch={onSwitch}
+      />
     );
   }
 
-  if (
-    profile === null ||
-    loadScope === null ||
-    sourceUrl === null ||
-    handshake === null
-  ) {
+  if (profile === null || sourceUrl === null || handshake === null) {
     return null;
   }
 
@@ -353,7 +368,7 @@ export function ProfileWebViewScreen() {
       testID="shell-webview"
     >
       <ShellWebView
-        key={`${loadScope}#${reloadKey}`}
+        key={reloadKey}
         ref={webViewRef}
         initialUrl={sourceUrl}
         style={{ backgroundColor: tokens.background }}
@@ -429,12 +444,7 @@ export function ProfileWebViewScreen() {
             previous.kind === "loading" ? { kind: "ready" } : previous,
           )
         }
-        onError={(event) =>
-          setLoad({
-            kind: "failed",
-            detail: event.nativeEvent.description || "Unknown error",
-          })
-        }
+        onError={() => setLoad({ kind: "failed" })}
         onHttpError={(event) => {
           const { statusCode } = event.nativeEvent;
           if (statusCode >= 400)
@@ -456,7 +466,7 @@ export function ProfileWebViewScreen() {
             testID="shell-server-error-device-settings"
             onPress={openDeviceSettings}
           >
-            Device settings
+            {language === "ru" ? "Настройки устройства" : "Device settings"}
           </Button>
         </View>
       ) : null}

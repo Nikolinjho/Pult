@@ -43,35 +43,47 @@ const SHORTCUT_KEY_GLYPHS: Readonly<Record<string, string>> = {
   ArrowRight: "→",
 };
 
+export const SHORTCUT_MODIFIERS = [
+  { flag: "ctrlKey", key: "Control", mac: "⌃", other: "Ctrl" },
+  { flag: "altKey", key: "Alt", mac: "⌥", other: "Alt" },
+  { flag: "shiftKey", key: "Shift", mac: "⇧", other: "Shift" },
+  { flag: "metaKey", key: "Meta", mac: "⌘", other: "Meta" },
+] as const;
+
+export type ShortcutModifiers = Pick<
+  KeyboardEvent,
+  (typeof SHORTCUT_MODIFIERS)[number]["flag"]
+>;
+
+export function formatShortcutModifiers(
+  modifiers: ShortcutModifiers,
+  platform: string,
+): string {
+  const mac = isMacKeyboardPlatform(platform);
+  return SHORTCUT_MODIFIERS.filter(({ flag }) => modifiers[flag])
+    .map((modifier) => (mac ? modifier.mac : modifier.other))
+    .join(mac ? " " : " + ");
+}
+
 export function formatAppShortcut(
   shortcut: AppShortcut,
   platform: string,
 ): string {
-  const useMetaForMod = isMacKeyboardPlatform(platform);
-  const showMeta = shortcut.meta || (shortcut.mod && useMetaForMod);
-  const showControl = shortcut.control || (shortcut.mod && !useMetaForMod);
+  const mac = isMacKeyboardPlatform(platform);
+  const modifiers = formatShortcutModifiers(
+    {
+      ctrlKey: shortcut.control || (shortcut.mod && !mac),
+      metaKey: shortcut.meta || (shortcut.mod && mac),
+      altKey: shortcut.alt,
+      shiftKey: shortcut.shift,
+    },
+    platform,
+  );
   const key =
     shortcut.key.length === 1
       ? shortcut.key.toUpperCase()
       : (SHORTCUT_KEY_GLYPHS[shortcut.key] ?? shortcut.key);
-
-  if (useMetaForMod) {
-    const parts: string[] = [];
-    if (showControl) parts.push("⌃");
-    if (shortcut.alt) parts.push("⌥");
-    if (shortcut.shift) parts.push("⇧");
-    if (showMeta) parts.push("⌘");
-    parts.push(key);
-    return parts.join(" ");
-  }
-
-  const parts: string[] = [];
-  if (showControl) parts.push("Ctrl");
-  if (shortcut.alt) parts.push("Alt");
-  if (shortcut.shift) parts.push("Shift");
-  if (showMeta) parts.push("Meta");
-  parts.push(key);
-  return parts.join(" + ");
+  return modifiers ? [modifiers, key].join(mac ? " " : " + ") : key;
 }
 
 export function formatAppShortcutAria(

@@ -4,12 +4,13 @@ import {
   threadScope,
   turnScope,
 } from "@pult/domain";
-import { threadResponseSchema } from "@pult/server-contract";
+import {
+  threadHandoffPreviewSchema,
+  threadResponseSchema,
+} from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { availableModelFixture } from "../helpers/available-models.js";
 import { waitForQueuedCommand } from "../helpers/commands.js";
-import { registerProviderHostRpcResponder } from "../helpers/host-rpc.js";
 import { readJson } from "../helpers/json.js";
 import {
   seedEnvironment,
@@ -27,20 +28,7 @@ function seedHandoffSource(
   harness: TestAppHarness,
   args: { withEnvironment?: boolean } = {},
 ) {
-  const { host, session } = seedHostSession(harness.deps);
-  registerProviderHostRpcResponder(harness, {
-    hostId: host.id,
-    sessionId: session.id,
-    restoreCommandCaptureAfterResponse: true,
-    modelsByProviderId: {
-      "claude-code": {
-        models: [
-          availableModelFixture({ model: "claude-handoff", isDefault: true }),
-        ],
-        selectedOnlyModels: [],
-      },
-    },
-  });
+  const { host } = seedHostSession(harness.deps);
   const { project } = seedProjectWithSource(harness.deps, {
     hostId: host.id,
     path: "/tmp/handoff-source",
@@ -124,14 +112,15 @@ function seedHandoffSource(
       text: "The tokenizer moved out. Should the old export stay for one release?",
     },
   });
-  return { environment, host, project, sourceThread };
+  return { environment, host, project, sourceThread, seedTurn };
 }
 
 async function postHandoff(
   harness: TestAppHarness,
   body: Record<string, unknown>,
+  path = "/api/v1/threads/handoff",
 ) {
-  return harness.app.request("/api/v1/threads/handoff", {
+  return harness.app.request(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -142,15 +131,105 @@ const startInputSchema = z.array(
   z.object({ type: z.string(), text: z.string().optional() }).passthrough(),
 );
 
+const previewPath = "/api/v1/threads/handoff/preview";
+
+describe("предпросмотр передачи треда", () => {
+  it("отклоняет устаревшую сводку без создания треда", async () => {
+    await withTestHarness(async (harness) => {
+      const { sourceThread, seedTurn } = seedHandoffSource(harness);
+      const source = { sourceThreadId: sourceThread.id };
+      const preview = await postHandoff(harness, source, previewPath);
+      expect(preview.status).toBe(200);
+      const brief = threadHandoffPreviewSchema.parse(await readJson(preview));
+      expect(brief).toMatchObject({ includedMessages: 2, omittedMessages: 0 });
+      expect(brief.text).toContain("Expected 2, received 3");
+      seedTurn(5, {
+        item: { type: "agentMessage", id: "another-answer", text: "New reply" },
+      });
+      const stale = await postHandoff(harness, {
+        ...source,
+        providerId: "claude-code",
+        expectedPreviewRevision: brief.revision,
+      });
+      expect(stale.status).toBe(409);
+      expect(await readJson(stale)).toMatchObject({
+        code: "handoff_preview_stale",
+      });
+      const list = await harness.app.request(
+        `/api/v1/threads?projectId=${sourceThread.projectId}&sourceThreadId=${sourceThread.id}&originKind=handoff`,
+      );
+      expect(await readJson(list)).toEqual([]);
+      const updated = await postHandoff(harness, source, previewPath);
+      const next = threadHandoffPreviewSchema.parse(await readJson(updated));
+      expect(next.revision).not.toBe(brief.revision);
+      expect(next.text).toContain("New reply");
+    });
+  });
+
+  it("учитывает окружение и отклоняет несовместимую версию", async () => {
+    await withTestHarness(async (harness) => {
+      const { sourceThread } = seedHandoffSource(harness);
+      const source = { sourceThreadId: sourceThread.id };
+      const preview = await postHandoff(
+        harness,
+        {
+          ...source,
+          environment: { type: "new-worktree" },
+        },
+        previewPath,
+      );
+      const brief = threadHandoffPreviewSchema.parse(await readJson(preview));
+      expect(brief.text).toContain("fresh worktree");
+      const response = await postHandoff(harness, {
+        ...source,
+        providerId: "claude-code",
+        expectedPreviewRevision: brief.revision,
+      });
+      expect(response.status).toBe(409);
+    });
+  });
+
+  it("проверяет доступ к треду и наличие окружения до предпросмотра", async () => {
+    await withTestHarness(async (harness) => {
+      const { project, sourceThread } = seedHandoffSource(harness, {
+        withEnvironment: false,
+      });
+      const source = { sourceThreadId: sourceThread.id };
+      const preview = (body: Record<string, unknown>) =>
+        postHandoff(harness, body, previewPath);
+      expect((await preview(source)).status).toBe(200);
+      expect((await preview({ ...source, input: [] })).status).toBe(400);
+      expect(
+        (await preview({ ...source, environment: { type: "new-worktree" } }))
+          .status,
+      ).toBe(400);
+      archiveThread(harness.db, harness.deps.hub, sourceThread.id);
+      expect((await preview(source)).status).toBe(400);
+      const hidden = seedThread(harness.deps, {
+        projectId: project.id,
+        visibility: "hidden",
+      });
+      expect((await preview({ sourceThreadId: hidden.id })).status).toBe(404);
+    });
+  });
+});
+
 describe("маршрут POST /threads/handoff", () => {
   it("создаёт поток в другом агенте с брифом и связью с исходным", async () => {
     await withTestHarness(async (harness) => {
       const { environment, sourceThread } = seedHandoffSource(harness);
+      const preview = await postHandoff(
+        harness,
+        { sourceThreadId: sourceThread.id },
+        previewPath,
+      );
+      const brief = threadHandoffPreviewSchema.parse(await readJson(preview));
 
       const response = await postHandoff(harness, {
+        expectedPreviewRevision: brief.revision,
         sourceThreadId: sourceThread.id,
         providerId: "claude-code",
-        model: "claude-handoff",
+        model: "test-provider-default",
         input: [{ type: "text", text: "Finish the parser tests", mentions: [] }],
       });
 
@@ -181,7 +260,7 @@ describe("маршрут POST /threads/handoff", () => {
       expect(text).toContain("Should the old export stay for one release?");
       expect(text).toContain("`pnpm test parser` exited with 1");
       expect(text).toContain("Expected 2, received 3");
-      expect(text.trimEnd().endsWith("Finish the parser tests")).toBe(true);
+      expect(text).toBe(`${brief.text}\n\nFinish the parser tests`);
     });
   });
 
@@ -191,7 +270,7 @@ describe("маршрут POST /threads/handoff", () => {
       const response = await postHandoff(harness, {
         sourceThreadId: sourceThread.id,
         providerId: "claude-code",
-        model: "claude-handoff",
+        model: "test-provider-default",
       });
       const created = threadResponseSchema.parse(await readJson(response));
 

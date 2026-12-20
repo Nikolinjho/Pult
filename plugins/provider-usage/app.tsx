@@ -30,7 +30,8 @@ import { cn } from "@/lib/utils";
 import {
   formatUsageReset,
   formatUsdCents,
-  usageBarColorClass,
+  formatResetCountdown,
+  usageLabel,
 } from "./usage-format.js";
 import { LIST_HOVER_TRANSITION } from "@/components/ui/motion";
 import {
@@ -53,6 +54,8 @@ import {
   usageFeedbackMessages,
 } from "./usage-feedback.js";
 
+import { StaleUsage, UsageMeter } from "./usage-meter.js";
+import { UsageLanguage, useRussian } from "./usage-language.js";
 import { UsageSettings } from "./settings.js";
 import { LimitNotificationCard } from "./LimitNotificationCard.js";
 import {
@@ -170,7 +173,7 @@ function refreshUsage({
   signal?: AbortSignal;
 }): Promise<void> {
   activeRefreshCount += 1;
-  updateStore({ ...storeSnapshot, error: null, isRefreshing: true });
+  updateStore({ ...storeSnapshot, isRefreshing: true });
   queuedRefresh = queuedRefresh.then(async () => {
     try {
       const response = await fetch(
@@ -218,19 +221,6 @@ function refreshUsage({
   return queuedRefresh;
 }
 
-function formatResetCountdown(resetsAt: string | null): string | null {
-  if (resetsAt === null) return null;
-  const remaining = new Date(resetsAt).getTime() - Date.now();
-  if (!Number.isFinite(remaining)) return null;
-  if (remaining <= 0) return "now";
-  const minutes = Math.ceil(remaining / 60_000);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24)
-    return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${minutes % 60}m`;
-  const days = Math.floor(hours / 24);
-  return hours % 24 === 0 ? `${days}d` : `${days}d ${hours % 24}h`;
-}
 function shortWindowLabel(label: string): string {
   return label
     .replace(/^Five-hour limit$|^5 hours$/u, "5h")
@@ -254,8 +244,9 @@ type MessageNotice = {
 type CardNotice = { kind: "loading" } | MessageNotice;
 
 function UsageSkeleton({ rows }: { rows: number }) {
+  const ru = useRussian();
   return (
-    <div role="status" aria-label={usageFeedbackMessages.loading}>
+    <div role="status" aria-label={usageFeedbackMessages(ru).loading}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex h-6 items-center gap-2">
           <Skeleton className="size-3.5 rounded-full" />
@@ -273,13 +264,16 @@ function UsageSkeleton({ rows }: { rows: number }) {
 
 function UsageNotice({
   notice,
+  loading,
   onRetry,
   className,
 }: {
   notice: MessageNotice;
+  loading: boolean;
   onRetry: () => void;
   className?: string;
 }) {
+  const ru = useRussian();
   return (
     <div
       role="status"
@@ -301,9 +295,10 @@ function UsageNotice({
         <button
           type="button"
           className="shrink-0 rounded-sm text-sidebar-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          disabled={loading}
           onClick={onRetry}
         >
-          Retry
+          {ru ? "Повторить" : "Retry"}
         </button>
       ) : null}
     </div>
@@ -313,13 +308,24 @@ function UsageNotice({
 const USAGE_GRID_CLASS_NAME =
   "grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content] gap-x-3";
 
-function UsageWindow({ window }: { window: UsageWindowValue }) {
+function UsageWindow({
+  window,
+  stale,
+}: {
+  window: UsageWindowValue;
+  stale: boolean;
+}) {
+  const ru = useRussian();
+  const label = usageLabel(window, ru);
+  const missing = ru ? "Время сброса неизвестно" : "Reset time not reported";
   const [showReset, setShowReset] = useState(false);
-  const reset = formatUsageReset(window.resetsAt);
-  const countdown = formatResetCountdown(window.resetsAt);
+  const reset = formatUsageReset(window.resetsAt, ru);
+  const countdown = formatResetCountdown(window.resetsAt, ru);
   const value =
     window.cost === null
-      ? Math.round(window.usedPercent) + "% used"
+      ? ru
+        ? `Использовано ${Math.round(window.usedPercent)}%`
+        : Math.round(window.usedPercent) + "% used"
       : formatUsdCents(window.cost.usedUsdCents, true) +
         " / " +
         formatUsdCents(window.cost.limitUsdCents, false);
@@ -327,26 +333,21 @@ function UsageWindow({ window }: { window: UsageWindowValue }) {
     <button
       type="button"
       className="col-span-full grid grid-cols-subgrid rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-      title={`${window.label} · ${reset ?? "Reset time not reported"}`}
-      aria-label={`${window.label}: ${value}. ${reset ?? "Reset time not reported"}`}
+      title={`${label} · ${reset ?? missing}`}
+      aria-label={`${label}: ${value}. ${reset ?? missing}`}
       aria-expanded={showReset}
       onClick={() => setShowReset((shown) => !shown)}
     >
       <span className="col-span-full grid h-5 grid-cols-subgrid items-center text-2xs">
         <span className="max-w-20 truncate text-subtle-foreground">
-          {shortWindowLabel(window.label)}
+          {ru
+            ? shortWindowLabel(window.label)
+                .replace(/^5h/u, "5 ч")
+                .replace(/^7d/u, "7 д")
+                .replace(/^1d/u, "1 д")
+            : shortWindowLabel(window.label)}
         </span>
-        <span className="h-1 min-w-0 overflow-hidden rounded-full bg-sidebar-border">
-          <span
-            className={
-              "block h-full rounded-full " +
-              usageBarColorClass(window.usedPercent)
-            }
-            style={{
-              width: Math.max(2, Math.min(100, window.usedPercent)) + "%",
-            }}
-          />
-        </span>
+        <UsageMeter usedPercent={window.usedPercent} compact stale={stale} />
         <span
           className={cn(
             "text-right tabular-nums",
@@ -364,7 +365,7 @@ function UsageWindow({ window }: { window: UsageWindowValue }) {
       </span>
       {showReset ? (
         <span className="col-span-full pb-1 text-2xs text-subtle-foreground">
-          {reset ?? "Reset time not reported."}
+          {reset ?? missing + "."}
           {window.cost === null ? "" : ` · ${value}`}
         </span>
       ) : null}
@@ -372,21 +373,26 @@ function UsageWindow({ window }: { window: UsageWindowValue }) {
   );
 }
 
-function accountStatusMessage(account: UsageProvider): string | null {
+function accountStatusMessage(
+  account: UsageProvider,
+  ru: boolean,
+): string | null {
   const usage = account.usage;
   switch (usage?.status) {
     case undefined:
-      return "Usage not reported.";
+      return ru ? "Нет данных о квоте." : "Usage not reported.";
     case "ok":
       return usage.windows.length === 0
-        ? "No usage limits reported for this plan."
+        ? ru
+          ? "Для этого тарифа нет данных о лимитах."
+          : "No usage limits reported for this plan."
         : null;
     case "not_installed":
       return "Not installed on this machine.";
     case "unauthenticated":
-      return account.signInHint;
+      return ru ? "Войди в аккаунт." : account.signInHint;
     case "expired":
-      return account.expiredHint;
+      return ru ? "Сессия истекла. Войди снова." : account.expiredHint;
     case "error":
       return usage.message;
   }
@@ -404,15 +410,17 @@ function AccountUsage({
   showProvider: boolean;
 }) {
   const usage = account.usage;
+  const ru = useRussian();
+  const stale = unavailable || !!account.refreshError;
   const email = usage?.status === "ok" ? usage.accountEmail : null;
   const title = account.accountLabel ?? email ?? account.displayName;
   const plan = usage?.status === "ok" ? usage.planLabel : null;
   const message =
     usage === null && loading
-      ? usageFeedbackMessages.loading
+      ? usageFeedbackMessages(ru).loading
       : usage === null && unavailable
-        ? usageFeedbackMessages.unavailable
-        : accountStatusMessage(account);
+        ? usageFeedbackMessages(ru).unavailable
+        : accountStatusMessage(account, ru);
   return (
     <section
       aria-label={showProvider ? `${account.displayName} ${title}` : title}
@@ -447,10 +455,13 @@ function AccountUsage({
           {email}
         </p>
       ) : null}
-      {account.refreshError ? (
-        <p className="col-span-full text-2xs text-subtle-foreground">
-          {account.refreshError} Showing last update.
-        </p>
+      {stale && usage?.status === "ok" && usage.windows.length > 0 ? (
+        <div className="col-span-full">
+          <StaleUsage
+            observedAt={usage.observedAt}
+            error={account.refreshError}
+          />
+        </div>
       ) : null}
       {message !== null ? (
         <p className="col-span-full text-2xs text-subtle-foreground">
@@ -458,7 +469,7 @@ function AccountUsage({
         </p>
       ) : usage?.status === "ok" ? (
         usage.windows.map((window) => (
-          <UsageWindow key={window.label} window={window} />
+          <UsageWindow key={window.historyId} window={window} stale={stale} />
         ))
       ) : null}
     </section>
@@ -496,6 +507,7 @@ function MachineSelector({
   activeMachine: UsageMachine | null;
   onSelect: (machineId: string) => void;
 }) {
+  const ru = useRussian();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild disabled={machines.length === 0}>
@@ -505,8 +517,11 @@ function MachineSelector({
           size="sm"
           aria-label={
             activeMachine === null
-              ? "Usage machine"
-              : "Usage machine: " + activeMachine.displayName
+              ? ru
+                ? "Источник данных"
+                : "Usage machine"
+              : (ru ? "Источник данных · " : "Usage machine: ") +
+                activeMachine.displayName
           }
           disabled={machines.length === 0}
           className={cn(
@@ -517,13 +532,13 @@ function MachineSelector({
           )}
         >
           <span className="block min-w-0 flex-1 truncate">
-            {activeMachine?.displayName ?? "Usage"}
+            {activeMachine?.displayName ?? (ru ? "Квоты" : "Usage")}
           </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        mobileTitle="Usage source"
+        mobileTitle={ru ? "Источник данных" : "Usage source"}
         className="max-w-72"
       >
         {machines.map((machine) => {
@@ -574,6 +589,7 @@ export function ProviderUsageStatusContent({
   refreshEnabled?: boolean;
   machineSelectionStorageKey?: string | null;
 }) {
+  const ru = useRussian();
   const [, refreshCountdowns] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(
@@ -635,14 +651,17 @@ export function ProviderUsageStatusContent({
     ? providers.flatMap((provider) => provider.accounts)
     : (activeProvider?.accounts ?? []);
   const hasActiveUsage = hasReportedUsage(activeAccounts);
-  const unavailable = activeMachine?.error != null || snapshot.error !== null;
+  const unavailable =
+    activeMachine?.error != null ||
+    activeMachine?.status === "disconnected" ||
+    snapshot.error !== null;
   const notice: CardNotice | null =
     activeMachine === null
       ? snapshot.error !== null
         ? {
             kind: "empty",
             icon: "AlertCircle",
-            message: usageFeedbackMessages.loadFailed,
+            message: usageFeedbackMessages(ru).loadFailed,
             retry: true,
           }
         : snapshot.isRefreshing
@@ -650,14 +669,14 @@ export function ProviderUsageStatusContent({
           : {
               kind: "empty",
               icon: "Info",
-              message: usageFeedbackMessages.noSources,
+              message: usageFeedbackMessages(ru).noSources,
               retry: false,
             }
       : activeMachine.status === "disconnected"
         ? {
             kind: hasActiveUsage ? "stale" : "empty",
             icon: "CloudOff",
-            message: offlineUsageMessage(activeMachine, hasActiveUsage),
+            message: offlineUsageMessage(activeMachine, hasActiveUsage, ru),
             retry: false,
           }
         : snapshot.error !== null || activeMachine.error !== null
@@ -665,20 +684,20 @@ export function ProviderUsageStatusContent({
             ? {
                 kind: "stale",
                 icon: "AlertTriangle",
-                message: usageFeedbackMessages.refreshFailed,
+                message: usageFeedbackMessages(ru).refreshFailed,
                 retry: true,
               }
             : {
                 kind: "empty",
                 icon: "AlertCircle",
-                message: usageFeedbackMessages.loadFailed,
+                message: usageFeedbackMessages(ru).loadFailed,
                 retry: true,
               }
           : activeAccounts.length === 0
             ? {
                 kind: "empty",
                 icon: "Info",
-                message: emptyUsageMessage(activeMachine),
+                message: emptyUsageMessage(activeMachine, ru),
                 retry: false,
               }
             : null;
@@ -784,20 +803,20 @@ export function ProviderUsageStatusContent({
       >
         {providers.length < 2 ? (
           <span className="px-1.5 text-2xs font-medium text-sidebar-foreground">
-            Usage
+            {ru ? "Квоты" : "Usage"}
           </span>
         ) : (
           <div
             role="tablist"
-            aria-label="Usage provider"
+            aria-label={ru ? "Провайдер" : "Usage provider"}
             className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto"
           >
             {showAllTab ? (
               <button
                 type="button"
                 role="tab"
-                title="All accounts"
-                aria-label="All accounts"
+                title={ru ? "Все аккаунты" : "All accounts"}
+                aria-label={ru ? "Все аккаунты" : "All accounts"}
                 aria-selected={isAllTab}
                 aria-controls={panelId}
                 tabIndex={isAllTab ? 0 : -1}
@@ -811,7 +830,7 @@ export function ProviderUsageStatusContent({
                 onKeyDown={(event) => handleTabKeyDown(event, 0)}
               >
                 <span aria-hidden="true" className="text-2xs font-medium">
-                  All
+                  {ru ? "Все" : "All"}
                 </span>
               </button>
             ) : null}
@@ -832,7 +851,9 @@ export function ProviderUsageStatusContent({
                   title={
                     tone === null
                       ? provider.displayName
-                      : `${provider.displayName}: an account usage window is at least ${tone === "critical" ? "95" : "80"}% used.`
+                      : ru
+                        ? `${provider.displayName} · аккаунт израсходовал не менее ${tone === "critical" ? "95" : "80"}% квоты.`
+                        : `${provider.displayName}: an account usage window is at least ${tone === "critical" ? "95" : "80"}% used.`
                   }
                   aria-label={provider.displayName}
                   aria-selected={isActive}
@@ -886,7 +907,7 @@ export function ProviderUsageStatusContent({
         </div>
         <button
           type="button"
-          aria-label="Reload provider usage"
+          aria-label={ru ? "Обновить квоты" : "Reload provider usage"}
           disabled={snapshot.isRefreshing}
           className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:opacity-50"
           onClick={reload}
@@ -901,7 +922,7 @@ export function ProviderUsageStatusContent({
         </button>
         <button
           type="button"
-          aria-label="Collapse provider usage"
+          aria-label={ru ? "Свернуть квоты" : "Collapse provider usage"}
           className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           onClick={dismiss}
         >
@@ -913,21 +934,32 @@ export function ProviderUsageStatusContent({
         role="tabpanel"
         aria-label={
           activeMachine === null
-            ? "Provider usage"
-            : isAllTab
-              ? activeMachine.displayName + " usage for all accounts"
-              : activeProvider === null
-                ? "Provider usage"
-                : activeMachine.displayName +
-                  " " +
-                  activeProvider.displayName +
-                  " usage"
+            ? ru
+              ? "Квоты провайдеров"
+              : "Provider usage"
+            : ru
+              ? [
+                  activeMachine.displayName,
+                  isAllTab ? "Все аккаунты" : activeProvider?.displayName,
+                  "Квоты",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : isAllTab
+                ? activeMachine.displayName + " usage for all accounts"
+                : activeProvider === null
+                  ? "Provider usage"
+                  : activeMachine.displayName +
+                    " " +
+                    activeProvider.displayName +
+                    " usage"
         }
         className="min-h-0 overflow-y-auto p-2.5"
       >
         {notice !== null && notice.kind !== "loading" ? (
           <UsageNotice
             notice={notice}
+            loading={snapshot.isRefreshing}
             onRetry={reload}
             className={notice.kind === "stale" ? "mb-2" : undefined}
           />
@@ -1026,13 +1058,15 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
     );
   }
   return (
-    <ProviderUsageStatusContent
-      {...props}
-      pluginId={pluginId}
-      snapshot={snapshot}
-      threadMachineId={threadMachineId}
-      machineSelectionStorageKey={`pult.${pluginId}.selected-machine.v1`}
-    />
+    <UsageLanguage>
+      <ProviderUsageStatusContent
+        {...props}
+        pluginId={pluginId}
+        snapshot={snapshot}
+        threadMachineId={threadMachineId}
+        machineSelectionStorageKey={`pult.${pluginId}.selected-machine.v1`}
+      />
+    </UsageLanguage>
   );
 }
 

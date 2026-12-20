@@ -31,6 +31,7 @@ export function NavRailSettingsButton({
           type="button"
           variant="ghost"
           size="icon"
+          data-nav-rail-control=""
           aria-label={label}
           aria-current={isSettingsActive ? "page" : undefined}
           aria-keyshortcuts={settingsShortcut?.ariaKeyshortcuts}

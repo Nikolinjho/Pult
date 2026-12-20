@@ -380,6 +380,9 @@ function ThreadDetailViewInternal(
     isRecoverableLoadingError: isTransientReadError(error),
   });
   const { data: parentThread } = useThread(thread?.parentThreadId ?? "");
+  const [tocTriggerHost, setTocTriggerHost] = useState<HTMLSpanElement | null>(
+    null,
+  );
   const [shouldAutoFocusNewTab, setShouldAutoFocusNewTab] = useState(false);
   const handleNewTabAutoFocusHandled = useCallback(
     () => setShouldAutoFocusNewTab(false),
@@ -1486,6 +1489,7 @@ function ThreadDetailViewInternal(
         thread={threadActionTarget}
         threadTitle={threadTitle}
         contextCardButton={<ThreadContextCardHeaderButton />}
+        tocTriggerRef={setTocTriggerHost}
         workspaceOpenButton={workspaceOpenButton}
       />
       <PluginThreadHeaderRows
@@ -1508,6 +1512,7 @@ function ThreadDetailViewInternal(
       }}
       environment={environment ?? null}
       presentation={THREAD_DETAIL_SCREEN_PRESENTATION}
+      tocTriggerHost={tocTriggerHost}
       projectId={projectId}
       resolveMentionLink={resolveMentionLink}
       thread={thread}

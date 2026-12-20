@@ -1,9 +1,10 @@
+import type { InterfaceLanguage } from "@pult/domain";
 import type { SessionState } from "../session/session-scheduler";
 
 export type ShellLoadPhase =
   | { kind: "loading" }
   | { kind: "ready" }
-  | { kind: "failed"; detail: string }
+  | { kind: "failed" }
   | { kind: "http-error"; status: number };
 
 export type ShellScreenState =
@@ -28,37 +29,54 @@ interface ShellScreenInput {
 
 export function resolveShellScreenState(
   input: ShellScreenInput,
+  language: InterfaceLanguage = "en",
 ): ShellScreenState {
+  const ru = language === "ru";
   if (!input.storeReady) {
-    return { kind: "loading", message: "Opening server" };
+    return {
+      kind: "loading",
+      message: ru ? "Открываем сервер" : "Opening server",
+    };
   }
   if (!input.hasAnyProfile) {
     return { kind: "no-profile" };
   }
   if (!input.hasProfile) {
-    return { kind: "loading", message: "Opening server" };
+    return {
+      kind: "loading",
+      message: ru ? "Открываем сервер" : "Opening server",
+    };
   }
   switch (input.session.status) {
     case "auth-required":
       return {
         kind: "error",
-        title: "Could not sign in",
-        detail:
-          "Cloud relay could not renew this phone’s sign-in. Pair again to reconnect.",
+        title: ru ? "Не удалось войти" : "Could not sign in",
+        detail: ru
+          ? "Не удалось продлить сеанс. Подключите устройство заново."
+          : "Cloud relay could not renew this phone’s sign-in. Pair again to reconnect.",
         action: "re-pair",
       };
     case "error":
       return {
         kind: "error",
-        title: "Cannot reach this server",
-        detail: input.session.detail,
+        title: ru ? "Сервер недоступен" : "Cannot reach this server",
+        detail: ru
+          ? "Проверьте подключение к сети и повторите попытку."
+          : "Check your network connection and try again.",
         action: "retry",
       };
     case "authenticating":
-      return { kind: "loading", message: "Signing in" };
+      return {
+        kind: "loading",
+        message: ru ? "Входим в аккаунт" : "Signing in",
+      };
     case "idle":
       if (input.requiresSession) {
-        return { kind: "loading", message: "Signing in" };
+        return {
+          kind: "loading",
+          message: ru ? "Входим в аккаунт" : "Signing in",
+        };
       }
       break;
     case "authenticated":
@@ -68,8 +86,10 @@ export function resolveShellScreenState(
     case "failed":
       return {
         kind: "error",
-        title: "The page did not load",
-        detail: input.load.detail,
+        title: ru ? "Страница не загрузилась" : "The page did not load",
+        detail: ru
+          ? "Проверьте адрес сервера и подключение к сети."
+          : "Check the server address and your network connection.",
         action: "retry",
       };
     case "http-error":

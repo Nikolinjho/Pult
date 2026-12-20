@@ -14,6 +14,13 @@ export {
 } from "./timeline-row-title.js";
 export { hasTimelineExplorationIntent } from "./timeline-activity-intents.js";
 export {
+  buildTimelineCallTiming,
+  largestCallOverlap,
+  timelineCallName,
+  type TimelineCallInterval,
+  type TimelineCallTiming,
+} from "./timeline-call-timing.js";
+export {
   activityIntentTitleGlyph,
   workRowGlyph,
   workRowPluginGlyph,
@@ -97,4 +104,8 @@ export {
 } from "./build-event-projection.js";
 export type { EventProjection } from "./event-projection.js";
 
-export { extractThreadContextWindowUsage } from "./thread-context-window-usage.js";
+export {
+  extractThreadContextWindowUsage,
+  getAutoCompactEstimate,
+  getCurrentContextSnapshot,
+} from "./thread-context-window-usage.js";

@@ -38,10 +38,12 @@ function SettingsPage() {
       </button>
       <button onClick={() => void navigate(-1)}>Back</button>
       <button onClick={() => setLateRowVisible(true)}>Load microphones</button>
-      <SettingsWithControl label="Theme">theme control</SettingsWithControl>
+      <SettingsWithControl label="Theme">
+        <button aria-label="Выбор темы" aria-haspopup="menu" />
+      </SettingsWithControl>
       {lateRowVisible ? (
         <SettingsWithControl label="Microphone">
-          mic control
+          <input aria-label="Микрофон" />
         </SettingsWithControl>
       ) : null}
     </>
@@ -100,8 +102,120 @@ describe("useRevealSettingsSearchTarget", () => {
     await vi.waitFor(() => {
       expect(scrollIntoView.mock.contexts).toEqual([row("Microphone")]);
     });
+    expect(document.activeElement).toBe(screen.getByLabelText("Микрофон"));
     expect(row("Microphone").classList.contains(FLASH_CLASS)).toBe(true);
     expect(row("Theme").classList.contains(FLASH_CLASS)).toBe(false);
+  });
+
+  it("пропускает скрытые и отключённые действия и фокусирует доступное поле без ввода", () => {
+    const onChange = vi.fn();
+    render(
+      <SettingsWithControl label="Microphone">
+        <fieldset disabled>
+          <input />
+        </fieldset>
+        <button aria-disabled="true">Удалить</button>
+        <button hidden>Скрыть</button>
+        <div style={{ display: "none" }}>
+          <input />
+        </div>
+        <input type="hidden" />
+        <input tabIndex={-1} />
+        <textarea defaultValue="Голос" onChange={onChange} />
+      </SettingsWithControl>,
+    );
+    click("Open Microphone result");
+    const field = screen.getByDisplayValue("Голос");
+    expect(document.activeElement).toBe(field);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("переводит фокус со строки на поле, когда оно становится доступным", async () => {
+    const { rerender } = render(
+      <SettingsWithControl label="Microphone">
+        <input aria-label="Громкость" disabled />
+      </SettingsWithControl>,
+    );
+    click("Open Microphone result");
+    expect(document.activeElement).toBe(row("Microphone"));
+    rerender(
+      <SettingsWithControl label="Microphone">
+        <input aria-label="Громкость" />
+      </SettingsWithControl>,
+    );
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText("Громкость"));
+    });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(row("Microphone").hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("не перехватывает фокус после ухода со строки во время загрузки", async () => {
+    const { rerender } = render(
+      <SettingsWithControl label="Microphone">
+        <input disabled />
+      </SettingsWithControl>,
+    );
+    click("Open Microphone result");
+    const next = screen.getByRole("button", { name: "Leave" });
+    next.focus();
+    rerender(
+      <SettingsWithControl label="Microphone">
+        <input />
+      </SettingsWithControl>,
+    );
+    await Promise.resolve();
+    expect(document.activeElement).toBe(next);
+    expect(row("Microphone").hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("не фокусирует одиночную кнопку действия и сохраняет исходные атрибуты строки", () => {
+    render(
+      <div
+        data-settings-anchor="Microphone"
+        role="group"
+        aria-label="Звук"
+        tabIndex={-1}
+      >
+        <button>Удалить</button>
+      </div>,
+    );
+    const group = screen.getByRole("group", { name: "Звук" });
+    click("Open Microphone result");
+    expect(document.activeElement).toBe(group);
+    group.blur();
+    expect(group.getAttribute("tabindex")).toBe("-1");
+    expect(group.getAttribute("aria-label")).toBe("Звук");
+    expect(group.hasAttribute("data-settings-search-focus")).toBe(false);
+  });
+
+  it("дожидается видимой строки после скрытого состояния", async () => {
+    const { rerender } = render(
+      <div data-settings-anchor="Microphone" hidden>
+        <select />
+      </div>,
+    );
+    click("Open Microphone result");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    rerender(
+      <div data-settings-anchor="Microphone">
+        <select />
+      </div>,
+    );
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    });
+  });
+
+  it("отменяет ожидание при переходе к другому результату", async () => {
+    click("Open Microphone result");
+    click("Open Theme result");
+    click("Load microphones");
+    await Promise.resolve();
+    expect(scrollIntoView.mock.contexts).toEqual([row("Theme")]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Выбор темы" }),
+    );
   });
 
   it("leaves the page alone when going back to a search result", () => {

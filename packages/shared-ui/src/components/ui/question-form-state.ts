@@ -104,18 +104,29 @@ export function buildQuestionAnswers(
   return answers;
 }
 
+export function questionFormProgress(
+  questions: readonly Question[],
+  formState: QuestionFormState,
+) {
+  const answered = questions.map((question) =>
+    isQuestionAnswered(question, answerStateFor(formState, question)),
+  );
+  const firstMissing = questions.findIndex(
+    (question, index) => question.required && !answered[index],
+  );
+  return {
+    answered,
+    answeredCount: answered.filter(Boolean).length,
+    firstMissing,
+    canSubmit: questions.length > 0 && firstMissing === -1,
+  };
+}
+
 export function areRequiredQuestionsAnswered(
   questions: readonly Question[],
   formState: QuestionFormState,
 ): boolean {
-  return (
-    questions.length > 0 &&
-    questions.every(
-      (question) =>
-        !question.required ||
-        isQuestionAnswered(question, answerStateFor(formState, question)),
-    )
-  );
+  return questionFormProgress(questions, formState).canSubmit;
 }
 
 export type QuestionShortcutChoice =

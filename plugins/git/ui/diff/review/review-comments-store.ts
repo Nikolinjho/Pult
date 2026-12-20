@@ -1,3 +1,4 @@
+import type { ExperimentalDiffLineCommentRequest } from "@pult/plugin-sdk";
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
 
@@ -169,6 +170,39 @@ export function updateReviewCommentBody(
         )
       : current,
   );
+}
+
+export function updateReviewCommentQuote(
+  threadId: string,
+  id: string,
+  { side, startLine, endLine, lines }: ExperimentalDiffLineCommentRequest,
+): void {
+  if (
+    pendingSends.get(threadId)?.has(id) ||
+    !Number.isSafeInteger(startLine) ||
+    startLine < 1 ||
+    startLine > endLine ||
+    lines.length !== endLine - startLine + 1 ||
+    lines.some(({ prefix }) => prefix === (side === "old" ? "+" : "-"))
+  ) {
+    return;
+  }
+  setReviewComments(threadId, (current) => {
+    const comment = current.find((candidate) => candidate.id === id);
+    if (
+      comment === undefined ||
+      comment.side !== side ||
+      comment.endLine !== endLine ||
+      comment.startLine === startLine
+    ) {
+      return current;
+    }
+    return current.map((candidate) =>
+      candidate === comment
+        ? { ...comment, startLine, lines: lines.map((line) => ({ ...line })) }
+        : candidate,
+    );
+  });
 }
 
 export function removeReviewComments(

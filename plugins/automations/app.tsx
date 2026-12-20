@@ -8,6 +8,7 @@ import {
   experimental_InfoListRow as InfoListRow,
   experimental_InfoSection as InfoSection,
   experimental_THREAD_INFO_SECTION_GROUPS,
+  experimental_useUiPreference,
   usePultNavigate,
   useRealtime,
   useRpc,
@@ -368,13 +369,12 @@ function useRuns(
       },
       (error: unknown) => {
         if (requestRef.current !== requestId) return;
-        setState({
-          runs: [],
-          nextCursor: null,
+        setState((current) => ({
+          ...current,
           loading: false,
           loadingMore: false,
           error: errorText(error),
-        });
+        }));
       },
     );
   }, [rpc, projectId, automationId]);
@@ -382,6 +382,7 @@ function useRuns(
   const loadMore = useCallback(() => {
     if (
       state.nextCursor === null ||
+      state.loading ||
       state.loadingMore ||
       loadMoreInFlightRef.current
     ) {
@@ -413,7 +414,14 @@ function useRuns(
       .finally(() => {
         loadMoreInFlightRef.current = false;
       });
-  }, [rpc, projectId, automationId, state.nextCursor, state.loadingMore]);
+  }, [
+    rpc,
+    projectId,
+    automationId,
+    state.nextCursor,
+    state.loading,
+    state.loadingMore,
+  ]);
 
   useEffect(() => {
     loadFirstPage();
@@ -620,6 +628,7 @@ function DetailView({
   const [editingRequested, setEditingRequested] = useState(initialEditing);
   const overviewState = useOverview();
   const runsState = useRuns(route);
+  const language = experimental_useUiPreference("appearance.language");
   const mutations = useMutations();
   const [actionPending, setActionPending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -787,6 +796,7 @@ function DetailView({
       automation={readableAutomation}
       projectLabel={projectLabel}
       runsState={runsState}
+      language={language}
       actionPending={actionPending}
       editing={requiresPrompt || editingRequested}
       onToggle={(checked) => runAction(checked ? "resume" : "pause")}
@@ -852,6 +862,7 @@ function AutomationsPanel({ subPath }: PluginNavPanelProps) {
     return (
       <AutomationsPageFrame fill={false}>
         <DetailView
+          key={`${parsedRoute.route.projectId}/${parsedRoute.route.automationId}`}
           route={parsedRoute.route}
           initialEditing={parsedRoute.editing}
           onBack={backToList}

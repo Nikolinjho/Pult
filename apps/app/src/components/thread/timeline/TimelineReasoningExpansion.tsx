@@ -23,8 +23,21 @@ export function TimelineReasoningExpansionProvider({
   );
 }
 
-export function useTimelineReasoningExpansion(key: string | undefined) {
-  const overrides = useContext(ReasoningExpansionContext);
+export const TimelineCallExpansionContext = createContext<Map<
+  string,
+  boolean
+> | null>(null);
+
+export function useTimelineRowExpansion(
+  reasoningKey: string | undefined,
+  callKey: string | undefined,
+) {
+  const key = reasoningKey ?? callKey;
+  const overrides = useContext(
+    reasoningKey !== undefined
+      ? ReasoningExpansionContext
+      : TimelineCallExpansionContext,
+  );
   const [expanded, setExpanded] = useState<boolean | null>(() =>
     key === undefined ? null : (overrides?.get(key) ?? null),
   );

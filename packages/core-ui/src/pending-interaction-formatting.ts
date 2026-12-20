@@ -1,5 +1,7 @@
 import type {
+  InterfaceLanguage,
   PendingInteractionApprovalDecision,
+  PendingInteractionApprovalSubject,
   PendingInteractionCommandAction,
   PendingInteractionGrantablePermissionProfile,
   PendingInteractionGrantedPermissionProfile,
@@ -215,6 +217,31 @@ function toGrantedPermissions(
         }
       : null,
   };
+}
+
+export function formatApprovalDecisionLabel(
+  subject: PendingInteractionApprovalSubject,
+  decision: PendingInteractionApprovalDecision,
+  language: InterfaceLanguage,
+): string {
+  const ru = language === "ru";
+  if (subject.kind === "plan") {
+    if (decision === "deny") return ru ? "Доработать план" : "Keep planning";
+    return ru ? "Одобрить план" : "Approve plan";
+  }
+  if (decision === "deny") return ru ? "Отказать" : "Deny";
+  if (
+    subject.kind === "permission_grant" &&
+    subject.allowOnceScope === "turn"
+  ) {
+    if (decision === "allow_once") {
+      return ru ? "Разрешить до конца хода" : "Allow until end of turn";
+    }
+    return ru ? "На всю сессию" : "Allow for entire session";
+  }
+  if (decision === "allow_once")
+    return ru ? "Разрешить один раз" : "Allow once";
+  return ru ? "Разрешить на сессию" : "Allow for session";
 }
 
 export function formatPendingInteractionApprovalResolutionOutcome(

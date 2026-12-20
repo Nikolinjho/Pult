@@ -120,3 +120,18 @@ it("splits a tab dragged 16px vertically", () => {
   expect(onSelect).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it("открывает предпросмотр с кнопки вкладки и пропускает кнопку закрытия", () => {
+  renderTabs();
+  const tab = screen.getByRole("button", { name: "beta.ts" });
+  const close = screen.getByRole("button", { name: "Close beta.ts" });
+  fireEvent.keyDown(close, { key: "ArrowLeft" });
+  expect(screen.queryByText("Split left")).toBeNull();
+  fireEvent.keyDown(tab, { key: "ArrowRight" });
+  expect(
+    screen.getByText("Split right").closest('[role="status"]'),
+  ).not.toBeNull();
+  expect(screen.queryByRole("separator")).toBeNull();
+  fireEvent.keyDown(tab, { key: "Enter" });
+  expect(screen.getAllByRole("separator")).toHaveLength(1);
+});

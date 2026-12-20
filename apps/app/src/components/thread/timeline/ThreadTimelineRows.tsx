@@ -29,6 +29,7 @@ import {
   activityIntentTitleGlyph,
   assertNever,
   buildTimelineActivityIntentTitles,
+  buildTimelineCallTiming,
   buildTimelineRowTitle,
   buildTimelineViewRows,
   createTimelineViewRowsCache,
@@ -48,6 +49,7 @@ import {
   type TimelineViewDelegationWorkRow,
   type TimelineViewTurnRow,
   type TimelineViewWorkRow,
+  type TimelineWorkSummaryChild,
 } from "@pult/thread-view";
 import { cn } from "@pult/shared-ui/lib/utils";
 import {
@@ -100,6 +102,13 @@ import {
 } from "./TimelineTitleView.js";
 import { WorkRowBody } from "./TimelineRowDetails.js";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
+import { DelegationReplyRuler } from "./DelegationReplyRuler.js";
+import { flashSearchTarget } from "@/lib/search-flash";
+import {
+  TimelineCallScale,
+  TimelineCallSummary,
+  useTimelineCallBar,
+} from "./TimelineCallScale.js";
 import { Button } from "@pult/shared-ui/button";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { presentationTintStyle } from "./presentation-display.js";
@@ -248,6 +257,7 @@ interface TimelineRowViewProps {
 }
 
 interface TimelineExpandableRowViewProps {
+  hasCallTiming: boolean;
   activeLatestBundleId: string | null;
   compactActivityIntents: boolean;
   scopeActive: boolean;
@@ -259,6 +269,7 @@ interface TimelineExpandableRowViewProps {
 }
 
 interface TimelineExpandableBodyProps {
+  filteredCalls?: readonly TimelineWorkSummaryChild[];
   activeLatestBundleId: string | null;
   compactActivityIntents: boolean;
   row: ThreadTimelineViewRow;
@@ -447,6 +458,7 @@ function areTimelineExpandableRowViewPropsEqual(
     previous.compactActivityIntents === next.compactActivityIntents &&
     previous.scopeActive === next.scopeActive &&
     previous.showAssistantMessageActions === next.showAssistantMessageActions &&
+    previous.hasCallTiming === next.hasCallTiming &&
     previous.summaryLine === next.summaryLine &&
     previous.title === next.title &&
     previous.horizontalPadding === next.horizontalPadding &&
@@ -1210,6 +1222,7 @@ function TimelineExpandableBody(props: TimelineExpandableBodyProps) {
 }
 
 function TimelineExpandableBodyContent({
+  filteredCalls,
   activeLatestBundleId,
   compactActivityIntents,
   row,
@@ -1220,10 +1233,11 @@ function TimelineExpandableBodyContent({
 
   switch (row.kind) {
     case "bundle-summary":
-    case "step-summary": {
+    case "step-summary":
+    case "hidden-summary": {
       const list = (
         <TimelineRowsList
-          rows={row.children}
+          rows={filteredCalls ?? row.children}
           scopeActive={false}
           showAssistantMessageActions={showAssistantMessageActions}
           compactActivityIntents={true}
@@ -1232,7 +1246,10 @@ function TimelineExpandableBodyContent({
           unreadDividerPlacement={null}
         />
       );
-      if (!isNonExpandableSummary(row.children)) {
+      if (
+        row.kind === "hidden-summary" ||
+        !isNonExpandableSummary(row.children)
+      ) {
         return list;
       }
       const isFrontier =
@@ -1243,18 +1260,6 @@ function TimelineExpandableBodyContent({
         </TimelineDetailScroll>
       );
     }
-    case "hidden-summary":
-      return (
-        <TimelineRowsList
-          rows={row.children}
-          scopeActive={false}
-          showAssistantMessageActions={showAssistantMessageActions}
-          compactActivityIntents={true}
-          spacing="bundle"
-          unreadDividerAutoScroll={false}
-          unreadDividerPlacement={null}
-        />
-      );
     case "turn":
       return (
         <TurnRowBody
@@ -1501,69 +1506,68 @@ function findDelegationViewRow(
   return null;
 }
 
-function DeferredDelegationChildRows({
-  fallbackRows,
-  row,
-}: {
-  fallbackRows: readonly ThreadTimelineViewRow[] | null;
-  row: TimelineViewDelegationWorkRow;
-}) {
-  const { getViewRows, threadId } = useTimelineRendererStaticContext();
-  const detail = useTimelineDetailRows(
-    useTimelineDetailIdentity(row, threadId, row.callId),
-    true,
-  );
-  const loadedRows = detail.rows
-    ? (findDelegationViewRow(
-        getViewRows(detail.rows, { closedScope: true }),
-        row.callId,
-      )?.childRows ?? [])
-    : null;
-  const rows = loadedRows ?? fallbackRows;
+function delegationReplies(
+  rows: readonly ThreadTimelineViewRow[] | null,
+  row: TimelineViewDelegationWorkRow,
+) {
+  const replies: { id: string; text: string; ancestors: readonly string[] }[] =
+    [];
+  function visit(
+    children: readonly ThreadTimelineViewRow[],
+    ancestors: readonly string[],
+  ) {
+    for (const child of children) {
+      if (child.kind === "conversation" && child.role === "assistant") {
+        replies.push({ id: child.id, text: child.text, ancestors });
+      } else if (child.kind === "turn" && child.children !== null) {
+        visit(child.children, [...ancestors, child.id]);
+      }
+    }
+  }
+  if (rows) visit(rows, []);
+  if (row.output.trim()) {
+    replies.push({ id: row.id, text: row.output, ancestors: [] });
+  }
+  return replies;
+}
 
-  if (rows === null && detail.isError) {
-    return (
-      <TimelineDetailLoadError
-        horizontalPadding="default"
-        label="Failed to load subagent activity."
-        onRetry={detail.retry}
-      />
-    );
-  }
-  if (rows === null) {
-    return (
-      <TimelineStaticRowHeader>
-        <span className={PAST_ROW_DIM_CLASS_NAME}>
-          Loading subagent activity...
-        </span>
-      </TimelineStaticRowHeader>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      {loadedRows !== null && detail.hasEarlierRows ? (
-        <LoadEarlierTimelineDetailRow
-          isLoading={detail.isLoadingEarlierRows}
-          onClick={detail.loadEarlier}
-        />
-      ) : null}
-      {rows.length > 0 ? (
-        <TimelineRowsList
-          rows={rows}
-          scopeActive={false}
-          showAssistantMessageActions={false}
-          compactActivityIntents={false}
-          spacing="nested"
-          unreadDividerAutoScroll={false}
-          unreadDividerPlacement={null}
-        />
-      ) : null}
-    </div>
-  );
+function DelegationReplyTarget({ target }: { target: { id: string } | null }) {
+  const root = useContext(TimelineWindowingScrollRootContext);
+  useLayoutEffect(() => {
+    const scroll = root?.getScrollElement();
+    if (!root || !scroll || !target) return;
+    const reveal = () => {
+      for (const element of scroll.querySelectorAll<HTMLElement>(
+        "[data-timeline-row-id], [data-scroll-landmark-id]",
+      )) {
+        if (
+          element.dataset.timelineRowId !== target.id &&
+          element.dataset.scrollLandmarkId !== target.id
+        ) {
+          continue;
+        }
+        root.positionKeeper.restore({
+          rowId: target.id,
+          offsetWithinRow: -24,
+          atBottom: false,
+        });
+        flashSearchTarget(element);
+        return true;
+      }
+      return false;
+    };
+    if (reveal()) return;
+    const observer = new MutationObserver(() => {
+      if (reveal()) observer.disconnect();
+    });
+    observer.observe(scroll, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [root, target]);
+  return null;
 }
 
 function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
-  const { projectId, resolveUserAttachmentImageSrc } =
+  const { getViewRows, projectId, resolveUserAttachmentImageSrc, threadId } =
     useTimelineRendererStaticContext();
   const detailIdentity = useTimelineDetailIdentity(row, row.threadId, null);
   const delegationActive = row.status === "pending";
@@ -1571,50 +1575,131 @@ function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
   if (row.childRows !== null && row.childRows !== lastInlineChildRows) {
     setLastInlineChildRows(row.childRows);
   }
+  const detail = useTimelineDetailRows(
+    useTimelineDetailIdentity(row, threadId, row.callId),
+    row.childRows === null,
+  );
+  const loadedRows =
+    row.childRows === null && detail.rows
+      ? (findDelegationViewRow(
+          getViewRows(detail.rows, { closedScope: true }),
+          row.callId,
+        )?.childRows ?? [])
+      : null;
+  const rows = row.childRows ?? loadedRows ?? lastInlineChildRows;
+  const replies = useMemo(() => delegationReplies(rows, row), [row, rows]);
+  const [selection, setSelection] = useState<{
+    id: string;
+    reveal: boolean;
+  } | null>(null);
+  const selected =
+    selection && replies.find((item) => item.id === selection.id);
+  if (selection && !selected) setSelection(null);
+  const target = selection?.reveal ? selection : null;
+  const inherited = useContext(TimelineSearchExpansionContext);
+  const expanded = useMemo(
+    () =>
+      target && selected
+        ? new Set([...inherited, ...selected.ancestors, selected.id])
+        : inherited,
+    [inherited, selected, target],
+  );
+  const hasRuler = replies.length > 1;
+  const initialReply = delegationActive ? replies.at(-1) : replies[0];
 
   return (
-    <TimelineDetailScroll
-      size="delegation"
-      streaming={delegationActive}
-      className={NESTED_TIMELINE_GROUP_LINE_CLASS_NAME}
+    <div
+      className={cn(
+        NESTED_TIMELINE_GROUP_LINE_CLASS_NAME,
+        hasRuler && "isolate min-h-20 pl-16 before:hidden",
+      )}
     >
-      <TimelineDetailSourceContext.Provider value={detailIdentity}>
-        <div className="flex flex-col gap-3">
-          {row.childRows === null ? (
-            <DeferredDelegationChildRows
-              fallbackRows={lastInlineChildRows}
-              row={row}
-            />
-          ) : row.childRows.length > 0 ? (
-            <TimelineRowsList
-              rows={row.childRows}
-              scopeActive={delegationActive}
-              showAssistantMessageActions={false}
-              compactActivityIntents={false}
-              spacing="nested"
-              unreadDividerAutoScroll={false}
-              unreadDividerPlacement={null}
-            />
-          ) : null}
-          {row.output.trim().length > 0 ? (
-            <ConversationMessageContent
-              attachments={null}
-              id={row.id}
-              projectId={projectId}
-              resolveUserAttachmentImageSrc={resolveUserAttachmentImageSrc}
-              role="assistant"
-              showActions={false}
-              mobileActionDisplay="overflow"
-              streaming={delegationActive}
-              text={row.output}
-              timestamp={row.startedAt}
-              threadId={row.threadId}
-              turnId={row.turnId}
-            />
-          ) : null}
-        </div>
-      </TimelineDetailSourceContext.Provider>
-    </TimelineDetailScroll>
+      {hasRuler && (
+        <DelegationReplyRuler
+          replies={replies}
+          selectedId={selected?.id ?? initialReply?.id ?? null}
+          onSelect={(id) => setSelection({ id, reveal: true })}
+        />
+      )}
+      <TimelineDetailScroll size="delegation" streaming={delegationActive}>
+        <TimelineDetailSourceContext.Provider value={detailIdentity}>
+          <div
+            className="flex flex-col gap-3"
+            onClickCapture={(event) => {
+              if (!target || !selected?.ancestors.length) return;
+              if (!(event.target instanceof Element)) return;
+              const header = event.target.closest(
+                'button[aria-expanded="true"]',
+              );
+              const step = header?.closest<HTMLElement>(
+                "[data-timeline-row-id]",
+              );
+              const id = step?.dataset.timelineRowId;
+              if (id && selected.ancestors.includes(id)) {
+                setSelection({ id: selected.id, reveal: false });
+              }
+            }}
+          >
+            {rows === null ? (
+              detail.isError ? (
+                <TimelineDetailLoadError
+                  horizontalPadding="default"
+                  label="Failed to load subagent activity."
+                  onRetry={detail.retry}
+                />
+              ) : (
+                <TimelineStaticRowHeader>
+                  <span className={PAST_ROW_DIM_CLASS_NAME}>
+                    Loading subagent activity...
+                  </span>
+                </TimelineStaticRowHeader>
+              )
+            ) : (
+              <>
+                {loadedRows !== null && detail.hasEarlierRows ? (
+                  <LoadEarlierTimelineDetailRow
+                    isLoading={detail.isLoadingEarlierRows}
+                    onClick={detail.loadEarlier}
+                  />
+                ) : null}
+                {rows.length > 0 ? (
+                  <TimelineSearchExpansionContext.Provider value={expanded}>
+                    <TimelineRowsList
+                      rows={rows}
+                      scopeActive={delegationActive}
+                      showAssistantMessageActions={false}
+                      compactActivityIntents={false}
+                      spacing="nested"
+                      unreadDividerAutoScroll={false}
+                      unreadDividerPlacement={null}
+                    />
+                  </TimelineSearchExpansionContext.Provider>
+                ) : null}
+              </>
+            )}
+            {row.output.trim().length > 0 ? (
+              <div data-scroll-landmark-id={row.id}>
+                <ConversationMessageContent
+                  attachments={null}
+                  id={row.id}
+                  projectId={projectId}
+                  resolveUserAttachmentImageSrc={resolveUserAttachmentImageSrc}
+                  role="assistant"
+                  showActions={false}
+                  mobileActionDisplay="overflow"
+                  streaming={delegationActive}
+                  text={row.output}
+                  timestamp={row.startedAt}
+                  threadId={row.threadId}
+                  turnId={row.turnId}
+                />
+              </div>
+            ) : null}
+            <DelegationReplyTarget target={target} />
+          </div>
+        </TimelineDetailSourceContext.Provider>
+      </TimelineDetailScroll>
+    </div>
   );
 }
 
@@ -1779,6 +1864,7 @@ function SentThreadMessageRow({
 }
 
 function TimelineRowView({
+  hasCallTiming,
   activeLatestBundleId,
   compactActivityIntents,
   isLatestActionableMessage,
@@ -1787,7 +1873,7 @@ function TimelineRowView({
   scopeActive,
   showAssistantMessageActions,
   spacing,
-}: TimelineRowViewProps) {
+}: TimelineRowViewProps & { hasCallTiming: boolean }) {
   const horizontalPadding = timelineRowHorizontalPadding(spacing);
   const { onTitleAction } = useTimelineRendererStaticContext();
   const titleState = buildTimelineRowTitleRenderState({
@@ -1834,6 +1920,10 @@ function TimelineRowView({
     );
   }
 
+  const staticHeaderClass = cn(
+    pastRowDimClassName({ activeLatestBundleId, row, scopeActive }),
+    hasCallTiming && "max-w-1/2 @sm/calls:max-w-2/5",
+  );
   if (titleState.kind === "compact-activity-intents") {
     return (
       <>
@@ -1841,11 +1931,7 @@ function TimelineRowView({
           <TimelineStaticRowHeader
             key={entry.id}
             horizontalPadding={horizontalPadding}
-            className={pastRowDimClassName({
-              activeLatestBundleId,
-              row,
-              scopeActive,
-            })}
+            className={staticHeaderClass}
           >
             <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
               <Icon
@@ -1864,6 +1950,24 @@ function TimelineRowView({
     );
   }
 
+  const title =
+    hasCallTiming ||
+    (spacing === "bundle" &&
+      row.kind === "work" &&
+      row.status !== "pending" &&
+      "completedAt" in row &&
+      row.completedAt === null)
+      ? {
+          ...titleState.title,
+          decorations: titleState.title.decorations
+            .filter((decoration) => decoration.kind !== "duration")
+            .map((decoration) =>
+              decoration.kind === "status"
+                ? { ...decoration, durationMs: null }
+                : decoration,
+            ),
+        }
+      : titleState.title;
   if (titleOnly || (!isRowExpandable(row) && pluginRendererSlot === null)) {
     const staticLeadingIcon = leadingIconForRow(row);
     const staticLeadingIconStyle = leadingIconStyleForRow(row);
@@ -1872,11 +1976,7 @@ function TimelineRowView({
     const header = (
       <TimelineStaticRowHeader
         horizontalPadding={horizontalPadding}
-        className={pastRowDimClassName({
-          activeLatestBundleId,
-          row,
-          scopeActive,
-        })}
+        className={staticHeaderClass}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
           <TimelineLeadingIcon
@@ -1884,7 +1984,7 @@ function TimelineRowView({
             iconUrl={staticLeadingIconUrl}
             style={staticLeadingIconStyle}
           />
-          <TitleView title={titleState.title} onTitleAction={onTitleAction} />
+          <TitleView title={title} onTitleAction={onTitleAction} />
         </span>
       </TimelineStaticRowHeader>
     );
@@ -1911,7 +2011,8 @@ function TimelineRowView({
       scopeActive={scopeActive}
       showAssistantMessageActions={showAssistantMessageActions}
       summaryLine={summaryLine}
-      title={titleState.title}
+      title={title}
+      hasCallTiming={hasCallTiming}
       horizontalPadding={horizontalPadding}
       compactActivityIntents={compactActivityIntents}
     />
@@ -1920,10 +2021,13 @@ function TimelineRowView({
 
 const MemoizedTimelineRowView = memo(
   TimelineRowView,
-  areTimelineRowViewPropsEqual,
+  (previous, next) =>
+    previous.hasCallTiming === next.hasCallTiming &&
+    areTimelineRowViewPropsEqual(previous, next),
 );
 
 function TimelineExpandableRowView({
+  hasCallTiming,
   activeLatestBundleId,
   compactActivityIntents,
   scopeActive,
@@ -1941,20 +2045,44 @@ function TimelineExpandableRowView({
     terminalAutoExpandedRowIds,
   } = useTimelineTurnStateContext();
   const searchExpandedRowIds = useContext(TimelineSearchExpansionContext);
+  const isCallGroup =
+    row.kind === "bundle-summary" || row.kind === "step-summary";
+  const timing = useMemo(
+    () => (isCallGroup ? buildTimelineCallTiming(row.children) : null),
+    [isCallGroup, row],
+  );
+  const calls =
+    isCallGroup || row.kind === "hidden-summary" ? row.children : undefined;
   const renderBody = useCallback(
-    () => (
-      <TimelineExpandableBody
-        activeLatestBundleId={activeLatestBundleId}
-        row={row}
-        compactActivityIntents={compactActivityIntents}
-        showAssistantMessageActions={showAssistantMessageActions}
-      />
-    ),
+    (errorsOnly: boolean) => {
+      const filteredCalls = errorsOnly
+        ? calls?.filter((child) => child.status === "error")
+        : undefined;
+      const body = (
+        <TimelineExpandableBody
+          filteredCalls={filteredCalls}
+          activeLatestBundleId={activeLatestBundleId}
+          row={row}
+          compactActivityIntents={compactActivityIntents}
+          showAssistantMessageActions={showAssistantMessageActions}
+        />
+      );
+      if (!isCallGroup) return body;
+      const visibleTiming = filteredCalls
+        ? buildTimelineCallTiming(filteredCalls)
+        : timing;
+      return (
+        <TimelineCallScale timing={visibleTiming}>{body}</TimelineCallScale>
+      );
+    },
     [
       activeLatestBundleId,
+      calls,
       compactActivityIntents,
+      isCallGroup,
       row,
       showAssistantMessageActions,
+      timing,
     ],
   );
 
@@ -1964,6 +2092,8 @@ function TimelineExpandableRowView({
 
   return (
     <ExpandableTimelineRow
+      callCount={calls?.length}
+      callExpansionKey={row.kind === "work" ? row.id : undefined}
       reasoningExpansionKey={
         row.kind === "system" &&
         row.systemKind === "operation" &&
@@ -1972,8 +2102,16 @@ function TimelineExpandableRowView({
           : undefined
       }
       title={title}
+      headerClassName={
+        hasCallTiming ? "max-w-1/2 @sm/calls:max-w-2/5" : undefined
+      }
       titleContent={
-        row.kind === "work" && row.workKind === "command" ? (
+        timing ? (
+          <>
+            <TimelineTitleView title={title} onTitleAction={onTitleAction} />
+            <TimelineCallSummary timing={timing} />
+          </>
+        ) : row.kind === "work" && row.workKind === "command" ? (
           <TimelineTitleView
             title={title}
             onTitleAction={onTitleAction}
@@ -2195,6 +2333,7 @@ function TimelineRowItem({
   ...rowViewProps
 }: TimelineRowItemProps) {
   const { row, spacing } = rowViewProps;
+  const callBar = useTimelineCallBar(spacing === "bundle" ? row.id : null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const composedRef = useComposedRefs(wrapperRef, itemRef);
   const isTopLevel = spacing === "top-level";
@@ -2212,13 +2351,15 @@ function TimelineRowItem({
           ? TOP_LEVEL_TIMELINE_ROW_INTRINSIC_SIZE_CLASS_NAME
           : undefined
       }
+      {...callBar?.rowProps}
       style={
         isTopLevel && !windowingEnabled
           ? timelineRowContainmentStyle(row)
           : undefined
       }
     >
-      <MemoizedTimelineRowView {...rowViewProps} />
+      <MemoizedTimelineRowView {...rowViewProps} hasCallTiming={!!callBar} />
+      {callBar?.bar}
     </div>
   );
 }

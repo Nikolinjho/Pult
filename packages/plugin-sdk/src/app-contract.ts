@@ -810,6 +810,12 @@ export interface ExperimentalDiffLineCommentAnchor {
   id: string;
   side: ExperimentalDiffLineSide;
   line: number;
+  /** Optional quote handle. A confirmed edit keeps this side and end line. */
+  experimental_quote?: {
+    startLine: number;
+    disabled: boolean;
+    onChange(request: ExperimentalDiffLineCommentRequest): void;
+  };
 }
 
 /** Caller-owned line comments for `experimental_Diff`. */
@@ -1437,6 +1443,7 @@ export interface ExperimentalSidebarFooter {
 export type PluginSidebarThreadIndicator =
   | "unread-error"
   | "waiting-for-input"
+  | "waiting-for-host"
   | "working-draft"
   | "workflow"
   | "background-agent"
@@ -1828,8 +1835,8 @@ export interface PluginThreadStatus {
   indicator: PluginSidebarThreadIndicator;
   /**
    * The input `rowStatus` when it shows in place of `indicator`: it replaces
-   * every indicator except "runtime", "unread-error", and
-   * "waiting-for-input". Null otherwise.
+   * every indicator except "runtime", "unread-error", "waiting-for-input",
+   * and "waiting-for-host". Null otherwise.
    */
   rowStatus: PluginSidebarThreadRowStatus | null;
   /**
@@ -1859,7 +1866,8 @@ export interface PluginThreadStatusGlyphProps {
   /**
    * A status another plugin set on the row (see
    * {@link PluginSdkApp.useSidebarThreadRowStatus}). It replaces every
-   * indicator except "runtime", "unread-error", and "waiting-for-input".
+   * indicator except "runtime", "unread-error", "waiting-for-input",
+   * and "waiting-for-host".
    */
   rowStatus?: PluginSidebarThreadRowStatus | null;
   /** Hides the idle draft glyph from assistive technology. */
@@ -3176,10 +3184,23 @@ export interface ExperimentalComposerPendingUpload {
   file: File;
 }
 
+/** An upload that can be retried or replaced in the same draft. */
+export interface ExperimentalComposerFailedUpload extends ExperimentalComposerPendingUpload {
+  reason: string;
+  remove(): void;
+  recovery:
+    | { kind: "retry"; run(): Promise<readonly ComposerAttachment[]> }
+    | {
+        kind: "replace";
+        run(file: File): Promise<readonly ComposerAttachment[]>;
+      };
+}
+
 /** The draft's attachments and Pult's upload pipeline for them. */
 export interface ExperimentalComposerAttachments {
   items?: readonly ComposerAttachment[];
   pendingUploads?: readonly ExperimentalComposerPendingUpload[];
+  experimental_failedUploads?: readonly ExperimentalComposerFailedUpload[];
   isAttaching?: boolean;
   error?: string | null;
   /** Upload files and add them to the draft; resolves with the added attachments. */

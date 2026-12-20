@@ -26,7 +26,9 @@ pult plugin config push-notifications set foregroundMode <full|quiet|off>
 pult plugin config push-notifications set skipMobileAtComputer <true|false>
 pult plugin config push-notifications set notificationActions <true|false>
 pult plugin config push-notifications set <mobileEnabled|webEnabled|desktopEnabled> <true|false>
-pult plugin config push-notifications set macSound <System|Glass|Ripple|Tick|Silent>
+pult plugin config push-notifications set macSound <Auto|System|Glass|Ripple|Tick|Silent>
+pult plugin rpc call push-notifications notificationSounds.get --input-file <path>
+pult plugin rpc call push-notifications notificationSounds.set --input-file <path>
 pult plugin config push-notifications set defaultLevel <all|input-only|muted>
 pult plugin config push-notifications set childLevel <inherit|all|input-only|muted>
 pult plugin config push-notifications set expoPushUrl <url>
@@ -36,7 +38,18 @@ pult plugin config push-notifications set expoPushUrl <url>
   and keeps its id. Expo tokens that are no longer registered are removed after
   a failed delivery.
 - `list` shows token suffixes only.
-- macOS uses the native notification sound selected in the plugin settings, initially Glass.
+- On macOS, `macSound` defaults to `Auto`. This mode uses a separate sound for
+  each event. Test notifications and messages use `Glass`. Other modes use one
+  sound for all notifications. `Silent` keeps the banner without sound.
+- Use `sdk.plugins.callRpc` or the CLI to read or change the event sounds.
+  The CLI reads the input from the specified JSON file.
+  - For `notificationSounds.get`, use `{}`. The result maps each event to its sound.
+  - For `notificationSounds.set`, use an input such as
+    `{"kind":"thread-error","sound":"Silent"}`. The result is `{"ok":true}`.
+    The other events keep their sounds.
+  - The defaults are `TwoNotes` for `pending-interaction`, `Chime` for
+    `turn-finished`, and `Descending` for `thread-error`. Each event accepts
+    any of these sounds or `Silent`.
 - `foregroundMode` applies while a Pult window or tab is visible and focused.
   `full` (default) shows banners with sound except for the thread in the
   focused pane. `quiet` shows no web or desktop banner; the unread dot and

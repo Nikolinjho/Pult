@@ -1,4 +1,4 @@
-import type { PultPluginApi } from "@pult/plugin-sdk";
+import type { UsageDatabase } from "./usage-database.js";
 
 const FIVE_HOURS = 5 * 60 * 60_000;
 const ONE_WEEK = 7 * 24 * 60 * 60_000;
@@ -13,21 +13,7 @@ interface NoticeRow {
   expires_at: number;
 }
 
-export function createLimitNoticeStore(storage: PultPluginApi["storage"]) {
-  const db = storage.database();
-  storage.migrate(db, [
-    `CREATE TABLE limit_notices (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      provider TEXT NOT NULL,
-      account TEXT NOT NULL,
-      window TEXT NOT NULL,
-      threshold INTEGER NOT NULL,
-      first_seen INTEGER NOT NULL,
-      resets_at INTEGER,
-      expires_at INTEGER NOT NULL,
-      UNIQUE (provider, account, window)
-    )`,
-  ]);
+export function createLimitNoticeStore(db: UsageDatabase) {
   const prune = db.prepare("DELETE FROM limit_notices WHERE expires_at <= ?");
   const match = db.prepare<[string, string, string], NoticeRow>(
     "SELECT * FROM limit_notices WHERE provider = ? AND account = ? AND window = ?",

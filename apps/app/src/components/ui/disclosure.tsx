@@ -106,7 +106,7 @@ export function CollapsibleHeader({
       <span className={summaryClass}>{summaryContent}</span>
       <Chevron
         className={cn(
-          "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground/60 transition-[opacity,rotate] duration-200 ease-out",
+          "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground/60 transition-[opacity,rotate] duration-200 ease-out motion-reduce:transition-none",
           isExpanded
             ? "rotate-90"
             : forceChevronVisible
@@ -132,6 +132,7 @@ interface ExpandablePanelProps {
   isExpanded: boolean;
   summaryContent: ReactNode;
   headerToneClass: string;
+  headerAction?: ReactNode;
   onToggle?: () => void;
   collapsedContent?: ReactNode;
   forceHeaderChevronVisible?: boolean;
@@ -218,7 +219,7 @@ function AnimatedExpandablePanelContent({
   return (
     <div
       ref={regionRef}
-      className="relative transition-[height] duration-200 ease-out"
+      className="relative transition-[height] duration-200 ease-out motion-reduce:transition-none"
       style={{
         overflowX: "visible",
         overflowY: "clip",
@@ -243,6 +244,7 @@ export function ExpandablePanel({
   isExpanded,
   summaryContent,
   headerToneClass,
+  headerAction,
   onToggle,
   collapsedContent,
   forceHeaderChevronVisible = false,
@@ -334,8 +336,12 @@ export function ExpandablePanel({
       className={cn("rounded-md text-muted-foreground", className)}
       {...intentHandlers}
     >
-      {}
-      <div className="group/timeline-row">
+      <div
+        className={cn(
+          "group/timeline-row",
+          headerAction && "flex min-w-0 items-center gap-1",
+        )}
+      >
         <CollapsibleHeader
           isExpanded={isExpanded}
           forceChevronVisible={forceHeaderChevronVisible}
@@ -347,6 +353,7 @@ export function ExpandablePanel({
           }
           summaryContent={summaryContent}
         />
+        {headerAction}
       </div>
       {hasCollapsedContent ? (
         <AnimatedExpandablePanelContent
@@ -359,9 +366,10 @@ export function ExpandablePanel({
       ) : (
         <div
           aria-hidden={!isBodyExpanded}
+          inert={!isBodyExpanded}
           style={{ transitionDuration: animate ? undefined : "0s" }}
           className={cn(
-            "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
             isBodyExpanded
               ? "pointer-events-auto grid-rows-[1fr] opacity-100"
               : "pointer-events-none grid-rows-[0fr] opacity-0",
@@ -371,7 +379,7 @@ export function ExpandablePanel({
             <div
               style={{ transitionDuration: animate ? undefined : "0s" }}
               className={cn(
-                "px-2 pb-1 pt-0 transition-[transform,opacity] duration-200 ease-out",
+                "px-2 pb-1 pt-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none",
                 isBodyExpanded
                   ? "translate-y-0 opacity-100"
                   : "-translate-y-1 opacity-0",

@@ -1,3 +1,5 @@
+import type { Usage } from "./usage.js";
+
 export const MAX_LIMIT_VALUE = 10_000;
 
 export interface HostLimitOverride {
@@ -42,6 +44,43 @@ export function resolveHostLimit(
         mode: "automatic",
       }
     : { limit: override.limit, mode: "override" };
+}
+
+export function summarizeUsage(
+  view: {
+    globalLimit: number | null;
+    hosts: readonly { id: string; effectiveLimit: number }[];
+  },
+  usage: Usage,
+) {
+  const globalFull =
+    view.globalLimit !== null && usage.runningCount >= view.globalLimit;
+  const hosts = new Map<
+    string,
+    {
+      runningCount: number;
+      blockedBy: "global" | "host" | null;
+      waiting: Usage["waiting"];
+    }
+  >();
+  for (const host of view.hosts) {
+    const runningCount = usage.runningByHost[host.id] ?? 0;
+    hosts.set(host.id, {
+      runningCount,
+      blockedBy: globalFull
+        ? "global"
+        : runningCount >= host.effectiveLimit
+          ? "host"
+          : null,
+      waiting: [],
+    });
+  }
+  const unassigned: Usage["waiting"] = [];
+  for (const thread of usage.waiting) {
+    const host = thread.hostId === null ? undefined : hosts.get(thread.hostId);
+    (host?.waiting ?? unassigned).push(thread);
+  }
+  return { hosts, unassigned, globalFull };
 }
 
 interface LimitConfigurationInput {

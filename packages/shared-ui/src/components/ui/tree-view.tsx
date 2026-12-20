@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEventHandler,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -66,7 +67,11 @@ interface TreeFocusState {
 const TreeFocusContext = createContext<TreeFocusState | null>(null);
 
 function renderedItems(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(TREE_ITEM_SELECTOR)];
+  return [
+    ...root.querySelectorAll<HTMLElement>(
+      TREE_ITEM_SELECTOR + ":not([data-tree-reveal][inert] *)",
+    ),
+  ];
 }
 
 function focusItem(item: Element | null | undefined): boolean {
@@ -96,6 +101,13 @@ export function TreeView({
     if (root === null || !(event.target instanceof HTMLElement)) return;
     const current = event.target.closest<HTMLElement>(TREE_ITEM_SELECTOR);
     if (current === null || current !== event.target) return;
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    )
+      return;
     const items = renderedItems(root);
     const index = items.indexOf(current);
     const target =
@@ -108,13 +120,6 @@ export function TreeView({
             : event.key === "End"
               ? items.at(-1)
               : undefined;
-    if (
-      event.key !== "ArrowDown" &&
-      event.key !== "ArrowUp" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    )
-      return;
     event.preventDefault();
     focusItem(target);
   };
@@ -144,11 +149,19 @@ export function TreeChevron({ expanded }: { expanded: boolean }) {
       name="ChevronRight"
       aria-hidden="true"
       className={cn(
-        "size-3 transition-transform duration-150",
+        "size-3 transition-transform duration-150 motion-reduce:transition-none",
         expanded && "rotate-90",
       )}
     />
   );
+}
+
+export interface TreeDisclosure {
+  handle: ReactNode;
+  description: string;
+  onKeyDown: (event: KeyboardEvent<HTMLLIElement>) => void;
+  onBlur: FocusEventHandler<HTMLLIElement>;
+  progress: number;
 }
 
 export function TreeItem({
@@ -157,6 +170,7 @@ export function TreeItem({
   label,
   expanded,
   onExpandedChange,
+  disclosure,
   onActivate,
   onContextMenu,
   selected = false,
@@ -170,6 +184,7 @@ export function TreeItem({
   label: string;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  disclosure?: TreeDisclosure;
   onActivate?: () => void;
   onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
   selected?: boolean;
@@ -190,6 +205,10 @@ export function TreeItem({
   };
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
     if (event.target !== event.currentTarget) return;
+    if (disclosure) {
+      disclosure.onKeyDown(event);
+      if (event.defaultPrevented) return;
+    }
     const item = event.currentTarget;
     if (isNonImeKey(event, "Enter") || event.key === " ") {
       event.preventDefault();
@@ -202,7 +221,11 @@ export function TreeItem({
       if (expanded !== true) toggle();
       else
         focusItem(
-          item.querySelector(`:scope > [role="group"] > ${TREE_ITEM_SELECTOR}`),
+          item.querySelector(
+            disclosure
+              ? `:scope > [data-tree-reveal] > [role="group"] > ${TREE_ITEM_SELECTOR}`
+              : `:scope > [role="group"] > ${TREE_ITEM_SELECTOR}`,
+          ),
         );
       return;
     }
@@ -212,12 +235,27 @@ export function TreeItem({
       else focusItem(item.parentElement?.closest(TREE_ITEM_SELECTOR));
     }
   };
+  const groupList =
+    expandable && group !== undefined && (expanded || disclosure) ? (
+      <ul
+        role="group"
+        style={{ backgroundPositionX: treeGuideLeft(level) }}
+        className={cn(
+          TREE_GROUP_GUIDE_CLASS,
+          disclosure && "min-h-0 overflow-hidden",
+        )}
+      >
+        {group}
+      </ul>
+    ) : null;
   return (
     <li
       role="treeitem"
       aria-level={level}
       aria-label={label}
       aria-expanded={expandable ? expanded : undefined}
+      aria-description={disclosure?.description}
+      onBlur={disclosure?.onBlur}
       aria-selected={selected}
       tabIndex={focus?.activeId === id ? 0 : -1}
       data-tree-item-id={id}
@@ -241,20 +279,29 @@ export function TreeItem({
           className,
         )}
       >
-        <span aria-hidden="true" className={TREE_CHEVRON_SLOT_CLASS}>
-          {expandable ? <TreeChevron expanded={expanded} /> : null}
-        </span>
+        {disclosure?.handle ?? (
+          <span aria-hidden="true" className={TREE_CHEVRON_SLOT_CLASS}>
+            {expandable ? <TreeChevron expanded={expanded} /> : null}
+          </span>
+        )}
         {children}
       </div>
-      {expandable && expanded && group !== undefined ? (
-        <ul
-          role="group"
-          style={{ backgroundPositionX: treeGuideLeft(level) }}
-          className={TREE_GROUP_GUIDE_CLASS}
+      {disclosure ? (
+        <div
+          data-tree-reveal=""
+          inert={!expanded}
+          aria-hidden={!expanded}
+          className="grid overflow-hidden transition-[grid-template-rows,opacity] duration-150 ease-out motion-reduce:transition-none"
+          style={{
+            gridTemplateRows: disclosure.progress + "fr",
+            opacity: disclosure.progress,
+          }}
         >
-          {group}
-        </ul>
-      ) : null}
+          {groupList}
+        </div>
+      ) : (
+        groupList
+      )}
     </li>
   );
 }

@@ -7,10 +7,10 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import type {
   ThreadConversationOutlineItem,
   ThreadConversationOutlineResponse,
-  TimelineConversationAttachments,
   TimelineConversationRow,
   TimelineRow,
 } from "@pult/server-contract";
@@ -21,6 +21,19 @@ import { useThreadConversationOutline } from "@/hooks/queries/thread-panel-queri
 import { useSenderThreadMetadataById } from "@/hooks/useSenderThreadMetadataById";
 import { PromptMentionIcon } from "@/components/promptbox/mentions/PromptMentionIcon";
 import { PROMPT_MENTION_PILL_CLASS } from "@pult/client-core";
+import { Button } from "@pult/shared-ui/button";
+import {
+  COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
+  COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS,
+} from "@pult/shared-ui/coarse-pointer-sizing";
+import { Icon } from "@pult/shared-ui/icon";
+import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
+import {
+  MobileTrigger,
+  ResponsiveDrawerShell,
+} from "@pult/shared-ui/responsive-overlay";
+import { appToast } from "@/components/ui/app-toast";
+import { useTranslate, type Translate } from "@/lib/i18n";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -30,6 +43,7 @@ import { useThreadTitleDisplayText } from "@/components/thread/ThreadTitleMentio
 export interface TocItem {
   id: string;
   label: string;
+  attachmentSummary?: ThreadConversationOutlineItem["attachmentSummary"];
   role: "user" | "assistant";
 }
 
@@ -43,6 +57,7 @@ interface ActiveItemIds {
 interface ThreadTableOfContentsProps {
   contextBoundarySeq: number | null;
   threadId: string;
+  triggerHost?: HTMLElement | null;
   timelineRows: readonly TimelineRow[];
   hasOlderTimelineRows: boolean;
   loadOlderTimelineRows: () => void | Promise<void>;
@@ -61,31 +76,18 @@ function toPreviewLabel(text: string): string {
 }
 
 function formatAttachmentCountLabel(
-  imageCount: number,
-  fileCount: number,
+  summary: TocItem["attachmentSummary"],
+  t: Translate,
 ): string {
-  const totalCount = imageCount + fileCount;
-  if (totalCount === 0) return "Message";
+  if (!summary) return t("Message");
+  const totalCount = summary.imageCount + summary.fileCount;
+  if (totalCount === 0) return t("Message");
   if (totalCount === 1) {
-    return imageCount === 1 ? "Image attachment" : "File attachment";
+    return summary.imageCount === 1
+      ? t("Image attachment")
+      : t("File attachment");
   }
-  return `${totalCount} attachments`;
-}
-
-function toTocLabel({
-  attachments,
-  text,
-}: {
-  attachments: TimelineConversationAttachments | null;
-  text: string;
-}): string {
-  const textLabel = toPreviewLabel(text);
-  if (textLabel) return textLabel;
-  if (!attachments) return "Message";
-  return formatAttachmentCountLabel(
-    attachments.webImages + attachments.localImages,
-    attachments.localFiles,
-  );
+  return t("{count} attachments").replace("{count}", String(totalCount));
 }
 
 const timelineTocItemsByRow = new WeakMap<TimelineConversationRow, TocItem>();
@@ -95,7 +97,13 @@ function getTimelineTocItem(row: TimelineConversationRow): TocItem {
   if (cachedItem !== undefined) return cachedItem;
   const item: TocItem = {
     id: row.id,
-    label: toTocLabel({ attachments: row.attachments, text: row.text }),
+    label: toPreviewLabel(row.text),
+    attachmentSummary: row.attachments
+      ? {
+          imageCount: row.attachments.webImages + row.attachments.localImages,
+          fileCount: row.attachments.localFiles,
+        }
+      : null,
     role: row.role,
   };
   timelineTocItemsByRow.set(row, item);
@@ -103,14 +111,10 @@ function getTimelineTocItem(row: TimelineConversationRow): TocItem {
 }
 
 function outlineItemToTocItem(item: ThreadConversationOutlineItem): TocItem {
-  const summary = item.attachmentSummary;
   return {
     id: item.id,
-    label:
-      item.preview ||
-      (summary
-        ? formatAttachmentCountLabel(summary.imageCount, summary.fileCount)
-        : "Message"),
+    label: item.preview,
+    attachmentSummary: item.attachmentSummary,
     role: item.role,
   };
 }
@@ -221,14 +225,15 @@ function TocThreadMention({
   threadId: string;
   threadTitle: string | null;
 }) {
-  const label = useThreadTitleDisplayText(threadTitle ?? "Agent");
+  const t = useTranslate();
+  const label = useThreadTitleDisplayText(threadTitle ?? t("Agent"));
   return (
     <span
       className={cn(
         PROMPT_MENTION_PILL_CLASS,
         "max-w-32 shrink-0 bg-surface-raised/50 text-foreground",
       )}
-      title={`Thread: ${label}`}
+      title={`${t("Thread")}: ${label}`}
     >
       <PromptMentionIcon
         resource={{ kind: "thread", threadId, label }}
@@ -246,6 +251,10 @@ function TocItemPreview({
   item: TocItem;
   senderThreadMetadataById: ReadonlyMap<string, { title: string | null }>;
 }) {
+  const t = useTranslate();
+  if (!item.label) {
+    return <span>{formatAttachmentCountLabel(item.attachmentSummary, t)}</span>;
+  }
   const source = parseAgentMessageEnvelope(item.label);
   if (source === null) {
     return <span className="line-clamp-2">{item.label}</span>;
@@ -260,8 +269,70 @@ function TocItemPreview({
           senderThreadMetadataById.get(source.senderThreadId)?.title ?? null
         }
       />
-      <span className="line-clamp-2 min-w-0">{body || "Message"}</span>
+      <span className="line-clamp-2 min-w-0">{body || t("Message")}</span>
     </span>
+  );
+}
+
+function TocQuestions({
+  activeId,
+  items,
+  open,
+  onSelect,
+  senderThreadMetadataById,
+}: {
+  activeId: string | null;
+  items: readonly TocItem[];
+  open: boolean;
+  onSelect: (id: string) => void;
+  senderThreadMetadataById: ReadonlyMap<string, { title: string | null }>;
+}) {
+  const activeButton = useRef<HTMLButtonElement>(null);
+  const activeIndex = items.findIndex((item) => item.id === activeId);
+  useLayoutEffect(() => {
+    if (open) activeButton.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open, activeIndex]);
+
+  return (
+    <ol className="min-h-0 overflow-y-auto overscroll-contain px-3 pb-3">
+      {items.map((item, index) => {
+        const active = index === activeIndex;
+        return (
+          <li key={item.id}>
+            <Button
+              ref={active ? activeButton : undefined}
+              type="button"
+              variant="ghost"
+              aria-current={active}
+              onClick={() => onSelect(item.id)}
+              className={cn(
+                "h-auto min-h-10 w-full justify-start whitespace-normal px-2 py-2 text-left font-normal focus-visible:ring-inset",
+                LIST_HOVER_TRANSITION,
+                active && "bg-state-active font-medium text-foreground",
+              )}
+            >
+              <span
+                className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                aria-hidden
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="min-w-0 flex-1 wrap-anywhere">
+                <TocItemPreview
+                  item={item}
+                  senderThreadMetadataById={senderThreadMetadataById}
+                />
+              </span>
+              <Icon
+                name="ChevronRight"
+                className={COARSE_POINTER_ICON_SIZE_SHRINK_CLASS}
+                aria-hidden
+              />
+            </Button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -324,15 +395,20 @@ function contentInlineSize(element: HTMLElement): number {
   );
 }
 
-function readTocVisible(host: HTMLElement): boolean {
-  return contentInlineSize(host) >= TOC_MIN_VISIBLE_WIDTH_PX;
+type TocLayout = "rail" | "drawer";
+
+function readTocLayout(host: HTMLElement): TocLayout | null {
+  const width = contentInlineSize(host);
+  if (width <= 0) return null;
+  return width >= TOC_MIN_VISIBLE_WIDTH_PX ? "rail" : "drawer";
 }
 
-function useThreadTocVisible(rootElement: HTMLElement | null): boolean {
+function useThreadTocLayout(rootElement: HTMLElement | null): TocLayout | null {
   const host =
     rootElement?.closest<HTMLElement>("[data-scroll-overlay]") ?? null;
-  const visible = useMeasuredValue(host, readTocVisible, false);
-  return typeof ResizeObserver === "undefined" || (host !== null && visible);
+  const layout = useMeasuredValue(host, readTocLayout, null);
+  if (host && layout) return layout;
+  return typeof ResizeObserver === "undefined" ? "rail" : null;
 }
 
 function findTimelineRowElements(
@@ -356,27 +432,21 @@ function findTimelineRowElement(
   );
 }
 
-async function jumpToUnrenderedTimelineRow({
+async function loadTimelineRow({
   getScrollElement,
   hasOlderRef,
   id,
-  jumpInProgressRef,
   loadOlderRef,
   mountedRef,
   rowIsLoaded,
-  scrollToRow,
-  setPendingJumpId,
 }: {
   getScrollElement: () => HTMLElement | null;
   hasOlderRef: RefObject<boolean>;
   id: string;
-  jumpInProgressRef: RefObject<boolean>;
   loadOlderRef: RefObject<() => Promise<void> | void>;
   mountedRef: RefObject<boolean>;
   rowIsLoaded: boolean;
-  scrollToRow: (element: HTMLElement) => void;
-  setPendingJumpId: (id: string | null) => void;
-}): Promise<void> {
+}): Promise<HTMLElement | null> {
   const waitForRenderedRow = async () => {
     for (let frame = 0; frame < TOC_JUMP_RENDER_FRAMES; frame++) {
       await waitForAnimationFrame();
@@ -386,31 +456,22 @@ async function jumpToUnrenderedTimelineRow({
     }
     return null;
   };
-  let row: HTMLElement | null = null;
-  try {
-    if (rowIsLoaded) {
-      row = await waitForRenderedRow();
-      if (!mountedRef.current) return;
-    }
-    let loads = 0;
-    while (!row && hasOlderRef.current && loads < TOC_JUMP_MAX_PAGE_LOADS) {
-      loads += 1;
-      try {
-        await Promise.resolve(loadOlderRef.current());
-      } catch {
-        break;
-      }
-      if (!mountedRef.current) return;
-      row = await waitForRenderedRow();
-      if (!mountedRef.current) return;
-    }
-    if (!row) row = findTimelineRowElement(getScrollElement(), id);
-    if (row) scrollToRow(row);
-  } finally {
-    jumpInProgressRef.current = false;
-    setPendingJumpId(null);
+  let row = rowIsLoaded ? await waitForRenderedRow() : null;
+  let loads = 0;
+  while (
+    !row &&
+    mountedRef.current &&
+    hasOlderRef.current &&
+    loads < TOC_JUMP_MAX_PAGE_LOADS
+  ) {
+    loads += 1;
+    await loadOlderRef.current();
+    if (!mountedRef.current) return null;
+    row = await waitForRenderedRow();
   }
+  return row;
 }
+
 function waitForAnimationFrame(): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") {
@@ -563,17 +624,24 @@ export function findActiveItemIds({
 export function ThreadTableOfContents({
   contextBoundarySeq,
   threadId,
+  triggerHost,
   timelineRows,
   hasOlderTimelineRows,
   loadOlderTimelineRows,
   onNavigateToRow,
 }: ThreadTableOfContentsProps) {
+  const t = useTranslate();
   const bottomAnchor = useBottomAnchoredScroll();
   const [rootElement, setRootElement] = useState<HTMLElement | null>(null);
-  const tocVisible = useThreadTocVisible(rootElement);
-  const [open, setOpen] = useState(false);
+  const layout = useThreadTocLayout(rootElement);
+  const tocVisible = layout === "rail";
+  const [openPanel, setOpenPanel] = useState<TocLayout | null>(null);
+  const open = tocVisible && openPanel === "rail";
+  const drawerOpen = layout === "drawer" && openPanel === "drawer";
   const [tab, setTab] = useState<TocTab>("user");
-  const outlineEnabled = tocVisible && timelineRows.length > 0;
+  const outlineEnabled =
+    timelineRows.length > 0 &&
+    (tocVisible || drawerOpen || (layout === "drawer" && hasOlderTimelineRows));
   const userOutlineQuery = useThreadConversationOutline(threadId, "user", {
     enabled: outlineEnabled,
   });
@@ -634,7 +702,7 @@ export function ThreadTableOfContents({
   }, []);
 
   useEffect(() => {
-    if (!tocVisible) return;
+    if (!tocVisible && !drawerOpen) return;
     const scrollElement = bottomAnchor?.getScrollElement();
     if (!scrollElement) return;
     const publishActiveItems = (nextActiveIds: ActiveItemIds) => {
@@ -662,7 +730,8 @@ export function ThreadTableOfContents({
         updateActiveItems();
       }, TOC_ACTIVE_UPDATE_IDLE_MS);
     };
-    scheduleActiveItemsUpdate();
+    if (drawerOpen) updateActiveItems();
+    else scheduleActiveItemsUpdate();
     scrollElement.addEventListener("scroll", scheduleActiveItemsUpdate, {
       passive: true,
     });
@@ -681,10 +750,10 @@ export function ThreadTableOfContents({
         window.clearTimeout(scheduled.timeout);
       }
     };
-  }, [agentItems, bottomAnchor, tocVisible, userItems]);
+  }, [agentItems, bottomAnchor, drawerOpen, tocVisible, userItems]);
 
   useEffect(() => {
-    if (!tocVisible || !open) return;
+    if (!open) return;
     const container = scrollRef.current;
     const el = activeId ? itemEls.current.get(activeId) : null;
     if (!container || !el) return;
@@ -701,57 +770,65 @@ export function ThreadTableOfContents({
           container.scrollTop + (elRect.bottom - (containerRect.bottom - pad)),
       });
     }
-  }, [activeId, items, open, scrollRef, tocVisible]);
+  }, [activeId, items, open, scrollRef]);
 
   const handleSelect = useCallback(
     async (id: string) => {
+      if (jumpInProgressRef.current) return;
       const getScrollElement = () => bottomAnchor?.getScrollElement() ?? null;
-      const scrollToRow = (element: HTMLElement) => {
-        revealTimelineRow(element, bottomAnchor);
-      };
       onNavigateToRow?.(id);
-
       const row = findTimelineRowElement(getScrollElement(), id);
       if (row) {
-        scrollToRow(row);
+        revealTimelineRow(row, bottomAnchor);
         return;
       }
-      if (jumpInProgressRef.current) return;
       jumpInProgressRef.current = true;
       setPendingJumpId(id);
-      await jumpToUnrenderedTimelineRow({
-        getScrollElement,
-        hasOlderRef,
-        id,
-        jumpInProgressRef,
-        loadOlderRef,
-        mountedRef,
-        rowIsLoaded: timelineRows.some((timelineRow) => timelineRow.id === id),
-        scrollToRow,
-        setPendingJumpId,
-      });
+      let target: HTMLElement | null;
+      try {
+        target = await loadTimelineRow({
+          getScrollElement,
+          hasOlderRef,
+          id,
+          loadOlderRef,
+          mountedRef,
+          rowIsLoaded: timelineRows.some(
+            (timelineRow) => timelineRow.id === id,
+          ),
+        });
+      } catch {
+        target = null;
+      }
+      jumpInProgressRef.current = false;
+      if (!mountedRef.current) return;
+      setPendingJumpId(null);
+      if (target) revealTimelineRow(target, bottomAnchor);
+      else appToast.error(t("Could not open this message."));
     },
-    [bottomAnchor, onNavigateToRow, timelineRows],
+    [bottomAnchor, onNavigateToRow, t, timelineRows],
   );
 
-  if (userItems.length < TOC_MIN_USER_MESSAGES) {
+  const hasQuestions = userItems.length >= TOC_MIN_USER_MESSAGES;
+  if (openPanel && (openPanel !== layout || !hasQuestions)) setOpenPanel(null);
+  if (!hasQuestions) {
     return <span ref={setRootElement} aria-hidden className="hidden" />;
   }
 
-  return (
+  const rail = (
     <div
       ref={setRootElement}
       data-thread-toc=""
-      className="group/toc relative w-8"
-      onMouseEnter={() => setOpen(true)}
+      className="group/toc pointer-events-auto relative my-auto w-8"
+      hidden={!tocVisible}
+      onMouseEnter={() => setOpenPanel("rail")}
       onMouseLeave={(event) => {
         if (event.currentTarget.contains(document.activeElement)) return;
-        setOpen(false);
+        setOpenPanel(null);
       }}
-      onFocusCapture={() => setOpen(true)}
+      onFocusCapture={() => setOpenPanel("rail")}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-          setOpen(false);
+          setOpenPanel(null);
         }
       }}
     >
@@ -764,7 +841,7 @@ export function ThreadTableOfContents({
           aria-label="Thread table of contents"
           aria-expanded={open}
           aria-controls={`thread-toc-panel-${threadId}`}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpenPanel("rail")}
           className="no-scrollbar flex max-h-[calc(100vh-7rem)] w-8 cursor-pointer flex-col items-center gap-2 overflow-y-auto py-2"
         >
           <span aria-hidden className="flex w-full flex-col items-center gap-2">
@@ -880,5 +957,84 @@ export function ThreadTableOfContents({
         ) : null}
       </div>
     </div>
+  );
+  if (layout !== "drawer") return rail;
+
+  const onDrawerChange = (next: boolean) => {
+    if (next && pendingJumpId !== null) return;
+    setOpenPanel(next ? "drawer" : null);
+  };
+  const title = t("Questions in this thread");
+  const trigger = (
+    <MobileTrigger
+      asChild
+      haspopup="dialog"
+      open={drawerOpen}
+      onOpenChange={onDrawerChange}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className={cn(
+          COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS,
+          "pointer-events-auto gap-1.5",
+        )}
+        aria-disabled={pendingJumpId !== null}
+        aria-busy={pendingJumpId !== null}
+      >
+        <Icon name="ListBullets" aria-hidden />
+        <span className="@max-xs/page-header:sr-only">{t("Questions")}</span>
+      </Button>
+    </MobileTrigger>
+  );
+
+  return (
+    <>
+      {rail}
+      {triggerHost ? createPortal(trigger, triggerHost) : trigger}
+      {pendingJumpId !== null ? (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-md border border-border bg-popover px-3 py-2 text-sm text-popover-foreground"
+        >
+          <Icon
+            name="Spinner"
+            className="size-4 motion-safe:animate-spin"
+            aria-hidden
+          />
+          {t("Loading history…")}
+        </div>
+      ) : null}
+      <ResponsiveDrawerShell
+        open={drawerOpen}
+        onOpenChange={onDrawerChange}
+        srLabel={title}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2">
+          <span aria-hidden className="text-sm font-medium">
+            {title}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            className="px-2 text-primary"
+            onClick={() => onDrawerChange(false)}
+          >
+            {t("Close")}
+          </Button>
+        </div>
+        <TocQuestions
+          open={drawerOpen}
+          items={userItems}
+          activeId={activeUserId}
+          senderThreadMetadataById={senderThreadMetadataById}
+          onSelect={(id) => {
+            onDrawerChange(false);
+            void handleSelect(id);
+          }}
+        />
+      </ResponsiveDrawerShell>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { z } from "zod/mini";
+import { z } from "zod";
 
 const nonemptyStringSchema = z.string().check(z.minLength(1));
 const costSchema = z.strictObject({
@@ -6,7 +6,25 @@ const costSchema = z.strictObject({
   limitUsdCents: z.number().check(z.positive()),
 });
 
+const timestamp = z
+  .number()
+  .check(z.int(), z.nonnegative(), z.lte(8_640_000_000_000_000));
+
+export const usageSampleSchema = z.strictObject({
+  observedAt: timestamp,
+  usedPercent: z.number().check(z.nonnegative()),
+  resetsAt: z.nullable(timestamp),
+  gapBefore: z.boolean(),
+  resetBefore: z.boolean(),
+});
+
+export type UsageSample = z.infer<typeof usageSampleSchema>;
+
 export const usageWindowSchema = z.strictObject({
+  id: nonemptyStringSchema,
+  historyId: nonemptyStringSchema,
+  kind: z.enum(["five-hour", "daily", "weekly", "custom"]),
+  model: z.nullable(z.string()),
   label: nonemptyStringSchema,
   usedPercent: z.number(),
   resetsAt: z.nullable(nonemptyStringSchema),
@@ -16,6 +34,7 @@ export const usageWindowSchema = z.strictObject({
 export const providerUsageSchema = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("ok"),
+    observedAt: z.nullable(timestamp),
     accountEmail: z.nullable(nonemptyStringSchema),
     planLabel: z.nullable(nonemptyStringSchema),
     windows: z.array(usageWindowSchema),

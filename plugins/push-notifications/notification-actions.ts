@@ -1,8 +1,13 @@
-import { buildPendingInteractionApprovalResolution } from "@pult/core-ui";
-import type {
-  PendingInteraction,
-  PendingInteractionApprovalDecision,
-  PendingInteractionResolution,
+import {
+  buildPendingInteractionApprovalResolution,
+  formatApprovalDecisionLabel,
+} from "@pult/core-ui";
+import {
+  getUiPreferenceDefault,
+  type InterfaceLanguage,
+  type PendingInteraction,
+  type PendingInteractionApprovalDecision,
+  type PendingInteractionResolution,
 } from "@pult/domain";
 import {
   NOTIFICATION_ACTION_LABEL_MAX_LENGTH,
@@ -20,16 +25,6 @@ const DECISION_ORDER: readonly PendingInteractionApprovalDecision[] = [
 
 export const REPLY_PLACEHOLDER = "Reply";
 
-function decisionLabel(
-  decision: PendingInteractionApprovalDecision,
-  plan: boolean,
-): string {
-  if (plan) return decision === "deny" ? "Keep planning" : "Approve plan";
-  if (decision === "allow_once") return "Allow once";
-  if (decision === "allow_for_session") return "Allow for session";
-  return "Deny";
-}
-
 type Button = NotificationActions["buttons"][number];
 
 function uniqueButtons(buttons: readonly Button[]): Button[] {
@@ -45,15 +40,15 @@ function uniqueButtons(buttons: readonly Button[]): Button[] {
 
 export function notificationActionsFor(
   interaction: PendingInteraction,
+  language: InterfaceLanguage = getUiPreferenceDefault("appearance.language"),
 ): NotificationActions | null {
   const { payload } = interaction;
   if (payload.kind === "approval") {
-    const plan = payload.subject.kind === "plan";
     const buttons = uniqueButtons(
       DECISION_ORDER.filter((decision) =>
         payload.availableDecisions.includes(decision),
       ).map((decision) => ({
-        label: decisionLabel(decision, plan),
+        label: formatApprovalDecisionLabel(payload.subject, decision, language),
         answer: { kind: "decision", decision },
       })),
     );

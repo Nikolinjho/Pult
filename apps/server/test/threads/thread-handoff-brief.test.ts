@@ -117,6 +117,70 @@ describe("buildThreadHandoffBrief", () => {
     expect(brief.text).toContain("````\n```ts\nx\n```\n````");
   });
 
+  it("считает только содержательные сообщения в сводке и пропусках", () => {
+    const brief = buildThreadHandoffBrief(
+      briefInput({
+        messages: [
+          { role: "user", text: " " },
+          { role: "user", text: "First task" },
+          ...Array.from({ length: 20 }, (_, index) => ({
+            role: "assistant" as const,
+            text: `Reply #${index}.`,
+          })),
+        ],
+      }),
+    );
+    expect(brief).toMatchObject({
+      includedMessages: 9,
+      omittedMessages: 12,
+      hasSeparateFirstRequest: true,
+    });
+    expect(brief.text).toContain("First task");
+    expect(brief.text).toContain("12 earlier messages omitted");
+    expect(brief.text).not.toContain("Reply #11.");
+    expect(brief.text).toContain("Reply #12.");
+    expect(brief.text).toContain("Reply #19.");
+  });
+
+  it("не дублирует первый запрос из последних сообщений", () => {
+    const brief = buildThreadHandoffBrief(
+      briefInput({
+        messages: Array.from({ length: 10 }, (_, index) => ({
+          role: index === 2 ? "user" : "assistant",
+          text: `Entry #${index}.`,
+        })),
+      }),
+    );
+    expect(brief).toMatchObject({
+      includedMessages: 8,
+      omittedMessages: 2,
+      hasSeparateFirstRequest: false,
+    });
+    expect(brief.text).toMatch(/2 earlier messages omitted\._\n\n\*\*User:/);
+    expect(brief.text.match(/Entry #2\./g)).toHaveLength(1);
+  });
+
+  it("показывает пропуски без запроса и нулевой счётчик без переписки", () => {
+    const messages = Array.from({ length: 10 }, () => ({
+      role: "assistant" as const,
+      text: "Reply",
+    }));
+    expect(buildThreadHandoffBrief(briefInput({ messages }))).toMatchObject({
+      includedMessages: 8,
+      omittedMessages: 2,
+      hasSeparateFirstRequest: false,
+      text: expect.stringContaining("2 earlier messages omitted"),
+    });
+    expect(buildThreadHandoffBrief(briefInput({ messages: [] }))).toMatchObject(
+      {
+        includedMessages: 0,
+        omittedMessages: 0,
+        hasSeparateFirstRequest: false,
+        text: expect.not.stringContaining("Conversation so far"),
+      },
+    );
+  });
+
   it("пишет, что открытых вопросов нет, когда ответ без вопросов", () => {
     const brief = buildThreadHandoffBrief(
       briefInput({

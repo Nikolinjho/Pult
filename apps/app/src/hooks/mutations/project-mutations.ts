@@ -46,6 +46,7 @@ interface ReorderProjectMutationRequest extends ReorderProjectRequest {
 }
 
 interface UploadPromptAttachmentRequest {
+  uploadId: string;
   projectId: string;
   file: File;
 }
@@ -217,9 +218,10 @@ export function useUploadPromptAttachment() {
     mutationFn: async ({
       projectId,
       file,
+      uploadId,
     }: UploadPromptAttachmentRequest): Promise<UploadedPromptAttachment> => {
       const uploaded = await uploadWithinPromptAttachmentLimit(file, () =>
-        sdk.projects.attachments.upload({ projectId, clientFile: file }),
+        sdk.projects.attachments.upload({ projectId, clientFile: file, uploadId }),
       );
       registerLocalAttachmentPreview(uploaded.path, file);
       return uploaded;

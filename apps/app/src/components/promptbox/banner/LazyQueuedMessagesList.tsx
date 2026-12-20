@@ -47,6 +47,7 @@ export interface QueuedMessageInlineEditor {
 export interface QueuedMessagesListProps {
   attachedToComposer: boolean;
   queuedMessages: readonly ThreadQueuedMessage[];
+  sendTimeQueue?: readonly ThreadQueuedMessage[];
   resolveMentionLink?: PromptMentionLinkResolver;
   sendAction: QueuedMessageSendAction;
   sendDisabled: boolean;
@@ -114,6 +115,7 @@ function isAttachedToComposer({
 function QueuedMessagesListLoading(props: QueuedMessagesListProps) {
   const windowHeight = useWindowHeight();
   const now = useSecondTick();
+  if (!props.queuedMessages.length && !props.inlineEditor) return null;
   return (
     <QueuedMessagesCardFrame
       attached={isAttachedToComposer(props)}
@@ -150,6 +152,7 @@ function QueuedMessagesListFailure({
   ...props
 }: QueuedMessagesListProps & { retry: () => void }) {
   const windowHeight = useWindowHeight();
+  if (!props.queuedMessages.length && !props.inlineEditor) return null;
   return (
     <QueuedMessagesCardFrame
       attached={isAttachedToComposer(props)}
@@ -168,6 +171,7 @@ export const LazyQueuedMessagesList = defineSplit<QueuedMessagesListProps>({
     import("./QueuedMessagesList").then((module) => module.QueuedMessagesList),
   loading: QueuedMessagesListLoading,
   error: QueuedMessagesListFailure,
+  keepMounted: true,
   mountWhen: (props) =>
     props.queuedMessages.length > 0 || props.inlineEditor !== undefined,
   tier: "intent",

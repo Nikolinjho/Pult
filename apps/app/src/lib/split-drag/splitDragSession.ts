@@ -1,3 +1,4 @@
+import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { pickZone, zoneBox, type SplitZone, type ZoneDecision } from "./zones";
 
 export const SPLIT_PANE_DATA_ATTR = "data-split-pane-id";
@@ -18,20 +19,27 @@ export interface AuxiliaryDropTarget {
   drop: () => void;
 }
 
-export interface SplitDragConfig {
-  resolveAuxiliaryTarget?: (x: number, y: number) => AuxiliaryDropTarget | null;
+interface SplitDragOptions {
   ghostLabel: string;
   sourceEl?: HTMLElement | null;
-  decide: (paneId: string, zone: SplitZone) => ZoneDecision | null;
   onDrop: (target: SplitDropTarget) => void;
   shouldEngage: (clientX: number, clientY: number) => boolean;
   onEngage?: () => void;
   onEnd?: (result: { dropped: boolean }) => void;
-  fallback?: SplitDragFallbackTarget;
-  targetBoundary?: HTMLElement;
   cancelSidebarReorderOnEngage?: boolean;
   fadeSourceOnEngage?: boolean;
   renderGhost?: boolean;
+}
+
+export interface SplitDragConfig extends SplitDragOptions {
+  resolveAuxiliaryTarget?: (x: number, y: number) => AuxiliaryDropTarget | null;
+  decide: (paneId: string, zone: SplitZone) => ZoneDecision | null;
+  fallback?: SplitDragFallbackTarget;
+  targetBoundary?: HTMLElement;
+}
+
+interface SplitPreviewConfig extends SplitDragOptions {
+  preview: (clientX: number, clientY: number) => SplitDropTarget | null;
 }
 
 interface ResolvedTarget {
@@ -39,7 +47,10 @@ interface ResolvedTarget {
   rect: DOMRect;
 }
 
-export function beginSplitDrag(config: SplitDragConfig): void {
+export function beginSplitDrag(
+  config: SplitDragConfig | SplitPreviewConfig,
+): () => void {
+  let ended = false;
   let auxiliaryTarget: AuxiliaryDropTarget | null = null;
   let engaged = false;
   let target: SplitDropTarget | null = null;
@@ -71,11 +82,11 @@ export function beginSplitDrag(config: SplitDragConfig): void {
     }
     ghostEl =
       config.renderGhost === false ? null : createGhost(config.ghostLabel);
-    overlayEl = createOverlay();
+    overlayEl = "preview" in config ? null : createOverlay();
     if (ghostEl) {
       document.body.append(ghostEl);
     }
-    document.body.append(overlayEl);
+    if (overlayEl) document.body.append(overlayEl);
     document.body.style.cursor = "grabbing";
     if (config.sourceEl && config.fadeSourceOnEngage !== false) {
       config.sourceEl.style.opacity = "0.45";
@@ -84,6 +95,7 @@ export function beginSplitDrag(config: SplitDragConfig): void {
   };
 
   const resolveTarget = (
+    config: SplitDragConfig,
     clientX: number,
     clientY: number,
   ): ResolvedTarget | null => {
@@ -129,6 +141,10 @@ export function beginSplitDrag(config: SplitDragConfig): void {
       ghostEl.style.top = `${event.clientY + 8}px`;
     }
 
+    if ("preview" in config) {
+      target = config.preview(event.clientX, event.clientY);
+      return;
+    }
     target = null;
     auxiliaryTarget =
       config.resolveAuxiliaryTarget?.(event.clientX, event.clientY) ?? null;
@@ -140,7 +156,7 @@ export function beginSplitDrag(config: SplitDragConfig): void {
       );
       return;
     }
-    const resolved = resolveTarget(event.clientX, event.clientY);
+    const resolved = resolveTarget(config, event.clientX, event.clientY);
     if (resolved && overlayEl) {
       const zone = pickZone(resolved.rect, event.clientX, event.clientY);
       const decision = config.decide(resolved.paneId, zone);
@@ -160,6 +176,9 @@ export function beginSplitDrag(config: SplitDragConfig): void {
   };
 
   const teardown = (): void => {
+    ended = true;
+    window.removeEventListener("blur", handleCancel);
+    window.removeEventListener("resize", handleCancel);
     window.removeEventListener("pointermove", handleMove);
     window.removeEventListener("pointerup", handleUp);
     window.removeEventListener("pointercancel", handleCancel);
@@ -173,7 +192,10 @@ export function beginSplitDrag(config: SplitDragConfig): void {
     }
   };
 
-  function handleUp(): void {
+  function handleUp(event: PointerEvent): void {
+    if (engaged && "preview" in config && event instanceof MouseEvent) {
+      target = config.preview(event.clientX, event.clientY);
+    }
     const wasEngaged = engaged;
     const dropTarget = engaged ? target : null;
     const auxiliaryDrop = engaged ? auxiliaryTarget : null;
@@ -193,6 +215,7 @@ export function beginSplitDrag(config: SplitDragConfig): void {
   }
 
   function handleCancel(): void {
+    if (ended) return;
     const wasEngaged = engaged;
     teardown();
     if (wasEngaged) {
@@ -202,7 +225,7 @@ export function beginSplitDrag(config: SplitDragConfig): void {
   }
 
   function handleKeyDown(event: KeyboardEvent): void {
-    if (event.code !== "Escape" || cancelingSidebarReorder) return;
+    if (cancelingSidebarReorder || !isNonImeKey(event, "Escape")) return;
     event.preventDefault();
     handleCancel();
   }
@@ -211,6 +234,11 @@ export function beginSplitDrag(config: SplitDragConfig): void {
   window.addEventListener("pointerup", handleUp);
   window.addEventListener("pointercancel", handleCancel);
   window.addEventListener("keydown", handleKeyDown, true);
+  if ("preview" in config) {
+    window.addEventListener("blur", handleCancel);
+    window.addEventListener("resize", handleCancel);
+  }
+  return handleCancel;
 }
 
 function swallowNextClick(): void {

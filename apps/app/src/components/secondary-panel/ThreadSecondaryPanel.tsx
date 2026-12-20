@@ -58,10 +58,11 @@ import { MobilePanelTabPager } from "./MobilePanelTabPager";
 import { SecondaryPanelTabStrip } from "./SecondaryPanelTabStrip";
 import { ImageTabLightboxProvider } from "./ImageTabLightboxContext";
 import { FilePreviewScrollPositionContext } from "./filePreviewScrollPositionContext";
-import type {
-  SecondaryPanelPaneRenderContext,
-  SecondaryPanelRenderableTab,
-  SecondaryPanelTabReorderHandler,
+import {
+  PANEL_TAB_SPLIT_KEYS,
+  type SecondaryPanelPaneRenderContext,
+  type SecondaryPanelRenderableTab,
+  type SecondaryPanelTabReorderHandler,
 } from "./secondaryPanelTab";
 import { useSecondaryPanelResize } from "./useSecondaryPanelResize";
 import { threadSecondaryPanelResizingAtom } from "./threadSecondaryPanelAtoms";
@@ -715,6 +716,8 @@ function ThreadSecondaryPanelContent({
         {fixedSurfaceTabs.map((fixedTab) => (
           <PinnedIconTab
             key={fixedTab.tab.id}
+            splitTabId={onBeginTabDrag ? fixedTab.tab.id : undefined}
+            ariaKeyshortcuts={onBeginTabDrag ? PANEL_TAB_SPLIT_KEYS : undefined}
             ariaLabel={fixedTab.ariaLabel}
             isActive={
               activeSurfaceFixedTab?.tab.id === fixedTab.tab.id &&
@@ -977,6 +980,7 @@ function ThreadSecondaryPanelContent({
           id: tab.tab.id,
           label: tab.label,
           restoresPlacementAfterRemoval: tab.tab.kind !== "new-tab",
+          isBrowser: tab.tab.kind === "browser",
         })),
       ] satisfies SidebarSplitTabDescriptor[])
     : [];
@@ -1179,6 +1183,7 @@ interface NewTabButtonProps {
 }
 
 interface PinnedIconTabProps {
+  splitTabId?: string;
   ariaLabel: string;
   ariaKeyshortcuts?: string;
   isActive: boolean;
@@ -1191,6 +1196,7 @@ interface PinnedIconTabProps {
 }
 
 function PinnedIconTab({
+  splitTabId,
   ariaLabel,
   ariaKeyshortcuts,
   isActive,
@@ -1205,6 +1211,7 @@ function PinnedIconTab({
     <Tooltip>
       <TooltipTrigger asChild>
         <div
+          data-sidebar-tab-id={splitTabId}
           data-testid={label === "Info" ? "thread-info-tab" : undefined}
           className={cn(
             "shrink-0",

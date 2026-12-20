@@ -9,6 +9,8 @@ import {
   type PluginSidebarThreadsState,
 } from "@pult/plugin-sdk/app";
 import type { SidebarThread } from "./sidebar-thread.js";
+import { isSidebarProjectThread } from "./project-thread-groups.js";
+import type { PreferenceValue } from "../../shared/preferences.js";
 
 export interface SidebarProject {
   id: string;
@@ -29,6 +31,7 @@ export interface SidebarData {
   sections: readonly PluginSidebarSection[];
   projects: SidebarProject[];
   personalProject: SidebarProject | null;
+  queueThreads: Record<PreferenceValue<"queueFilter">, SidebarThread[]>;
   archivedThreads: SidebarThread[];
   snoozedThreads: SidebarThread[];
   hostsById: ReadonlyMap<string, SidebarHost>;
@@ -116,10 +119,21 @@ export function buildSidebarData(
 ): SidebarData {
   const threadsByProjectId = new Map<string, SidebarThread[]>();
   const hostsById = new Map(hosts.map((host) => [host.id, host]));
+  const queueThreads: SidebarData["queueThreads"] = {
+    all: [],
+    waiting: [],
+    failed: [],
+  };
   const archivedThreads: SidebarThread[] = [];
   const snoozedThreads: SidebarThread[] = [];
   const snoozedThreadIds = collectSnoozedThreadIds(threads);
   for (const thread of threads) {
+    if (isSidebarProjectThread(thread)) {
+      queueThreads.all.push(thread);
+      if (thread.queuedWork === "waiting" || thread.queuedWork === "failed") {
+        queueThreads[thread.queuedWork].push(thread);
+      }
+    }
     if (thread.archivedAt !== null) {
       archivedThreads.push(thread);
       continue;
@@ -174,6 +188,7 @@ export function buildSidebarData(
     status,
     sections,
     projects: sharedProjects,
+    queueThreads,
     archivedThreads:
       previous !== null &&
       sameElements(previous.archivedThreads, archivedThreads)

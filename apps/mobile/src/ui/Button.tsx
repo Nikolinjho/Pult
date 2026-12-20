@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { useState, type ReactNode } from "react";
-import { Pressable, View, type PressableProps } from "react-native";
+import { IconPressable as Pressable } from "@/ui/IconMotion";
+import { View, type PressableProps } from "react-native";
 import { withAlpha } from "@/theme/colors";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { NativeThemeTokens } from "@/theme/theme.native";

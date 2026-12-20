@@ -20,6 +20,8 @@ Read this before adding or changing UI in `apps/app`, `packages/shared-ui`, or a
 
 ## Reuse before you build
 
+For new features and changes to existing interactions, consult the [UI references](ui-references.md) for the applicable task.
+
 - Never invent a parallel control for something Pult already has. Find the existing surface first (thread list, settings, pickers, composer) and reuse its component, or extract it into `packages/shared-ui` and switch the original to the extracted version.
 - List views (sorting, grouping, view options) use `ListViewMenu` from `packages/shared-ui/src/components/ui/list-view-menu.tsx`: the `…` trigger, Organize / Sort by / Filter pages as submenus (pages on compact viewports), and `ListViewMenuCheckItem`, `ListViewMenuRadioItem` and `ListViewSortItems` for the check marks and sort direction arrows. The thread list (`plugins/thread-list/app/list/SidebarViewItems.tsx`) and the MR dashboard (`plugins/mr-dashboard/ui/panel/ListToolbar.tsx`) are the reference callers.
 - Multi-value filters use `CheckboxFilterPicker` from `packages/shared-ui/src/components/ui/checkbox-filter-picker.tsx`: a compact trigger, a search field, an "All …" row and a checkbox per value, in the shared responsive popover. Single-value pickers with search use the branch picker primitives (`branch-picker-primitives.tsx`).

@@ -112,6 +112,8 @@ describe("pult project command output", () => {
           "renamed.bin",
           "--mime-type",
           "application/x-pult-test",
+          "--upload-id",
+          "transfer-42",
           "--json",
         ],
         register,
@@ -120,6 +122,7 @@ describe("pult project command output", () => {
       expect(request?.url).toBe(
         "http://server/api/v1/projects/proj-remote/attachments",
       );
+      expect(request?.headers.get("X-Pult-Upload-Id")).toBe("transfer-42");
       const form = await request?.formData();
       const file = form?.get("file");
       expect(file).toBeInstanceOf(File);

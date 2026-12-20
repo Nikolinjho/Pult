@@ -9,6 +9,8 @@ import {
   within,
 } from "@testing-library/react";
 import { Profiler } from "react";
+import { appToast } from "@/components/ui/app-toast";
+import { LanguageContext } from "@/lib/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   resetPluginLogoStoreForTest,
@@ -28,6 +30,7 @@ afterEach(() => {
   resetPluginLogoStoreForTest();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function installControlledResizeObserver() {
@@ -83,6 +86,136 @@ function openDesktopMenu() {
   );
   return screen.getByRole("menu");
 }
+
+describe("Копирование сообщения", () => {
+  it.each([
+    {
+      language: "en",
+      label: "Copy message",
+      partial: "Text only",
+      full: "Copied",
+    },
+    {
+      language: "ru",
+      label: "Скопировать сообщение",
+      partial: "Только текст",
+      full: "Скопировано",
+    },
+  ] as const)(
+    "отличает текст без изображения от полного результата и возвращает кнопку в исходное состояние ($language)",
+    async ({ language, label, partial, full }) => {
+      vi.useFakeTimers();
+      if (language === "ru") mockMobileCoarsePointer();
+      const success = vi.spyOn(appToast, "success").mockReturnValue("feedback");
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      render(
+        <LanguageContext.Provider value={language}>
+          <MessageActionBar
+            timestamp={TIMESTAMP}
+            messageText="Report"
+            copyImageUrl="/report.png"
+            alignment="start"
+            mobileActionDisplay="inline"
+          />
+        </LanguageContext.Provider>,
+      );
+
+      const button = screen.getByRole("button", { name: label });
+      await act(async () => {
+        fireEvent.click(button);
+        fireEvent.click(button);
+      });
+      expect(writeText).toHaveBeenCalledExactlyOnceWith("Report");
+      expect(success).toHaveBeenCalledWith(
+        language === "ru"
+          ? "Текст скопирован. Изображение скопировать не удалось."
+          : "Copied text; image could not be copied",
+      );
+      expect(screen.getByRole("button", { name: partial })).toBe(button);
+      expect(button.textContent).toBe(partial);
+      expect(button.querySelector('[data-icon="Check"]')).toBeNull();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(screen.getByRole("button", { name: label })).toBe(button);
+      expect(button.textContent).toBe("");
+
+      const write = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { write, writeText } });
+      vi.stubGlobal("ClipboardItem", class {});
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response("data", {
+            headers: { "Content-Type": "image/png" },
+          }),
+        ),
+      );
+      await act(async () => {
+        fireEvent.click(button);
+      });
+      expect(write).toHaveBeenCalledOnce();
+      expect(writeText).toHaveBeenCalledOnce();
+      expect(button.textContent).toBe(full);
+      expect(button.querySelector('[data-icon="Check"]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(screen.getByRole("button", { name: label })).toBe(button);
+    },
+  );
+
+  it("оставляет кнопку доступной для повтора после ошибки и не показывает ложный успех", async () => {
+    const error = vi.spyOn(appToast, "error").mockReturnValue("feedback");
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(
+      <MessageActionBar
+        timestamp={TIMESTAMP}
+        messageText="Report"
+        copyImageUrl="https://["
+        alignment="end"
+        mobileActionDisplay="inline"
+      />,
+    );
+    const copy = screen.getByRole("button", { name: "Copy message" });
+    for (let index = 0; index < 2; index++) {
+      await act(async () => {
+        fireEvent.click(copy);
+      });
+      expect(copy.textContent).toBe("");
+      expect(copy.querySelector('[data-icon="Check"]')).toBeNull();
+    }
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(writeText).toHaveBeenCalledTimes(2);
+  });
+
+  it("сообщает о частичном результате на языке интерфейса при копировании через меню", async () => {
+    const success = vi.spyOn(appToast, "success").mockReturnValue("feedback");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const resize = installControlledResizeObserver();
+    render(
+      <LanguageContext.Provider value="ru">
+        <MessageActionBar
+          timestamp={TIMESTAMP}
+          messageText="Report"
+          copyImageUrl="/report.png"
+          alignment="end"
+          mobileActionDisplay="inline"
+        />
+      </LanguageContext.Provider>,
+    );
+    resize.reportWidth(30);
+    const menu = openDesktopMenu();
+    await act(async () => {
+      fireEvent.click(
+        within(menu).getByRole("menuitem", { name: "Скопировать сообщение" }),
+      );
+    });
+    expect(writeText).toHaveBeenCalledWith("Report");
+    expect(success).toHaveBeenCalledWith(
+      "Текст скопирован. Изображение скопировать не удалось.",
+    );
+  });
+});
 
 describe("MessageActionBar", () => {
   it("uses the nearest thread window as the tooltip collision boundary", () => {

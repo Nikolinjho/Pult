@@ -56,14 +56,48 @@ export function resolveModelReasoningLevel(
       );
 }
 
+function modelReasoningOptions(
+  model: AvailableModel,
+  provider: ReasoningLabelSource | undefined,
+): PickerOption<ReasoningLevel>[] {
+  const seenReasoningLevels = new Set<ReasoningLevel>();
+  const reasoningEfforts = model.supportedReasoningEfforts.filter((effort) => {
+    if (seenReasoningLevels.has(effort.reasoningEffort)) return false;
+    seenReasoningLevels.add(effort.reasoningEffort);
+    return true;
+  });
+  const reasoningLabels = reasoningLadderLabels(reasoningEfforts, provider);
+  return reasoningEfforts.map((effort, index) => ({
+    value: effort.reasoningEffort,
+    label: reasoningLabels[index] ?? effort.reasoningEffort,
+  }));
+}
+
 function toModelPickerOption(
   model: AvailableModel,
   formatModelLabel: (displayName: string) => string,
   sessionOptionSelections: SessionOptionSelections,
+  provider: ReasoningLabelSource | undefined,
+  catalogIsVerified: boolean,
 ): ModelPickerOption {
   const conflict = modelSessionOptionConflict(model, sessionOptionSelections);
+  const canResolveReasoning =
+    catalogIsVerified &&
+    model.reasoningDiscovery === "known" &&
+    model.supportedReasoningEfforts.length > 0 &&
+    conflict === null;
   return {
     value: model.model,
+    ...(canResolveReasoning
+      ? {
+          resolveReasoning(current: ReasoningLevel) {
+            const next = resolveModelReasoningLevel(model, current);
+            return modelReasoningOptions(model, provider).find(
+              (option) => option.value === next,
+            );
+          },
+        }
+      : {}),
     label: formatModelLabel(model.displayName || model.model),
     ...(model.routeProviderId
       ? { routeProviderId: model.routeProviderId }
@@ -160,42 +194,33 @@ export function resolveModelCatalogSelection({
     availableModels.find((model) => model.isDefault) ??
     availableModels[0];
 
-  const seenReasoningLevels = new Set<ReasoningLevel>();
-  const reasoningEfforts = (
-    activeModel?.supportedReasoningEfforts ?? []
-  ).filter((effort) => {
-    if (seenReasoningLevels.has(effort.reasoningEffort)) return false;
-    seenReasoningLevels.add(effort.reasoningEffort);
-    return true;
-  });
-  const reasoningLabels = reasoningLadderLabels(reasoningEfforts, provider);
-  const reasoningOptions: PickerOption<ReasoningLevel>[] = reasoningEfforts.map(
-    (effort, index) => ({
-      value: effort.reasoningEffort,
-      label: reasoningLabels[index] ?? effort.reasoningEffort,
-    }),
-  );
-
+  const reasoningOptions = activeModel
+    ? modelReasoningOptions(activeModel, provider)
+    : [];
   const preferredLevel = preferredReasoningLevel ?? "medium";
   const reasoningLevel = resolveModelReasoningLevel(
     activeModel,
     preferredLevel,
   );
 
+  const pickerOption = (model: AvailableModel) =>
+    toModelPickerOption(
+      model,
+      formatModelLabel,
+      sessionOptionSelections,
+      provider,
+      catalogIsVerified,
+    );
   return {
     selectedModel,
     activeModel,
-    modelOptions: availableModels.map((model) =>
-      toModelPickerOption(model, formatModelLabel, sessionOptionSelections),
-    ),
+    modelOptions: availableModels.map(pickerOption),
     moreModelOptions: selectedOnlyModels
       .filter(
         (model) =>
           !availableModels.some((active) => active.model === model.model),
       )
-      .map((model) =>
-        toModelPickerOption(model, formatModelLabel, sessionOptionSelections),
-      ),
+      .map(pickerOption),
     reasoningLevel,
     reasoningOptions,
     declaredSessionOptions,

@@ -1,5 +1,6 @@
 // oxlint-disable-next-line no-restricted-imports
 import { renameSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createFileStreamResponse } from "../files/file-stream-response.js";
 import { createLocalFileSource } from "../files/local-file-source.js";
 import {
@@ -54,11 +55,23 @@ function sanitizeFilename(name: string): string {
   return base.length > 0 ? base : "attachment";
 }
 
-function buildStoredFilename(originalName: string): string {
-  const sanitized = sanitizeFilename(originalName);
+function buildStoredFilename(
+  file: File,
+  bytes: Buffer,
+  projectId: string,
+  uploadId: string | undefined,
+): string {
+  const sanitized = sanitizeFilename(file.name);
   const extension = extname(sanitized);
   const stem =
     extension.length > 0 ? sanitized.slice(0, -extension.length) : sanitized;
+  if (uploadId !== undefined) {
+    const digest = createHash("sha256")
+      .update(JSON.stringify([projectId, uploadId, file.name, file.type]))
+      .update(bytes)
+      .digest("hex");
+    return `${stem.slice(0, 150)}-${digest}${extension.slice(0, 32)}`;
+  }
   return `${stem}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${extension}`;
 }
 
@@ -273,6 +286,7 @@ export async function storeAttachment(
   dataDir: string,
   projectId: string,
   file: File,
+  uploadId?: string,
 ): Promise<UploadedPromptAttachment> {
   if (isHeifImageUpload(file)) {
     throw new ApiError(
@@ -295,8 +309,8 @@ export async function storeAttachment(
   const dir = projectAttachmentDir(dataDir, projectId);
   await mkdir(dir, { recursive: true });
 
-  const storedName = buildStoredFilename(file.name);
   const bytes = Buffer.from(await file.arrayBuffer());
+  const storedName = buildStoredFilename(file, bytes, projectId, uploadId);
   await writeInventoriedAttachment(
     db,
     dataDir,

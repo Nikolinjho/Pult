@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
 import type { VoiceDelivery } from "@/lib/voice-recording-store";
-import { WaveformVisualizer } from "./WaveformVisualizer.js";
+import { VoiceRecordingStatus } from "./VoiceRecordingStatus";
 
 interface VoiceRecordingBarProps {
   isCompact: boolean;
@@ -63,21 +63,12 @@ export function VoiceRecordingBar({
       >
         <Icon name="X" className="size-4" />
       </Button>
-      <div className="relative flex min-w-0 flex-1 items-center">
-        <div
-          className={cn("h-7 w-full", isTranscribing && "animate-shine-icon")}
-        >
-          <WaveformVisualizer stream={stream} active={!isTranscribing} />
-        </div>
-        <span className="sr-only" aria-live="polite">
-          {isTranscribing ? t("Transcribing") : t("Recording")}
-        </span>
-      </div>
-      {state === "recording" && microphoneWarning ? (
-        <span role="status" className="sr-only">
-          {microphoneWarning}
-        </span>
-      ) : null}
+      <VoiceRecordingStatus
+        stream={stream}
+        transcribing={isTranscribing}
+        delivery={delivery}
+        microphoneWarning={microphoneWarning}
+      />
       <TooltipProvider delayDuration={300}>
         <Tooltip>
           <TooltipTrigger asChild>

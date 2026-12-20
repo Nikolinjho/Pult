@@ -13,6 +13,7 @@ export type {
 
 export {
   buildPendingInteractionApprovalResolution,
+  formatApprovalDecisionLabel,
   formatPendingInteractionApprovalResolutionOutcome,
   formatPendingInteractionSubjectDetailLines,
   summarizePendingInteractionRequestedPermissions,

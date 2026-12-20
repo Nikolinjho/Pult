@@ -65,6 +65,7 @@ import {
 } from "./ThreadSearchPalettePlaceholder";
 import {
   PALETTE_SECTION_LABEL_CLASS,
+  PaletteCursor,
   PaletteShell,
   PaletteShortcut,
 } from "./PaletteShell";
@@ -481,11 +482,13 @@ export function ThreadSearchPaletteMode({
                     }
                     className={cn(
                       "flex min-w-0 cursor-pointer select-none items-center rounded-md",
+                      "relative isolate motion-safe:transition-colors motion-safe:duration-150",
                       index === activeIndex && "bg-state-hover text-foreground",
                     )}
                     onClick={() => selectOption(option, index)}
                     onPointerMove={() => highlightOption(index)}
                   >
+                    {index === activeIndex && <PaletteCursor />}
                     <div
                       id={`${optionIdPrefix}-${index}`}
                       role="option"

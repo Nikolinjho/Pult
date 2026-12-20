@@ -8,6 +8,8 @@ import {
   makeHostResponse,
   makeMessageDispatchHookContext,
   makeThreadResponse,
+  makeQueueEntry,
+  type FakeSdkOverrides,
 } from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
@@ -72,6 +74,7 @@ interface SetupOptions {
   capacities?: Array<{ hostId: string; availableParallelism: number }>;
   hosts?: HostResponse[] | (() => HostResponse[]);
   running?: RunningThread[];
+  threads?: FakeSdkOverrides["threads"];
   detectedParallelism?: number;
   subscribe?: PultPluginApi["sdk"]["subscribe"];
 }
@@ -88,7 +91,10 @@ async function setup(options: SetupOptions = {}) {
             ? options.hosts()
             : (options.hosts ?? []),
       },
-      threads: { listRunning: async () => options.running ?? [] },
+      threads: {
+        listRunning: async () => options.running ?? [],
+        ...options.threads,
+      },
     },
     experimental_callHostRpc: () => ({
       availableParallelism: options.detectedParallelism ?? 8,
@@ -358,6 +364,158 @@ describe("configuration", () => {
       "Limit must be auto or a whole number from 0 to 10000",
     );
   });
+});
+
+describe("Загрузка и очередь тредов", () => {
+  function waiting(threadId: string, createdAt: number) {
+    return makeQueueEntry({
+      threadId,
+      createdAt,
+      waitingOn: { kind: "plugin", pluginId: PLUGIN_ID, reason: "Waiting" },
+    });
+  }
+
+  it("считает места без машины в общем лимите и сортирует треды по первому сообщению", async () => {
+    const { harness } = await setup({
+      running: [running(), running({ id: "thr_other", hostId: null })],
+      threads: {
+        queue: {
+          list: () => [
+            waiting("thr_a", 40),
+            waiting("thr_b", 30),
+            waiting("thr_a", 10),
+            waiting("thr_removed", 20),
+            makeQueueEntry({ threadId: "thr_other_plugin" }),
+            makeQueueEntry({
+              threadId: "thr_busy",
+              waitingOn: { kind: "thread-busy" },
+            }),
+            waiting("thr_started", 15),
+            { ...waiting("thr_failed", 1), state: "failed_retrying" },
+            { ...waiting("thr_claimed", 2), state: "claimed" },
+          ],
+        },
+        list: () => [
+          {
+            id: "thr_b",
+            title: null,
+            environmentHostId: null,
+            status: "pending",
+          },
+          {
+            id: "thr_a",
+            title: " ",
+            titleFallback: "Сводка",
+            environmentHostId: "host-a",
+            status: "idle",
+          },
+          {
+            id: "thr_started",
+            title: "Запуск",
+            environmentHostId: "host-a",
+            status: "starting",
+          },
+        ],
+      },
+    });
+
+    await expect(harness.behavior.callRpc("getUsage")).resolves.toEqual({
+      runningCount: 2,
+      runningByHost: { "host-a": 1 },
+      waiting: [
+        { id: "thr_a", title: "Сводка", hostId: "host-a", queuedAt: 10 },
+        { id: "thr_b", title: "thr_b", hostId: null, queuedAt: 30 },
+      ],
+    });
+    expect(harness.inspection.sdk.callsTo("threads.queue.list")[0]).toEqual([
+      { waitHolder: "plugin:concurrency-limit" },
+    ]);
+    expect(harness.inspection.sdk.callsTo("threads.list")[0]).toEqual([
+      {
+        threadIds: ["thr_a", "thr_b", "thr_removed", "thr_started"],
+        limit: 4,
+        includeHidden: true,
+        archived: false,
+      },
+    ]);
+  });
+
+  it("запрашивает длинную очередь пачками и пропускает запрос при пустой очереди", async () => {
+    const queue = Array.from({ length: 201 }, (_, i) => waiting(`thr_${i}`, i));
+    const { harness } = await setup({
+      threads: {
+        queue: { list: () => queue },
+        list: ({ threadIds }) =>
+          threadIds?.map((id) => ({
+            id,
+            title: id,
+            environmentHostId: "host-a",
+            status: "pending",
+          })),
+      },
+    });
+    const usage = await harness.behavior.callRpc("getUsage");
+    expect(usage).toMatchObject({
+      waiting: expect.arrayContaining([
+        expect.objectContaining({ id: "thr_200" }),
+      ]),
+    });
+    queue.length = 0;
+    await expect(harness.behavior.callRpc("getUsage")).resolves.toMatchObject({
+      waiting: [],
+    });
+    expect(harness.inspection.sdk.callsTo("threads.list")).toHaveLength(2);
+  });
+
+  it.each([
+    { globalLimit: 1, blockedBy: "global" },
+    { globalLimit: null, blockedBy: "host" },
+  ])(
+    "показывает в CLI причину ожидания $blockedBy при общем лимите $globalLimit",
+    async ({ globalLimit, blockedBy }) => {
+      const { harness } = await setup({
+        configuration: { globalLimit, hostOverrides: [] },
+        hosts: [hostRecord("host-a"), hostRecord("host-b")],
+        running: [running()],
+        threads: {
+          queue: { list: () => [waiting("thr_a", 10), waiting("thr_b", 20)] },
+          list: () => [
+            {
+              id: "thr_a",
+              title: "Отчёт",
+              environmentHostId: "host-a",
+              status: "pending",
+            },
+            {
+              id: "thr_b",
+              title: "Проверка",
+              environmentHostId: null,
+              status: "pending",
+            },
+          ],
+        },
+      });
+      const result = await harness.behavior.runCli(["status", "--json"]);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        runningCount: 1,
+        waitingCount: 2,
+        hosts: [
+          {
+            id: "host-a",
+            runningCount: 1,
+            blockedBy,
+            waiting: [{ id: "thr_a", queuedAt: 10 }],
+          },
+          { id: "host-b", runningCount: 0, waiting: [] },
+        ],
+        unassigned: [{ id: "thr_b" }],
+      });
+      const text = (await harness.behavior.runCli(["status"])).stdout;
+      expect(text).toContain(`${blockedBy} limit`);
+      expect(text).toContain("thr_a Отчёт");
+      expect(text).toContain("thr_b Проверка");
+    },
+  );
 });
 
 describe("message.dispatch", () => {

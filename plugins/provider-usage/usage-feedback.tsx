@@ -2,19 +2,33 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { UsageMachine, UsageProvider } from "./usage-schema.js";
 
-export const usageFeedbackMessages = {
-  loading: "Loading usage…",
-  noSources: "No usage sources available.",
-  loadFailed: "Couldn’t load usage.",
-  refreshFailed: "Couldn’t refresh. Showing last update.",
-  unavailable: "Usage unavailable.",
-} as const;
+export function usageFeedbackMessages(ru: boolean) {
+  return ru
+    ? {
+        loading: "Загружаем квоту…",
+        noSources: "Нет источников данных о квотах.",
+        loadFailed: "Не удалось загрузить квоту.",
+        refreshFailed: "Не удалось обновить квоту. Показаны последние данные.",
+        unavailable: "Квота недоступна.",
+      }
+    : {
+        loading: "Loading usage…",
+        noSources: "No usage sources available.",
+        loadFailed: "Couldn’t load usage.",
+        refreshFailed: "Couldn’t refresh. Showing last update.",
+        unavailable: "Usage unavailable.",
+      };
+}
 
 export function hasReportedUsage(providers: readonly UsageProvider[]): boolean {
   return providers.some((provider) => provider.usage !== null);
 }
 
-export function emptyUsageMessage(machine: UsageMachine): string {
+export function emptyUsageMessage(machine: UsageMachine, ru: boolean): string {
+  if (ru)
+    return machine.id.startsWith("source:")
+      ? "Нет данных о квотах. Добавь аккаунты в настройках плагина-источника."
+      : "На этой машине нет данных о квотах провайдеров.";
   return machine.id.startsWith("source:")
     ? "No accounts report usage yet. Configure accounts in the source plugin’s settings."
     : "No providers report usage limits on this machine.";
@@ -23,7 +37,12 @@ export function emptyUsageMessage(machine: UsageMachine): string {
 export function offlineUsageMessage(
   machine: UsageMachine,
   hasUsage: boolean,
+  ru = false,
 ): string {
+  if (ru)
+    return hasUsage
+      ? `${machine.displayName} не в сети. Показаны последние данные.`
+      : `${machine.displayName} не в сети. Квоты обновятся после подключения.`;
   return hasUsage
     ? `${machine.displayName} is offline. Showing last update.`
     : `${machine.displayName} is offline. Usage will refresh when it reconnects.`;

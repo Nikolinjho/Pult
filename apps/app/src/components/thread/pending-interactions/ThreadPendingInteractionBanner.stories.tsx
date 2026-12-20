@@ -152,7 +152,8 @@ const permissionGrant: PendingInteraction = {
     subject: {
       kind: "permission_grant",
       itemId: "item_perm",
-      toolName: "Edit",
+      toolName: null,
+      allowOnceScope: "turn",
       permissions: {
         network: null,
         fileSystem: {

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   createPendingAttachmentUploads,
-  finishPendingAttachmentUploads,
+  updateAttachmentUpload,
   readPendingAttachmentUploads,
   startPendingAttachmentUploads,
 } from "./usePendingAttachmentUploads";
@@ -32,11 +32,11 @@ it("keeps a draft's in-flight uploads visible to a composer that mounts later, a
   ).toEqual([first, second]);
   expect(readPendingAttachmentUploads("draft-b")).toEqual([]);
 
-  finishPendingAttachmentUploads(started);
+  updateAttachmentUpload("draft-a", started[0]!, null);
   expect(
     readPendingAttachmentUploads("draft-a").map((upload) => upload.file),
   ).toEqual([second]);
 
-  finishPendingAttachmentUploads(more);
+  updateAttachmentUpload("draft-a", more[0]!, null);
   expect(readPendingAttachmentUploads("draft-a")).toEqual([]);
 });

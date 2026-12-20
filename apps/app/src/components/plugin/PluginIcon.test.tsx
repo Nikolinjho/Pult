@@ -131,7 +131,7 @@ it("resolves every named branding.icon the shipped plugins declare", async () =>
   const entries = await readdir(pluginsDir, { withFileTypes: true });
   const declared: Array<[string, string]> = [];
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
     const manifest: { pult?: { branding?: { icon?: string } } } = JSON.parse(
       await readFile(join(pluginsDir, entry.name, "package.json"), "utf8"),
     );

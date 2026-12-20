@@ -1,8 +1,5 @@
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
-import {
-  readPendingAttachmentUploads,
-  usePendingAttachmentUploads,
-} from "./usePendingAttachmentUploads";
+import { useDraftAttachmentUploads } from "./useDraftAttachmentUploads";
 import { useInitialPromptDraft } from "./mentions/initial-prompt-draft";
 import { ProviderRequirementBanner } from "./banner/ProviderRequirementBanner";
 import { Button } from "@pult/shared-ui/button";
@@ -88,7 +85,6 @@ import {
 import { newThreadEnvironmentArgsToSeed } from "@/components/plugin/new-thread-environment-seed";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
-import { useUploadPromptAttachment } from "@/hooks/mutations/project-mutations";
 import { useSystemEnvironmentProviders } from "@/hooks/queries/environment-provider-queries";
 import { useSystemMachineProviders } from "@/hooks/queries/machine-provider-queries";
 import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
@@ -245,6 +241,7 @@ export interface NewThreadComposerState {
   pluginComposerHost: PluginComposerHost;
   textEffects: NewThreadPromptBoxProps["textEffects"];
   isSubmitting: boolean;
+  hasAttachmentUploads: boolean;
   seedEnvironmentSelectionValue: (value: string) => void;
   hostSelectionReady: boolean;
   selectHostForNewEnvironment: (hostId: string) => void;
@@ -617,66 +614,6 @@ async function applyNewThreadComposerSelection(
   }
   await settle(true);
   return readNewThreadComposerSelection(state);
-}
-
-async function uploadNewThreadAttachments({
-  files,
-  projectId,
-  promptDraft,
-  uploadPromptAttachment,
-  startUploads,
-  finishUploads,
-  currentUploadTargetRef,
-  setAttachmentError,
-}: {
-  files: File[];
-  projectId: string;
-  promptDraft: PromptDraftController;
-  uploadPromptAttachment: Pick<
-    ReturnType<typeof useUploadPromptAttachment>,
-    "mutateAsync"
-  >;
-  startUploads: ReturnType<typeof usePendingAttachmentUploads>["startUploads"];
-  finishUploads: ReturnType<
-    typeof usePendingAttachmentUploads
-  >["finishUploads"];
-  currentUploadTargetRef: RefObject<string>;
-  setAttachmentError: (error: string | null) => void;
-}): Promise<PromptDraftAttachment[]> {
-  const added: PromptDraftAttachment[] = [];
-  if (!projectId || files.length === 0) return added;
-  const capturedTarget = `${projectId}\0${promptDraft.storageKey}`;
-  setAttachmentError(null);
-  const uploads = startUploads(files);
-  try {
-    for (const upload of uploads) {
-      try {
-        const uploaded = await uploadPromptAttachment.mutateAsync({
-          projectId,
-          file: upload.file,
-        });
-        promptDraft.addAttachment(uploaded);
-        if (currentUploadTargetRef.current === capturedTarget) {
-          added.push(uploaded);
-        }
-      } catch (error) {
-        if (currentUploadTargetRef.current === capturedTarget) {
-          setAttachmentError(
-            getMutationErrorMessage({
-              error,
-              fallbackMessage: "Attachment upload failed",
-            }),
-          );
-        }
-        break;
-      } finally {
-        finishUploads([upload]);
-      }
-    }
-  } finally {
-    finishUploads(uploads);
-  }
-  return added;
 }
 
 async function moveDraftToProject({
@@ -1683,36 +1620,15 @@ export function NewThreadComposer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isCopyingAttachmentsRef = useRef(false);
   const isSubmittingRef = useRef(false);
-  const uploadPromptAttachment = useUploadPromptAttachment();
-  const uploadTargetKey = `${projectId}\0${promptDraft.storageKey}`;
-  const { pendingUploads, startUploads, finishUploads } =
-    usePendingAttachmentUploads(uploadTargetKey);
-  const isUploading = pendingUploads.length > 0;
-  const currentUploadTargetRef = useRef(uploadTargetKey);
-  useEffect(() => {
-    currentUploadTargetRef.current = uploadTargetKey;
-  }, [uploadTargetKey]);
-  const handleAttachFiles = useCallback(
-    (files: File[]) =>
-      uploadNewThreadAttachments({
-        files,
-        projectId,
-        promptDraft,
-        uploadPromptAttachment,
-        startUploads,
-        finishUploads,
-        currentUploadTargetRef,
-        setAttachmentError,
-      }),
-    [
+  const { attachments, clearFailures, hasPendingUploads } =
+    useDraftAttachmentUploads({
       projectId,
-      promptDraft,
-      uploadPromptAttachment,
-      startUploads,
-      finishUploads,
-      setAttachmentError,
-    ],
-  );
+      target: {
+        key: promptDraft.storageKey,
+        addAttachment: promptDraft.addAttachment,
+      },
+    });
+  const isUploading = attachments.isAttaching;
   const changeProject = useCallback(
     async (nextProjectId: string | null): Promise<ProjectChangeOutcome> => {
       const nextValue = nextProjectId ?? PERSONAL_PROJECT_ID;
@@ -1722,8 +1638,7 @@ export function NewThreadComposer({
       }
       if (
         isCopyingAttachmentsRef.current ||
-        readPendingAttachmentUploads(currentUploadTargetRef.current).length >
-          0 ||
+        hasPendingUploads() ||
         isSubmittingRef.current
       ) {
         return "refused";
@@ -1742,6 +1657,7 @@ export function NewThreadComposer({
       });
     },
     [
+      hasPendingUploads,
       onProjectChange,
       projectId,
       promptDraft,
@@ -1943,8 +1859,10 @@ export function NewThreadComposer({
         setIsSubmitting,
         setAttachmentError,
       });
+      clearFailures();
     },
     [
+      clearFailures,
       clearReuseEnvironment,
       executionInputSources,
       onSubmit,
@@ -2155,12 +2073,10 @@ export function NewThreadComposer({
             command: { source: commandSource },
           }}
           attachments={{
-            pendingUploads,
-            projectId,
-            onAttachFiles: handleAttachFiles,
+            ...attachments,
             onUpdate: promptDraft.updateAttachments,
             isAttaching: isUploading || isCopyingAttachments,
-            error: attachmentError,
+            error: attachmentError ?? attachments.error,
           }}
           promptActions={promptActions}
           modeConfig={{
@@ -2310,7 +2226,7 @@ export function NewThreadComposer({
       environmentProviders,
       environmentProvidersByHostId,
       executionOptionsRouting,
-      handleAttachFiles,
+      attachments,
       handleModelChange,
       handlePermissionChange,
       handleProjectChange,
@@ -2328,7 +2244,6 @@ export function NewThreadComposer({
       isProjectless,
       isSubmitting,
       isUploading,
-      pendingUploads,
       modelLoadError,
       modelLoadFailed,
       modelOptions,
@@ -2399,6 +2314,10 @@ export function NewThreadComposer({
         pluginComposerHost,
         textEffects,
         isSubmitting,
+        hasAttachmentUploads:
+          isUploading ||
+          isCopyingAttachments ||
+          attachments.experimental_failedUploads.length > 0,
         seedEnvironmentSelectionValue: setCreationEnvironmentSelectionValue,
         hostSelectionReady:
           sidebarNavigationSettled &&

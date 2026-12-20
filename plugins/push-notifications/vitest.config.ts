@@ -4,6 +4,7 @@ import {
 } from "../../vitest.shared.js";
 
 export default defineWorkspaceTestConfig({
+  resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
     projects: sharedWorkerProjects({

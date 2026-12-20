@@ -328,6 +328,7 @@ export function decodeCodexInteractiveRequest(
             kind: "permission_grant",
             itemId: parsed.data.itemId,
             toolName: null,
+            allowOnceScope: "turn",
             permissions,
           },
           reason: parsed.data.reason,

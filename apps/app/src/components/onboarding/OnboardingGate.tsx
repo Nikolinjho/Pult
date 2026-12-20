@@ -17,7 +17,10 @@ import {
 import { operationFailureReason } from "./onboarding-model";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { OnboardingErrorTelemetry } from "./OnboardingErrorTelemetry";
-import { StartInterfaceTour } from "./InterfaceTourButton";
+import {
+  DismissFirstPromptSuggestions,
+  StartInterfaceTour,
+} from "./InterfaceTourButton";
 
 const InterfaceTour = lazy(() =>
   import("./InterfaceTour").then((module) => ({
@@ -53,8 +56,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const configQuery = useSystemConfig();
   const updateSettings = useUpdateGeneralSettings();
   const [firstRunClosed, setFirstRunClosed] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const startTour = useCallback(() => setTourOpen(true), []);
+  const [tour, setTour] = useState<"closed" | "open" | "finished">("closed");
+  const startTour = useCallback(() => setTour("open"), []);
+  const dismissSuggestions = useCallback(() => {
+    setTour((current) => (current === "finished" ? "closed" : current));
+  }, []);
   const [seenBefore] = useState(readOnboardingSeen);
 
   const settings = configQuery.data?.generalSettings;
@@ -79,10 +85,14 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
 
   const app = (
     <StartInterfaceTour.Provider value={startTour}>
-      {children}
-      {tourOpen && (
+      <DismissFirstPromptSuggestions.Provider
+        value={tour === "finished" ? dismissSuggestions : null}
+      >
+        {children}
+      </DismissFirstPromptSuggestions.Provider>
+      {tour === "open" && (
         <Suspense fallback={null}>
-          <InterfaceTour onClose={() => setTourOpen(false)} />
+          <InterfaceTour onClose={setTour} />
         </Suspense>
       )}
     </StartInterfaceTour.Provider>
@@ -96,7 +106,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
 
   const firstRun = settings.onboardingCompletedAt === null && !firstRunClosed;
   if (!firstRun && !firstRunClosed) return app;
-  if (firstRun && tourOpen) setTourOpen(false);
+  if (firstRun && tour !== "closed") setTour("closed");
   const entry = seenBefore ? "replay" : "first_run";
 
   return (

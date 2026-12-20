@@ -195,7 +195,10 @@ export function formatScheduleTime(at: number, now: number): string {
   return `${date} at ${time}`;
 }
 
-export function formatScheduleTimeZone(at: number): string {
+export function formatScheduleTimeZone(
+  at: number,
+  label = "Local time",
+): string {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const timeZoneName = new Intl.DateTimeFormat(undefined, {
     timeZoneName: "short",
@@ -203,8 +206,8 @@ export function formatScheduleTimeZone(at: number): string {
     .formatToParts(new Date(at))
     .find((part) => part.type === "timeZoneName")?.value;
   return timeZoneName === undefined || timeZoneName === timeZone
-    ? `Local time · ${timeZone}`
-    : `Local time · ${timeZone} (${timeZoneName})`;
+    ? `${label} · ${timeZone}`
+    : `${label} · ${timeZone} (${timeZoneName})`;
 }
 
 function calendarDaysBetween(now: number, at: number): number {

@@ -1,19 +1,15 @@
-import { useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
+import { isValidElement, useSyncExternalStore, type ReactNode } from "react";
 import type { AppToastTone } from "@/components/ui/app-toast";
 
-export interface AppNotification {
+export interface AppNotification extends RecordNotificationParams {
   id: string;
-  toastId: string | number | null;
-  tone: AppToastTone;
-  title: ReactNode;
-  description: ReactNode | null;
-  createdAt: number;
+  read: boolean;
 }
 
 export interface NotificationCenterState {
   open: boolean;
   focusedId: string | null;
+  filter: "all" | "unread";
 }
 
 export interface RecordNotificationParams {
@@ -25,7 +21,11 @@ export interface RecordNotificationParams {
 }
 
 const MAX_NOTIFICATIONS = 200;
-const CLOSED_STATE: NotificationCenterState = { open: false, focusedId: null };
+const CLOSED_STATE: NotificationCenterState = {
+  open: false,
+  focusedId: null,
+  filter: "all",
+};
 
 let notifications: readonly AppNotification[] = [];
 let centerState: NotificationCenterState = CLOSED_STATE;
@@ -46,6 +46,56 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+function contentKeys(props: Record<string, unknown>) {
+  return Object.keys(props).filter(
+    (key) =>
+      key !== "ref" &&
+      key !== "style" &&
+      key !== "className" &&
+      !/^on[A-Z]/.test(key),
+  );
+}
+
+function sameContent(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return (
+      left.length === right.length &&
+      left.every((item, index) => sameContent(item, right[index]))
+    );
+  }
+  if (
+    !isValidElement<Record<string, unknown>>(left) ||
+    !isValidElement<Record<string, unknown>>(right) ||
+    left.type !== right.type
+  ) {
+    return false;
+  }
+  const keys = contentKeys(left.props);
+  return (
+    keys.length === contentKeys(right.props).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(right.props, key) &&
+        sameContent(left.props[key], right.props[key]),
+    )
+  );
+}
+
+function updateNotifications(next: readonly AppNotification[]): void {
+  notifications = next;
+  const { focusedId, filter } = centerState;
+  if (
+    focusedId !== null &&
+    !next.some(
+      (item) => item.id === focusedId && (filter === "all" || !item.read),
+    )
+  ) {
+    centerState = { ...centerState, focusedId: null };
+  }
+  emit();
+}
+
 export function recordNotification(params: RecordNotificationParams): string {
   const existingIndex =
     params.toastId === null
@@ -54,61 +104,66 @@ export function recordNotification(params: RecordNotificationParams): string {
           (notification) => notification.toastId === params.toastId,
         );
 
-  if (existingIndex !== -1) {
-    const existing = notifications[existingIndex] as AppNotification;
+  const existing = notifications[existingIndex];
+  if (existing) {
     const next = notifications.slice();
     next[existingIndex] = {
-      ...existing,
-      tone: params.tone,
-      title: params.title,
-      description: params.description,
-      createdAt: params.createdAt,
+      ...params,
+      id: existing.id,
+      read:
+        existing.read &&
+        existing.tone === params.tone &&
+        sameContent(existing.title, params.title) &&
+        sameContent(existing.description, params.description),
     };
-    notifications = next;
-    emit();
+    updateNotifications(next);
     return existing.id;
   }
 
   const id = `notification-${nextSequence}`;
   nextSequence += 1;
-  notifications = [
-    {
-      id,
-      toastId: params.toastId,
-      tone: params.tone,
-      title: params.title,
-      description: params.description,
-      createdAt: params.createdAt,
-    },
-    ...notifications,
-  ].slice(0, MAX_NOTIFICATIONS);
-  emit();
+  updateNotifications(
+    [{ ...params, id, read: false }, ...notifications].slice(
+      0,
+      MAX_NOTIFICATIONS,
+    ),
+  );
   return id;
 }
 
+export function toggleNotificationRead(id: string): void {
+  const index = notifications.findIndex((item) => item.id === id);
+  const item = notifications[index];
+  if (!item) return;
+  const next = notifications.slice();
+  next[index] = { ...item, read: !item.read };
+  updateNotifications(next);
+}
+
+export function setNotificationFilter(
+  filter: NotificationCenterState["filter"],
+): void {
+  if (centerState.filter === filter) return;
+  centerState = { ...centerState, filter };
+  updateNotifications(notifications);
+}
+
 export function dismissNotification(id: string): void {
-  const next = notifications.filter((notification) => notification.id !== id);
-  if (next.length === notifications.length) {
-    return;
-  }
-  notifications = next;
-  if (centerState.focusedId === id) {
-    centerState = { ...centerState, focusedId: null };
-  }
-  emit();
+  const next = notifications.filter((item) => item.id !== id);
+  if (next.length !== notifications.length) updateNotifications(next);
+}
+
+export function clearReadNotifications(): void {
+  const next = notifications.filter((item) => !item.read);
+  if (next.length !== notifications.length) updateNotifications(next);
 }
 
 export function clearNotifications(): void {
-  if (notifications.length === 0) {
-    return;
-  }
-  notifications = [];
-  centerState = { ...centerState, focusedId: null };
-  emit();
+  if (notifications.length > 0) updateNotifications([]);
 }
 
 export function openNotificationCenter(focusedId: string | null = null): void {
-  centerState = { open: true, focusedId };
+  centerState = { open: true, focusedId, filter: "all" };
   emit();
 }
 

@@ -133,7 +133,12 @@ Inspecting:
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).
   Claude Code includes an estimated breakdown when available; other providers
-  report totals. When the provider reports the session's cumulative cost,
+  report totals. If the latest measurement includes a valid threshold, the CLI
+  shows the threshold and the estimated tokens left until auto-compaction.
+  The SDK method `threads.context` and `--json` return the same data.
+  In `usage.snapshot`, subtract `usedTokens` from `autoCompactAtTokens` when
+  the threshold is available. Use zero for a negative result.
+  When the provider reports the session's cumulative cost,
   `usage.cost` is `{ amount, currency }`. With the `compactExpiredCache`
   experiment on, `usage.compactionOfferAt` is when the provider's prompt cache
   for this context expires (Claude Code and Pi report cache lifetimes); after
@@ -154,6 +159,14 @@ Inspecting:
     --all                                  Print the whole thread, paging through every entry
     --message <seq>                        Print one message
     --context <count>                      With --message, also print this many messages around it (max 20)
+
+  To compare calls in a group, use `pult thread log [id] --format verbose`.
+  The log shows each interval in milliseconds from the first timed call.
+  The elapsed time includes gaps and counts overlaps once.
+  Only calls with both timestamps and a positive duration have intervals.
+  The log identifies the longest completed call with an interval.
+  For the timestamps, use `threads.timeline({ threadId, includeNestedRows: "true" })`
+  in the SDK. Check `startedAt` and `completedAt` on each call.
 
   Human formats end with a notice when older history was omitted; --json warns
   on stderr when more events exist beyond the printed page. Human-format --all

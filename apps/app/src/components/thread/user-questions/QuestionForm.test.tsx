@@ -6,6 +6,7 @@ import {
   render as renderReact,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "@/lib/i18n";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { QuestionForm } from "@pult/shared-ui/question-form";
 import type {
@@ -99,31 +100,35 @@ function render(
     cancel?: () => Promise<void>;
     draftKey?: string;
     density?: "default" | "compact";
+    language?: "en" | "ru";
+    disabled?: boolean;
     promptShownAbove?: string;
     closeInline?: () => void;
   } = {},
 ) {
   return renderReact(
-    <AppCommandProvider>
-      <ThreadQuestionFormHost
-        density={handlers.density ?? "default"}
-        promptShownAbove={handlers.promptShownAbove ?? null}
-        closeInline={handlers.closeInline ?? null}
-      >
-        <QuestionForm
-          draftKey={handlers.draftKey}
-          questions={payload.questions}
-          disabled={false}
-          cancelDisabled={false}
-          onSubmit={(answers) => {
-            return handlers.submit?.({ answers });
-          }}
-          onCancel={() => {
-            return handlers.cancel?.();
-          }}
-        />
-      </ThreadQuestionFormHost>
-    </AppCommandProvider>,
+    <LanguageContext.Provider value={handlers.language ?? "en"}>
+      <AppCommandProvider>
+        <ThreadQuestionFormHost
+          density={handlers.density ?? "default"}
+          promptShownAbove={handlers.promptShownAbove ?? null}
+          closeInline={handlers.closeInline ?? null}
+        >
+          <QuestionForm
+            draftKey={handlers.draftKey}
+            questions={payload.questions}
+            disabled={handlers.disabled ?? false}
+            cancelDisabled={false}
+            onSubmit={(answers) => {
+              return handlers.submit?.({ answers });
+            }}
+            onCancel={() => {
+              return handlers.cancel?.();
+            }}
+          />
+        </ThreadQuestionFormHost>
+      </AppCommandProvider>
+    </LanguageContext.Provider>,
   );
 }
 
@@ -136,6 +141,12 @@ function getButtonByText(
     throw new Error(`${text} is not rendered inside a button`);
   }
   return button;
+}
+
+function expectActiveTab(slot: ReturnType<typeof render>, label: string) {
+  expect(getButtonByText(slot, label).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
 }
 
 describe("answering a single-select question", () => {
@@ -433,6 +444,201 @@ describe("multi-select and multi-question flows", () => {
     ],
   };
 
+  it("различает номер шага и заполненные сегменты при переходе к пропуску", () => {
+    const slot = render(multi, { language: "ru", density: "compact" });
+    const progress = slot.getByRole("progressbar", { name: "Ответы" });
+    const filled = () =>
+      Array.from(
+        progress.children,
+        (segment) =>
+          !segment.firstElementChild!.classList.contains("scale-x-0"),
+      );
+    expect(slot.getByText("Вопрос 1 из 2")).toBeTruthy();
+    expect(progress.getAttribute("aria-valuemax")).toBe("2");
+    expect(filled()).toEqual([false, false]);
+
+    fireEvent.click(getButtonByText(slot, "Далее"));
+    expect(slot.getByText("Вопрос 2 из 2")).toBeTruthy();
+    expect(progress.getAttribute("aria-valuenow")).toBe("0");
+    expect(getButtonByText(slot, "Database").getAttribute("aria-current")).toBe(
+      "step",
+    );
+    const next = slot.getByRole("group").parentElement!;
+    expect(next.classList.contains("motion-safe:slide-in-from-right-4")).toBe(
+      true,
+    );
+    fireEvent.keyDown(document.body, { key: "2" });
+    expect(slot.getByRole("group").parentElement).toBe(next);
+    expect(filled()).toEqual([false, true]);
+    expect(progress.getAttribute("aria-valuetext")).toBe("Отвечено 1 из 2");
+    expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
+
+    fireEvent.click(getButtonByText(slot, "К вопросу № 1"));
+    expect(slot.getByText("Вопрос 1 из 2")).toBeTruthy();
+    expect(
+      slot
+        .getByRole("group")
+        .parentElement?.classList.contains("motion-safe:slide-in-from-left-4"),
+    ).toBe(true);
+    expect(document.activeElement).toBe(
+      slot.container.querySelector("[data-question-form]"),
+    );
+    expect(filled()).toEqual([false, true]);
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    expect(filled()).toEqual([true, true]);
+    expect(getButtonByText(slot, "Отправить").disabled).toBe(false);
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    expect(filled()).toEqual([false, true]);
+    expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
+  });
+
+  it("при переходах с клавиатуры не теряет фокус и текст ответа", () => {
+    const slot = render(multi);
+    const progress = slot.getByRole("progressbar", { name: "Answers" });
+    fireEvent.keyDown(document.body, { key: "3" });
+    const input = slot.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "  " } });
+    expect(progress.getAttribute("aria-valuenow")).toBe("0");
+    fireEvent.change(input, { target: { value: "Note" } });
+    expect(progress.getAttribute("aria-valuenow")).toBe("1");
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(slot.getByText("Question 2 of 2")).toBeTruthy();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    const restored = slot.getByRole("textbox");
+    expect(document.activeElement).toBe(restored);
+    expect(restored).toHaveProperty("value", "Note");
+    expect(progress.getAttribute("aria-valuetext")).toBe("Answered 1 of 2");
+  });
+
+  it("переходит к пропущенному вопросу и отправляет все ответы без повторного обхода", async () => {
+    const submit = vi.fn(async () => undefined);
+    const slot = render(
+      {
+        questions: [
+          multi.questions[0]!,
+          { ...multi.questions[1]!, options: [] },
+          { ...multi.questions[0]!, id: "q2", shortLabel: "Поля" },
+          { ...multi.questions[1]!, id: "q3", shortLabel: "Итог" },
+        ],
+      },
+      { submit, language: "ru", density: "compact" },
+    );
+
+    expect(slot.getByText("Отвечено 0 из 4")).toBeTruthy();
+    fireEvent.click(getButtonByText(slot, "Metrics"));
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    expect(slot.getByText("Отвечено 1 из 4")).toBeTruthy();
+    fireEvent.click(getButtonByText(slot, "Далее"));
+    fireEvent.change(slot.getByRole("textbox"), { target: { value: "  " } });
+    fireEvent.click(getButtonByText(slot, "Поля"));
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getButtonByText(slot, "Итог"));
+    fireEvent.click(getButtonByText(slot, "Другой ответ…"));
+    fireEvent.change(slot.getByRole("textbox"), {
+      target: { value: "Кратко" },
+    });
+    expect(slot.getByText("Отвечено 3 из 4")).toBeTruthy();
+    expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
+    fireEvent.keyDown(slot.getByRole("textbox"), { key: "Enter" });
+    expect(submit).not.toHaveBeenCalled();
+
+    fireEvent.click(getButtonByText(slot, "К вопросу № 2"));
+    expectActiveTab(slot, "Database");
+    expect(slot.getByText("Обязательный вопрос")).toBeTruthy();
+    expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
+    expect(slot.queryByText("К вопросу № 2")).toBeNull();
+    expect(slot.getByRole("textbox")).toHaveProperty("value", "  ");
+    fireEvent.change(slot.getByRole("textbox"), {
+      target: { value: " Сводка " },
+    });
+    expect(slot.getByText("Отвечено 4 из 4")).toBeTruthy();
+    expect(slot.getByText("Всё заполнено")).toBeTruthy();
+    await act(async () => fireEvent.click(getButtonByText(slot, "Отправить")));
+    expect(submit).toHaveBeenCalledExactlyOnceWith({
+      answers: {
+        q0: { selected: ["q0o0", "q0o1"] },
+        q1: { selected: [], freeText: "Сводка" },
+        q2: { selected: ["q0o1"] },
+        q3: { selected: [], freeText: "Кратко" },
+      },
+    });
+  });
+
+  it("ищет первый обязательный пропуск, учитывает снятие выбора и пропускает необязательные", async () => {
+    const submit = vi.fn(async () => undefined);
+    const slot = render(
+      {
+        questions: [
+          {
+            ...multi.questions[1]!,
+            id: "opt",
+            shortLabel: "Notes",
+            required: false,
+          },
+          ...multi.questions,
+          { ...multi.questions[0]!, id: "last", shortLabel: "Final" },
+        ],
+      },
+      { submit },
+    );
+    fireEvent.click(getButtonByText(slot, "Final"));
+    fireEvent.click(getButtonByText(slot, "Metrics"));
+    expect(slot.getByText("Answered 1 of 4")).toBeTruthy();
+    fireEvent.click(getButtonByText(slot, "Go to question 2"));
+    expectActiveTab(slot, "Extras");
+    expect(document.activeElement?.hasAttribute("data-question-form")).toBe(
+      true,
+    );
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    expect(slot.getByText("Go to question 3")).toBeTruthy();
+    expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    expect(slot.getByText("Answered 1 of 4")).toBeTruthy();
+    expect(slot.queryByText("Go to question 3")).toBeNull();
+    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getButtonByText(slot, "Go to question 3"));
+    fireEvent.keyDown(document.activeElement!, { key: "2" });
+    expect(slot.getByText("Answered 3 of 4")).toBeTruthy();
+    expect(slot.queryByText("All answered")).toBeNull();
+    expect(slot.queryByText(/Go to question/)).toBeNull();
+    await act(async () =>
+      fireEvent.click(getButtonByText(slot, "Submit answer")),
+    );
+    expect(submit).toHaveBeenCalledExactlyOnceWith({
+      answers: {
+        q0: { selected: ["q0o1"] },
+        q1: { selected: ["q1o1"] },
+        last: { selected: ["q0o0"] },
+      },
+    });
+  });
+
+  it("восстанавливает позицию и блокирует переход при отправке черновика", () => {
+    const draftKey = "thr_draft:pint_missing";
+    const storageKey = `pult.question-draft.v1:${draftKey}`;
+    const original = window.localStorage.getItem(storageKey);
+    try {
+      const first = render(multi, { draftKey });
+      fireEvent.click(getButtonByText(first, "Database"));
+      fireEvent.keyDown(document.body, { key: "2" });
+      first.unmount();
+      const restored = render(multi, { draftKey, disabled: true });
+      expect(restored.getByText("Answered 1 of 2")).toBeTruthy();
+      expect(restored.getByText("Question 2 of 2")).toBeTruthy();
+      expect(
+        restored.getByRole("progressbar").getAttribute("aria-valuenow"),
+      ).toBe("1");
+      const jump = getButtonByText(restored, "Go to question 1");
+      expect(jump.disabled).toBe(true);
+      fireEvent.click(jump);
+      expectActiveTab(restored, "Database");
+    } finally {
+      if (original === null) window.localStorage.removeItem(storageKey);
+      else window.localStorage.setItem(storageKey, original);
+    }
+  });
+
   it("restores partial selections, free text, and the current question after navigation and from saved storage", () => {
     const draftKey = "thr_draft:pint_draft";
     const storageKey = `pult.question-draft.v1:${draftKey}`;
@@ -449,7 +655,8 @@ describe("multi-select and multi-question flows", () => {
       slot.unmount();
 
       const restored = render(multi, { draftKey });
-      expect(restored.getByText("2 of 2")).toBeTruthy();
+      expectActiveTab(restored, "Database");
+      expect(restored.getByText("Answered 2 of 2")).toBeTruthy();
       expect(restored.getByLabelText("Database answer")).toHaveProperty(
         "value",
         "  DuckDB\nwith extensions  ",
@@ -562,7 +769,7 @@ describe("multi-select and multi-question flows", () => {
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.activeElement!, { key: "2" });
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Database");
     expect(submit).not.toHaveBeenCalled();
     fireEvent.keyDown(document.activeElement!, { key: "2" });
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
@@ -580,12 +787,12 @@ describe("multi-select and multi-question flows", () => {
     );
     const slot = render(multi, { submit });
 
-    expect(slot.getByText("1 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Extras");
     fireEvent.click(getButtonByText(slot, "Metrics"));
     fireEvent.click(getButtonByText(slot, "Tracing"));
     fireEvent.click(getButtonByText(slot, "Next"));
 
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Database");
     fireEvent.click(getButtonByText(slot, "Postgres"));
     fireEvent.click(getButtonByText(slot, "Submit answer"));
 
@@ -620,6 +827,7 @@ describe("multi-select and multi-question flows", () => {
 
     fireEvent.click(getButtonByText(slot, "Next"));
     expect(slot.getByText("Optional")).toBeTruthy();
+    expect(slot.getByText("Go to question 1")).toBeTruthy();
     expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);
     fireEvent.click(getButtonByText(slot, "Back"));
     fireEvent.click(getButtonByText(slot, "SQLite"));
@@ -640,12 +848,12 @@ describe("multi-select and multi-question flows", () => {
     metrics.focus();
 
     fireEvent.keyDown(metrics, { key: "ArrowRight" });
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Database");
     fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
-    expect(slot.getByText("1 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Extras");
 
     fireEvent.keyDown(document.activeElement!, { key: "Enter", ctrlKey: true });
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Database");
     expect(
       getButtonByText(slot, "Submit answer").getAttribute("aria-keyshortcuts"),
     ).toBe("Control+Enter");
@@ -668,14 +876,14 @@ describe("multi-select and multi-question flows", () => {
     const textarea = slot.getByLabelText("Extras answer");
     fireEvent.change(textarea, { target: { value: "Logs" } });
     expect(fireEvent.keyDown(textarea, { key: "ArrowRight" })).toBe(true);
-    expect(slot.getByText("1 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Extras");
     fireEvent.keyDown(textarea, { key: "Enter" });
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Database");
     expect(document.activeElement?.hasAttribute("data-question-form")).toBe(
       true,
     );
     fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
-    expect(slot.getByText("1 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Extras");
   });
 
   it("cancels with the cancel shortcut from the card and from its free-text field", () => {
@@ -702,10 +910,10 @@ describe("multi-select and multi-question flows", () => {
         expect(fireEvent.keyDown(composer, { key, ctrlKey: true })).toBe(true);
       }
       expect(fireEvent.keyDown(composer, { key: "ArrowRight" })).toBe(true);
-      expect(slot.getByText("1 of 2")).toBeTruthy();
+      expectActiveTab(slot, "Extras");
       expect(cancel).not.toHaveBeenCalled();
       fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
-      expect(slot.getByText("2 of 2")).toBeTruthy();
+      expectActiveTab(slot, "Database");
     } finally {
       composer.remove();
     }
@@ -886,7 +1094,10 @@ describe("question tabs on a narrow card", () => {
 
     fireEvent.click(getButtonByText(slot, "Next"));
     fireEvent.click(getButtonByText(slot, "Next"));
-    expect(slot.getByText("10 of 10")).toBeTruthy();
+    expectActiveTab(slot, "Q10");
+    expect(slot.getByText("Answered 0 of 10")).toBeTruthy();
+    expect(slot.queryByText(/Go to question/)).toBeNull();
+    expect(getButtonByText(slot, "Submit answer").disabled).toBe(false);
     expect(viewport(slot).scrollLeft).toBe(10 * TAB_WIDTH - VIEWPORT_WIDTH);
     expect(fades(slot)).toEqual({ left: true, right: false });
 
@@ -899,7 +1110,7 @@ describe("question tabs on a narrow card", () => {
     stubGeometry(2);
     const slot = render(questionsFor(2));
     fireEvent.click(getButtonByText(slot, "Next"));
-    expect(slot.getByText("2 of 2")).toBeTruthy();
+    expectActiveTab(slot, "Q2");
     expect(fades(slot)).toEqual({ left: false, right: false });
   });
 });

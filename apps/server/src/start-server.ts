@@ -276,6 +276,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   setPluginToolCallRegistry(new PluginToolCallRegistry({ logger }));
 
   const appVersion: AppVersionService = createAppVersionService({
+    db,
     config: runtimeConfig,
     installKind: serverConfig.PULT_APP_INSTALL_KIND ?? null,
     logger,

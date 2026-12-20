@@ -28,8 +28,14 @@ interface ScheduleTimeFieldsProps {
   now: number;
   disabled: boolean;
   error: string | null;
+  translate?: (text: string) => string;
+  confirmation?: { at: number; label: string };
   onOptionChange: (optionId: ScheduleOptionId) => void;
   onCustomChange: (custom: CustomScheduleFields) => void;
+}
+
+function originalText(text: string) {
+  return text;
 }
 
 export function ScheduleTimeFields({
@@ -38,6 +44,8 @@ export function ScheduleTimeFields({
   now,
   disabled,
   error,
+  translate: t = originalText,
+  confirmation,
   onOptionChange,
   onCustomChange,
 }: ScheduleTimeFieldsProps) {
@@ -46,12 +54,12 @@ export function ScheduleTimeFields({
   const customTimeId = useId();
   const presets = listSchedulePresets(now);
   const preview = resolveScheduleOption(optionId, custom, now);
-  const visibleError = error ?? (preview.ok ? null : preview.message);
+  const visibleError = error ?? (preview.ok ? null : t(preview.message));
 
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={whenId}>When</Label>
+        <Label htmlFor={whenId}>{t("When")}</Label>
         <Select
           disabled={disabled}
           onValueChange={(value) => {
@@ -59,17 +67,17 @@ export function ScheduleTimeFields({
           }}
           value={optionId}
         >
-          <SelectTrigger aria-label="When to send" id={whenId}>
+          <SelectTrigger aria-label={t("When to send")} id={whenId}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {presets.map((preset) => (
               <SelectItem key={preset.id} value={preset.id}>
-                {preset.label}
+                {t(preset.label)}
               </SelectItem>
             ))}
             <SelectItem value={CUSTOM_SCHEDULE_OPTION_ID}>
-              Custom date and time
+              {t("Custom date and time")}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -78,7 +86,7 @@ export function ScheduleTimeFields({
       {optionId === CUSTOM_SCHEDULE_OPTION_ID ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <Label htmlFor={customDateId}>Date</Label>
+            <Label htmlFor={customDateId}>{t("Date")}</Label>
             <Input
               disabled={disabled}
               id={customDateId}
@@ -92,7 +100,7 @@ export function ScheduleTimeFields({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor={customTimeId}>Time</Label>
+            <Label htmlFor={customTimeId}>{t("Time")}</Label>
             <Input
               disabled={disabled}
               id={customTimeId}
@@ -109,10 +117,14 @@ export function ScheduleTimeFields({
       {preview.ok ? (
         <div aria-live="polite" className="rounded-md bg-muted/50 px-3 py-2">
           <p className="font-medium">
-            Sends {formatScheduleTime(preview.at, now)}
+            {confirmation?.label ??
+              `Sends ${formatScheduleTime(preview.at, now)}`}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {formatScheduleTimeZone(preview.at)}
+            {formatScheduleTimeZone(
+              confirmation?.at ?? preview.at,
+              t("Local time"),
+            )}
           </p>
         </div>
       ) : null}

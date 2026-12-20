@@ -2,10 +2,11 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NO_AUDIO_WARNING } from "@/hooks/useMicrophoneSignal";
 import { LanguageContext } from "@/lib/i18n";
 import { VoiceRecordingBar } from "./VoiceRecordingBar";
 
-vi.mock("./WaveformVisualizer.js", () => ({
+vi.mock("./WaveformVisualizer", () => ({
   WaveformVisualizer: () => <div data-testid="waveform" />,
 }));
 vi.mock("@pult/shared-ui/icon", () => ({
@@ -15,6 +16,88 @@ vi.mock("@pult/shared-ui/icon", () => ({
 afterEach(cleanup);
 
 describe("VoiceRecordingBar", () => {
+  it.each([
+    {
+      language: "ru",
+      recording: "Идёт запись",
+      silent: "Нет звука",
+      detail: "Сигнал не поступает уже 5 секунд.",
+      draft: "Расшифровка в черновик",
+      send: "Расшифровка и отправка",
+    },
+    {
+      language: "en",
+      recording: "Recording",
+      silent: "No sound",
+      detail: "No audio detected for 5 seconds.",
+      draft: "Transcribing to draft",
+      send: "Transcribing and sending",
+    },
+  ] as const)(
+    "показывает тишину до возврата звука и назначение расшифровки ($language)",
+    ({ language, recording, silent, detail, draft, send }) => {
+      const bar = (
+        microphoneWarning: string | null,
+        delivery?: "insert" | "send",
+      ) => (
+        <LanguageContext.Provider value={language}>
+          <VoiceRecordingBar
+            isCompact={language === "ru"}
+            state={delivery ? "transcribing" : "recording"}
+            delivery={delivery ?? "insert"}
+            microphoneWarning={microphoneWarning}
+            stream={null}
+            submitIcon="ArrowUp"
+            onConfirm={vi.fn()}
+            onSend={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        </LanguageContext.Provider>
+      );
+      const { rerender } = render(bar(null));
+      const status = screen.getByRole("status");
+      expect(status.textContent).toBe(recording);
+      rerender(bar(NO_AUDIO_WARNING));
+      expect(status.textContent).toBe(silent);
+      expect(status.closest(".sr-only")).toBeNull();
+      expect(status.getAttribute("aria-description")).toBe(detail);
+      expect(screen.getByTestId("waveform")).toBeTruthy();
+
+      rerender(bar(null));
+      expect(status.textContent).toBe(recording);
+      expect(status.hasAttribute("aria-description")).toBe(false);
+      rerender(bar(NO_AUDIO_WARNING, "insert"));
+      expect(status.textContent).toBe(draft);
+      expect(status.hasAttribute("aria-description")).toBe(false);
+      rerender(bar(NO_AUDIO_WARNING, "send"));
+      expect(status.textContent).toBe(send);
+      expect(status.closest(".sr-only")).toBeNull();
+    },
+  );
+
+  it("сохраняет причину отключения микрофона отдельно от тишины", () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <VoiceRecordingBar
+          isCompact={false}
+          state="recording"
+          delivery="insert"
+          microphoneWarning="Microphone disconnected during recording. Choose another microphone."
+          stream={null}
+          submitIcon="ArrowUp"
+          onConfirm={vi.fn()}
+          onSend={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Проверь микрофон");
+    expect(status.title).toBe(
+      "Микрофон отключился во время записи. Выбери другой микрофон.",
+    );
+  });
+
   it("различает добавление записи в черновик и отправку на русском", () => {
     const onConfirm = vi.fn();
     const onSend = vi.fn();

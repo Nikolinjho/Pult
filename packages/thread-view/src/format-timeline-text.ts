@@ -5,6 +5,11 @@ import type {
 } from "@pult/server-contract";
 import { displayWidth, terminalOutputToPlainText } from "@pult/text-utils";
 import { assertNever } from "./assert-never.js";
+import { durationToCompactString } from "./format-helpers.js";
+import {
+  buildTimelineCallTiming,
+  timelineCallName,
+} from "./timeline-call-timing.js";
 import {
   buildTimelineWorkSummaryLabel,
   buildTimelineViewRows,
@@ -364,6 +369,20 @@ function formatWorkSummary(
       context,
     ),
   ];
+  const timing = context.verbose ? buildTimelineCallTiming(row.children) : null;
+  if (timing) {
+    const { longest } = timing;
+    const label = `Timed calls · ${durationToCompactString(timing.elapsedMs)}`;
+    const detail = longest
+      ? ` · Longest · ${timelineCallName(longest)} ${durationToCompactString(longest.durationMs)}`
+      : "";
+    lines.push(`  ${label}${detail}`);
+    for (const call of timing.calls.values()) {
+      const start = call.start - timing.start;
+      const end = call.end - timing.start;
+      lines.push(`    +${start}…+${end} ms  ${timelineCallName(call)}`);
+    }
+  }
   if (context.verbose || row.kind === "bundle-summary") {
     const details = formatWorkSummaryDetails(row, context);
     if (details.length > 0) {

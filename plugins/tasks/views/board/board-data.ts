@@ -21,7 +21,7 @@ export interface BoardCardMeta {
 
 export interface BoardData {
   tasks: Task[];
-  subtasks: Task[];
+  allTasks: readonly Task[];
   labelsById: Map<string, Label>;
   metaByTaskId: Map<string, BoardCardMeta>;
 }
@@ -50,7 +50,7 @@ export function boardData(
   const cardsByTaskId = new Map(cards.map((card) => [card.taskId, card]));
   return {
     tasks: topLevel,
-    subtasks: tasks.filter((task) => task.parentTaskId !== null),
+    allTasks: tasks,
     labelsById: new Map(labels.map((label) => [label.id, label])),
     metaByTaskId: new Map(
       topLevel.map((task) => [

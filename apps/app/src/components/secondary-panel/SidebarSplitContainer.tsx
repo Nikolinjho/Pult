@@ -11,7 +11,7 @@ import {
 import { useAtomValue } from "jotai";
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { beginSplitDrag, type SplitDropTarget } from "@/lib/split-drag";
+import type { SplitDropTarget } from "@/lib/split-drag";
 import {
   computePaneRects,
   countPanes,
@@ -41,7 +41,7 @@ import {
   getSidebarGroupForPane,
   getSidebarTabPlacement,
   isCanonicalSidebarSplitState,
-  moveSidebarPaneToSide,
+  sidebarTabSideTarget,
   moveSidebarTab,
   parseSidebarSplitState,
   pruneSidebarSplitStorage,
@@ -61,10 +61,12 @@ import {
   type SidebarTabPlacement,
   type SidebarTabGroup,
 } from "./sidebarSplitLayout";
+import type { SecondaryPanelTabReorderRequest } from "./secondaryPanelTab";
 import {
-  PANEL_TAB_DRAG_DISTANCE_PX,
-  type SecondaryPanelTabReorderRequest,
-} from "./secondaryPanelTab";
+  SidebarSplitPreviewLayer,
+  SidebarSplitSurface,
+} from "./SidebarSplitPreview";
+import { useSidebarTabDrag } from "./useSidebarTabDrag";
 
 const PANE_EDGE_EPSILON = 1e-9;
 type SidebarSplitResizeCursor = "col-resize" | "row-resize";
@@ -73,6 +75,7 @@ export interface SidebarSplitTabDescriptor {
   id: string;
   label: string;
   restoresPlacementAfterRemoval: boolean;
+  isBrowser?: boolean;
 }
 
 export interface SidebarSplitPaneRenderArgs {
@@ -435,52 +438,26 @@ export function SidebarSplitContainer({
     [commitState],
   );
 
-  const moveActiveTabToSide = useCallback(
-    (paneId: string, side: SplitSide) => {
+  const moveTab = useCallback(
+    (sourcePaneId: string, tabId: string, target: SplitDropTarget) => {
       commitState((current) => {
-        const focused = focusSidebarPane(current, paneId);
-        const sourceGroup = getSidebarGroupForPane(focused, paneId);
-        if (sourceGroup === null) return current;
-        if (sourceGroup.tabIds.length > 1) {
-          if (countPanes(focused.layout.root) >= MAX_PANES) return focused;
-          const moved = moveSidebarTab(
-            focused,
-            paneId,
-            sourceGroup.activeTabId,
-            { paneId, zone: side },
-            { groupId: nextSidebarSplitGroupId(focused) },
-          );
-          return isFullScreen
-            ? setSidebarPaneMaximized(moved, moved.layout.focusedPaneId)
-            : moved;
-        }
-        const rects = computePaneRects(focused.layout.root);
-        const target = listPanes(focused.layout.root)
-          .filter((pane) => pane.paneId !== paneId)
-          .sort((first, second) => {
-            const a = rects.get(first.paneId);
-            const b = rects.get(second.paneId);
-            if (a === undefined || b === undefined) return 0;
-            const edge = (rect: typeof a) => {
-              switch (side) {
-                case "left":
-                  return rect.x;
-                case "right":
-                  return -(rect.x + rect.w);
-                case "top":
-                  return rect.y;
-                case "bottom":
-                  return -(rect.y + rect.h);
-              }
-            };
-            return edge(a) - edge(b);
-          })[0];
-        return target === undefined
-          ? focused
-          : moveSidebarPaneToSide(focused, paneId, target.paneId, side);
+        const moved = moveSidebarTab(current, sourcePaneId, tabId, target);
+        return isFullScreen
+          ? setSidebarPaneMaximized(moved, moved.layout.focusedPaneId)
+          : moved;
       }, true);
     },
     [commitState, isFullScreen],
+  );
+
+  const moveActiveTabToSide = useCallback(
+    (paneId: string, side: SplitSide) => {
+      const current = stateRef.current;
+      const group = getSidebarGroupForPane(current, paneId);
+      const target = sidebarTabSideTarget(current, paneId, side);
+      if (group && target) moveTab(paneId, group.activeTabId, target);
+    },
+    [moveTab],
   );
 
   const toggleMaximizePane = useCallback(
@@ -499,82 +476,14 @@ export function SidebarSplitContainer({
     [commitState, isFullScreen, onToggleFullScreen],
   );
 
-  const moveTab = useCallback(
-    (sourcePaneId: string, tabId: string, target: SplitDropTarget) => {
-      const groupId = nextSidebarSplitGroupId(stateRef.current);
-      commitState((current) => {
-        const moved = moveSidebarTab(current, sourcePaneId, tabId, target, {
-          groupId,
-        });
-        return isFullScreen
-          ? setSidebarPaneMaximized(moved, moved.layout.focusedPaneId)
-          : moved;
-      }, true);
-    },
-    [commitState, isFullScreen],
-  );
-
-  const beginTabDrag = useCallback(
-    (
-      sourcePaneId: string,
-      tabId: string,
-      event: ReactPointerEvent<HTMLElement>,
-    ) => {
-      if (event.button !== 0) return;
-      const sourceGroup = getSidebarGroupForPane(state, sourcePaneId);
-      const sourceElement = event.currentTarget;
-      const targetBoundary = sourceElement.closest<HTMLElement>("aside");
-      if (targetBoundary === null) return;
-      const chrome = sourceElement.closest<HTMLElement>(
-        '[data-testid="thread-secondary-panel-top-chrome"]',
-      );
-      const chromeRect = chrome?.getBoundingClientRect() ?? null;
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const label = tabs.find((tab) => tab.id === tabId)?.label ?? "Panel tab";
-      beginSplitDrag({
-        ghostLabel: label,
-        sourceEl: sourceElement,
-        targetBoundary,
-        fallback: {
-          paneId: sourcePaneId,
-          container: targetBoundary,
-        },
-        cancelSidebarReorderOnEngage: true,
-        shouldEngage: (x, y) => {
-          const dx = x - startX;
-          const dy = y - startY;
-          if (Math.hypot(dx, dy) <= PANEL_TAB_DRAG_DISTANCE_PX) return false;
-          return (
-            Math.abs(dy) > Math.abs(dx) ||
-            chromeRect === null ||
-            y < chromeRect.top ||
-            y > chromeRect.bottom
-          );
-        },
-        decide: (targetPaneId, zone) => {
-          if (targetPaneId === sourcePaneId) {
-            if (zone === "center" || (sourceGroup?.tabIds.length ?? 0) <= 1) {
-              return null;
-            }
-          }
-          if (
-            zone !== "center" &&
-            (sourceGroup?.tabIds.length ?? 0) > 1 &&
-            countPanes(state.layout.root) >= MAX_PANES
-          ) {
-            return null;
-          }
-          return {
-            zone,
-            label: zone === "center" ? "Group tab here" : `Split ${zone}`,
-          };
-        },
-        onDrop: (target) => moveTab(sourcePaneId, tabId, target),
-      });
-    },
-    [moveTab, state, tabs],
-  );
+  const { beginTabDrag, feedback, keyboardProps } = useSidebarTabDrag({
+    containerRef,
+    state,
+    tabs,
+    moveTab,
+    onTabNavigated,
+  });
+  const previewLayer = <SidebarSplitPreviewLayer feedback={feedback} />;
 
   const reorderTab = useCallback(
     (paneId: string, request: SecondaryPanelTabReorderRequest) => {
@@ -623,27 +532,38 @@ export function SidebarSplitContainer({
     const group = getSidebarGroupForPane(state, firstPane.paneId);
     if (group === null) return null;
     return (
-      <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
-        <SidebarSplitSinglePane
-          renderPane={renderPane}
-          args={{
-            group,
-            isFocused: true,
-            isLeftEdge: true,
-            isMaximized: isFullScreen,
-            isTopRow: true,
-            onBeginTabDrag: (tabId, event) =>
-              beginTabDrag(firstPane.paneId, tabId, event),
-            onReorderTab: (request) => reorderTab(firstPane.paneId, request),
-            onFocusPane: () => focusPane(firstPane.paneId),
-            onRemoveSplit: undefined,
-            onMoveActiveTabToSide: moveActiveTabHandler(firstPane.paneId),
-            onSelectTab: (tabId) => selectTab(firstPane.paneId, tabId),
-            onToggleMaximize: onToggleFullScreen,
-            paneId: firstPane.paneId,
-            showOuterControls: true,
-          }}
-        />
+      <div
+        ref={containerRef}
+        {...keyboardProps}
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <SidebarSplitSurface
+          feedback={feedback}
+          paneId={firstPane.paneId}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <SidebarSplitSinglePane
+            renderPane={renderPane}
+            args={{
+              group,
+              isFocused: true,
+              isLeftEdge: true,
+              isMaximized: isFullScreen,
+              isTopRow: true,
+              onBeginTabDrag: (tabId, event) =>
+                beginTabDrag(firstPane.paneId, tabId, event),
+              onReorderTab: (request) => reorderTab(firstPane.paneId, request),
+              onFocusPane: () => focusPane(firstPane.paneId),
+              onRemoveSplit: undefined,
+              onMoveActiveTabToSide: moveActiveTabHandler(firstPane.paneId),
+              onSelectTab: (tabId) => selectTab(firstPane.paneId, tabId),
+              onToggleMaximize: onToggleFullScreen,
+              paneId: firstPane.paneId,
+              showOuterControls: true,
+            }}
+          />
+        </SidebarSplitSurface>
+        {previewLayer}
       </div>
     );
   }
@@ -652,8 +572,9 @@ export function SidebarSplitContainer({
 
   return (
     <div
-      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [&:has(>[data-sidebar-split-preview])>[data-split-resize-grid-root]]:invisible"
       ref={containerRef}
+      {...keyboardProps}
       data-sidebar-split-container=""
       data-sidebar-split-root-direction={
         presentedLayout.root.type === "split"
@@ -674,6 +595,7 @@ export function SidebarSplitContainer({
         return rect === undefined ? null : (
           <SidebarSplitLeaf
             key={pane.paneId}
+            feedback={feedback}
             dimsInactiveSplits={dimsInactiveSplits}
             focusedPaneId={state.layout.focusedPaneId}
             isLeftEdge={rect.x <= PANE_EDGE_EPSILON}
@@ -694,6 +616,7 @@ export function SidebarSplitContainer({
           />
         );
       })}
+      {previewLayer}
       <IframeDragGuardOverlay
         active={resizeCursor !== null}
         cursor={resizeCursor ?? "col-resize"}
@@ -762,6 +685,7 @@ function SidebarSplitTrackTree(props: SidebarSplitTrackTreeProps) {
 }
 
 interface SidebarSplitLeafProps {
+  feedback: ReturnType<typeof useSidebarTabDrag>["feedback"];
   dimsInactiveSplits: boolean;
   focusedPaneId: string;
   isLeftEdge: boolean;
@@ -831,7 +755,9 @@ function SidebarSplitLeaf(props: SidebarSplitLeafProps) {
   };
   return (
     <PaneContext.Provider value={context}>
-      <div
+      <SidebarSplitSurface
+        feedback={props.feedback}
+        paneId={pane.paneId}
         onPointerDownCapture={() => props.onFocusPane(pane.paneId)}
         onFocusCapture={() => props.onFocusPane(pane.paneId)}
         aria-hidden={isHiddenByMaximize || undefined}
@@ -886,7 +812,7 @@ function SidebarSplitLeaf(props: SidebarSplitLeafProps) {
               : "bg-background/30",
           )}
         />
-      </div>
+      </SidebarSplitSurface>
     </PaneContext.Provider>
   );
 }
@@ -1058,12 +984,6 @@ function SidebarSplitDivider({
       />
     </div>
   );
-}
-
-function nextSidebarSplitGroupId(state: SidebarSplitState): string {
-  let sequence = 1;
-  while (state.groups[`group-split-${sequence}`] !== undefined) sequence += 1;
-  return `group-split-${sequence}`;
 }
 
 function sidebarSplitSubtreeKey(node: LayoutNode): string {

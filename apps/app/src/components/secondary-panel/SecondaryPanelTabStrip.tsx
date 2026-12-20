@@ -52,6 +52,7 @@ import {
 } from "@/lib/pult-desktop";
 import {
   PANEL_TAB_DRAG_DISTANCE_PX,
+  PANEL_TAB_SPLIT_KEYS,
   type SecondaryPanelRenderableTab,
   type SecondaryPanelTabReorderHandler,
 } from "./secondaryPanelTab";
@@ -546,6 +547,7 @@ function SortablePanelTab({
       <ContextMenuTrigger asChild disabled={contextMenuDisabled}>
         <div
           ref={setTabRef}
+          data-sidebar-tab-id={onBeginTabDrag ? tabId : undefined}
           style={style}
           className={cn(
             "shrink-0",
@@ -559,7 +561,11 @@ function SortablePanelTab({
           }}
           {...sortableListeners}
         >
-          <PanelTab tab={tab} isActive={isActive} />
+          <PanelTab
+            tab={tab}
+            isActive={isActive}
+            ariaKeyshortcuts={onBeginTabDrag ? PANEL_TAB_SPLIT_KEYS : undefined}
+          />
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent aria-label={`${tab.label} tab actions`}>
@@ -631,9 +637,11 @@ function TabStripScrollButton({
 }
 
 function PanelTab({
+  ariaKeyshortcuts,
   tab,
   isActive,
 }: {
+  ariaKeyshortcuts?: string;
   tab: SecondaryPanelRenderableTab;
   isActive: boolean;
 }) {
@@ -641,6 +649,7 @@ function PanelTab({
     tab.statusLabel === null ? tab.label : `${tab.label} (${tab.statusLabel})`;
   return (
     <TabPill
+      ariaKeyshortcuts={ariaKeyshortcuts}
       label={tab.label}
       leadingVisual={tab.leadingVisual}
       secondaryLabel={tab.statusLabel === null ? null : `(${tab.statusLabel})`}

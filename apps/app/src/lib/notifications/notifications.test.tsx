@@ -15,7 +15,11 @@ import { createPluginToast } from "./plugin-toast";
 import {
   getNotificationCenterState,
   getNotifications,
+  openNotificationCenter,
+  recordNotification,
   resetNotificationStore,
+  toggleNotificationRead,
+  type RecordNotificationParams,
 } from "./notification-store";
 
 afterEach(() => {
@@ -23,6 +27,67 @@ afterEach(() => {
   appToast.dismiss();
   vi.restoreAllMocks();
   resetNotificationStore();
+});
+
+describe("Статус уведомлений", () => {
+  const notice: RecordNotificationParams = {
+    title: "Report",
+    description: "Queued",
+    tone: "message",
+    createdAt: 1,
+    toastId: 0,
+  };
+
+  it.each([
+    { title: "New report" },
+    { description: null },
+    { tone: "error" as const },
+  ])("возвращает запись в непрочитанные при изменении %o", (change) => {
+    const id = recordNotification(notice);
+    toggleNotificationRead(id);
+    expect(recordNotification({ ...notice, ...change })).toBe(id);
+    expect(getNotifications()).toMatchObject([{ id, read: false, ...change }]);
+  });
+
+  it("сохраняет отметку при обновлении времени и повторном создании той же ссылки", () => {
+    const description = (to: string) => (
+      <>
+        Open{" "}
+        <a href={to} style={{ textDecoration: "underline" }} onClick={() => {}}>
+          report
+        </a>
+      </>
+    );
+    const id = recordNotification({
+      ...notice,
+      description: description("#a"),
+    });
+    toggleNotificationRead(id);
+    recordNotification({
+      ...notice,
+      createdAt: 2,
+      description: description("#a"),
+    });
+    expect(getNotifications()).toMatchObject([
+      { id, read: true, createdAt: 2 },
+    ]);
+    recordNotification({ ...notice, description: description("#b") });
+    expect(getNotifications()).toMatchObject([{ id, read: false }]);
+  });
+
+  it("различает записи без идентификатора и снимает фокус при вытеснении самой старой", () => {
+    const first = recordNotification({ ...notice, toastId: null });
+    toggleNotificationRead(first);
+    openNotificationCenter(first);
+    for (let i = 0; i < 200; i++) {
+      recordNotification({ ...notice, toastId: null });
+    }
+    expect(getNotifications()).toHaveLength(200);
+    expect(
+      getNotifications().some((item) => item.read || item.id === first),
+    ).toBe(false);
+    expect(getNotificationCenterState().focusedId).toBeNull();
+  });
 });
 
 describe("toast history", () => {

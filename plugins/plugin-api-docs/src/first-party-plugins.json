@@ -110,6 +110,11 @@
     "icon": "ArrowReloadHorizontal"
   },
   {
+    "id": "push-notifications",
+    "name": "Push notifications",
+    "icon": "BellDot"
+  },
+  {
     "id": "secrets",
     "name": "Secrets",
     "icon": "Lock"

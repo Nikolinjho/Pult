@@ -125,9 +125,10 @@ const OPTIONAL_SERVER_FIELD_GROUPS: readonly OptionalServerFieldGroup[] = [
   },
   {
     reason:
-      "A row carries a declarative presentation only when a bridge or plugin attached one; rows persisted before grammar v2, and rows from a bridge that declares none, have no presentation and clients fall back to Pult's own rendering for the row kind.",
+      "A row carries a declarative presentation only when a bridge or plugin attached one; rows persisted before grammar v2, and rows from a bridge that declares none, have no presentation and clients fall back to Pult's own rendering for the row kind. A permission grant may override the single-use label with a turn scope. Older interactions retain the default label.",
     fields: [
       "threadPendingInteractionsResponseSchema.payload.presentation",
+      "threadPendingInteractionsResponseSchema.payload.subject.allowOnceScope",
       "threadTimelineResponseSchema.activeBackgroundCommands.presentation",
       "threadTimelineResponseSchema.activeWorkflows.presentation",
       "threadTimelineResponseSchema.rows.presentation",

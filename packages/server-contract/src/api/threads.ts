@@ -304,6 +304,27 @@ export type ThreadHandoffEnvironment = z.infer<
   typeof threadHandoffEnvironmentSchema
 >;
 
+export const previewThreadHandoffRequestSchema = z
+  .object({
+    sourceThreadId: z.string().min(1),
+    environment: threadHandoffEnvironmentSchema.default({ type: "source" }),
+  })
+  .strict();
+export type PreviewThreadHandoffRequest = z.infer<
+  typeof previewThreadHandoffRequestSchema
+>;
+
+const handoffRevisionSchema = z.string().min(1).max(128);
+
+export const threadHandoffPreviewSchema = z.object({
+  text: z.string(),
+  includedMessages: z.number().int().nonnegative(),
+  omittedMessages: z.number().int().nonnegative(),
+  hasSeparateFirstRequest: z.boolean(),
+  revision: handoffRevisionSchema,
+});
+export type ThreadHandoffPreview = z.infer<typeof threadHandoffPreviewSchema>;
+
 /**
  * Continue a thread in another agent. The server writes a handoff brief from
  * the source (recent conversation, open questions, files changed in the
@@ -313,15 +334,14 @@ export type ThreadHandoffEnvironment = z.infer<
  * threads can show the link. Omitted execution fields use the provider's
  * defaults; `permissionMode` defaults to the source thread's.
  */
-export const handoffThreadRequestSchema = z
-  .object({
-    sourceThreadId: z.string().min(1),
+export const handoffThreadRequestSchema = previewThreadHandoffRequestSchema
+  .extend({
+    expectedPreviewRevision: handoffRevisionSchema.optional(),
     providerId: z.string().min(1),
     model: z.string().min(1).optional(),
     reasoningLevel: reasoningLevelSchema.optional(),
     serviceTier: serviceTierSchema.optional(),
     permissionMode: permissionModeInputSchema.optional(),
-    environment: threadHandoffEnvironmentSchema.default({ type: "source" }),
     input: z.array(promptInputSchema).default([]),
     title: z.string().min(1).optional(),
     sendAt: z.number().int().nonnegative().optional(),

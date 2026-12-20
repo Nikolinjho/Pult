@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { usePrefersReducedMotion } from "@pult/shared-ui/hooks/use-media-query";
 import { useBrowserDimmingModal } from "@pult/shared-ui/hooks/use-browser-dimming-modal";
 import type { Action, ExternalToast } from "sonner";
 import { Button } from "@pult/shared-ui/button";
@@ -17,6 +18,7 @@ import {
   openNotificationCenter,
   recordNotification,
 } from "@/lib/notifications/notification-store";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import { dismissSonnerToast, withSonnerToast } from "./app-toast-runtime";
 
 export type AppToastTone =
@@ -107,6 +109,43 @@ export function iconForTone(tone: AppToastTone): IconName {
   }
 }
 
+function AppToastIcon({ tone }: { tone: AppToastTone }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const previous = useRef(tone);
+  const reducedMotion = usePrefersReducedMotion();
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = tone;
+    if (reducedMotion || from !== "loading" || tone === "loading") return;
+
+    const animation = slot.current?.animate?.(
+      [
+        { opacity: 0.2, transform: "scale(0.7)" },
+        { opacity: 1, transform: "scale(1)" },
+      ],
+      { duration: 180, easing: "ease-out" },
+    );
+    return () => animation?.cancel();
+  }, [reducedMotion, tone]);
+
+  return (
+    <div
+      ref={slot}
+      className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-foreground"
+    >
+      <Icon
+        name={iconForTone(tone)}
+        className={cn(
+          "size-4",
+          tone === "loading" && "motion-safe:animate-spin",
+        )}
+        style={{ margin: 0 }}
+        aria-hidden
+      />
+    </div>
+  );
+}
+
 function dismissToast(id: number | string | undefined): void {
   if (id === undefined) {
     return;
@@ -168,6 +207,7 @@ function AppToastOverflowText({
   onShowMore,
   testId,
 }: AppToastOverflowTextProps) {
+  const t = useTranslate();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [truncated, setTruncated] = useState(false);
 
@@ -203,7 +243,7 @@ function AppToastOverflowText({
           className="h-auto shrink-0 px-0 py-0 text-xs text-muted-foreground underline underline-offset-4"
           onClick={onShowMore}
         >
-          Show more
+          {t("Show more")}
         </Button>
       ) : null}
     </div>
@@ -322,6 +362,7 @@ export function AppToastContent({
   title,
   tone,
 }: AppToastContentProps) {
+  const language = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
   useBrowserDimmingModal(countdownUntil !== undefined);
   const hasActions = action !== undefined || cancel !== undefined;
@@ -362,14 +403,7 @@ export function AppToastContent({
       className="relative w-[var(--width,356px)] max-w-[calc(100vw-32px)] shrink-0 rounded-md border border-border bg-popover px-4 py-3 text-popover-foreground shadow-sm max-[600px]:w-[calc(100vw-32px)]"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-foreground">
-          <Icon
-            name={iconForTone(tone)}
-            className={cn("size-4", tone === "loading" && "animate-spin")}
-            style={{ margin: 0 }}
-            aria-hidden
-          />
-        </div>
+        <AppToastIcon key={id} tone={tone} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <AppToastOverflowText
@@ -402,7 +436,9 @@ export function AppToastContent({
             variant="ghost"
             size="icon"
             className="-mr-1 -mt-1 size-6 shrink-0 text-muted-foreground"
-            aria-label="Dismiss notification"
+            aria-label={
+              language === "ru" ? "Закрыть уведомление" : "Dismiss notification"
+            }
             onClick={() => (onDismiss ? onDismiss() : dismissToast(id))}
           >
             <Icon

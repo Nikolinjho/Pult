@@ -34,7 +34,7 @@ export function isAbortLikeError(error: unknown): boolean {
   return toRecord(error)?.name === "AbortError";
 }
 
-function isNetworkTransportError(error: unknown): boolean {
+export function isNetworkTransportError(error: unknown): boolean {
   if (asHttpError(error) !== null || isAbortLikeError(error)) {
     return false;
   }

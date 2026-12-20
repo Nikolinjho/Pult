@@ -177,6 +177,7 @@ interface ThreadRowProps {
   isActive: boolean;
   onProjectSelect?: () => void;
   options: ThreadRowOptions;
+  queueContext?: string;
 }
 
 type ThreadRowClickCaptureHandler = MouseEventHandler<HTMLDivElement>;
@@ -337,6 +338,7 @@ function ThreadRowComponent({
   isActive,
   onProjectSelect,
   options,
+  queueContext,
 }: ThreadRowProps) {
   const t = useTranslate();
   const language = useThreadListLanguage();
@@ -469,6 +471,9 @@ function ThreadRowComponent({
   const attentionPreview = useThreadAttentionPreview(thread, hiddenThreads);
   const showAttentionPreview =
     attentionPreview !== null && !isEditing && !isCustomizingActions;
+  const showQueueContext =
+    queueContext !== undefined && !isEditing && !isCustomizingActions;
+  const showPreview = showAttentionPreview || showQueueContext;
   const trailingStatus = experimental_resolveThreadStatus({
     thread,
     hiddenThreads,
@@ -482,8 +487,12 @@ function ThreadRowComponent({
   const onlyUnreadStatus =
     trailingStatus.indicator === "unread-success" &&
     trailingStatus.rowStatus === null;
-  const splitIndicatorLabel = trailingStatus.label
-    ? `${labelTitle} — ${t("open in split")}; ${trailingStatus.label}`
+  const statusLabel =
+    trailingStatus.indicator === "waiting-for-host"
+      ? t("Waiting for host")
+      : trailingStatus.label;
+  const splitIndicatorLabel = statusLabel
+    ? `${labelTitle} — ${t("open in split")}; ${statusLabel}`
     : `${labelTitle} — ${t("open in split")}`;
   const linkLabel = hasComposerDraft
     ? t("Open {name} (unsubmitted draft)").replace("{name}", () => labelTitle)
@@ -508,7 +517,7 @@ function ThreadRowComponent({
       : COARSE_POINTER_ROW_HEIGHT_CLASS,
     detailsBelow &&
       "has-[[data-thread-row-details]_[data-has-items]]:h-auto has-[[data-thread-row-details]_[data-has-items]]:min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:has-[[data-thread-row-details]_[data-has-items]]:min-h-[var(--pult-sidebar-row-height-coarse)]",
-    showAttentionPreview &&
+    showPreview &&
       "h-auto min-h-[var(--pult-sidebar-row-height)] max-md:pointer-coarse:h-auto max-md:pointer-coarse:min-h-[var(--pult-sidebar-row-height-coarse)]",
     showActive
       ? SIDEBAR_ROW_SELECTED_STATE_CLASS
@@ -587,7 +596,7 @@ function ThreadRowComponent({
           "relative flex min-w-0 flex-1 items-center gap-1.5 self-stretch",
           detailsBelow &&
             "has-[[data-thread-row-details]_[data-has-items]]:flex-wrap has-[[data-thread-row-details]_[data-has-items]]:content-center has-[[data-thread-row-details]_[data-has-items]]:gap-y-0 has-[[data-thread-row-details]_[data-has-items]]:py-1.25 has-[[data-thread-row-details]_[data-has-items]]:[&_.pult-thread-title]:leading-4",
-          showAttentionPreview &&
+          showPreview &&
             "flex-wrap content-center gap-y-0.5 py-1.25 [&_.pult-thread-title]:leading-4",
           !isActionsOpen &&
             "group-data-[sidebar-touch-armed=true]/thread-row:hidden",
@@ -645,13 +654,13 @@ function ThreadRowComponent({
               ? `${isSelected ? t("Deselect") : t("Select")} ${labelTitle}`
               : linkLabel
           }
-          aria-description={isArchived ? t("Archived thread") : undefined}
+          aria-description={isArchived ? t("Archived thread") : queueContext}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           className="absolute inset-0 rounded-md outline-none"
         />
         <span
           className={
-            detailsBelow || showAttentionPreview
+            detailsBelow || showPreview
               ? "flex min-w-0 basis-full items-center gap-1.5 self-stretch"
               : "contents"
           }
@@ -810,6 +819,16 @@ function ThreadRowComponent({
             />
           </span>
         )}
+        {showQueueContext ? (
+          <span
+            className={cn(
+              "pointer-events-none min-w-0 basis-full truncate text-xs leading-4 text-muted-foreground",
+              provider !== undefined && "pl-6",
+            )}
+          >
+            {queueContext}
+          </span>
+        ) : null}
         {showAttentionPreview ? (
           <ThreadRowAttentionPreview
             preview={attentionPreview}

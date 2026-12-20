@@ -8,12 +8,14 @@ import {
 import {
   clientNotificationDismissalSchema,
   clientNotificationSchema,
+  DEFAULT_EVENT_SOUNDS,
   DEFAULT_FOREGROUND_MODE,
   DEFAULT_MAC_NOTIFICATION_SOUND,
   PRESENCE_REPORT_INTERVAL_MS,
   type ClientChannel,
   type ClientNotification,
   type ForegroundMode,
+  type MacSoundSetting,
   type NotificationAnswer,
 } from "./contract.js";
 
@@ -86,6 +88,25 @@ export interface ClientDeliveryHooks {
 
 function seenLockName(id: string): string {
   return `pult-notifications-seen-${id}`;
+}
+
+function notificationSound(
+  message: ClientNotification,
+  preference: MacSoundSetting,
+  desktop: PultDesktopApi | undefined,
+): DesktopNotificationRequest["sound"] {
+  if (preference !== "Auto") return preference;
+  if (message.kind === "message") return DEFAULT_MAC_NOTIFICATION_SOUND;
+  const sound = message.eventSound ?? DEFAULT_EVENT_SOUNDS[message.kind];
+  if (sound === "Silent" || desktop?.notificationEventSounds?.includes(sound)) {
+    return sound;
+  }
+  const legacy = {
+    TwoNotes: "Ripple",
+    Chime: "Glass",
+    Descending: "Tick",
+  } as const;
+  return legacy[sound];
 }
 
 export function createClientDelivery(
@@ -179,10 +200,11 @@ export function createClientDelivery(
 
   function display(
     message: ClientNotification,
-    sound: DesktopNotificationRequest["sound"],
+    preference: MacSoundSetting,
   ): void {
     if (disposed || notificationPermission() !== "granted") return;
     const desktop = window.pultDesktop;
+    const sound = notificationSound(message, preference, desktop);
     const tag = `pult-${message.threadId ?? message.id}`;
     function open() {
       if (disposed) return;
@@ -253,7 +275,7 @@ export function createClientDelivery(
     const notification = new Notification(message.title, {
       body: message.body,
       ...(desktop?.platform === "macos"
-        ? {}
+        ? { silent: sound === "Silent" }
         : { icon: new URL("/icon-192.png", window.location.origin).href }),
       tag,
     });
@@ -269,7 +291,7 @@ export function createClientDelivery(
   async function deliver(
     payload: unknown,
     enabled: boolean,
-    sound: DesktopNotificationRequest["sound"] = DEFAULT_MAC_NOTIFICATION_SOUND,
+    sound: MacSoundSetting = "Auto",
     foreground: ForegroundMode = DEFAULT_FOREGROUND_MODE,
   ): Promise<void> {
     const parsed = clientNotificationSchema.safeParse(payload);

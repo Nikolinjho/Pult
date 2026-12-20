@@ -6,10 +6,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@pult/shared-ui/button";
 import { usePersistentOverlayFocus } from "@pult/shared-ui/responsive-overlay";
+import { useTranslate } from "@/lib/i18n";
 import { usePortalScopeProps } from "@/lib/portal-scope";
 import { useBrowserDimmingOverlay } from "@/hooks/useBrowserDimmingModal";
 import { Icon } from "@pult/shared-ui/icon";
@@ -47,6 +49,8 @@ interface LightboxZoomableImageProps {
 }
 
 interface ImageLightboxProps {
+  imageAction?: ReactElement | null;
+  comparison?: ReactElement | null;
   hasMultipleImages?: boolean;
   previousDisabled?: boolean;
   nextDisabled?: boolean;
@@ -100,6 +104,7 @@ function LightboxZoomableImage({
   src,
   viewport,
 }: LightboxZoomableImageProps) {
+  const t = useTranslate();
   const imageRef = useRef<HTMLImageElement>(null);
   const constrainView = useCallback(
     (view: PanZoomView) => {
@@ -156,7 +161,7 @@ function LightboxZoomableImage({
           size="icon"
           className="absolute left-[max(0.5rem,env(safe-area-inset-left))] top-[max(0.5rem,env(safe-area-inset-top))] size-11 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
           onClick={resetView}
-          aria-label="Fit image to screen"
+          aria-label={t("Fit image to screen")}
         >
           <Icon name="Minimize2" className="size-5" />
         </Button>
@@ -166,6 +171,8 @@ function LightboxZoomableImage({
 }
 
 export function ImageLightbox({
+  imageAction,
+  comparison,
   hasMultipleImages = false,
   previousDisabled = false,
   nextDisabled = false,
@@ -179,6 +186,7 @@ export function ImageLightbox({
   onPrevious,
   title,
 }: ImageLightboxProps) {
+  const t = useTranslate();
   const isVisible = isOpen ?? imageSrc !== null;
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
@@ -202,6 +210,8 @@ export function ImageLightbox({
   const hasNavigation =
     hasMultipleImages && onPrevious !== undefined && onNext !== undefined;
 
+  const keyboardNavigation = hasNavigation && !comparison;
+
   useEffect(() => {
     if (!isVisible) {
       return;
@@ -215,7 +225,7 @@ export function ImageLightbox({
         return;
       const action = getImageLightboxKeyAction({
         event,
-        hasNavigation,
+        hasNavigation: keyboardNavigation,
       });
       if (!action) {
         return;
@@ -246,7 +256,7 @@ export function ImageLightbox({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    hasNavigation,
+    keyboardNavigation,
     isVisible,
     onClose,
     onNext,
@@ -259,6 +269,12 @@ export function ImageLightbox({
     return null;
   }
 
+  const navigationButtonClass = cn(
+    "absolute top-1/2 size-11 -translate-y-1/2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white disabled:pointer-events-auto",
+    comparison &&
+      "max-sm:top-auto max-sm:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:translate-y-0",
+  );
+
   return createPortal(
     <div
       ref={attachPanel}
@@ -270,11 +286,13 @@ export function ImageLightbox({
       className={cn(
         "fixed inset-0 z-50 flex h-dvh w-full cursor-zoom-out items-center justify-center overflow-hidden bg-black/70 p-4 outline-none animate-in fade-in-0 duration-150 motion-reduce:animate-none",
         mediaType === "image" && "touch-none",
+        comparison &&
+          "pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
       )}
       onClick={(event) => {
         if (
           event.target === event.currentTarget ||
-          event.target instanceof HTMLImageElement
+          (!comparison && event.target instanceof HTMLImageElement)
         ) {
           onClose();
         }
@@ -283,7 +301,9 @@ export function ImageLightbox({
       <h2 id={titleId} className="sr-only">
         {title}
       </h2>
-      {imageSrc && mediaType === "video" ? (
+      {comparison ? (
+        comparison
+      ) : imageSrc && mediaType === "video" ? (
         <Video
           key={imageSrc}
           src={imageSrc}
@@ -303,13 +323,15 @@ export function ImageLightbox({
       ) : (
         <div
           role="status"
-          aria-label="Loading image"
+          aria-label={t("Loading image")}
           className="flex size-32 flex-col items-center justify-center gap-2 rounded-xl bg-black/35 text-sm text-white/60 sm:size-48"
         >
           <Icon name="Loading" className="size-5 animate-spin" />
-          <span>Loading image…</span>
+          <span>{t("Loading image…")}</span>
         </div>
       )}
+
+      {imageAction}
 
       {hasNavigation ? (
         <>
@@ -317,10 +339,13 @@ export function ImageLightbox({
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute left-[max(0.5rem,env(safe-area-inset-left))] top-1/2 size-11 -translate-y-1/2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white disabled:pointer-events-auto"
+            className={cn(
+              navigationButtonClass,
+              "left-[max(0.5rem,env(safe-area-inset-left))]",
+            )}
             onClick={onPrevious}
             disabled={previousDisabled}
-            aria-label="Previous image"
+            aria-label={t("Previous image")}
           >
             <Icon name="ChevronLeft" className="size-5" />
           </Button>
@@ -328,10 +353,13 @@ export function ImageLightbox({
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-1/2 size-11 -translate-y-1/2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white disabled:pointer-events-auto"
+            className={cn(
+              navigationButtonClass,
+              "right-[max(0.5rem,env(safe-area-inset-right))]",
+            )}
             onClick={onNext}
             disabled={nextDisabled}
-            aria-label="Next image"
+            aria-label={t("Next image")}
           >
             <Icon name="ChevronRight" className="size-5" />
           </Button>
@@ -354,7 +382,9 @@ export function ImageLightbox({
         className="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] size-11 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
         onClick={onClose}
         aria-label={
-          mediaType === "video" ? "Close video preview" : "Close image preview"
+          mediaType === "video"
+            ? t("Close video preview")
+            : t("Close image preview")
         }
       >
         <Icon name="X" className="size-5" />

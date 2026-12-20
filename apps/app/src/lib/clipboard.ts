@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 import { z } from "zod";
 import { useCopiedFeedback } from "@pult/shared-ui/copy-button";
 import { appToast } from "@/components/ui/app-toast";
+import { english, useTranslate, type Translate } from "@/lib/i18n";
 import { getPultDesktopInfo } from "@/lib/pult-desktop";
 import { getNativeShell } from "@/lib/native-shell/native-shell";
 import { buildMessageClipboardHtml } from "./message-clipboard";
@@ -146,7 +147,13 @@ async function copyTextAndImageToClipboard(
   imageUrl: string,
 ): Promise<boolean> {
   const shell = getNativeShell();
-  const image = new URL(imageUrl, window.location.href);
+  if (typeof window === "undefined") return false;
+  let image: URL;
+  try {
+    image = new URL(imageUrl, window.location.href);
+  } catch {
+    return false;
+  }
   const absoluteImageUrl = image.href;
   const html = text ? buildMessageClipboardHtml(text, absoluteImageUrl) : "";
   if (html && shell?.copyRichText) {
@@ -197,27 +204,37 @@ async function copyTextAndImageToClipboard(
   }
 }
 
-export async function copyToClipboardWithToast(
+async function copyWithFeedback(
   text: string,
-  {
-    successMessage = "Copied",
-    errorMessage = "Failed to copy",
+  options: CopyToClipboardOptions,
+  t: Translate,
+): Promise<"copied" | "text-only" | "failed"> {
+  const {
+    successMessage = t("Copied"),
+    errorMessage = t("Failed to copy"),
     imageUrl,
-  }: CopyToClipboardOptions = {},
-): Promise<boolean> {
+  } = options;
   const copied = imageUrl
     ? await copyTextAndImageToClipboard(text, imageUrl)
     : await copyToClipboard({ text });
   if (copied) {
     if (successMessage) appToast.success(successMessage);
-    return true;
+    return "copied";
   }
   if (imageUrl && text && (await copyToClipboard({ text }))) {
-    appToast.success("Copied text; image could not be copied");
-    return true;
+    appToast.success(t("Copied text; image could not be copied"));
+    return "text-only";
   }
   if (errorMessage) appToast.error(errorMessage);
-  return false;
+  return "failed";
+}
+
+export async function copyToClipboardWithToast(
+  text: string,
+  options: CopyToClipboardOptions = {},
+  t: Translate = english,
+): Promise<boolean> {
+  return (await copyWithFeedback(text, options, t)) !== "failed";
 }
 
 export interface ClipboardCopyOptions extends CopyToClipboardOptions {
@@ -227,20 +244,28 @@ export interface ClipboardCopyOptions extends CopyToClipboardOptions {
 export function useClipboardCopy({
   text,
   successMessage = null,
-  errorMessage = "Failed to copy",
+  errorMessage,
   imageUrl,
 }: ClipboardCopyOptions) {
+  const t = useTranslate();
   const { copied, markCopied } = useCopiedFeedback();
+  const [textOnly, setTextOnly] = useState(false);
+  const pending = useRef(false);
 
   const copy = useCallback(async () => {
-    if ((!text && !imageUrl) || copied) return;
-    const success = await copyToClipboardWithToast(text, {
-      successMessage,
-      errorMessage,
-      imageUrl,
+    if ((!text && !imageUrl) || copied || pending.current) return;
+    pending.current = true;
+    const result = await copyWithFeedback(
+      text,
+      { successMessage, errorMessage, imageUrl },
+      t,
+    ).finally(() => {
+      pending.current = false;
     });
-    if (success) markCopied();
-  }, [text, imageUrl, copied, successMessage, errorMessage, markCopied]);
+    if (result === "failed") return;
+    setTextOnly(result === "text-only");
+    markCopied();
+  }, [text, imageUrl, copied, successMessage, errorMessage, t, markCopied]);
 
-  return { copied, copy };
+  return { copied, copy, textOnly: copied && textOnly };
 }

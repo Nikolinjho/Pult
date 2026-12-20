@@ -640,6 +640,7 @@ describe("decodeCodexInteractiveRequest", () => {
           kind: "permission_grant",
           itemId: "item-permissions",
           toolName: null,
+          allowOnceScope: "turn",
           permissions: {
             network: { enabled: true },
             fileSystem: {
@@ -824,16 +825,35 @@ describe("buildCodexInteractiveResponse", () => {
     });
   });
 
-  it("maps permission grants back to Codex responses", () => {
-    expect(
-      buildCodexInteractiveResponse({
-        payload: {
-          kind: "approval",
-          subject: {
-            kind: "permission_grant",
-            itemId: "item-permissions",
-            toolName: null,
-            permissions: {
+  it.each([
+    ["allow_once", "turn"],
+    ["allow_for_session", "session"],
+  ] as const)(
+    "выдаёт запрошенные права при %s со сроком %s",
+    (decision, scope) => {
+      expect(
+        buildCodexInteractiveResponse({
+          payload: {
+            kind: "approval",
+            subject: {
+              kind: "permission_grant",
+              itemId: "item-permissions",
+              toolName: null,
+              allowOnceScope: "turn",
+              permissions: {
+                network: { enabled: true },
+                fileSystem: {
+                  read: ["/tmp/project/README.md"],
+                  write: [],
+                },
+              },
+            },
+            reason: "Need network access",
+            availableDecisions: ["allow_once", "allow_for_session", "deny"],
+          },
+          resolution: {
+            decision,
+            grantedPermissions: {
               network: { enabled: true },
               fileSystem: {
                 read: ["/tmp/project/README.md"],
@@ -841,31 +861,19 @@ describe("buildCodexInteractiveResponse", () => {
               },
             },
           },
-          reason: "Need network access",
-          availableDecisions: ["allow_once", "allow_for_session", "deny"],
-        },
-        resolution: {
-          decision: "allow_for_session",
-          grantedPermissions: {
-            network: { enabled: true },
-            fileSystem: {
-              read: ["/tmp/project/README.md"],
-              write: [],
-            },
+        }),
+      ).toEqual({
+        permissions: {
+          network: { enabled: true },
+          fileSystem: {
+            read: ["/tmp/project/README.md"],
+            write: null,
           },
         },
-      }),
-    ).toEqual({
-      permissions: {
-        network: { enabled: true },
-        fileSystem: {
-          read: ["/tmp/project/README.md"],
-          write: null,
-        },
-      },
-      scope: "session",
-    });
-  });
+        scope,
+      });
+    },
+  );
 
   it("maps a user-question answer back to Codex option labels and free text", () => {
     expect(

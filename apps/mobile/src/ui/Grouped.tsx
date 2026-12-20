@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { IconPressable as Pressable } from "@/ui/IconMotion";
+import { View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "./cn";
 import { Icon, isIconName, type IconName } from "./Icon";

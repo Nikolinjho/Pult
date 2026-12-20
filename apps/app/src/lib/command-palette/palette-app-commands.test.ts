@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppCommandId } from "@pult/domain";
+import { english, translateRussian } from "@/lib/i18n";
+import { rankPaletteActions } from "./palette-ranking";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 import {
   buildAppCommandActions,
@@ -51,6 +53,46 @@ describe("PALETTE_COMMAND_IDS", () => {
 });
 
 describe("buildAppCommandActions", () => {
+  it.each([
+    ["  DAEMON  ", "logs.openServerDaemon"],
+    ["daemon logs", "logs.openServerDaemon"],
+    ["журнал", "logs.openServerDaemon"],
+    ["лог", "logs.openServerDaemon"],
+    ["address", "browser.focusLocation"],
+    ["URL", "browser.focusLocation"],
+    ["АДРЕС", "browser.focusLocation"],
+    ["тред", "thread.new"],
+    ["создать тред", "thread.new"],
+    ["New thread", "thread.new"],
+  ])(
+    "находит «%s» на обоих языках и сохраняет контекст команды",
+    (query, id) => {
+      for (const translate of [english, translateRussian]) {
+        const target = new EventTarget();
+        const dispatch = vi.fn();
+        const actions = buildAppCommandActions({
+          target,
+          translate,
+          isCommandAvailable: () => true,
+          dispatch,
+          shortcuts: new Map(),
+        });
+        const results = rankPaletteActions({ actions, query, recentIds: [] });
+        const [match] = results;
+        expect(match?.action.id).toBe(`app:${id}`);
+        match?.action.run();
+        expect(dispatch).toHaveBeenCalledWith(id, target);
+      }
+    },
+  );
+
+  it("не выводит недоступные команды по ключевым словам", () => {
+    const { actions } = build(["thread.new"]);
+    expect(
+      rankPaletteActions({ actions, query: "daemon", recentIds: [] }),
+    ).toEqual([]);
+  });
+
   it("lists only commands that apply right now", () => {
     const { actions } = build(["thread.new", "panel.toggle"]);
     expect(actions.map((action) => action.title)).toEqual([

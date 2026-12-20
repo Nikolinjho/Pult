@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getUiPreferenceDefault, parseUiPreferenceValue } from "@pult/domain";
 import type {
   PultPluginApi,
   ExperimentalPluginRpcCaller,
@@ -15,6 +16,7 @@ import {
   type ClientNotification,
   type ClientNotificationDismissal,
   type DeliveryChannel,
+  type EventSound,
   type ForegroundMode,
   type NotificationActions,
   type PushSubscription,
@@ -123,7 +125,7 @@ interface OutgoingNotification {
   body: string;
   kind: PushNotificationData["kind"];
   thread: { id: string; projectId: string } | null;
-  actions: NotificationActions | null;
+  interaction: PendingInteraction | null;
 }
 
 export interface ExpoAlertPushMessage {
@@ -208,6 +210,7 @@ export interface CreatePushSenderArgs {
     id: string;
     parentThreadId: string | null;
   }): Promise<NotificationLevel>;
+  getEventSound(kind: PushNotificationKind): Promise<EventSound>;
   getDeliverySettings(): Promise<DeliverySettings>;
   getPresence(): PresenceSnapshot;
   fetch?: PushSenderFetch;
@@ -432,11 +435,25 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
       body: preview || FALLBACK_BODIES[resolved.kind],
       kind: resolved.kind,
       thread,
-      actions:
-        resolved.interaction === null
-          ? null
-          : notificationActionsFor(resolved.interaction),
+      interaction: resolved.interaction,
     });
+  }
+
+  async function localizedActions(
+    interaction: PendingInteraction,
+  ): Promise<NotificationActions | null> {
+    const key = "appearance.language";
+    let language = getUiPreferenceDefault(key);
+    if (interaction.payload.kind === "approval") {
+      try {
+        const { preferences } = await pult.sdk.system.uiPreferences.list();
+        const parsed = parseUiPreferenceValue(key, preferences[key]?.value);
+        if (parsed.success) language = parsed.value;
+      } catch {
+        pult.log.warn("Could not read the language for notification buttons.");
+      }
+    }
+    return notificationActionsFor(interaction, language);
   }
 
   async function deliver(
@@ -458,13 +475,23 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
     if (config.webEnabled && reachAwayChannels) channels.push("web");
     if (config.desktopEnabled) channels.push("desktop");
     if (channels.length > 0) {
+      const [eventSound, actions] = await Promise.all([
+        config.desktopEnabled && notification.kind !== SENT_NOTIFICATION_KIND
+          ? args.getEventSound(notification.kind).catch(() => "Silent" as const)
+          : null,
+        config.notificationActions && notification.interaction !== null
+          ? localizedActions(notification.interaction)
+          : null,
+      ]);
       pult.realtime.publish(CLIENT_NOTIFICATION_CHANNEL, {
         id: randomUUID(),
         title,
         body,
         threadId: notification.thread?.id ?? null,
         channels,
-        actions: config.notificationActions ? notification.actions : null,
+        kind: notification.kind,
+        eventSound,
+        actions,
       } satisfies ClientNotification);
     }
     const rows =
@@ -572,7 +599,7 @@ export function createPushSender(args: CreatePushSenderArgs): PushSender {
       body: input.body,
       kind: SENT_NOTIFICATION_KIND,
       thread,
-      actions: null,
+      interaction: null,
     });
     const tracked = delivery.then(
       () => undefined,

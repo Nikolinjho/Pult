@@ -1,4 +1,4 @@
-import { macNotificationSoundSchema } from "@pult/desktop-contract";
+import { macEventSoundSchema } from "@pult/desktop-contract";
 import { randomUUID } from "node:crypto";
 import {
   PluginCliError,
@@ -14,13 +14,15 @@ import {
   approvalDecisionSchema,
   CLIENT_NOTIFICATION_CHANNEL,
   clientChannelSchema,
+  DEFAULT_EVENT_SOUNDS,
   DEFAULT_EXPO_PUSH_URL,
   DEFAULT_FOREGROUND_MODE,
-  DEFAULT_MAC_NOTIFICATION_SOUND,
   DEVICE_LABEL_MAX_LENGTH,
+  EVENT_SOUNDS_TAG,
   EXPO_PUSH_TOKEN_MAX_LENGTH,
   FOREGROUND_MODE_LABELS,
   foregroundModeSchema,
+  macSoundSettingSchema,
   NOTIFICATION_BODY_MAX_LENGTH,
   NOTIFICATION_TITLE_MAX_LENGTH,
   pushNotificationsRpcContract,
@@ -37,6 +39,7 @@ import {
   NOTIFICATION_LEVEL_LABELS,
   notificationLevelSchema,
   ownNotificationLevelSchema,
+  type PushNotificationKind,
   type ThreadNotifications,
 } from "./preferences.js";
 import {
@@ -199,10 +202,11 @@ export function createPushNotificationsPlugin(
       macSound: {
         type: "select",
         label: "Mac notification sound",
-        description: "Choose the sound macOS plays for Pult notifications.",
-        options: [...macNotificationSoundSchema.options],
-        default: DEFAULT_MAC_NOTIFICATION_SOUND,
-        experimental_schema: macNotificationSoundSchema,
+        description:
+          "Auto uses the background event sounds below. Other choices apply to all notifications.",
+        options: [...macSoundSettingSchema.options],
+        default: "Auto",
+        experimental_schema: macSoundSettingSchema,
       },
       defaultLevel: {
         type: "select",
@@ -258,7 +262,16 @@ export function createPushNotificationsPlugin(
       ...(options.createId === undefined ? {} : { createId: options.createId }),
     });
     const presence = createPresence(options.now);
+
+    async function getEventSound(kind: PushNotificationKind) {
+      const stored = await pult.storage.kv.get<unknown>(`event-sound:${kind}`);
+      return (
+        macEventSoundSchema.safeParse(stored).data ?? DEFAULT_EVENT_SOUNDS[kind]
+      );
+    }
+
     const sender = createPushSender({
+      getEventSound,
       pult,
       subscriptions,
       getDeliverySettings: async () => {
@@ -325,6 +338,8 @@ export function createPushNotificationsPlugin(
         body: "You’ll be notified when a thread needs your attention.",
         threadId: null,
         channels: [channel],
+        kind: "message",
+        eventSound: null,
         actions: null,
       } satisfies ClientNotification);
       return { ok: true as const };
@@ -369,6 +384,16 @@ export function createPushNotificationsPlugin(
         return { ok: true as const };
       },
       "notifications.test": ({ channel }) => sendTest(channel),
+      "notificationSounds.get": async () => ({
+        "pending-interaction": await getEventSound("pending-interaction"),
+        "turn-finished": await getEventSound("turn-finished"),
+        "thread-error": await getEventSound("thread-error"),
+      }),
+      "notificationSounds.set": async ({ kind, sound }) => {
+        await pult.storage.kv.set(`event-sound:${kind}`, sound);
+        pult.rpc.experimental_invalidate([EVENT_SOUNDS_TAG]);
+        return { ok: true as const };
+      },
       "pushSubscriptions.list": async () => ({
         subscriptions: await subscriptions.listSummaries(),
       }),

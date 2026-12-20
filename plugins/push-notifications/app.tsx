@@ -1,4 +1,3 @@
-import { macNotificationSoundSchema } from "@pult/desktop-contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   definePluginApp,
@@ -13,6 +12,7 @@ import {
   CLIENT_NOTIFICATION_CHANNEL,
   CLIENT_NOTIFICATION_DISMISS_CHANNEL,
   foregroundModeSchema,
+  macSoundSettingSchema,
   type pushNotificationsRpcContract,
 } from "./contract.js";
 import {
@@ -20,6 +20,7 @@ import {
   createClientDelivery,
   notificationPermission,
 } from "./client.js";
+import { EventSoundSettings } from "./EventSoundSettings.js";
 import { notificationsThreadAction } from "./notificationsAction.js";
 
 function NotificationDelivery() {
@@ -70,7 +71,7 @@ function NotificationDelivery() {
   useRealtime(CLIENT_NOTIFICATION_CHANNEL, (payload) => {
     const channel = clientChannel();
     const enabled = channel !== null && values?.[`${channel}Enabled`] === true;
-    const sound = macNotificationSoundSchema.safeParse(values?.macSound);
+    const sound = macSoundSettingSchema.safeParse(values?.macSound);
     const foreground = foregroundModeSchema.safeParse(values?.foregroundMode);
     void delivery.current
       ?.deliver(payload, enabled, sound.data, foreground.data)
@@ -191,6 +192,13 @@ export default definePluginApp((app) => {
     title: "Notifications on this device",
     description: "Allow notifications or send a test notification to this browser or desktop app.",
     component: NotificationSettings,
+  });
+  app.slots.settingsSection({
+    id: "notification-sounds",
+    title: "Background event sounds on macOS",
+    description:
+      "Choose sounds for input requests, completed turns and errors. The speaker plays a preview on this device.",
+    component: EventSoundSettings,
   });
   app.slots.experimental_threadAction(notificationsThreadAction);
 });

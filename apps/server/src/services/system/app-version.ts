@@ -1,8 +1,13 @@
 import type { AppInstallKind } from "@pult/config/app-install";
+import { recordInstalledAppVersion, type DbConnection } from "@pult/db";
 import semver from "semver";
 import { z } from "zod";
 import type { SystemVersionResponse } from "@pult/server-contract";
 import type { GithubRepository } from "./app-repository.js";
+import {
+  fetchPublishedChanges,
+  type PublishedChanges,
+} from "./app-version-changes.js";
 import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
 
 const RELEASE_TIMEOUT_MS = 5_000;
@@ -22,10 +27,12 @@ export interface AppVersionService {
 }
 
 interface AppVersionGetSystemVersionArgs {
+  includeChanges?: boolean;
   forceRefresh?: boolean;
 }
 
 interface CreateAppVersionServiceArgs {
+  db?: DbConnection;
   installKind: AppInstallKind | null;
   sourceCommit: string | null;
   config: Pick<ServerRuntimeConfig, "appVersion" | "isDevelopment">;
@@ -45,6 +52,21 @@ interface LatestReleaseCacheEntry extends LatestRelease {
   cachedAt: number;
 }
 
+function rateLimitReset(response: Response, now: number): number | null {
+  const { status, headers } = response;
+  const exhausted = headers.get("x-ratelimit-remaining") === "0";
+  const retryAfter = headers.get("retry-after");
+  if (status !== 429 && !(status === 403 && (exhausted || retryAfter !== null)))
+    return null;
+
+  const delay = Number(retryAfter) * 1000;
+  if (Number.isFinite(delay) && delay > 0) return now + delay;
+  const reset = Number(headers.get("x-ratelimit-reset")) * 1000;
+  return exhausted && Number.isFinite(reset) && reset > now
+    ? reset
+    : now + 60_000;
+}
+
 export function createAppVersionService(
   args: CreateAppVersionServiceArgs,
 ): AppVersionService {
@@ -58,9 +80,82 @@ export function createAppVersionService(
   const installKind = args.installKind;
   const sourceCommit = args.sourceCommit;
   const repository = args.repository;
+  const installed = semver.valid(config.appVersion);
+  const previous =
+    !config.isDevelopment &&
+    args.db &&
+    installed &&
+    !semver.prerelease(installed)
+      ? semver.valid(recordInstalledAppVersion(args.db, installed))
+      : null;
+  const previousVersion =
+    previous && installed && semver.lt(previous, installed) ? previous : null;
 
   let cache: LatestReleaseCacheEntry | null = null;
   let inflight: Promise<LatestRelease | null> | null = null;
+  let apiLimitedUntil = 0;
+  let changesCache: { data: PublishedChanges; cachedAt: number } | null = null;
+  let changesRequest: Promise<PublishedChanges> | null = null;
+
+  async function getChanges(
+    target: GithubRepository,
+    from: string,
+    force: boolean,
+  ): Promise<PublishedChanges> {
+    if (
+      !force &&
+      changesCache?.data.complete &&
+      now() - changesCache.cachedAt < cacheTtlMs
+    )
+      return changesCache.data;
+    if (changesRequest) return changesRequest;
+    if (now() < apiLimitedUntil)
+      return { complete: false, releases: changesCache?.data.releases ?? [] };
+    changesRequest = fetchPublishedChanges({
+      repository: target,
+      from,
+      to: config.appVersion,
+      fetchImpl,
+      signal: AbortSignal.timeout(RELEASE_TIMEOUT_MS),
+      logger,
+      onHttpError(response) {
+        const reset = rateLimitReset(response, now());
+        if (reset !== null) apiLimitedUntil = reset;
+      },
+    });
+    try {
+      const data = await changesRequest;
+      if (data.complete || data.releases.length > 0)
+        changesCache = { data, cachedAt: now() };
+      return data;
+    } finally {
+      changesRequest = null;
+    }
+  }
+
+  async function fetchReleaseRedirect(
+    target: GithubRepository,
+    signal: AbortSignal,
+  ): Promise<LatestRelease | null> {
+    const releases = `https://github.com/${target.owner}/${target.name}/releases`;
+    const response = await fetchImpl(`${releases}/latest`, {
+      method: "HEAD",
+      redirect: "manual",
+      signal,
+    });
+    const url = response.headers.get("location");
+    const prefix = `${releases}/tag/`;
+    if (response.status === 302 && url?.startsWith(prefix)) {
+      const tag = url.slice(prefix.length);
+      const version = semver.valid(tag);
+      if (version && /^v?\d+\.\d+\.\d+$/u.test(tag)) return { version, url };
+    }
+    logger.warn(
+      { status: response.status, url: `${releases}/latest` },
+      "GitHub did not redirect to a stable release of this repository",
+    );
+    return null;
+  }
 
   async function fetchLatestRelease(
     target: GithubRepository,
@@ -72,11 +167,19 @@ export function createAppVersionService(
       RELEASE_TIMEOUT_MS,
     );
     try {
+      if (now() < apiLimitedUntil)
+        return await fetchReleaseRedirect(target, controller.signal);
       const response = await fetchImpl(releaseUrl, {
         headers: { accept: "application/vnd.github+json" },
         signal: controller.signal,
       });
       if (!response.ok) {
+        const reset = rateLimitReset(response, now());
+        if (reset !== null) {
+          apiLimitedUntil = reset;
+          await response.body?.cancel();
+          return await fetchReleaseRedirect(target, controller.signal);
+        }
         logger.warn(
           { status: response.status, url: releaseUrl },
           "Failed to fetch the latest GitHub release",
@@ -169,6 +272,15 @@ export function createAppVersionService(
       const release = await getLatestRelease(repository, {
         forceRefresh: args.forceRefresh,
       });
+      if (previousVersion) {
+        baseResponse.previousVersion = previousVersion;
+        if (args.includeChanges)
+          baseResponse.changes = await getChanges(
+            repository,
+            previousVersion,
+            args.forceRefresh === true,
+          );
+      }
       if (release === null) {
         return baseResponse;
       }

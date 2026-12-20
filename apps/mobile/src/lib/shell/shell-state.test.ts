@@ -95,20 +95,68 @@ describe("resolveShellScreenState", () => {
     expect(state.action).toBe("retry");
   });
 
-  it("reports a failed load with a retry", () => {
+  it("предлагает повторить загрузку страницы после сбоя", () => {
     const state = resolveShellScreenState({
       ...BASE,
       hasProfile: true,
       session: AUTHENTICATED,
-      load: { kind: "failed", detail: "The network connection was lost." },
+      load: { kind: "failed" },
     });
     expect(state).toEqual({
       kind: "error",
       title: "The page did not load",
-      detail: "The network connection was lost.",
+      detail: "Check the server address and your network connection.",
       action: "retry",
     });
   });
+
+  it.each(["ru", "en"] as const)(
+    "не показывает данные сеанса при повторном сбое (%s)",
+    (language) => {
+      const input = {
+        ...BASE,
+        hasProfile: true,
+        requiresSession: true,
+        load: { kind: "failed" } as const,
+      };
+      const error = resolveShellScreenState(
+        {
+          ...input,
+          session: {
+            status: "error",
+            detail: "https://login:password@host.example/?token=hidden",
+            retryAt: 1,
+          },
+        },
+        language,
+      );
+      expect(error).toMatchObject({
+        kind: "error",
+        title:
+          language === "ru" ? "Сервер недоступен" : "Cannot reach this server",
+        action: "retry",
+      });
+      expect(JSON.stringify(error)).not.toMatch(/login|password|token|hidden/u);
+      const auth = resolveShellScreenState(
+        {
+          ...input,
+          session: { status: "auth-required", detail: "private" },
+        },
+        language,
+      );
+      expect(auth).toMatchObject({ kind: "error", action: "re-pair" });
+      expect(JSON.stringify(auth)).not.toContain("private");
+      expect(
+        resolveShellScreenState({ ...input, session: AUTHENTICATED }, language),
+      ).toMatchObject({
+        kind: "error",
+        title:
+          language === "ru"
+            ? "Страница не загрузилась"
+            : "The page did not load",
+      });
+    },
+  );
 
   it("shows the server's own error page instead of replacing it", () => {
     expect(

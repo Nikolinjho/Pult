@@ -1,4 +1,7 @@
+import type { InterfaceLanguage } from "@pult/domain";
+
 interface FormatRelativeTimeArgs {
+  language?: InterfaceLanguage;
   timestamp: number;
   now: number;
 }
@@ -11,26 +14,31 @@ const WEEK_MS = 7 * DAY_MS;
 export function formatRecentTime({
   timestamp,
   now,
+  language,
 }: FormatRelativeTimeArgs): string | null {
+  const ru = language === "ru";
   const diffMs = now - timestamp;
   if (diffMs < MINUTE_MS) {
-    return "just now";
+    return ru ? "только что" : "just now";
   }
   if (diffMs < HOUR_MS) {
-    return `${Math.floor(diffMs / MINUTE_MS)}m ago`;
+    const minutes = Math.floor(diffMs / MINUTE_MS);
+    return ru ? `${minutes} мин назад` : `${minutes}m ago`;
   }
   if (diffMs < DAY_MS) {
-    return `${Math.floor(diffMs / HOUR_MS)}h ago`;
+    const hours = Math.floor(diffMs / HOUR_MS);
+    return ru ? `${hours} ч назад` : `${hours}h ago`;
   }
   const days = Math.floor(diffMs / DAY_MS);
   if (days === 1) {
-    return "Yesterday";
+    return ru ? "Вчера" : "Yesterday";
   }
   if (diffMs < WEEK_MS) {
-    return `${days}d ago`;
+    return ru ? `${days} дн. назад` : `${days}d ago`;
   }
   if (diffMs < 5 * WEEK_MS) {
-    return `${Math.floor(diffMs / WEEK_MS)}w ago`;
+    const weeks = Math.floor(diffMs / WEEK_MS);
+    return ru ? `${weeks} нед. назад` : `${weeks}w ago`;
   }
   return null;
 }
@@ -38,7 +46,7 @@ export function formatRecentTime({
 export function formatRelativeTime(args: FormatRelativeTimeArgs): string {
   return (
     formatRecentTime(args) ??
-    new Date(args.timestamp).toLocaleDateString(undefined, {
+    new Date(args.timestamp).toLocaleDateString(args.language, {
       month: "short",
       day: "numeric",
     })

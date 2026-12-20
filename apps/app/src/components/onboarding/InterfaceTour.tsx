@@ -29,7 +29,13 @@ import {
 } from "./interface-tour-targets";
 import { useInterfaceTourTargets } from "./useInterfaceTourTargets";
 
-export function InterfaceTour({ onClose }: { onClose: () => void }) {
+type TourResult = "finished" | "closed";
+
+interface InterfaceTourProps {
+  onClose: (result: TourResult) => void;
+}
+
+export function InterfaceTour({ onClose }: InterfaceTourProps) {
   const { isRootView, isThreadView } = useRouteState();
   if (!isRootView && !isThreadView) {
     return <Navigate to={getRootComposeRoutePath()} />;
@@ -37,13 +43,14 @@ export function InterfaceTour({ onClose }: { onClose: () => void }) {
   return <TourOverlay onClose={onClose} />;
 }
 
-function TourOverlay({ onClose }: { onClose: () => void }) {
+function TourOverlay({ onClose }: InterfaceTourProps) {
   const copy = useInterfaceTourCopy();
   const overlay = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  const [open, setOpen] = useState(true);
-  const close = useCallback(() => setOpen(false), []);
+  const [result, setResult] = useState<TourResult | null>(null);
+  const open = result === null;
+  const close = useCallback(() => setResult("closed"), []);
   const compact = useIsCompactViewport();
   const { isContentRealized } = useResponsiveDrawerRealization({
     open,
@@ -65,7 +72,7 @@ function TourOverlay({ onClose }: { onClose: () => void }) {
   const next = () => {
     const following = steps[index + 1];
     if (following) setSelected(following.id);
-    else close();
+    else setResult("finished");
   };
 
   useBrowserDimmingOverlay(open);
@@ -85,8 +92,8 @@ function TourOverlay({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener("focusin", retainFocus);
   }, [open]);
   useEffect(() => {
-    if (!open) onClose();
-  }, [open, onClose]);
+    if (result !== null) onClose(result);
+  }, [result, onClose]);
 
   if (!open) return null;
   return createPortal(

@@ -3,6 +3,7 @@ import {
   type AccountServerWithUrl,
   type ConnectCredential,
 } from "@pult/connect-client";
+import type { InterfaceLanguage } from "@pult/domain";
 import { useCallback, useEffect, useState } from "react";
 import { describeEnrollmentError, type EnrollmentFailure } from "./enrollment";
 
@@ -12,7 +13,10 @@ export type AccountServersState =
   | { status: "ready"; servers: AccountServerWithUrl[]; selfHandle: string }
   | { status: "error"; failure: EnrollmentFailure };
 
-export function useAccountServers(credential: ConnectCredential | null): {
+export function useAccountServers(
+  credential: ConnectCredential | null,
+  language: InterfaceLanguage,
+): {
   state: AccountServersState;
   reload: () => void;
 } {
@@ -49,13 +53,16 @@ export function useAccountServers(credential: ConnectCredential | null): {
         if (cancelled) return;
         setSettled({
           key: requestKey,
-          state: { status: "error", failure: describeEnrollmentError(error) },
+          state: {
+            status: "error",
+            failure: describeEnrollmentError(error, language),
+          },
         });
       });
     return () => {
       cancelled = true;
     };
-  }, [serverUrl, handle, secret, nonce]);
+  }, [serverUrl, handle, secret, nonce, language]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   const state: AccountServersState =

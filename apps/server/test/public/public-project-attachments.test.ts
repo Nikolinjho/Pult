@@ -11,17 +11,54 @@ async function upload(
   projectId: string,
   file: File,
   extraField?: [string, string],
+  uploadId?: string,
 ): Promise<Response> {
   const form = new FormData();
   form.set("file", file);
   if (extraField) form.set(...extraField);
   return app.request(`/api/v1/projects/${projectId}/attachments`, {
     body: form,
+    ...(uploadId === undefined ? {} : { headers: { "X-Pult-Upload-Id": uploadId } }),
     method: "POST",
   });
 }
 
 describe("public project attachments", () => {
+  it("возвращает тот же путь после потери ответа только для того же файла и ID", async () => {
+    await withTestHarness(async (harness) => {
+      const { host } = seedHostSession(harness.deps, { id: "host-retry" });
+      const { project } = seedProjectWithSource(harness.deps, {
+        hostId: host.id,
+      });
+      const put = async (id: string, text = "one", name = "draft.txt") => {
+        const response = await upload(
+          harness.app,
+          project.id,
+          new File([text], name, { type: "text/plain" }),
+          undefined,
+          id,
+        );
+        expect(response.status).toBe(201);
+        return uploadedPromptAttachmentSchema.parse(await readJson(response));
+      };
+      const original = await put("attempt-1");
+      expect(await put("attempt-1")).toEqual(original);
+      expect((await put("attempt-2")).path).not.toBe(original.path);
+      expect((await put("attempt-1", "two")).path).not.toBe(original.path);
+      expect((await put("attempt-1", "one", "other.txt")).path).not.toBe(
+        original.path,
+      );
+      const invalid = await upload(
+        harness.app,
+        project.id,
+        new File(["one"], "draft.txt"),
+        undefined,
+        "../invalid",
+      );
+      expect(invalid.status).toBe(400);
+    });
+  });
+
   it("preserves text and binary bytes plus upload filename and MIME metadata", async () => {
     await withTestHarness(async (harness) => {
       const { host } = seedHostSession(harness.deps, {

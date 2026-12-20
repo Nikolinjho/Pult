@@ -14,6 +14,10 @@ import {
   wrappedIndex,
 } from "./attachments";
 import { Icon } from "@/components/ui/icon";
+import {
+  AttachmentMentionHandle,
+  type AttachmentMentionAction,
+} from "./AttachmentMentionHandle";
 
 function resolveAttachmentPreviewSrc(
   renderer: ExperimentalComposerRendererApi,
@@ -30,6 +34,7 @@ interface AttachmentPreviewProps {
   attachments: readonly ComposerAttachment[];
   pendingUploads?: readonly PendingAttachmentUpload[];
   compact?: boolean;
+  mentionAction?: AttachmentMentionAction;
   attachmentProjectId?: string;
   expandedImageIndex: number | null;
   onExpandedImageIndexChange: (index: number | null) => void;
@@ -82,13 +87,17 @@ function ImageUploadPreview({ file }: { file: File }) {
   );
 }
 
-function FileAttachmentName({ name, path }: { name: string; path: string }) {
-  const resolveMentionLink = useComposerRenderer().input.resolveMentionLink;
-  const open = resolveMentionLink({ kind: "attachment", path, label: name });
-  if (!open) {
-    return <span className="truncate">{name}</span>;
-  }
-  return (
+function FileAttachmentName({
+  attachment,
+  action,
+}: {
+  attachment: ComposerAttachment;
+  action: AttachmentMentionAction | undefined;
+}) {
+  const { name, path } = attachment;
+  const mention = { kind: "attachment" as const, path, label: name };
+  const open = useComposerRenderer().input.resolveMentionLink(mention);
+  const label = open ? (
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
@@ -97,6 +106,22 @@ function FileAttachmentName({ name, path }: { name: string; path: string }) {
     >
       {name}
     </button>
+  ) : (
+    <span className="truncate">{name}</span>
+  );
+  if (
+    !action ||
+    attachment.hostId !== undefined ||
+    /\.(?:avif|bmp|gif|heic|heif|ico|jfif|jpe?g|png|svgz?|tiff?|webp)$/iu.test(
+      name,
+    )
+  ) {
+    return label;
+  }
+  return (
+    <AttachmentMentionHandle {...action} mention={mention}>
+      {label}
+    </AttachmentMentionHandle>
   );
 }
 
@@ -123,6 +148,7 @@ export function AttachmentPreview({
   attachments,
   pendingUploads = [],
   compact = false,
+  mentionAction,
   attachmentProjectId,
   expandedImageIndex,
   onExpandedImageIndexChange,
@@ -260,8 +286,8 @@ export function AttachmentPreview({
                   className={FILE_ATTACHMENT_PILL_CLASS}
                 >
                   <FileAttachmentName
-                    name={attachment.name}
-                    path={attachment.path}
+                    attachment={attachment}
+                    action={mentionAction}
                   />
                   {onRemoveAttachment ? (
                     <span className="relative size-4 shrink-0">

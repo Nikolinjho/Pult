@@ -75,10 +75,15 @@ function measured(
 ): ProviderUsage {
   return {
     status: "ok",
+    observedAt: Date.now(),
     accountEmail: email,
     planLabel,
     windows: [
       {
+        id: "weekly",
+        historyId: "weekly",
+        kind: "weekly",
+        model: null,
         label: "Weekly limit",
         usedPercent,
         resetsAt: futureIso(usedPercent > 90 ? 18 : 83),
@@ -125,16 +130,25 @@ function twoWindows(
 ): ProviderUsage {
   return {
     status: "ok",
+    observedAt: Date.now(),
     accountEmail: email,
     planLabel,
     windows: [
       {
+        id: "five-hour",
+        historyId: "five-hour",
+        kind: "five-hour",
+        model: null,
         label: "Five-hour limit",
         usedPercent: fiveHour,
         resetsAt: futureIso(3),
         cost: null,
       },
       {
+        id: "weekly",
+        historyId: "weekly",
+        kind: "weekly",
+        model: null,
         label: "Weekly limit",
         usedPercent: weekly,
         resetsAt: futureIso(83),
@@ -208,10 +222,19 @@ function liveUsage(
 ): ProviderUsage {
   return {
     status: "ok",
+    observedAt: Date.now(),
     accountEmail: email,
     planLabel,
     windows: windows.map(([label, usedPercent, resetHours]) => ({
       label,
+      id: label,
+      historyId: label,
+      kind: label.startsWith("Weekly")
+        ? "weekly"
+        : label.startsWith("Five-hour")
+          ? "five-hour"
+          : "custom",
+      model: label.split(" · ")[1] ?? null,
       usedPercent,
       resetsAt: futureIso(resetHours),
       cost: null,

@@ -78,12 +78,19 @@ export const macNotificationSoundSchema = z.enum([
   "Silent",
 ]);
 
+export const macEventSoundSchema = z.enum([
+  "Silent",
+  "TwoNotes",
+  "Chime",
+  "Descending",
+]);
+
 export const desktopNotificationSchema = z
   .object({
     tag: z.string().min(1).max(512),
     title: z.string().min(1).max(256),
     body: z.string().max(2048),
-    sound: macNotificationSoundSchema,
+    sound: z.union([macNotificationSoundSchema, macEventSoundSchema]),
   })
   .strict();
 
@@ -158,6 +165,7 @@ export interface PultDesktopApi extends PultDesktopInfo {
   checkForUpdates(): Promise<PultDesktopInfo>;
   getInfo(): Promise<PultDesktopInfo>;
   focusWindow?(): void;
+  notificationEventSounds?: readonly DesktopNotificationRequest["sound"][];
   showNotification?(notification: DesktopNotificationRequest): Promise<boolean>;
   showActionableNotification?(
     notification: DesktopActionableNotificationRequest,

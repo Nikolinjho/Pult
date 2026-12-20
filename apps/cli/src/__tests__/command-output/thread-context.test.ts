@@ -21,6 +21,9 @@ describe("pult thread context", () => {
         estimated: true,
         snapshot: {
           capturedAt: "2026-09-11T12:00:00.000Z",
+          usedTokens: 100,
+          contextWindowTokens: 1_000,
+          autoCompactAtTokens: 850,
           categories: [
             {
               id: "custom",
@@ -45,6 +48,9 @@ describe("pult thread context", () => {
     expect(get).toHaveBeenCalledWith({ param: { id: "thread-1" } });
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "Estimated context: 100 / 1,000 tokens",
+    );
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Until auto-compaction: ≈ 750 tokens (threshold: 850)",
     );
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "Custom category: 100",

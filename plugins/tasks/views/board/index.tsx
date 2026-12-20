@@ -1,7 +1,9 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -11,6 +13,7 @@ import {
   type TaskStatus,
   type TaskThread,
 } from "../../shared/contract.js";
+import { experimental_useUiPreference } from "@pult/plugin-sdk/app";
 import { useTasksRpc } from "../../shell/data.js";
 import { useTasksNavigation } from "../../shell/routes.js";
 import { NewTaskDialog } from "../manage/new-task-dialog.js";
@@ -23,11 +26,22 @@ import {
 } from "./drop-position.js";
 import { PriorityIcon, StatusIcon } from "./icons.js";
 import { EMPTY_META, useBoard, type BoardCardMeta } from "./board-data.js";
+import {
+  canBeParent,
+  canMoveToSubtasks,
+  subtaskDropForPointer,
+  validSubtaskSelection,
+  type SubtaskDrop,
+} from "./subtask-drop.js";
+import { SubtaskAnchor, SubtaskPreview } from "./subtask-preview.js";
 import { STATUS_LABELS } from "../list/lib.js";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
+import { usePrefersReducedMotion } from "@/components/ui/hooks/use-media-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isImeComposing, isNonImeKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 const DRAG_THRESHOLD_PX = 5;
@@ -47,15 +61,22 @@ function groupColumns(tasks: readonly Task[]): ColumnMap {
   return columns;
 }
 
-interface DragState {
-  taskId: string;
+interface PointerPlacement {
   x: number;
   y: number;
   offsetX: number;
   offsetY: number;
   width: number;
-  overStatus: TaskStatus | null;
-  dropIndex: number;
+  height: number;
+}
+
+interface DragState {
+  taskId: string;
+  pointer: PointerPlacement | null;
+  drop:
+    | SubtaskDrop
+    | { kind: "column"; status: TaskStatus; index: number }
+    | null;
 }
 
 function WorkingAgentsChip({ threads }: { threads: TaskThread[] }) {
@@ -79,6 +100,10 @@ interface TaskCardProps {
   task: Task;
   labelsById: Map<string, Label>;
   meta: BoardCardMeta;
+  handle?: ReactNode;
+  preview?: ReactNode;
+  ready?: boolean;
+  error?: string;
   ghost?: boolean;
   dragging?: boolean;
   cardRef?: (element: HTMLDivElement | null) => void;
@@ -90,6 +115,10 @@ function TaskCard({
   task,
   labelsById,
   meta,
+  handle,
+  preview,
+  ready,
+  error,
   ghost = false,
   dragging = false,
   cardRef,
@@ -103,19 +132,27 @@ function TaskCard({
     <div
       ref={cardRef}
       data-task-key={task.key}
+      tabIndex={ghost ? undefined : -1}
       onPointerDown={onPointerDown}
       onClick={onClick}
       className={cn(
         "shrink-0 rounded-lg border border-border bg-card px-2.5 py-2 shadow-2xs select-none",
         ghost
-          ? "rotate-2 shadow-md"
+          ? "rotate-2 shadow-md motion-reduce:rotate-0"
           : "cursor-pointer touch-none hover:border-input",
         dragging && "opacity-40",
+        ready && "border-timeline-accent",
       )}
     >
       <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-        <span className="tabular-nums">{task.key}</span>
+        {handle}
+        <span className="shrink-0 tabular-nums">{task.key}</span>
         <WorkingAgentsChip threads={meta.workingThreads} />
+        {meta.subTotal > 0 && (
+          <span className="ml-auto shrink-0 tabular-nums">
+            {meta.subDone}/{meta.subTotal}
+          </span>
+        )}
       </div>
       <div className="mt-1 line-clamp-2 text-sm leading-snug font-medium">
         {task.title}
@@ -135,12 +172,6 @@ function TaskCard({
             {label.name}
           </span>
         ))}
-        {meta.subTotal > 0 ? (
-          <span className="flex items-center gap-0.5 text-2xs text-muted-foreground">
-            <Icon name="GitBranch" className="size-3" />
-            {meta.subDone}/{meta.subTotal}
-          </span>
-        ) : null}
         {meta.attachmentCount > 0 ? (
           <Icon
             name="Paperclip"
@@ -149,6 +180,12 @@ function TaskCard({
           />
         ) : null}
       </div>
+      {preview}
+      {error && (
+        <p role="alert" className="mt-1.5 text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -178,19 +215,26 @@ interface BoardViewProps {
 }
 
 export function BoardView({ projectId }: BoardViewProps) {
+  return <ProjectBoard key={projectId} projectId={projectId} />;
+}
+
+function ProjectBoard({ projectId }: BoardViewProps) {
   const rpc = useTasksRpc();
   const navigation = useTasksNavigation();
   const board = useBoard(projectId);
+  const dataRef = useRef(board.data);
+  const russian = experimental_useUiPreference("appearance.language") === "ru";
+  const reducedMotion = usePrefersReducedMotion();
+  const [saving, setSaving] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
-  const [columns, setColumns] = useState<ColumnMap | undefined>(undefined);
-  useEffect(() => {
-    setColumns(undefined);
-  }, [projectId]);
-  useEffect(() => {
-    if (board.data) setColumns(groupColumns(board.data.tasks));
-  }, [board.data]);
+  const [snapshot, setSnapshot] = useState<typeof board.data>();
+  const [columns, setColumns] = useState<ColumnMap>();
   const columnsRef = useRef(columns);
-  columnsRef.current = columns;
+  useLayoutEffect(() => {
+    columnsRef.current = columns;
+    dataRef.current = board.data;
+  }, [board.data, columns]);
 
   const [drag, setDrag] = useState<DragState | null>(null);
   const [quickAddStatus, setQuickAddStatus] = useState<TaskStatus | null>(null);
@@ -200,6 +244,21 @@ export function BoardView({ projectId }: BoardViewProps) {
   const suppressClickRef = useRef(false);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanupRef.current?.(), []);
+
+  if (board.data !== snapshot) {
+    setSnapshot(board.data);
+    if (board.data) setColumns(groupColumns(board.data.tasks));
+    if (
+      drag?.drop?.kind === "subtask" &&
+      !validSubtaskSelection(
+        board.data,
+        projectId,
+        drag.taskId,
+        drag.drop.parentId,
+      )
+    )
+      setDrag(null);
+  }
 
   const findDropTarget = (
     x: number,
@@ -267,81 +326,227 @@ export function BoardView({ projectId }: BoardViewProps) {
       }, restoreColumns);
   };
 
-  const handleCardPointerDown = (
-    event: ReactPointerEvent<HTMLDivElement>,
+  const commitSubtask = async (
+    taskId: string,
+    parentId: string,
+    keyboard: boolean,
+  ) => {
+    if (!validSubtaskSelection(dataRef.current, projectId, taskId, parentId))
+      return;
+    setFailure(null);
+    setSaving(taskId);
+    try {
+      const result = await rpc.call("updateTask", {
+        taskId,
+        parentTaskId: parentId,
+      });
+      if (!result.ok) {
+        setFailure(taskId);
+      } else if (keyboard) {
+        cardRefs.current.get(parentId)?.focus();
+      }
+    } catch {
+      setFailure(taskId);
+    } finally {
+      setSaving(null);
+      board.refresh();
+    }
+  };
+
+  const handleSubtaskKey = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
     task: Task,
   ) => {
-    if (event.button !== 0 || dragCleanupRef.current) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const start = {
-      x: event.clientX,
-      y: event.clientY,
-      offsetX: event.clientX - rect.left,
-      offsetY: event.clientY - rect.top,
-      width: rect.width,
-    };
-    let active = false;
+    if (!columns || dragCleanupRef.current || saving || isImeComposing(event))
+      return;
+    const selected =
+      drag?.taskId === task.id && drag.drop?.kind === "subtask"
+        ? drag.drop.parentId
+        : null;
+    const { key } = event;
+    const confirm = key === "Enter" || key === " ";
+    const previous = key === "ArrowUp" || key === "ArrowLeft";
+    if (
+      !previous &&
+      key !== "ArrowDown" &&
+      key !== "ArrowRight" &&
+      !confirm &&
+      key !== "Escape"
+    )
+      return;
+    if (key === "Escape" && !selected) return;
 
-    const updateDrag = (moveEvent: PointerEvent) => {
-      const target = findDropTarget(
-        moveEvent.clientX,
-        moveEvent.clientY,
-        task.id,
+    event.preventDefault();
+    event.stopPropagation();
+    if (confirm && event.repeat) return;
+    if (key === "Escape" || (confirm && selected)) {
+      setDrag(null);
+      if (confirm && selected) void commitSubtask(task.id, selected, true);
+      else
+        event.currentTarget.scrollIntoView({
+          block: "nearest",
+          inline: "nearest",
+        });
+      return;
+    }
+
+    const choices = visibleBoardStatuses(columns)
+      .flatMap((status) => columns[status])
+      .filter((entry) => entry.id === task.id || canBeParent(entry, task));
+    const index = choices.findIndex(
+      (entry) => entry.id === (selected ?? task.id),
+    );
+    const next =
+      choices[
+        (index + (previous || confirm ? -1 : 1) + choices.length) %
+          choices.length
+      ];
+    if (!next || next.id === task.id) {
+      setDrag(null);
+      return;
+    }
+    setFailure(null);
+    setDrag({
+      taskId: task.id,
+      pointer: null,
+      drop: { kind: "subtask", parentId: next.id, amount: 1, ready: true },
+    });
+  };
+
+  const handleCardPointerDown = (
+    event: ReactPointerEvent<HTMLElement>,
+    task: Task,
+    subtask = false,
+  ) => {
+    if (event.button !== 0 || dragCleanupRef.current || saving === task.id)
+      return;
+    const rect = cardRefs.current.get(task.id)?.getBoundingClientRect();
+    if (!rect) return;
+    setDrag(null);
+    suppressClickRef.current = false;
+    const { pointerId, clientX, clientY } = event;
+    const handle = event.currentTarget;
+    if (subtask) handle.setPointerCapture?.(pointerId);
+    let active = false;
+    let previewId: string | null = null;
+
+    const dropAt = (x: number, y: number): DragState["drop"] => {
+      if (!subtask) {
+        const target = findDropTarget(x, y, task.id);
+        return target && { kind: "column", ...target };
+      }
+      const data = dataRef.current;
+      const source = data?.tasks.find((entry) => entry.id === task.id);
+      if (
+        !boardRef.current ||
+        !data ||
+        !source ||
+        !canMoveToSubtasks(data, source, projectId)
+      )
+        return null;
+      return subtaskDropForPointer(
+        source,
+        data.tasks,
+        cardRefs.current,
+        boardRef.current,
+        x,
+        y,
       );
-      setDrag({
-        taskId: task.id,
-        x: moveEvent.clientX,
-        y: moveEvent.clientY,
-        offsetX: start.offsetX,
-        offsetY: start.offsetY,
-        width: start.width,
-        overStatus: target?.status ?? null,
-        dropIndex: target?.index ?? 0,
-      });
     };
 
     const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
+      const { clientX: x, clientY: y } = moveEvent;
       if (!active) {
-        const distance = Math.hypot(
-          moveEvent.clientX - start.x,
-          moveEvent.clientY - start.y,
-        );
-        if (distance < DRAG_THRESHOLD_PX) return;
+        if (Math.hypot(x - clientX, y - clientY) < DRAG_THRESHOLD_PX) return;
         active = true;
+        setFailure(null);
       }
       moveEvent.preventDefault();
-      updateDrag(moveEvent);
+      const drop = dropAt(x, y);
+      previewId = drop?.kind === "subtask" ? drop.parentId : null;
+      setDrag({
+        taskId: task.id,
+        pointer: {
+          x,
+          y,
+          offsetX: clientX - rect.left,
+          offsetY: clientY - rect.top,
+          width: rect.width,
+          height: rect.height,
+        },
+        drop,
+      });
     };
     const finish = (upEvent: PointerEvent | null) => {
       dragCleanupRef.current?.();
       dragCleanupRef.current = null;
       if (!active) return;
       if (upEvent) {
-        const target = findDropTarget(
-          upEvent.clientX,
-          upEvent.clientY,
-          task.id,
-        );
-        if (target) commitDrop(task.id, target.status, target.index);
+        const drop = dropAt(upEvent.clientX, upEvent.clientY);
+        if (drop?.kind === "column")
+          commitDrop(task.id, drop.status, drop.index);
+        if (
+          drop?.kind === "subtask" &&
+          drop.ready &&
+          previewId &&
+          drop.parentId === previewId
+        ) {
+          void commitSubtask(task.id, previewId, false);
+        }
       }
       setDrag(null);
       suppressClickRef.current = true;
-      setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 0);
+      if (upEvent) {
+        setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+      }
     };
-    const onUp = (upEvent: PointerEvent) => finish(upEvent);
-    const onCancel = () => finish(null);
+    const onUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId === pointerId) finish(upEvent);
+    };
+    const onCancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId === pointerId) finish(null);
+    };
+    const onBlur = () => finish(null);
+    const onKey = (keyEvent: KeyboardEvent) => {
+      if (isNonImeKey(keyEvent, "Escape")) {
+        keyEvent.preventDefault();
+        keyEvent.stopPropagation();
+        finish(null);
+      }
+    };
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("keydown", onKey, true);
+    if (subtask) handle.addEventListener("lostpointercapture", onCancel);
     dragCleanupRef.current = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("keydown", onKey, true);
+      handle.removeEventListener("lostpointercapture", onCancel);
+      if (handle.hasPointerCapture?.(pointerId))
+        handle.releasePointerCapture(pointerId);
     };
   };
+
+  const subtaskDrop = drag?.drop?.kind === "subtask" ? drag.drop : null;
+  const pointer = drag?.pointer;
+  const keyboardParent = !pointer ? subtaskDrop?.parentId : null;
+  useEffect(() => {
+    if (keyboardParent) {
+      cardRefs.current.get(keyboardParent)?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [keyboardParent]);
 
   const openTask = (task: Task) => {
     if (suppressClickRef.current) return;
@@ -371,14 +576,19 @@ export function BoardView({ projectId }: BoardViewProps) {
         .find((task) => task.id === drag.taskId)
     : undefined;
 
+  const shrink = reducedMotion ? 0 : (subtaskDrop?.amount ?? 0);
+
   const renderColumn = (status: TaskStatus) => {
     const cards = columns[status];
-    const isDragOver = drag !== null && drag.overStatus === status;
+    const columnDrop =
+      drag?.drop?.kind === "column" && drag.drop.status === status
+        ? drag.drop
+        : null;
     const remaining = drag
       ? cards.filter((task) => task.id !== drag.taskId)
       : cards;
-    const indicatorBeforeTaskId = isDragOver
-      ? (remaining[drag.dropIndex]?.id ?? null)
+    const indicatorBeforeTaskId = columnDrop
+      ? (remaining[columnDrop.index]?.id ?? null)
       : undefined;
     const indicator = (
       <div
@@ -389,13 +599,74 @@ export function BoardView({ projectId }: BoardViewProps) {
     const children: ReactNode[] = [];
     for (const task of cards) {
       if (task.id === indicatorBeforeTaskId) children.push(indicator);
+      const current = metaByTaskId.get(task.id) ?? EMPTY_META;
+      const target = subtaskDrop?.parentId === task.id ? subtaskDrop : null;
+      const meta =
+        target?.ready && ghostTask
+          ? {
+              ...current,
+              subTotal: current.subTotal + 1,
+              subDone: current.subDone + Number(ghostTask.status === "done"),
+            }
+          : current;
+      const branch =
+        !!subtaskDrop && !!ghostTask && canBeParent(task, ghostTask);
+      const movable =
+        !!board.data &&
+        board.data.tasks.length > 1 &&
+        canMoveToSubtasks(board.data, task, projectId);
       children.push(
         <TaskCard
           key={task.id}
           task={task}
           labelsById={labelsById}
-          meta={metaByTaskId.get(task.id) ?? EMPTY_META}
-          dragging={drag?.taskId === task.id}
+          meta={meta}
+          dragging={drag?.taskId === task.id || saving === task.id}
+          ready={target?.ready}
+          error={
+            failure === task.id
+              ? russian
+                ? "Не удалось перенести задачу. Попробуй ещё раз."
+                : "Couldn't move this task. Try again."
+              : undefined
+          }
+          handle={
+            branch || movable || current.subTotal > 0 ? (
+              <SubtaskAnchor
+                task={task}
+                russian={russian}
+                branch={branch}
+                movable={movable}
+                ready={!!target?.ready}
+                selecting={drag !== null}
+                aria-disabled={saving !== null}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  if (!saving) handleCardPointerDown(event, task, true);
+                }}
+                onKeyDown={(event) => handleSubtaskKey(event, task)}
+                onBlur={() => {
+                  if (keyboardParent) setDrag(null);
+                }}
+              />
+            ) : null
+          }
+          preview={
+            target &&
+            ghostTask &&
+            board.data &&
+            (!reducedMotion || target.ready) ? (
+              <SubtaskPreview
+                tasks={board.data.allTasks}
+                progress={meta}
+                parent={task}
+                source={ghostTask}
+                amount={target.amount}
+                ready={target.ready}
+                russian={russian}
+              />
+            ) : null
+          }
           cardRef={(element) => {
             if (element) cardRefs.current.set(task.id, element);
             else cardRefs.current.delete(task.id);
@@ -433,7 +704,7 @@ export function BoardView({ projectId }: BoardViewProps) {
           data-board-column={status}
           className={cn(
             "flex min-h-16 flex-col gap-2 overflow-y-auto rounded-lg p-1",
-            isDragOver &&
+            columnDrop &&
               "bg-surface-selected outline-2 outline-dashed outline-input",
           )}
         >
@@ -448,17 +719,30 @@ export function BoardView({ projectId }: BoardViewProps) {
       ref={boardRef}
       className={cn(
         "flex h-full items-start gap-3 overflow-x-auto p-4",
-        drag !== null && "cursor-grabbing",
+        !!pointer && "cursor-grabbing",
       )}
     >
-      {visibleBoardStatuses(columns).map(renderColumn)}
-      {drag && ghostTask ? (
+      <TooltipProvider delayDuration={350}>
+        {visibleBoardStatuses(columns).map(renderColumn)}
+      </TooltipProvider>
+      {pointer && ghostTask ? (
         <div
+          aria-hidden
           className="pointer-events-none fixed z-50"
           style={{
-            left: drag.x - drag.offsetX,
-            top: drag.y - drag.offsetY,
-            width: drag.width,
+            left: pointer.x - pointer.offsetX,
+            top: pointer.y - pointer.offsetY,
+            width: pointer.width,
+            transformOrigin: `${pointer.offsetX}px ${pointer.offsetY}px`,
+            transform: subtaskDrop
+              ? `translateY(${-shrink * pointer.height * 0.75}px) scale(${1 - shrink * 0.46})`
+              : undefined,
+            opacity:
+              reducedMotion && subtaskDrop
+                ? subtaskDrop.ready
+                  ? 0
+                  : 0.4
+                : 1 - shrink * 0.26,
           }}
         >
           <TaskCard

@@ -7,6 +7,24 @@ import {
 } from "./use-sidebar-data.js";
 
 describe("buildSidebarData", () => {
+  it("переносит тред из ошибок в очередь при повторе и убирает после отправки", () => {
+    const failed = makeSidebarThread({
+      queuedWork: "failed",
+      parentThreadId: "thr_parent",
+      hasPendingInteraction: true,
+    });
+    const waiting = makeSidebarThread({ ...failed, queuedWork: "waiting" });
+    const sent = makeSidebarThread({ ...failed, queuedWork: "none" });
+    const first = buildSidebarData("ready", [failed], [], []);
+    const retry = buildSidebarData("ready", [waiting], [], [], [], first);
+    const done = buildSidebarData("ready", [sent], [], [], [], retry);
+
+    expect(first.queueThreads.failed).toEqual([failed]);
+    expect(retry.queueThreads.failed).toEqual([]);
+    expect(retry.queueThreads.waiting).toEqual([waiting]);
+    expect(done.queueThreads).toEqual({ all: [sent], failed: [], waiting: [] });
+  });
+
   it("groups threads by project, resolves the personal project, and collects hosts", () => {
     const projects = [
       {

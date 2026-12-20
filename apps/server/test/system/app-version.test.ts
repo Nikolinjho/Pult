@@ -14,11 +14,14 @@ interface StubFetchOptions {
   body?: unknown;
   ok?: boolean;
   status?: number;
+  headers?: Record<string, string>;
   throwError?: Error;
 }
 
 interface FetchCall {
   url: string;
+  method: string;
+  redirect?: RequestRedirect;
   signal: AbortSignal | null;
   accept: string | null;
 }
@@ -49,6 +52,8 @@ function createStubFetch(
     const headers = new Headers(init?.headers);
     calls.push({
       url,
+      method: init?.method ?? "GET",
+      redirect: init?.redirect,
       signal: init?.signal ?? null,
       accept: headers.get("accept"),
     });
@@ -61,7 +66,7 @@ function createStubFetch(
       response.body === undefined ? "" : JSON.stringify(response.body),
       {
         status: response.status ?? 200,
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...response.headers },
       },
     );
   }) as unknown as typeof fetch;
@@ -253,6 +258,100 @@ describe("createAppVersionService", () => {
       upgradeCommand: "",
     });
     expect(warn).toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "120" }],
+    [429, { "retry-after": "60" }],
+  ] as const)(
+    "при лимите %i проверяет тег релиза и возвращается к API после сброса",
+    async (status, headers) => {
+      const calls: FetchCall[] = [];
+      let currentTime = 60_000;
+      const service = createAppVersionService({
+        sourceCommit: null,
+        installKind: "desktop",
+        config: { appVersion: "0.0.5", isDevelopment: false },
+        fetchImpl: createStubFetch(
+          [
+            { status, headers },
+            { status: 302, headers: { location: release("v0.0.6").html_url } },
+            { status: 302, headers: { location: release("v0.0.7").html_url } },
+            { body: release("v0.0.8") },
+          ],
+          calls,
+        ),
+        logger: testLogger,
+        now: () => currentTime,
+        repository: REPOSITORY,
+      });
+      const check = () => service.getSystemVersion({ forceRefresh: true });
+      expect(await check()).toMatchObject({
+        latestVersion: "0.0.6",
+        updateAvailable: true,
+        releaseUrl:
+          "https://github.com/example-owner/example-app/releases/tag/v0.0.6",
+      });
+      expect(calls[1]).toMatchObject({
+        url: "https://github.com/example-owner/example-app/releases/latest",
+        method: "HEAD",
+        redirect: "manual",
+      });
+      expect((await service.getSystemVersion()).latestVersion).toBe("0.0.6");
+      currentTime = 119_999;
+      expect((await check()).latestVersion).toBe("0.0.7");
+      expect(calls[2]?.url).toBe(calls[1]?.url);
+      currentTime = 120_000;
+      expect((await check()).latestVersion).toBe("0.0.8");
+      expect(calls[3]?.url).toBe(RELEASES_URL);
+    },
+  );
+
+  it.each([
+    "https://example.org/example-owner/example-app/releases/tag/v1.0.0",
+    "https://github.com/example-owner/other/releases/tag/v1.0.0",
+    release("v1.0.0-beta.1").html_url,
+    release("nightly").html_url,
+    release("v1.0.0?next=other").html_url,
+  ])("не принимает неподходящую ссылку на релиз %s", async (location) => {
+    const calls: FetchCall[] = [];
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "desktop",
+      config: { appVersion: "0.0.5", isDevelopment: false },
+      fetchImpl: createStubFetch(
+        [{ status: 429 }, { status: 302, headers: { location } }],
+        calls,
+      ),
+      logger: testLogger,
+      repository: REPOSITORY,
+    });
+    expect(await service.getSystemVersion()).toMatchObject({
+      latestVersion: null,
+      releaseUrl: null,
+      updateAvailable: false,
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("не считает отказ в доступе без признаков лимита исчерпанием квоты", async () => {
+    const calls: FetchCall[] = [];
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "desktop",
+      config: { appVersion: "0.0.5", isDevelopment: false },
+      fetchImpl: createStubFetch(
+        [
+          { status: 403, headers: { "x-ratelimit-remaining": "15" } },
+          { status: 302, headers: { location: release("v0.0.6").html_url } },
+        ],
+        calls,
+      ),
+      logger: testLogger,
+      repository: REPOSITORY,
+    });
+    expect((await service.getSystemVersion()).latestVersion).toBeNull();
+    expect(calls).toHaveLength(1);
   });
 
   it("возвращает latestVersion=null на ответ 404", async () => {

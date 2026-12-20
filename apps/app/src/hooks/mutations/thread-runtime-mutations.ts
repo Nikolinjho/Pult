@@ -159,9 +159,13 @@ export function createThreadMutationOptions(queryClient: QueryClient) {
 
 export type HandoffThreadMutationRequest = Omit<ThreadHandoffArgs, "origin">;
 
-export function handoffThreadMutationOptions(queryClient: QueryClient) {
+export function handoffThreadMutationOptions(
+  queryClient: QueryClient,
+  showErrorToast = true,
+) {
   return mutationOptions({
     meta: {
+      showErrorToast,
       errorMessage: "Failed to continue in another agent.",
       lifecycleOperation: "create_thread",
     },
@@ -178,9 +182,11 @@ export function handoffThreadMutationOptions(queryClient: QueryClient) {
   });
 }
 
-export function useHandoffThread() {
+export function useHandoffThread(options?: { showErrorToast: boolean }) {
   const queryClient = useQueryClient();
-  return useMutation(handoffThreadMutationOptions(queryClient));
+  return useMutation(
+    handoffThreadMutationOptions(queryClient, options?.showErrorToast),
+  );
 }
 
 export function useCreateThread() {

@@ -133,7 +133,7 @@ describe("Тур по интерфейсу", () => {
     click("Далее");
     expect(screen.getByText(/изменённых строк/)).toBeTruthy();
     click("Готово");
-    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledExactlyOnceWith("finished");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByDisplayValue("Черновик")).toBeTruthy();
     expect(action).not.toHaveBeenCalled();
@@ -247,7 +247,7 @@ describe("Тур по интерфейсу", () => {
     click("Back");
     expect(highlight().dataset.tourHighlight).toBe("mr");
     click("Skip");
-    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledExactlyOnceWith("closed");
     expect(select).not.toHaveBeenCalled();
   });
 
@@ -297,7 +297,7 @@ describe("Тур по интерфейсу", () => {
       screen.getByRole("button", { name: "Close tour" }),
     );
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledExactlyOnceWith("closed");
     expect(document.activeElement).toBe(button);
   });
 

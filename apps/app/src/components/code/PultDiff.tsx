@@ -11,6 +11,7 @@ import type {
   ExperimentalDiffLineComments,
 } from "@pult/plugin-sdk";
 import { FileDiff as DiffView } from "@pierre/diffs/react";
+import { PierreDiffQuote } from "@/components/git-diff/PierreDiffQuote.js";
 import { usePierreLineSelectionActions } from "@/components/git-diff/PierreLineSelectionActions.js";
 import { PierreWorkerPoolBoundary } from "@/lib/pierre-worker-pool-boundary";
 import { useRequirePierreWorkerPool } from "@/lib/pierre-worker-pool-gate";
@@ -253,7 +254,7 @@ function PultDiff({
       onPointerMoveCapture={lineSelectionActions.onPointerMoveCapture}
       onPointerUpCapture={lineSelectionActions.onPointerUpCapture}
     >
-      <div className="w-full max-w-full" style={viewStyle}>
+      <div className="relative w-full max-w-full" style={viewStyle}>
         <PierreWorkerPoolBoundary>
           <DiffView
             fileDiff={resolvedFile}
@@ -263,6 +264,15 @@ function PultDiff({
             renderAnnotation={renderAnnotation}
           />
         </PierreWorkerPoolBoundary>
+        {lineComments?.anchors.map((anchor) =>
+          anchor.experimental_quote ? (
+            <PierreDiffQuote
+              key={anchor.id}
+              file={resolvedFile}
+              anchor={anchor}
+            />
+          ) : null,
+        )}
       </div>
       {lineSelectionActions.menu}
     </div>

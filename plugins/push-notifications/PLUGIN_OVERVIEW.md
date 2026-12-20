@@ -22,7 +22,7 @@ Every thread menu has a **Notifications** entry: Default, All activity, Needs in
 - `foregroundMode` / **When Pult is focused**: `full`, `quiet`, or `off`. Default: `full`.
 - `skipMobileAtComputer` / **Don't send to my phone while I'm at the computer**. Default: false.
 - `notificationActions` / **Answer from notifications**: buttons and Reply on macOS desktop notifications. Default: true.
-- **Mac notification sound** (`macSound`) defaults to Glass. Choose a sound in plugin settings or with `pult plugin config push-notifications set macSound Ripple`. Options: System, Glass, Ripple, Tick, and Silent.
+- **Mac notification sound** (`macSound`) defaults to `Auto`. In **Background event sounds on macOS**, choose Two notes, Chime, Descending, or Silent for each event. Click the speaker to listen on this device. Test notifications and messages use Glass. A saved choice of System, Glass, Ripple, Tick, or Silent overrides all event sounds. To use the individual sounds again, select Auto or run `pult plugin config push-notifications set macSound Auto`.
 - `defaultLevel` / **Default notifications**: `all`, `input-only`, or `muted`, for threads you haven't set. Default: `all`.
 - `childLevel` / **Child thread notifications**: `inherit` (same as `defaultLevel`), `all`, `input-only`, or `muted`. Default: `input-only`.
 - `expoPushUrl` / **Expo push relay URL**: mobile relay endpoint. Defaults to `https://exp.host/--/api/v2/push/send`.

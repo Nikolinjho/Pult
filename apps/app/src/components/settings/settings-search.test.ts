@@ -126,6 +126,34 @@ describe("searchSettings", () => {
     );
   });
 
+  it("находит раздел звуков по заголовку и описанию на обоих языках", () => {
+    const translations = new Map([
+      ["Event sounds", "Звуки событий"],
+      ["Preview the sound", "Послушать сигнал"],
+    ]);
+    const items = buildSettingsSearchItems({
+      translate: (text) => translations.get(text) ?? text,
+      sections: [],
+      conditions: new Set(),
+      pluginEntries: [linearPlugin],
+      pluginSettings: [],
+      customSections: [
+        {
+          pluginId: linearPlugin.id,
+          id: "notification-sounds",
+          title: "Event sounds",
+          description: "Preview the sound",
+        },
+      ],
+    });
+    for (const query of ["звуки", "послушать", "event sounds", "preview"]) {
+      expect(searchSettings(query, items)[0]).toMatchObject({
+        anchor: "notification-sounds",
+        title: "Звуки событий",
+      });
+    }
+  });
+
   it("различает одноимённые команды плагинов и находит секцию без заголовка", () => {
     const items = buildSettingsSearchItems({
       sections: SETTINGS_NAV_SECTIONS,

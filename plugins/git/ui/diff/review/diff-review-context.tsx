@@ -8,6 +8,8 @@ import { DiffFileLineCommentsProvider } from "@pult/shared-ui/git-diff/line-comm
 import { ReviewCommentBox } from "./ReviewCommentBox.js";
 import {
   addReviewComment,
+  updateReviewCommentQuote,
+  usePendingReviewSend,
   useReviewComments,
   type DiffReviewComment,
 } from "./review-comments-store.js";
@@ -50,6 +52,7 @@ export function useDiffLineComments(
   const repositoryPath = context?.repositoryPath ?? null;
   const mergeRequestUrl = context?.mergeRequestUrl ?? null;
   const comments = useReviewComments(threadId ?? "");
+  const pending = usePendingReviewSend(threadId ?? "");
   const fileComments = useMemo(
     () =>
       comments.filter(
@@ -70,6 +73,12 @@ export function useDiffLineComments(
         id: comment.id,
         side: comment.side,
         line: comment.endLine,
+        experimental_quote: {
+          startLine: comment.startLine,
+          disabled: pending.has(comment.id),
+          onChange: (request) =>
+            updateReviewCommentQuote(threadId, comment.id, request),
+        },
       }),
     );
     return {
@@ -77,7 +86,11 @@ export function useDiffLineComments(
       render: (anchor: ExperimentalDiffLineCommentAnchor) => {
         const comment = byId.get(anchor.id);
         return comment === undefined ? null : (
-          <ReviewCommentBox threadId={threadId} comment={comment} />
+          <ReviewCommentBox
+            key={comment.id}
+            threadId={threadId}
+            comment={comment}
+          />
         );
       },
       onRequest: (request: ExperimentalDiffLineCommentRequest) => {
@@ -92,5 +105,5 @@ export function useDiffLineComments(
         });
       },
     };
-  }, [fileComments, mergeRequestUrl, path, repositoryPath, threadId]);
+  }, [fileComments, mergeRequestUrl, path, pending, repositoryPath, threadId]);
 }

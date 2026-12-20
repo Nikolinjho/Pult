@@ -368,7 +368,7 @@ it("collapses known account observations per machine, preserves unknown identiti
         },
       ],
     });
-    expect(JSON.stringify(snapshot)).not.toContain("81");
+    expect(JSON.stringify(snapshot)).not.toContain('"usedPercent":81');
   } finally {
     await harness.lifecycle.dispose();
   }

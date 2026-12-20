@@ -738,6 +738,8 @@ const INTENTIONAL_OPTIONAL_HOST_DAEMON_FIELDS: Record<string, string> = {
     "host.list_paths omits match for path matching and sets it to content for a literal search inside files.",
   "hostDaemonOnlineRpcCommandSchema.mode":
     "host.write_file may omit mode to preserve existing permissions; when present it only controls newly created files.",
+  "hostDaemonInteractiveRequestSchema.interaction.payload.subject.allowOnceScope":
+    "Only grants that apply for the whole turn declare this scope. Older daemons omit it and retain the original decision labels.",
   "hostDaemonInteractiveRequestSchema.interaction.payload.subject.presentation.badge":
     "a tool_use approval's presentation carries a badge only when the bridge has something to flag about how the call will run, such as a command opting out of the session sandbox; absence means the ordinary case, not a blank badge.",
   "hostDaemonInteractiveRequestSchema.interaction.payload.subject.presentation.detail":
@@ -2823,6 +2825,37 @@ describe("host-daemon command schemas", () => {
 });
 
 describe("host-daemon session schemas", () => {
+  it.each([{}, { allowOnceScope: "turn" }])(
+    "принимает запрос прав от старого и нового демона без изменения срока %j",
+    (scope) => {
+      const request = {
+        sessionId: "session_a",
+        interaction: {
+          threadId: "thread_a",
+          turnId: "turn_a",
+          providerId: "sample",
+          providerThreadId: "provider_thread_a",
+          providerRequestId: "request_a",
+          payload: {
+            kind: "approval",
+            subject: {
+              kind: "permission_grant",
+              itemId: "item_a",
+              toolName: null,
+              permissions: { network: { enabled: true }, fileSystem: null },
+              ...scope,
+            },
+            reason: null,
+            availableDecisions: ["allow_once", "allow_for_session", "deny"],
+          },
+        },
+      };
+      expect(hostDaemonInteractiveRequestSchema.parse(request)).toStrictEqual(
+        request,
+      );
+    },
+  );
+
   it("rejects the deleted host type from enrolment and session payloads", () => {
     expect(
       hostDaemonEnrollRequestSchema.safeParse({

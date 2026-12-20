@@ -7,7 +7,6 @@ import type {
   AutomationExecution,
   AutomationResponse,
   AutomationRunResponse,
-  AutomationRunStatus,
   AgentExecutionUpdate,
 } from "./src/rpc-types";
 import {
@@ -46,13 +45,18 @@ import { cn, formatHomePathForDisplay } from "@/lib/utils";
 import {
   formatAutomationTrigger,
   formatDetailScheduleStatusLabel,
-  formatScheduleRunTime,
   formatScheduleStatusLabel,
   getOneShotLifecycle,
   oneShotLifecycleAllowsToggle,
   PERSONAL_PROJECT_ID,
 } from "./lib/format-schedule";
 import { AutomationMetadataItem, automationErrorMessage } from "./metadata";
+import {
+  RunStatusIcon,
+  RunTimingChart,
+  runLabels,
+  runTiming,
+} from "./run-timing";
 import { AutomationActionsMenu } from "./actions-menu";
 
 interface AutomationRunsViewState {
@@ -69,6 +73,7 @@ interface AutomationDetailViewProps {
   automation: AutomationDetailResponse;
   projectLabel: string;
   runsState: AutomationRunsViewState;
+  language?: "en" | "ru";
   actionPending: boolean;
   editing: boolean;
   onToggle: (enabled: boolean) => void;
@@ -342,13 +347,6 @@ function AutomationEnvironmentIcon({
   );
 }
 
-function formatRunDuration(run: AutomationRunResponse): string | null {
-  if (run.finishedAt === null) return null;
-  const seconds = (run.finishedAt - run.startedAt) / 1000;
-  if (seconds < 0) return null;
-  return `${seconds.toFixed(seconds < 10 ? 1 : 0)}s`;
-}
-
 function isSilentRun(run: AutomationRunResponse): boolean {
   return (
     run.status === "succeeded" &&
@@ -357,49 +355,22 @@ function isSilentRun(run: AutomationRunResponse): boolean {
   );
 }
 
-const AUTOMATION_RUN_STATUS_VISUALS: Record<
-  AutomationRunStatus,
-  {
-    label: string;
-    icon: IconName;
-    className: string;
-  }
-> = {
-  running: {
-    label: "Running",
-    icon: "Loading",
-    className: "animate-spin text-muted-foreground",
-  },
-  failed: {
-    label: "Failed",
-    icon: "CircleX",
-    className: "text-destructive",
-  },
-  skipped: {
-    label: "Skipped",
-    icon: "ArrowTurnForward",
-    className: "text-subtle-foreground",
-  },
-  succeeded: {
-    label: "Succeeded",
-    icon: "CircleCheck",
-    className: "text-success",
-  },
-};
-
 export function RunRow({
   run,
+  language = "en",
+  selected = false,
   onOpenThread,
 }: {
   run: AutomationRunResponse;
+  language?: "en" | "ru";
+  selected?: boolean;
   onOpenThread: (threadId: string) => void;
 }) {
-  const duration = formatRunDuration(run);
+  const timing = runTiming(run, language);
   const silent = isSilentRun(run);
   const showOutput =
     run.error !== null ||
     (run.runMode === "script" && (run.output !== null || silent));
-  const visual = AUTOMATION_RUN_STATUS_VISUALS[run.status];
   const running = run.status === "running";
   const openable = run.runMode === "agent" && run.threadId !== null;
   const RowTag = openable ? "button" : "div";
@@ -408,6 +379,15 @@ export function RunRow({
       {...(openable
         ? {
             type: "button" as const,
+            "aria-label": [
+              timing.status,
+              timing.rowTime,
+              timing.manualText,
+              timing.durationText,
+              run.skipReason,
+            ]
+              .filter(Boolean)
+              .join(", "),
             onClick: () => onOpenThread(run.threadId!),
           }
         : {})}
@@ -416,30 +396,18 @@ export function RunRow({
         openable &&
           "cursor-pointer hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default",
         running && "bg-surface-recessed/40",
+        selected && "bg-surface-selected",
       )}
+      aria-current={selected || undefined}
     >
-      <span
-        role="img"
-        aria-label={visual.label}
-        className="inline-flex shrink-0"
-      >
-        <Icon
-          name={visual.icon}
-          className={cn(
-            "size-3.5",
-            visual.className,
-            running && "animate-shine-icon",
-          )}
-          aria-hidden
-        />
-      </span>
+      <RunStatusIcon status={run.status} language={language} />
       <span
         className={cn(
           "min-w-0 shrink-0 text-sm",
           running ? "text-muted-foreground" : "text-foreground",
         )}
       >
-        {formatScheduleRunTime(run.startedAt)}
+        {timing.rowTime}
       </span>
       <span
         className={cn(
@@ -449,8 +417,15 @@ export function RunRow({
             : "text-subtle-foreground",
         )}
       >
-        {running ? `${visual.label}\u2026` : (duration ?? "")}
-        {run.skipReason ? `${duration ? " · " : ""}${run.skipReason}` : ""}
+        {[
+          timing.manualText,
+          running
+            ? `${timing.status}…`
+            : (timing.durationText ?? timing.status),
+          run.skipReason,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </span>
       {openable ? (
         <Icon
@@ -476,12 +451,44 @@ export function RunRow({
           )}
         >
           {run.error ??
-            (silent
-              ? "no output — silent gate, nothing surfaced"
-              : (run.output ?? ""))}
+            (silent ? runLabels[language].silent : (run.output ?? ""))}
         </pre>
       ) : null}
     </div>
+  );
+}
+
+function RunHistory({
+  runs,
+  language,
+  onOpenThread,
+}: {
+  runs: readonly AutomationRunResponse[];
+  language: "en" | "ru";
+  onOpenThread: (threadId: string) => void;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const recent = runs.slice(0, 10);
+  const selected = recent.find((run) => run.id === selectedId) ?? recent[0];
+
+  return (
+    <ResourceDetailCollection className="divide-border/60">
+      <RunTimingChart
+        runs={recent}
+        language={language}
+        selectedId={selected.id}
+        onSelect={setSelectedId}
+      />
+      {runs.map((run) => (
+        <RunRow
+          key={run.id}
+          run={run}
+          language={language}
+          selected={run.id === selected.id}
+          onOpenThread={onOpenThread}
+        />
+      ))}
+    </ResourceDetailCollection>
   );
 }
 
@@ -736,6 +743,7 @@ export function AutomationDetailView({
   automation,
   projectLabel,
   runsState,
+  language = "en",
   actionPending,
   editing,
   onToggle,
@@ -769,6 +777,8 @@ export function AutomationDetailView({
   const projectContextLabel = projectLabel;
   const personalProject = automation.projectId === PERSONAL_PROJECT_ID;
   const errorMessage = automationErrorMessage(automation);
+  const t = runLabels[language];
+  const hasRuns = runsState.runs.length > 0;
 
   return (
     <ResourceDetailPage
@@ -886,7 +896,7 @@ export function AutomationDetailView({
           )}
         </ResourceDefinitionSection>
 
-        <ResourceActivitySection label="Runs">
+        <ResourceActivitySection label={t.runs}>
           {runsState.error !== null ? (
             <ResourceDetailCollection>
               <div
@@ -894,7 +904,7 @@ export function AutomationDetailView({
                 className="flex min-w-0 items-center justify-between gap-3 px-2 py-1.5 text-left text-sm"
               >
                 <span className="py-1.5 text-muted-foreground">
-                  Runs unavailable.
+                  {hasRuns ? t.refreshError : t.unavailableRuns}
                 </span>
                 <Button
                   type="button"
@@ -902,17 +912,39 @@ export function AutomationDetailView({
                   size="sm"
                   onClick={runsState.retry}
                 >
-                  Retry
+                  {t.retry}
                 </Button>
               </div>
             </ResourceDetailCollection>
+          ) : null}
+          {hasRuns ? (
+            <div>
+              <RunHistory
+                runs={runsState.runs}
+                language={language}
+                onOpenThread={onOpenThread}
+              />
+              {runsState.nextCursor !== null ? (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={runsState.loading || runsState.loadingMore}
+                    onClick={runsState.loadMore}
+                  >
+                    {runsState.loadingMore ? t.loadingMore : t.loadMore}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           ) : runsState.loading ? (
             <DelayedLoading>
               <ResourceDetailCollection>
                 <div
                   data-automation-runs-state="loading"
                   role="status"
-                  aria-label="Loading runs"
+                  aria-label={t.loading}
                   className="flex min-w-0 items-center gap-2.5 px-2 py-2.5"
                 >
                   <Skeleton className="size-3.5 shrink-0 rounded-full" />
@@ -921,13 +953,13 @@ export function AutomationDetailView({
                 </div>
               </ResourceDetailCollection>
             </DelayedLoading>
-          ) : runsState.runs.length === 0 ? (
+          ) : runsState.error === null ? (
             <ResourceDetailCollection>
               <div
                 data-automation-runs-state="empty"
                 className="flex min-w-0 flex-col items-center gap-2 px-2 py-3 text-center text-sm"
               >
-                <span className="text-muted-foreground">No runs yet.</span>
+                <span className="text-muted-foreground">{t.empty}</span>
                 <Button
                   type="button"
                   variant="outline"
@@ -936,32 +968,11 @@ export function AutomationDetailView({
                   onClick={onRunNow}
                 >
                   <Icon name="Play" className="size-3.5" aria-hidden />
-                  Run now
+                  {t.runNow}
                 </Button>
               </div>
             </ResourceDetailCollection>
-          ) : (
-            <div>
-              <ResourceDetailCollection className="divide-border/60">
-                {runsState.runs.map((run) => (
-                  <RunRow key={run.id} run={run} onOpenThread={onOpenThread} />
-                ))}
-              </ResourceDetailCollection>
-              {runsState.nextCursor !== null ? (
-                <div className="flex justify-center pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={runsState.loadingMore}
-                    onClick={runsState.loadMore}
-                  >
-                    {runsState.loadingMore ? "Loading…" : "Load more"}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          )}
+          ) : null}
         </ResourceActivitySection>
       </ResourceDetailStack>
       {footer}

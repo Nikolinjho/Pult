@@ -142,6 +142,8 @@ import {
   type EditMessageResponse,
   type ForkThreadRequest,
   type HandoffThreadRequest,
+  type PreviewThreadHandoffRequest,
+  type ThreadHandoffPreview,
   type RestartTerminalRequest,
   type DeleteThreadSectionRequest,
   type DeleteThreadRequest,
@@ -353,6 +355,7 @@ import {
   createThreadRequestSchema,
   forkThreadRequestSchema,
   handoffThreadRequestSchema,
+  previewThreadHandoffRequestSchema,
   updateThreadPluginMetadataRequestSchema,
   pluginThreadMetadataListRequestSchema,
   threadAncestorsListRequestSchema,
@@ -1502,6 +1505,14 @@ export const publicApiRoutes = {
         forkThreadRequestSchema,
       ),
       response: jsonResponse<ThreadResponse>({ status: 201 }),
+    }),
+    previewHandoff: defineRoute({
+      path: "/threads/handoff/preview",
+      method: "post",
+      request: jsonRequest<EmptyInput, PreviewThreadHandoffRequest>(
+        previewThreadHandoffRequestSchema,
+      ),
+      response: jsonResponse<ThreadHandoffPreview>(),
     }),
     handoff: defineRoute({
       path: "/threads/handoff",

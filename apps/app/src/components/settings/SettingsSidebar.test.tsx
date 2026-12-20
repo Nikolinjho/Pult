@@ -7,6 +7,10 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { Switch } from "@pult/shared-ui/switch";
+import { LanguageContext } from "@/lib/i18n";
+import { SettingsWithControl } from "@/components/ui/settings-section";
+import { useRevealSettingsSearchTarget } from "./useRevealSettingsSearchTarget";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -34,9 +38,11 @@ const linearApiKeySetting = {
 interface RenderSidebarOptions {
   activePluginId?: string | null;
   pluginSettingSearch?: Partial<SettingsSidebarPluginSettingSearch>;
+  language?: "en" | "ru";
 }
 
 function LocationProbe() {
+  useRevealSettingsSearchTarget();
   const location = useLocation();
   return (
     <div
@@ -50,6 +56,7 @@ function LocationProbe() {
 
 function renderSidebar({
   activePluginId = null,
+  language = "en",
   pluginSettingSearch,
 }: RenderSidebarOptions = {}) {
   return render(
@@ -76,6 +83,13 @@ function renderSidebar({
         />
       </SidebarProvider>
     </MemoryRouter>,
+    {
+      wrapper: ({ children }) => (
+        <LanguageContext.Provider value={language}>
+          {children}
+        </LanguageContext.Provider>
+      ),
+    },
   );
 }
 
@@ -275,5 +289,175 @@ describe("SettingsSidebarContent search", () => {
     } finally {
       other.remove();
     }
+  });
+});
+
+describe("Переход из поиска к настройке", () => {
+  it("оставляет пробел в запросе и переносит фокус по Enter без переключения значения", () => {
+    const onChange = vi.fn();
+    renderSidebar();
+    render(
+      <SettingsWithControl label="Streamer mode">
+        <Switch checked={false} onCheckedChange={onChange} />
+      </SettingsWithControl>,
+    );
+    const input = search("streamer");
+    input.focus();
+    expect(pressKey(input, " ").defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
+    search("streamer mode");
+    expect(pressKey(input, "Enter").defaultPrevented).toBe(true);
+    const toggle = screen.getByRole("switch");
+    expect(document.activeElement).toBe(toggle);
+    expect(fireEvent.keyDown(toggle, { key: "Enter", repeat: true })).toBe(
+      false,
+    );
+    fireEvent.keyUp(toggle, { key: "Enter" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(pressKey(toggle, " ").defaultPrevented).toBe(false);
+    fireEvent.keyUp(toggle, { key: " " });
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("после смены запроса выбирает первый новый результат и называет строку на языке поиска", () => {
+    renderSidebar({ language: "ru" });
+    const onClick = vi.fn();
+    render(
+      <SettingsWithControl label="Interface font">
+        <button onClick={onClick}>Гарнитура</button>
+        <button onClick={onClick}>Размер</button>
+      </SettingsWithControl>,
+    );
+    const input = screen.getByRole("combobox", { name: "Поиск по настройкам" });
+    fireEvent.change(input, { target: { value: "шрифт" } });
+    pressKey(input, "ArrowDown");
+    fireEvent.change(input, { target: { value: "шрифт интерфейса" } });
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getAllByRole("option")[0]?.id,
+    );
+    pressKey(input, "Enter");
+    const row = screen.getByRole("group", { name: "Шрифт интерфейса" });
+    expect(document.activeElement).toBe(row);
+    expect(row.getAttribute("tabindex")).toBe("-1");
+    expect(pressKey(row, "Tab").defaultPrevented).toBe(false);
+    expect(row.querySelector("button")).toBe(screen.getByText("Гарнитура"));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("не выбирает результат при автоповторе Enter и во время ввода через IME", () => {
+    renderSidebar();
+    const input = search("theme");
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(screen.getByTestId("location").dataset.anchor).toBe("");
+    expect(screen.getByRole("listbox")).toBeDefined();
+  });
+
+  it("отменяет ожидание старого результата, когда пользователь продолжает поиск", async () => {
+    renderSidebar();
+    const input = search("theme");
+    input.focus();
+    pressKey(input, "Enter");
+    search("palette");
+    render(
+      <SettingsWithControl label="Theme">
+        <input aria-label="Theme" />
+      </SettingsWithControl>,
+    );
+    await Promise.resolve();
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector(".pult-search-flash")).toBeNull();
+    expect(screen.getByTestId("location").dataset.anchor).toBe("Theme");
+  });
+
+  it.each([false, true])(
+    "сохраняет фокус после клика и завершения подсветки при уменьшении движения = %s",
+    (reduce) => {
+      renderSidebar();
+      render(
+        <SettingsWithControl label="Theme">
+          <button aria-label="Выбор темы" aria-haspopup="menu" />
+        </SettingsWithControl>,
+      );
+      search("theme");
+      const option = screen.getByRole("option", { name: /^Theme/ });
+      const field = screen.getByRole("button", { name: "Выбор темы" });
+      const row = screen
+        .getByText("Theme", { selector: "p" })
+        .closest("[data-settings-anchor]");
+      if (!row) throw new Error("Нет строки темы");
+      vi.spyOn(option, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(10, 10, 100, 40),
+      );
+      vi.spyOn(row, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(300, 160, 400, 40),
+      );
+      const query = "(prefers-reduced-motion: reduce)";
+      const media = window.matchMedia(query);
+      vi.spyOn(window, "matchMedia").mockReturnValue({
+        ...media,
+        matches: reduce,
+      });
+      const animation: { cancel: () => void; onfinish: (() => void) | null } = {
+        cancel: vi.fn(),
+        onfinish: null,
+      };
+      const animate = vi.fn(() => animation);
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "animate",
+      );
+      Object.defineProperty(HTMLElement.prototype, "animate", {
+        configurable: true,
+        value: animate,
+      });
+      vi.useFakeTimers();
+      try {
+        fireEvent.click(option);
+        expect(document.activeElement).toBe(field);
+        if (reduce) {
+          expect(animate).not.toHaveBeenCalled();
+        } else {
+          expect(animate).toHaveBeenCalledWith(
+            expect.arrayContaining([
+              expect.objectContaining({
+                transform: "translate(-440px, -150px) scale(0.25, 1)",
+              }),
+            ]),
+            expect.objectContaining({ duration: expect.any(Number) }),
+          );
+          expect(
+            document.querySelector(".pult-settings-search-frame"),
+          ).not.toBeNull();
+          animation.onfinish?.();
+        }
+        vi.advanceTimersByTime(2000);
+        expect(
+          document.querySelector(".pult-settings-search-frame"),
+        ).toBeNull();
+        expect(row.classList.contains("pult-search-flash")).toBe(false);
+        expect(document.activeElement).toBe(field);
+        expect(field.hasAttribute("data-settings-search-focus")).toBe(true);
+        field.blur();
+        expect(field.hasAttribute("data-settings-search-focus")).toBe(false);
+      } finally {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        if (original)
+          Object.defineProperty(HTMLElement.prototype, "animate", original);
+        else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+      }
+    },
+  );
+
+  it("не меняет фокус при переходе в раздел без конкретной настройки", () => {
+    renderSidebar();
+    const input = search("appearance");
+    input.focus();
+    pressKey(input, "Enter");
+    expect(screen.getByTestId("location").dataset.anchor).toBe("");
+    expect(document.activeElement).toBe(input);
   });
 });

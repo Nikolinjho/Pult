@@ -84,10 +84,15 @@ describe("provider usage footer disclosure", () => {
       expiredHint: "Sign in again.",
       usage: {
         status: "ok",
+        observedAt: Date.now(),
         accountEmail: email,
         planLabel: "Pro",
         windows: [
           {
+            id: "weekly",
+            historyId: "weekly",
+            kind: "weekly",
+            model: null,
             label: "Weekly limit",
             usedPercent: usedPercent,
             resetsAt:
@@ -127,10 +132,15 @@ describe("provider usage footer disclosure", () => {
                       expiredHint: "Sign in to Claude Code again.",
                       usage: {
                         status: "ok",
+                        observedAt: Date.now(),
                         accountEmail: "claude@example.com",
                         planLabel: "Max",
                         windows: [
                           {
+                            id: "five-hour",
+                            historyId: "five-hour",
+                            kind: "five-hour",
+                            model: null,
                             label: "Five-hour limit",
                             usedPercent: 82,
                             resetsAt: "2026-09-02T18:42:00.000Z",
@@ -151,10 +161,15 @@ describe("provider usage footer disclosure", () => {
                       expiredHint: "Sign in to Codex again.",
                       usage: {
                         status: "ok",
+                        observedAt: Date.now(),
                         accountEmail: "codex@example.com",
                         planLabel: "Plus",
                         windows: [
                           {
+                            id: "weekly",
+                            historyId: "weekly",
+                            kind: "weekly",
+                            model: null,
                             label: "Weekly limit",
                             usedPercent: 37,
                             resetsAt: null,
@@ -183,10 +198,15 @@ describe("provider usage footer disclosure", () => {
                       expiredHint: "Sign in to Codex again.",
                       usage: {
                         status: "ok",
+                        observedAt: Date.now(),
                         accountEmail: "codex@example.com",
                         planLabel: "Plus",
                         windows: [
                           {
+                            id: "weekly",
+                            historyId: "weekly",
+                            kind: "weekly",
+                            model: null,
                             label: "Weekly limit",
                             usedPercent: 97,
                             resetsAt: null,
@@ -459,6 +479,11 @@ describe("provider usage footer disclosure", () => {
         ).toBeTruthy(),
       );
       expect(slot.getByText("claude-team@example.com")).toBeTruthy();
+      expect(slot.getByText("Stale measurement")).toBeTruthy();
+      expect(slot.getByText(/Last measured ·/)).toBeTruthy();
+      expect(
+        slot.container.querySelector('[style*="repeating-linear-gradient"]'),
+      ).toBeTruthy();
       expect(
         slot.queryByText(/Unexpected token|cloud relay|invalid JSON/i),
       ).toBeNull();
@@ -471,6 +496,10 @@ describe("provider usage footer disclosure", () => {
         ).toBeNull(),
       );
     }
+    expect(slot.queryByText("Stale measurement")).toBeNull();
+    expect(
+      slot.container.querySelector('[style*="repeating-linear-gradient"]'),
+    ).toBeNull();
     expect(diagnostics).toHaveBeenCalledTimes(3);
     await mounted.lifecycle.dispose();
   }, 15_000);
@@ -491,6 +520,7 @@ it.each([
       ? { status: state }
       : {
           status: "ok",
+          observedAt: Date.now(),
           accountEmail: "review@example.com",
           planLabel: null,
           windows:
@@ -498,6 +528,10 @@ it.each([
               ? []
               : [
                   {
+                    id: "weekly",
+                    historyId: "weekly",
+                    kind: "weekly",
+                    model: null,
                     label: "Weekly limit",
                     usedPercent: 42,
                     resetsAt: null,
@@ -597,10 +631,15 @@ it("keeps a measured refresh when an older snapshot response arrives late", asyn
       if (providerIds.length > 0)
         return snapshot({
           status: "ok",
+          observedAt: Date.now(),
           accountEmail: "review@example.com",
           planLabel: null,
           windows: [
             {
+              id: "weekly",
+              historyId: "weekly",
+              kind: "weekly",
+              model: null,
               label: "Weekly limit",
               usedPercent: 37,
               resetsAt: null,

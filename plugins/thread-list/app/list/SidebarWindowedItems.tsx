@@ -30,6 +30,7 @@ interface MeasuredItemHeight {
 interface SidebarWindowedItemsProps {
   itemKeys: readonly string[];
   focusItemKey?: string;
+  draggedItemKey?: string;
   estimateRows: (index: number) => number;
   alwaysMountedKeys?: ReadonlySet<string>;
   getNavigationEntries?: (
@@ -84,6 +85,7 @@ function mergeRealizedKeys(
 export function SidebarWindowedItems({
   itemKeys,
   focusItemKey,
+  draggedItemKey,
   estimateRows,
   alwaysMountedKeys = EMPTY_KEY_SET,
   getNavigationEntries,
@@ -308,6 +310,7 @@ export function SidebarWindowedItems({
           !windowingEnabled ||
           realizedKeys.has(key) ||
           alwaysMountedKeys.has(key) ||
+          draggedItemKey === key ||
           focusItemKey === key;
         const rows = Math.max(1, estimateRowsRef.current(index));
         rowsByKeyRef.current.set(key, rows);

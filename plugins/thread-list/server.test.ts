@@ -346,6 +346,35 @@ describe("Pult thread-list prefs", () => {
   });
 });
 
+it("принимает фильтр очереди из CLI и RPC и отклоняет неизвестное состояние", async () => {
+  const { pult, harness } = setup();
+  await plugin(pult);
+  const cli = (action: string, ...args: string[]) =>
+    harness.behavior.runCli([
+      "prefs",
+      action,
+      "queueFilter",
+      ...args,
+      "--json",
+    ]);
+
+  expect(JSON.parse((await cli("get")).stdout).value).toBe("all");
+  expect(JSON.parse((await cli("set", "failed")).stdout).value).toBe("failed");
+  expect(harness.realtimeSignals).toContainEqual({
+    channel: "preferences",
+    payload: { key: "queueFilter", value: "failed", origin: null },
+  });
+  await expect(
+    harness.behavior.callRpc("setPreference", {
+      key: "queueFilter",
+      value: "waiting",
+    }),
+  ).resolves.toEqual({ key: "queueFilter", value: "waiting" });
+  expect((await cli("set", "none")).exitCode).not.toBe(0);
+  expect(JSON.parse((await cli("get")).stdout).value).toBe("waiting");
+  expect(JSON.parse((await cli("reset")).stdout).value).toBe("all");
+});
+
 it("validates lifecycle selection through CLI and RPC and broadcasts it", async () => {
   const { pult, harness } = setup();
   await plugin(pult);

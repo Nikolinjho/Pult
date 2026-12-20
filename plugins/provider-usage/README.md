@@ -15,9 +15,42 @@ Failed refreshes retain the last available measurements with a retry notice.
 Account authentication failures and plans without reported limits have separate
 states; unavailable usage is never represented as zero consumption.
 
-Settings → Installed plugins → Provider usage contains the usage page, using its
-full-size provider groups with email-labeled accounts and fetching only resources in the selected pool or machine. Both surfaces share the plugin’s aggregation and cache. Neither display is required for source
-plugins to publish their usage.
+## Сравнение аккаунтов и история квоты
+
+В настройках Provider usage таблица сравнивает аккаунты одного провайдера на выбранной машине или в пуле. Расход сортируется по убыванию, время до сброса – по возрастанию. Пропуски идут в конце. Фильтр «От 80%» учитывает ровно 80%. Пятичасовая и недельная квоты независимы. Вкладка «Все лимиты» показывает также квоты отдельных моделей и другие периоды.
+
+Имя аккаунта в таблице и кнопка «История» у каждого лимита открывают график. Щелчок или клавиши со стрелками выбирают замер. Время на графике и в предупреждении соответствует часовому поясу устройства. После ошибки обновления штриховка и текст отмечают последнее известное значение.
+
+Плагин хранит в SQLite только успешные замеры, для которых источник указал время. Повторный ответ с тем же временем не добавляет точку. У каждого источника, ресурса, аккаунта, провайдера, окна и модели своя история. Срок хранения – 14 дней, максимум 512 точек на окно и 32 768 точек на плагин. Разрыв линии обозначает пропущенный замер или паузу дольше 30 минут. Пунктир отмечает время сброса, которое сообщил провайдер. История начинается с первых замеров после обновления плагина.
+
+### SDK и CLI
+
+`pult plugin rpc inspect pult--provider-usage --json` возвращает схемы трёх методов. В CLI каждый метод принимает JSON из файла.
+
+| Метод | Пример содержимого файла | Результат |
+| --- | --- | --- |
+| `getUsage` | `{"machineIds":null,"providerIds":[],"force":false,"maxAgeMs":60000}` | Список машин, источников и доступных аккаунтов без опроса квот. Поле `providerIds` выбирает провайдеров для опроса. При `force: true` плагин запрашивает свежие данные у источника. Поле `usage.observedAt` содержит время замера в миллисекундах Unix, `refreshError` – ошибку обновления. |
+| `compareUsage` | `{"machineId":"source:pool","providerId":"agent","comparison":{"period":"five-hour","sort":"usage","highOnly":true}}` | Строки `rows` с аккаунтом и квотой. Без замера `quota` равна `null`. Второй период – `weekly`, сортировка по сбросу – `reset`. |
+| `getUsageHistory` | `{"historyId":"<historyId из usage.windows или quota>"}` | Массив `samples` от ранних замеров к поздним. Точка содержит расход `usedPercent`, время замера `observedAt` и сброса `resetsAt` в миллисекундах Unix, признаки разрыва `gapBefore` и сброса `resetBefore`. Если время сброса неизвестно, `resetsAt` равно `null`. |
+
+```sh
+pult plugin rpc call pult--provider-usage getUsage --input-file usage.json --json
+pult plugin rpc call pult--provider-usage compareUsage --input-file comparison.json --json
+pult plugin rpc call pult--provider-usage getUsageHistory --input-file history.json --json
+```
+
+В SDK те же методы доступны через `pult.sdk.plugins.callRpc`. Пример для плагина с контрактом из `server.ts` и идентификатором окна из `getUsage`.
+
+```ts
+const { samples } = await pult.sdk.plugins.callRpc({
+  pluginId: "pult--provider-usage",
+  method: "getUsageHistory",
+  input: { historyId },
+  outputSchema: providerUsageRpcContract.getUsageHistory.output,
+});
+```
+
+### Источники данных
 
 Use `pult plugin rpc list --method provider-usage.v1.listResources --json` to find sources
 and `pult plugin rpc inspect <plugin-id> provider-usage.v1.listResources --json`

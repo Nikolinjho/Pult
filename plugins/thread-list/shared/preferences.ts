@@ -141,6 +141,12 @@ export const preferenceDefinitions = {
     "Show project groups that have no visible threads when organized by project.",
     null,
   ),
+  queueFilter: definePreference(
+    z.enum(["all", "waiting", "failed"]),
+    "all",
+    "Filter threads by queued work. Use all, waiting, or failed.",
+    null,
+  ),
   threadLifecycles: definePreference(
     z
       .array(z.enum(["active", "archived"]))

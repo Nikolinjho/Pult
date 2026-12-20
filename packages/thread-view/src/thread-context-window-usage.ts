@@ -57,6 +57,37 @@ function getOrderedContextWindowEvents(
   return events;
 }
 
+export function getCurrentContextSnapshot({
+  snapshot,
+  usedTokens,
+  modelContextWindow,
+}: Pick<
+  ThreadContextWindowUsage,
+  "snapshot" | "usedTokens" | "modelContextWindow"
+>): ContextSnapshot | undefined {
+  return snapshot &&
+    snapshot.usedTokens === usedTokens &&
+    snapshot.contextWindowTokens === modelContextWindow
+    ? snapshot
+    : undefined;
+}
+
+export function getAutoCompactEstimate(snapshot: ContextSnapshot | undefined) {
+  const thresholdTokens = snapshot?.autoCompactAtTokens;
+  if (
+    !snapshot ||
+    thresholdTokens == null ||
+    thresholdTokens <= 0 ||
+    thresholdTokens > snapshot.contextWindowTokens
+  ) {
+    return null;
+  }
+  return {
+    thresholdTokens,
+    remainingTokens: Math.max(0, thresholdTokens - snapshot.usedTokens),
+  };
+}
+
 export function extractThreadContextWindowUsage(
   events: readonly ThreadEventWithMeta[],
 ): ThreadContextWindowUsage | null {
@@ -133,12 +164,13 @@ export function extractThreadContextWindowUsage(
 
   modelContextWindow = retainedWindow ?? modelContextWindow;
 
+  snapshot = getCurrentContextSnapshot({
+    snapshot,
+    usedTokens,
+    modelContextWindow,
+  });
   return {
-    ...(snapshot &&
-    snapshot.usedTokens === usedTokens &&
-    snapshot.contextWindowTokens === modelContextWindow
-      ? { snapshot }
-      : {}),
+    ...(snapshot ? { snapshot } : {}),
     estimated: estimated ?? false,
     modelContextWindow,
     usedTokens,

@@ -1,3 +1,4 @@
+import { IconMotion } from "./IconMotion";
 import { Image } from "expo-image";
 import { useTheme } from "@/theme/ThemeProvider";
 import { HugeIcon, ICON_SIZE_DEFAULT, type IconProps } from "./HugeIcon";
@@ -7,7 +8,16 @@ import {
   sfSymbolFor,
 } from "./sf-symbol-map";
 
-export function Icon({
+export function Icon(props: IconProps) {
+  const glyph = <SymbolIcon {...props} />;
+  return props.effect ? (
+    glyph
+  ) : (
+    <IconMotion name={props.name}>{glyph}</IconMotion>
+  );
+}
+
+function SymbolIcon({
   name,
   size = ICON_SIZE_DEFAULT,
   color,

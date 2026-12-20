@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslate } from "@/lib/i18n";
 import { appToast, type AppToastOptions } from "@/components/ui/app-toast";
 import {
   getPluginDetailRoutePath,
@@ -8,13 +9,15 @@ import {
 import { getPluginSlotSnapshot, usePluginSlotKind } from "@/lib/plugin-slots";
 
 function PluginOpenActionLabel({ pluginId }: { pluginId: string }) {
+  const t = useTranslate();
   const navPanels = usePluginSlotKind("navPanels");
   return navPanels.some((panel) => panel.pluginId === pluginId)
-    ? "Open plugin"
-    : "View details";
+    ? t("Open plugin")
+    : t("View details");
 }
 
 export function usePluginNotificationAction() {
+  const t = useTranslate();
   const navigate = useNavigate();
   return useCallback(
     (
@@ -25,7 +28,7 @@ export function usePluginNotificationAction() {
         destination === "app" ? (
           <PluginOpenActionLabel pluginId={pluginId} />
         ) : (
-          "Details"
+          t("Details")
         ),
       onClick: () => {
         const panel =
@@ -44,7 +47,7 @@ export function usePluginNotificationAction() {
         );
       },
     }),
-    [navigate],
+    [navigate, t],
   );
 }
 

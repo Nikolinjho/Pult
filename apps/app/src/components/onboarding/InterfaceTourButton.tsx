@@ -4,6 +4,9 @@ import { Button } from "@pult/shared-ui/button";
 import { useLanguage } from "@/lib/i18n";
 
 export const StartInterfaceTour = createContext<(() => void) | null>(null);
+export const DismissFirstPromptSuggestions = createContext<(() => void) | null>(
+  null,
+);
 
 export function InterfaceTourButton() {
   const language = useLanguage();

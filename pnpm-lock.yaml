@@ -5688,6 +5688,9 @@ importers:
       '@pult/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pult/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       undici:
         specifier: ^7.30.2
         version: 7.30.2

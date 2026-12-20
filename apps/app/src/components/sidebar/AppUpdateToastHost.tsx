@@ -7,6 +7,7 @@ import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { appUpdateToastId } from "./app-update-notice-model";
 import { appUpdateToastShownVersionAtom } from "./app-update-notice-preferences";
 import { useAppUpdateNotice } from "./useAppUpdateNotice";
+import { InstalledUpdateNotice } from "./InstalledUpdateNotice";
 
 function AppUpdateToastDescription({
   currentVersion,
@@ -34,7 +35,7 @@ function AppUpdateToastDescription({
 }
 
 export function AppUpdateToastHost() {
-  const { notice, skip } = useAppUpdateNotice(true);
+  const { notice, skip, systemVersion } = useAppUpdateNotice(true);
   const t = useTranslate();
   const desktop = notice?.desktop ?? false;
   const [shownVersion, setShownVersion] = useAtom(
@@ -114,5 +115,10 @@ export function AppUpdateToastHost() {
     t,
   ]);
 
-  return null;
+  return systemVersion?.previousVersion ? (
+    <InstalledUpdateNotice
+      previousVersion={systemVersion.previousVersion}
+      currentVersion={systemVersion.currentVersion}
+    />
+  ) : null;
 }

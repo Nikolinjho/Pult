@@ -7,6 +7,11 @@ const russian: Readonly<Record<string, string>> = {
   "Explain the billing service": "Как устроена оплата",
   Threads: "Треды",
   Pinned: "Закреплённые",
+  "Detach and pin": "Отделить и закрепить",
+  "Enter to detach and pin": "Enter – отделить и закрепить",
+  "Failed to detach the thread.": "Не удалось отделить тред.",
+  "Thread detached, but pinning failed.":
+    "Тред отделён от родителя. Закрепить его не удалось.",
   Projects: "Проекты",
   Machines: "Компьютеры",
   "No machine": "Без компьютера",
@@ -46,6 +51,14 @@ const russian: Readonly<Record<string, string>> = {
   Organize: "Группировка",
   "Sort by": "Сортировка",
   Filter: "Фильтр",
+  "Send status": "Статус отправки",
+  All: "Все",
+  Queued: "В очереди",
+  "Send failed": "Ошибка отправки",
+  "Clear filter": "Сбросить фильтр",
+  "No matching threads": "Нет подходящих тредов",
+  Subthread: "Дочерний тред",
+  "Waiting for host": "Ожидание хоста",
   Active: "Активные",
   "Empty projects": "Пустые проекты",
   "Keep at least one filter selected": "Оставь хотя бы один фильтр",
@@ -132,6 +145,12 @@ const russian: Readonly<Record<string, string>> = {
   "open in split": "открыт в соседней панели",
   "Snoozed until": "Отложен до",
 };
+
+export const QUEUE_FILTER_LABELS = {
+  all: "All",
+  waiting: "Queued",
+  failed: "Send failed",
+} as const;
 
 function translateRussian(text: string) {
   return Object.hasOwn(russian, text) ? russian[text] : text;

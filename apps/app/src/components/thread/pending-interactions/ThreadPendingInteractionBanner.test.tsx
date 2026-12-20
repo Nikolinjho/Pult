@@ -10,7 +10,13 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import type { PendingInteraction, PluginPendingInteraction } from "@pult/domain";
+import type {
+  ApprovalPendingInteraction,
+  InterfaceLanguage,
+  PendingInteraction,
+  PluginPendingInteraction,
+} from "@pult/domain";
+import { LanguageContext } from "@/lib/i18n";
 import type { PluginPendingInteractionProps } from "@pult/plugin-sdk";
 import {
   resetPluginSlotStoreForTest,
@@ -198,11 +204,16 @@ function bannerElement(interaction: PendingInteraction) {
   );
 }
 
-function renderBanner(interaction: PendingInteraction) {
+function renderBanner(
+  interaction: PendingInteraction,
+  language: InterfaceLanguage = "en",
+) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>{bannerElement(interaction)}</MemoryRouter>
-    </QueryClientProvider>,
+    <LanguageContext.Provider value={language}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>{bannerElement(interaction)}</MemoryRouter>
+      </QueryClientProvider>
+    </LanguageContext.Provider>,
   );
 }
 
@@ -218,6 +229,101 @@ afterEach(() => {
   resetPluginFrontendBootStateForTest();
   mocks.resolveMutateAsync.mockClear();
   mocks.stopMutateAsync.mockClear();
+});
+
+describe("Срок разрешения", () => {
+  const permissions = {
+    network: null,
+    fileSystem: { read: [], write: ["/reports"] },
+  };
+  const grant: ApprovalPendingInteraction = {
+    ...planReview,
+    providerId: "codex",
+    payload: {
+      kind: "approval",
+      reason: null,
+      availableDecisions: ["allow_once", "allow_for_session", "deny"],
+      subject: {
+        kind: "permission_grant",
+        itemId: "grant",
+        toolName: null,
+        allowOnceScope: "turn",
+        permissions,
+      },
+    },
+  };
+
+  it.each([
+    ["en", "Allow until end of turn", "Allow for entire session", "Deny"],
+    ["ru", "Разрешить до конца хода", "На всю сессию", "Отказать"],
+  ] as const)(
+    "показывает срок до выбора и сохраняет решения (%s)",
+    (language, turn, session, deny) => {
+      renderBanner(grant, language);
+      expect(screen.queryByText("Allow once")).toBeNull();
+      expect(mocks.resolveMutateAsync).not.toHaveBeenCalled();
+      for (const [label, resolution] of [
+        [turn, { decision: "allow_once", grantedPermissions: permissions }],
+        [
+          session,
+          { decision: "allow_for_session", grantedPermissions: permissions },
+        ],
+        [deny, { decision: "deny" }],
+      ] as const) {
+        fireEvent.click(screen.getByRole("button", { name: label }));
+        expect(mocks.resolveMutateAsync).toHaveBeenLastCalledWith({
+          threadId: grant.threadId,
+          interactionId: grant.id,
+          resolution,
+        });
+      }
+    },
+  );
+
+  it("оставляет разовую подпись для другого провайдера", () => {
+    renderBanner({
+      ...grant,
+      providerId: "sample",
+      payload: {
+        ...grant.payload,
+        subject: {
+          kind: "permission_grant",
+          itemId: "other",
+          toolName: null,
+          permissions,
+        },
+      },
+    });
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeTruthy();
+    expect(screen.getByText("Allow for session")).toBeTruthy();
+  });
+
+  it("при отправке решения блокирует только доступные варианты и сохраняет подпись", () => {
+    renderBanner(
+      {
+        ...grant,
+        status: "resolving",
+        resolution: { decision: "allow_once", grantedPermissions: permissions },
+        payload: {
+          ...grant.payload,
+          availableDecisions: ["allow_once", "deny"],
+        },
+      },
+      "ru",
+    );
+    expect(screen.getByText("Запрос прав")).toBeTruthy();
+    expect(screen.queryByText("На всю сессию")).toBeNull();
+    const turn = screen.getByRole("button", {
+      name: "Разрешить до конца хода",
+    });
+    expect(turn).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Отказать" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.click(turn);
+    expect(mocks.resolveMutateAsync).not.toHaveBeenCalled();
+  });
 });
 
 describe("ThreadPendingInteractionBanner tool-use approval", () => {

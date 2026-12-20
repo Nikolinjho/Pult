@@ -40,7 +40,7 @@ function records(output: string) {
   return values;
 }
 
-async function listeners(port?: number) {
+async function listeners(filter?: { pid: number } | { ports: number[] }) {
   const uid = process.getuid?.();
   if (uid === undefined)
     throw new Error("Local server discovery requires a macOS or Linux host.");
@@ -49,7 +49,8 @@ async function listeners(port?: number) {
       "-a",
       "-u",
       String(uid),
-      port ? `-iTCP:${port}` : "-iTCP",
+      ...(filter && "pid" in filter ? ["-p", String(filter.pid)] : []),
+      filter && "ports" in filter ? `-iTCP:${filter.ports.join(",")}` : "-iTCP",
       "-sTCP:LISTEN",
       "-Fpcn",
     ]),
@@ -150,10 +151,10 @@ function inside(path: string, directory: string) {
 
 export async function discover(
   scope: Scope,
-  port?: number,
+  processId?: number,
 ): Promise<LocalServer[]> {
   const [sockets, processes, directory] = await Promise.all([
-    listeners(port),
+    listeners(processId === undefined ? undefined : { pid: processId }),
     processTable(),
     realpath(scope.path),
   ]);
@@ -199,25 +200,26 @@ export async function discover(
           .map((f) => Number(/:(\d+)$/.exec(f)?.[1]))
           .filter((p) => Number.isInteger(p) && p > 0 && p <= 65535),
       );
-      return [...ports].map((port) => ({
+      const orderedPorts = [...ports].sort((a, b) => a - b);
+      const snapshot = createHash("sha256").update(
+        JSON.stringify([
+          scope.threadId,
+          directory,
+          pid,
+          entry.birth,
+          entry.name,
+          origin.source,
+          orderedPorts,
+        ]),
+      );
+      return orderedPorts.map((port) => ({
         name: entry.name,
         command: origin.command,
         startedAt: Number.isFinite(started) ? started : null,
         pid,
         port,
         source: origin.source,
-        identity: createHash("sha256")
-          .update(
-            JSON.stringify([
-              scope.threadId,
-              directory,
-              pid,
-              entry.birth,
-              entry.name,
-              port,
-            ]),
-          )
-          .digest("hex"),
+        identity: snapshot.copy().update(String(port)).digest("hex"),
       }));
     }),
   );
@@ -234,15 +236,15 @@ export async function stopServer(scope: Scope & Stop) {
     );
   if (found.source !== "thread" && !scope.confirmExternal)
     throw new Error("Confirm stopping this workspace process.");
-  const verified = (await discover(scope, found.port)).find(
-    (row) => row.identity === found.identity,
-  );
+  const processRows = await discover(scope, found.pid);
+  const verified = processRows.find((row) => row.identity === found.identity);
   if (!verified || (verified.source !== "thread" && !scope.confirmExternal))
     throw new Error("The listener changed. Refresh the list.");
+  const ports = processRows.map((row) => row.port);
   process.kill(verified.pid, "SIGTERM");
   for (let attempt = 0; attempt < 15; attempt++) {
     await delay(150);
-    const current = await listeners(found.port);
+    const current = await listeners({ ports });
     if (!current.size) return { stopped: true as const };
     if (!current.has(found.pid))
       throw new Error("A different process now owns this port.");

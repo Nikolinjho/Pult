@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from "@pult/domain";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
@@ -10,6 +11,7 @@ import { Button, GROUPED_CARD_RADIUS, Icon, Text } from "@/ui";
 interface ConnectScannerProps {
   onScanned: (input: ConnectPairingInput) => void;
   active: boolean;
+  language: InterfaceLanguage;
 }
 
 const CARD_STYLE = {
@@ -17,9 +19,14 @@ const CARD_STYLE = {
   borderCurve: "continuous" as const,
 };
 
-export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
+export function ConnectScanner({
+  onScanned,
+  active,
+  language,
+}: ConnectScannerProps) {
+  const ru = language === "ru";
   const [permission, requestPermission] = useCameraPermissions();
-  const [lastIgnored, setLastIgnored] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
   const handledRef = useRef(false);
   useEffect(() => {
     if (active) handledRef.current = false;
@@ -35,17 +42,21 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
       >
         <Icon name="Camera" size={32} />
         <Text variant="bodyLarge" className="text-center">
-          Pult needs the camera to scan the pairing QR code.
+          {ru
+            ? "Для сканирования QR-кода нужен доступ к камере."
+            : "Pult needs the camera to scan the pairing QR code."}
         </Text>
         {permission.canAskAgain ? (
-          <Button onPress={() => void requestPermission()}>Allow camera</Button>
+          <Button onPress={() => void requestPermission()}>
+            {ru ? "Разрешить доступ" : "Allow camera"}
+          </Button>
         ) : (
           <Button
             variant="outline"
             onPress={() => void Linking.openSettings()}
             icon="Settings"
           >
-            Open Settings
+            {ru ? "Открыть настройки" : "Open Settings"}
           </Button>
         )}
       </View>
@@ -69,11 +80,11 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
                   if (handledRef.current) return;
                   const parsed = parseConnectPairingPayload(data);
                   if (!parsed) {
-                    setLastIgnored(data.slice(0, 40));
+                    setInvalid(true);
                     return;
                   }
                   handledRef.current = true;
-                  setLastIgnored(null);
+                  setInvalid(false);
                   onScanned(parsed);
                 }
               : undefined
@@ -81,9 +92,13 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
         />
       </View>
       <Text variant="footnote" tone="muted" className="px-4">
-        {lastIgnored
-          ? `Not a Pult pairing code: ${lastIgnored}`
-          : "Point the camera at the QR code from Pult Settings → Mobile → Add mobile device."}
+        {invalid
+          ? ru
+            ? "Это не QR-код для привязки телефона."
+            : "Not a Pult pairing code."
+          : ru
+            ? "Наведите камеру на QR-код из раздела «Мобильные устройства» в настройках Pult."
+            : "Point the camera at the QR code from Pult Settings → Mobile → Add mobile device."}
       </Text>
     </View>
   );

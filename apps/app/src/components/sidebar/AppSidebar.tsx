@@ -59,6 +59,7 @@ import {
   MACOS_WINDOW_DRAG_CLASS,
   shouldUseMacosDesktopChrome,
 } from "@/lib/pult-desktop";
+import { NavRailLens } from "./NavRailLens";
 import { NavRailSettingsButton } from "./NavRailSettingsButton";
 import { SidebarNavigationHeader } from "./SidebarNavigationHeader";
 import {
@@ -393,7 +394,8 @@ export function AppSidebar({
         splitEnabled
       >
         <Sidebar ref={sidebarRef}>
-          <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+          <div className="relative grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+            {placement === "rail" && <NavRailLens />}
             {placement === "rail"
               ? navigationRegion(
                   cn(

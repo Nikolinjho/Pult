@@ -10,6 +10,7 @@ import { Icon } from "@pult/shared-ui/icon";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
+import { useTranslate } from "@/lib/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -201,7 +202,7 @@ function useMessageActionRowFit({
 }
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 const HOVER_REVEAL_CLASS = cn(
   "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100",
   HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
@@ -322,6 +323,7 @@ export function MessageActionBar({
   pluginActions = [],
   metadata,
 }: MessageActionBarProps) {
+  const t = useTranslate();
   const isCompactViewport = useIsCompactViewport();
   const isPointerCoarse = usePointerCoarse();
   const hasCopy = messageText.length > 0 || copyImageUrl !== undefined;
@@ -349,12 +351,13 @@ export function MessageActionBar({
       ? [
           {
             icon: "Copy" as const,
-            label: "Copy message",
+            label: t("Copy message"),
             onSelect: () => {
-              void copyToClipboardWithToast(messageText, {
-                errorMessage: "Failed to copy",
-                imageUrl: copyImageUrl,
-              });
+              void copyToClipboardWithToast(
+                messageText,
+                { imageUrl: copyImageUrl },
+                t,
+              );
             },
             copyText: messageText,
             copyImageUrl,

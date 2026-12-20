@@ -9,6 +9,7 @@ import {
   threadIndicatorLabel,
   visibleThreadRowStatus,
 } from "@pult/plugin-sdk/internal/thread-status";
+import { useTranslate } from "@/lib/i18n";
 import { pluginIconName } from "@/components/plugin/PluginIcon";
 import {
   SIDEBAR_STATUS_ICON_CLASS,
@@ -110,6 +111,7 @@ export function ThreadStatusGlyph({
   hideIdleDraftLabel = false,
   size = "default",
 }: PluginThreadStatusGlyphProps) {
+  const t = useTranslate();
   const iconSizeClass =
     size === "compact" ? "size-3.5" : SIDEBAR_STATUS_ICON_CLASS;
   if (archived) {
@@ -138,6 +140,18 @@ export function ThreadStatusGlyph({
           aria-label={threadIndicatorLabel(indicator) ?? undefined}
         />
       );
+    case "waiting-for-host": {
+      const label = t("Waiting for host");
+      return (
+        <span className="inline-flex" title={label}>
+          <Icon
+            name="CloudOff"
+            className={cn("text-warning-text", iconSizeClass)}
+            aria-label={label}
+          />
+        </span>
+      );
+    }
     case "waiting-for-input":
     case "queued-waiting":
       return (

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSetAtom } from "jotai";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -19,6 +20,7 @@ import { useLanguage, useTranslate } from "@/lib/i18n";
 import { getPultDesktopInfo } from "@/lib/pult-desktop";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { resolveAppUpdateNotice } from "./app-update-notice-model";
+import { installedChangesOpenAtom } from "./app-update-notice-preferences";
 import {
   useAppUpdateNotice,
   useCheckForAppUpdates,
@@ -28,6 +30,7 @@ export function SidebarUpdateNotice() {
   const { notice, skip, systemVersion, checking, failed } =
     useAppUpdateNotice();
   const check = useCheckForAppUpdates();
+  const setChangesOpen = useSetAtom(installedChangesOpenAtom);
   const [open, setOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const t = useTranslate();
@@ -134,12 +137,29 @@ export function SidebarUpdateNotice() {
                   className="cursor-pointer underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current max-md:pointer-coarse:py-2"
                   onClick={() => openUrlInExternalBrowser(releaseUrl)}
                 >
-                  {systemVersion?.installKind === "desktop"
+                  {systemVersion?.installKind === "desktop" ||
+                  systemVersion?.previousVersion
                     ? t("Open release")
                     : t("What's new")}
                 </button>
               )}
             </div>
+            {systemVersion?.previousVersion && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  setChangesOpen(true);
+                }}
+              >
+                {t("What's new")}
+                <span className="truncate text-muted-foreground">
+                  {systemVersion.previousVersion} →{" "}
+                  {systemVersion.currentVersion}
+                </span>
+              </Button>
+            )}
             <p role="status" className="text-muted-foreground">
               {status()}
             </p>

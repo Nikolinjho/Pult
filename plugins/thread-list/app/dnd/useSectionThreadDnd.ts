@@ -10,7 +10,9 @@ import {
 import { useSetAtom } from "jotai";
 import { toast } from "sonner";
 import {
+  KeyboardSensor,
   MeasuringStrategy,
+  type KeyboardCoordinateGetter,
   type ClientRect,
   type Collision,
   type CollisionDetection,
@@ -20,6 +22,13 @@ import {
   type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { useTranslate } from "../language.js";
+import {
+  childPinGapAtPointer,
+  childPinKeyboardTarget,
+  type ChildPinDrag,
+} from "./childPin.js";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import { useSdk } from "@pult/plugin-sdk/app";
 import type { NeighborReorderRequest } from "../model/neighbor-reorder.js";
@@ -86,10 +95,12 @@ export interface SectionThreadNestTarget {
 export interface SectionThreadReorderTarget {
   threadId: string;
   placement: SidebarReorderPlacement;
+  openGap?: boolean;
 }
 
 export interface SectionThreadDndState {
   activeItemId: string | null;
+  childPin?: ChildPinDrag;
   isDragging: boolean;
   activeThread: SidebarThread | null;
   draggedThreadIds: ReadonlySet<string> | null;
@@ -1010,6 +1021,7 @@ export function useSectionThreadDnd({
   pinnedRootNodes,
   onReorderPinnedThread,
 }: UseSectionThreadDndArgs): SectionThreadDndState | null {
+  const t = useTranslate();
   const archiveDrag = useSidebarArchiveDrag();
   const archiveDropTarget = restoreOnly ? "threads" : "archived";
   const archivePointer = useRef<{ x: number; y: number } | null>(null);
@@ -1056,6 +1068,32 @@ export function useSectionThreadDnd({
   const retainedNestTargetRef = useRef<RetainedNestTarget | null>(null);
   const coarsePointerRef = useRef(false);
   const pinnedInsertRef = useRef<SectionThreadReorderTarget | null>(null);
+  const gapRef = useRef<HTMLDivElement>(null);
+  const [childPin, setChildPin] = useState<ChildPinDrag>();
+  const [reorderTarget, setReorderTarget] =
+    useState<SectionThreadReorderTarget | null>(null);
+  const keyboardCoordinates = useCallback<KeyboardCoordinateGetter>(
+    (event, args) => {
+      const current = pinnedInsertRef.current;
+      if (
+        !childPin?.keyboard ||
+        (event.code !== "ArrowUp" && !(current && event.code === "ArrowDown"))
+      ) {
+        return sortableKeyboardCoordinates(event, args);
+      }
+      const visible = lookup.pinnedThreadIds.filter((id) =>
+        args.context.droppableRects.has(getSidebarThreadRowDroppableId(id)),
+      );
+      if (!visible.length) return sortableKeyboardCoordinates(event, args);
+      const next = childPinKeyboardTarget(visible, current, event.code);
+      pinnedInsertRef.current = next;
+      setReorderTarget(next);
+      if (!next)
+        args.context.activeNode?.scrollIntoView?.({ block: "nearest" });
+      return args.currentCoordinates;
+    },
+    [childPin, lookup],
+  );
   const nestCandidateRef = useRef<NestHoverCandidate | null>(null);
   const nestCandidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -1108,23 +1146,38 @@ export function useSectionThreadDnd({
     },
     [lookup],
   );
-  const handleRowPointer = useCallback(
-    ({ threadId, relativeY, nesting }: ThreadRowPointerInfo) => {
+  const resolvePinnedInsert = useCallback(
+    (row: ThreadRowPointerInfo | null): SectionThreadReorderTarget | null => {
       const activeId = activeIdRef.current;
       if (
+        !row ||
         activeId === null ||
-        nesting ||
+        row.nesting ||
         isPinnedRoot(activeId) ||
-        !isPinnedRoot(threadId)
+        !isPinnedRoot(row.threadId)
       ) {
-        return;
+        return null;
       }
-      pinnedInsertRef.current = {
-        threadId,
-        placement: relativeY < 0.5 ? "before" : "after",
-      };
+      const { threadId, relativeY } = row;
+      const placement = relativeY < 0.5 ? "before" : "after";
+      const atEdge = Math.abs(relativeY - 0.5) > NEST_BAND_FRACTION / 2;
+      if (childPin && !atEdge && reorderTarget?.openGap) {
+        const index = lookup.pinnedThreadIds.indexOf(reorderTarget.threadId);
+        const adjacent =
+          index + (reorderTarget.placement === "before" ? -1 : 1);
+        if (
+          index !== -1 &&
+          (threadId === reorderTarget.threadId ||
+            threadId === lookup.pinnedThreadIds[adjacent])
+        ) {
+          return reorderTarget;
+        }
+      }
+      return childPin && atEdge
+        ? { threadId, placement, openGap: true }
+        : { threadId, placement };
     },
-    [isPinnedRoot],
+    [childPin, isPinnedRoot, lookup, reorderTarget],
   );
   const handleResolvedRow = useCallback(
     ({ threadId, rect, retaining }: ResolvedThreadRowInfo) => {
@@ -1154,6 +1207,7 @@ export function useSectionThreadDnd({
       ) {
         pinnedInsertRef.current = null;
         latestRowCollisionRef.current = null;
+        if (childPin) clearNestCandidate();
         return [];
       }
       if (
@@ -1168,7 +1222,27 @@ export function useSectionThreadDnd({
           ),
         });
       }
-      pinnedInsertRef.current = null;
+      if (childPin?.keyboard && pinnedInsertRef.current) {
+        const { threadId } = pinnedInsertRef.current;
+        return args.droppableRects.has(getSidebarThreadRowDroppableId(threadId))
+          ? [{ id: threadId }]
+          : [];
+      }
+      if (childPin && args.pointerCoordinates) {
+        const gap = childPinGapAtPointer(
+          args.pointerCoordinates,
+          gapRef.current?.getBoundingClientRect(),
+          reorderTarget,
+          lookup.pinnedThreadIds,
+          args.droppableRects,
+        );
+        if (gap) {
+          clearNestCandidate();
+          latestRowCollisionRef.current = null;
+          pinnedInsertRef.current = gap;
+          return [{ id: gap.threadId }];
+        }
+      }
       const groupThreads =
         typeof args.active.id === "string"
           ? lookup.groupThreadsByItemId.get(args.active.id)
@@ -1195,6 +1269,7 @@ export function useSectionThreadDnd({
       );
       latestRowCollisionRef.current = null;
       const retainedNestTarget = retainedNestTargetRef.current;
+      const hit: { row: ThreadRowPointerInfo | null } = { row: null };
       const collisions = resolveThreadRowNestCollisions({
         collisions: reorderCollisions,
         droppableRects: args.droppableRects,
@@ -1202,10 +1277,15 @@ export function useSectionThreadDnd({
         getBandFraction: getNestBandFraction,
         retainedRect: retainedNestTarget?.rect,
         retainedThreadId: retainedNestTarget?.threadId,
-        onRowPointer: handleRowPointer,
+        onRowPointer: (row) => {
+          hit.row = row;
+        },
         onResolvedRow: handleResolvedRow,
         holdNestCandidate,
       });
+      const insert = resolvePinnedInsert(hit.row);
+      pinnedInsertRef.current = insert;
+      if (childPin && insert) return [{ id: insert.threadId }];
       const draggedThreads =
         typeof args.active.id === "string"
           ? resolveDraggedRootThreads(
@@ -1233,9 +1313,12 @@ export function useSectionThreadDnd({
     [
       archiveDrag,
       archiveDropTarget,
+      clearNestCandidate,
       getNestBandFraction,
       handleResolvedRow,
-      handleRowPointer,
+      childPin,
+      resolvePinnedInsert,
+      reorderTarget,
       holdNestCandidate,
       lookup,
       restoreOnly,
@@ -1259,8 +1342,6 @@ export function useSectionThreadDnd({
     null,
   );
   const [rowDrop, setRowDrop] = useState<RowDropState | null>(null);
-  const [reorderTarget, setReorderTarget] =
-    useState<SectionThreadReorderTarget | null>(null);
   const [pendingDropDecision, setPendingDropDecision] =
     useState<SectionThreadDropDecision | null>(null);
   const pendingDropDecisionRef = useRef<SectionThreadDropDecision | null>(null);
@@ -1289,6 +1370,7 @@ export function useSectionThreadDnd({
     latestRowCollisionRef.current = null;
     retainedNestTargetRef.current = null;
     activeIdRef.current = null;
+    setChildPin(undefined);
     pinnedInsertRef.current = null;
   }, [clearNestCandidate]);
   const clearProjectedDrag = clearDropState;
@@ -1332,6 +1414,19 @@ export function useSectionThreadDnd({
         thread && activeId && !restoreOnly
           ? resolveDraggedSelection(lookup, activeId, selected)
           : null;
+      const parentId = activeId && lookup.nestParentIdByItemId.get(activeId);
+      setChildPin(
+        parentId &&
+          selection === null &&
+          !restoreOnly &&
+          lookup.pinnedThreadIds.length > 0
+          ? {
+              parentId,
+              keyboard: event.activatorEvent?.type === "keydown",
+              gapRef,
+            }
+          : undefined,
+      );
       draggedSelectionRef.current = selection === null ? null : selected;
       setDraggedSelection(selection === null ? null : selected);
       setActiveThread(
@@ -1361,11 +1456,12 @@ export function useSectionThreadDnd({
       const decision = resolveSectionThreadDropDecision(
         lookup,
         activeId,
-        overId,
+        childPin && overId === activeId ? null : overId,
         dragOverParentKey,
         projectedNestParentId,
         decisionOptions,
       );
+      if (childPin) setReorderTarget(pinnedInsertRef.current);
       const nextRowDrop = resolveRowDropState(decision);
       const targetParentKey = resolveTargetParentKey(decision);
       const nextUnchangedParentKey = resolveUnchangedParentKey(decision);
@@ -1420,6 +1516,7 @@ export function useSectionThreadDnd({
       }, SECTION_AUTO_EXPAND_MS);
     },
     [
+      childPin,
       clearDropDwell,
       containerId,
       decisionOptions,
@@ -1445,7 +1542,8 @@ export function useSectionThreadDnd({
       const next = pinnedInsertRef.current;
       setReorderTarget((current) =>
         current?.threadId === next?.threadId &&
-        current?.placement === next?.placement
+        current?.placement === next?.placement &&
+        current?.openGap === next?.openGap
           ? current
           : next,
       );
@@ -1460,6 +1558,7 @@ export function useSectionThreadDnd({
         { kind: "move" | "nest" | "pin" }
       >,
       failureMessage: string,
+      pinFailureMessage = failureMessage,
     ) => {
       const setPinned = (threadIds: readonly string[], pinned: boolean) =>
         Promise.all(
@@ -1469,7 +1568,7 @@ export function useSectionThreadDnd({
               : sdk.threads.unpin({ threadId }),
           ),
         ).catch((error: unknown) => {
-          toast.error(failureMessage);
+          toast.error(pinned ? pinFailureMessage : failureMessage);
           throw error;
         });
       return setPinned(decision.unpinThreadIds, false)
@@ -1547,6 +1646,15 @@ export function useSectionThreadDnd({
         return;
       }
 
+      if (
+        childPin &&
+        (overId === null ||
+          overId === activeId ||
+          lookup.nestParentIdByItemId.get(activeId) !== childPin.parentId)
+      ) {
+        clearProjectedDrag();
+        return;
+      }
       const decision = resolveSectionThreadDropDecision(
         lookup,
         activeId,
@@ -1581,13 +1689,17 @@ export function useSectionThreadDnd({
           );
           break;
         case "pin": {
-          const insertRequests = reorderTarget
-            ? buildPinInsertRequests(lookup, decision.threadIds, reorderTarget)
+          const target = childPin ? pinnedInsertRef.current : reorderTarget;
+          const insertRequests = target
+            ? buildPinInsertRequests(lookup, decision.threadIds, target)
             : [];
           settle(
             commitDropChanges(
               decision,
-              `Failed to pin ${describeThreadCount(decision.threadIds)}.`,
+              childPin
+                ? t("Failed to detach the thread.")
+                : `Failed to pin ${describeThreadCount(decision.threadIds)}.`,
+              childPin ? t("Thread detached, but pinning failed.") : undefined,
             ).then(() => {
               void insertPinnedThreads(insertRequests, onReorderPinnedThread);
             }),
@@ -1612,6 +1724,7 @@ export function useSectionThreadDnd({
       clearDropDwell,
       clearNestCandidate,
       clearProjectedDrag,
+      childPin,
       commitDropChanges,
       decisionOptions,
       dragOverParentKey,
@@ -1624,6 +1737,7 @@ export function useSectionThreadDnd({
       reorderTarget,
       restoreOnly,
       rowDrop,
+      t,
       topLevelSectionIds,
       topLevelSectionOrder,
     ],
@@ -1640,6 +1754,7 @@ export function useSectionThreadDnd({
 
   const latestDragHandlers = useRef({
     collisionDetection,
+    keyboardCoordinates,
     handleDragEnd,
     handleDragStart,
     handleDragMove,
@@ -1649,6 +1764,7 @@ export function useSectionThreadDnd({
   useLayoutEffect(() => {
     latestDragHandlers.current = {
       collisionDetection,
+      keyboardCoordinates,
       handleDragEnd,
       handleDragStart,
       handleDragMove,
@@ -1659,7 +1775,10 @@ export function useSectionThreadDnd({
   const [dragHandlers] = useState(() => {
     const detectCollisions: CollisionDetection = (args) =>
       latestDragHandlers.current.collisionDetection(args);
+    const coordinateGetter: KeyboardCoordinateGetter = (event, args) =>
+      latestDragHandlers.current.keyboardCoordinates(event, args);
     return {
+      coordinateGetter,
       collisionDetection: detectCollisions,
       onDragEnd: (event: DragEndEvent) =>
         latestDragHandlers.current.handleDragEnd(event),
@@ -1672,13 +1791,38 @@ export function useSectionThreadDnd({
       onDragCancel: () => latestDragHandlers.current.handleDragCancel(),
     };
   });
-  const { consumeClickSuppression, dndContextProps, onClickCapture } =
-    useSidebarReorderDnd({
-      touchSensor: SidebarTouchSensor,
-      axis: "free",
-      measuring: SECTION_THREAD_DROPPABLE_MEASURING,
-      ...dragHandlers,
-    });
+  const {
+    consumeClickSuppression,
+    dndContextProps: reorderProps,
+    onClickCapture,
+  } = useSidebarReorderDnd({
+    touchSensor: SidebarTouchSensor,
+    axis: "free",
+    measuring: SECTION_THREAD_DROPPABLE_MEASURING,
+    ...dragHandlers,
+  });
+
+  const detect = childPin
+    ? collisionDetection
+    : reorderProps.collisionDetection;
+  const dndContextProps = useMemo(
+    () => ({
+      ...reorderProps,
+      collisionDetection: detect,
+      sensors: reorderProps.sensors?.map((descriptor) =>
+        descriptor.sensor === KeyboardSensor
+          ? {
+              ...descriptor,
+              options: {
+                ...descriptor.options,
+                coordinateGetter: dragHandlers.coordinateGetter,
+              },
+            }
+          : descriptor,
+      ),
+    }),
+    [detect, dragHandlers, reorderProps],
+  );
 
   const dropDecisionLanded =
     pendingDropDecision !== null &&
@@ -1695,6 +1839,7 @@ export function useSectionThreadDnd({
   const state = useMemo<SectionThreadDndState>(
     () => ({
       activeItemId: dropDecisionLanded ? null : activeItemId,
+      childPin: isDragging ? childPin : undefined,
       isDragging,
       activeThread: dropDecisionLanded ? null : activeThread,
       draggedThreadIds: dropDecisionLanded ? null : draggedThreadIds,
@@ -1717,6 +1862,7 @@ export function useSectionThreadDnd({
     [
       activeItemId,
       activeThread,
+      childPin,
       consumeClickSuppression,
       dndContextProps,
       draggedThreadIds,

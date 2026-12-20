@@ -50,6 +50,7 @@ export const CopyIconButton = forwardRef<
     className,
     iconClassName,
     label = "Copy to clipboard",
+    children,
     ...rest
   },
   ref,
@@ -61,16 +62,24 @@ export const CopyIconButton = forwardRef<
       aria-label={label}
       {...rest}
       className={cn(
-        `inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground ${CONTROL_HOVER_TRANSITION} hover:text-foreground focus-visible:opacity-100`,
+        `inline-flex size-5 motion-safe:active:scale-90 cursor-pointer items-center justify-center text-muted-foreground ${CONTROL_HOVER_TRANSITION} hover:text-foreground focus-visible:opacity-100`,
         className,
       )}
       onClick={onCopy}
     >
       {copied ? (
-        <Icon name="Check" className={cn("size-3", iconClassName)} />
+        <Icon
+          key="success"
+          name="Check"
+          className={cn(
+            "size-3 text-success-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-50 motion-safe:-rotate-in-12 motion-safe:duration-200",
+            iconClassName,
+          )}
+        />
       ) : (
         <Icon name="Copy" className={cn("size-3", iconClassName)} />
       )}
+      {children}
     </button>
   );
 });

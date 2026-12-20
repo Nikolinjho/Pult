@@ -23,7 +23,7 @@ describe("parseConnectPairingPayload", () => {
     });
     expect(
       parseConnectPairingPayload(
-        '{"code":"ABCD-EFGH","serverUrl":"not a url","expiresAt":1700000000000}',
+        '{"code":"ABCD-EFGH","expiresAt":1700000000000}',
       ),
     ).toEqual({
       code: "ABCD-EFGH",
@@ -36,6 +36,17 @@ describe("parseConnectPairingPayload", () => {
     );
     expect(parseConnectPairingPayload("{not json")).toBe(null);
   });
+
+  it.each([
+    '{"code":"ABCD-EFGH","serverUrl":"not a url","expiresAt":1700000000000}',
+    '{"code":"ABCD-EFGH","apex":"ftp://relay.example.test"}',
+    "pult://connect?code=ABCD-EFGH&apexUrl=invalid",
+  ])(
+    "не подставляет прежний адрес вместо повреждённого адреса из QR",
+    (raw) => {
+      expect(parseConnectPairingPayload(raw)).toBeNull();
+    },
+  );
 
   it("reads a pairing URL and a bare code; rejects arbitrary QR contents", () => {
     expect(

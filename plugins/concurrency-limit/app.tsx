@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   definePluginApp,
+  experimental_useUiPreference,
   useRealtime,
   useRpc,
   type StandardSchemaV1InferOutput,
 } from "@pult/plugin-sdk/app";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import {
   commitGlobalLimitDraft,
   commitHostLimitDraft,
   MAX_LIMIT_VALUE,
+  summarizeUsage,
   type LimitDraftCommit,
 } from "./limits.js";
+import {
+  hostDetails,
+  UsageMeter,
+  useUsage,
+  WaitingThreads,
+} from "./usage-view.js";
 import type { concurrencyLimitRpcContract } from "./server.js";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
@@ -42,54 +52,61 @@ function draftsFor(view: ConfigurationView): Record<string, string> {
 }
 
 function ConcurrencyLimitSettings() {
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const { usage, connection, failed, retry } = useUsage();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const rpc = useRpc<typeof concurrencyLimitRpcContract>();
   const [view, setView] = useState<ConfigurationView | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const drafts = view === null ? edits : { ...draftsFor(view), ...edits };
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<string | null>(null);
   const activeRef = useRef(true);
   const savingRef = useRef(false);
 
-  const applyView = useCallback((next: ConfigurationView) => {
-    setView(next);
-    setDrafts(draftsFor(next));
-  }, []);
+  const latestLoad = useRef<Promise<ConfigurationView> | null>(null);
 
   const refetch = useCallback(() => {
     if (savingRef.current) return;
-    void rpc.call("getConfiguration").then(
+    const load = rpc.call("getConfiguration");
+    latestLoad.current = load;
+    void load.then(
       (configuration) => {
-        if (!activeRef.current || savingRef.current) return;
-        applyView(configuration);
+        if (load !== latestLoad.current) return;
+        setView(configuration);
         setError(null);
         setSaveState("saved");
       },
       (loadError: unknown) => {
-        if (!activeRef.current) return;
+        if (load !== latestLoad.current) return;
         setError(errorMessage(loadError));
         setSaveState("error");
       },
     );
-  }, [applyView, rpc]);
+  }, [rpc]);
 
   useEffect(() => {
     activeRef.current = true;
-    refetch();
+    if (connection === "connected") refetch();
     return () => {
       activeRef.current = false;
+      latestLoad.current = null;
     };
-  }, [refetch]);
+  }, [connection, refetch]);
   useRealtime(CONFIGURATION_CHANGED_CHANNEL, refetch);
 
   async function save(next: ConfigurationInput): Promise<void> {
+    latestLoad.current = null;
     savingRef.current = true;
     setSaveState("saving");
     setError(null);
     try {
       const saved = await rpc.call("setConfiguration", next);
       if (!activeRef.current) return;
-      applyView(saved);
+      setView(saved);
+      setEdits({});
+      setInvalidField(null);
       setSaveState("saved");
     } catch (saveError) {
       if (!activeRef.current) return;
@@ -101,7 +118,7 @@ function ConcurrencyLimitSettings() {
   }
 
   function changeDraft(field: string, value: string): void {
-    setDrafts((current) => ({ ...current, [field]: value }));
+    setEdits((current) => ({ ...current, [field]: value }));
     if (invalidField === field) setInvalidField(null);
   }
 
@@ -110,7 +127,15 @@ function ConcurrencyLimitSettings() {
       setInvalidField(field);
       return;
     }
-    if (commit.kind === "changed") void save(commit.configuration);
+    if (commit.kind === "changed") {
+      void save(commit.configuration);
+    } else if (field in edits) {
+      setEdits((current) => {
+        const next = { ...current };
+        delete next[field];
+        return next;
+      });
+    }
   }
 
   function commitGlobal(): void {
@@ -139,84 +164,165 @@ function ConcurrencyLimitSettings() {
         }
         role={error === null ? "status" : "alert"}
       >
-        {error ?? "Loading limits…"}
+        {error ?? (ru ? "Загружаем лимиты…" : "Loading limits…")}
       </p>
     );
   }
 
   const disabled = saveState === "saving";
-  const validationMessage = `Use a whole number from 0 to ${MAX_LIMIT_VALUE}, or leave blank.`;
+  const validationMessage = ru
+    ? `Введите целое число от 0 до ${MAX_LIMIT_VALUE} или оставьте поле пустым.`
+    : `Use a whole number from 0 to ${MAX_LIMIT_VALUE}, or leave blank.`;
+  const summary = usage && summarizeUsage(view, usage);
+  const selected =
+    view.hosts.find((host) => host.id === selectedId) ??
+    view.hosts.find((host) => summary?.hosts.get(host.id)?.waiting.length) ??
+    view.hosts[0];
+  const selectedUsage = selected && summary?.hosts.get(selected.id);
+  const globalReason =
+    view.globalLimit === 0
+      ? ru
+        ? "Запуски приостановлены на всех машинах"
+        : "Starts paused on all hosts"
+      : ru
+        ? "Достигнут общий лимит для всех машин"
+        : "Overall limit reached across all hosts";
+
+  function queueTitle(host: ConfigurationView["hosts"][number]) {
+    const name = host.name.trim() || host.id;
+    if (selectedUsage?.blockedBy === "global")
+      return `${globalReason} · ${name}`;
+    if (selectedUsage?.blockedBy === "host") {
+      if (host.effectiveLimit === 0)
+        return ru
+          ? `Запуски на ${name} приостановлены`
+          : `Starts paused on ${name}`;
+      return ru ? `Ограничение на ${name}` : `Host limit reached on ${name}`;
+    }
+    return ru ? `В очереди на ${name}` : `Waiting on ${name}`;
+  }
 
   return (
-    <div className="w-full space-y-5">
-      <div className="flex items-start justify-between gap-6 pr-2">
-        <div className="min-w-0">
-          <h3 className="text-sm font-medium text-foreground">Overall limit</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Leave blank for no overall limit. Use 0 to pause new work.
-          </p>
+    <div className="@container/limits w-full space-y-5">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-medium text-foreground">
+            {ru ? "Общий лимит" : "Overall limit"}
+          </h3>
+          <Input
+            aria-label={ru ? "Общий лимит тредов" : "Overall thread limit"}
+            aria-invalid={invalidField === GLOBAL_FIELD}
+            className="w-32 shrink-0"
+            disabled={disabled}
+            inputMode="numeric"
+            max={MAX_LIMIT_VALUE}
+            min={0}
+            placeholder={ru ? "Без лимита" : "Unlimited"}
+            step={1}
+            type="number"
+            value={drafts[GLOBAL_FIELD] ?? ""}
+            onBlur={commitGlobal}
+            onChange={(event) => changeDraft(GLOBAL_FIELD, event.target.value)}
+            onKeyDown={(event) => {
+              if (isNonImeKey(event, "Enter")) event.currentTarget.blur();
+            }}
+          />
         </div>
-        <Input
-          aria-label="Overall thread limit"
-          aria-invalid={invalidField === GLOBAL_FIELD}
-          className="w-28 shrink-0"
-          disabled={disabled}
-          inputMode="numeric"
-          max={MAX_LIMIT_VALUE}
-          min={0}
-          placeholder="Unlimited"
-          step={1}
-          type="number"
-          value={drafts[GLOBAL_FIELD] ?? ""}
-          onBlur={commitGlobal}
-          onChange={(event) => changeDraft(GLOBAL_FIELD, event.target.value)}
-          onKeyDown={(event) => {
-            if (isNonImeKey(event, "Enter")) event.currentTarget.blur();
-          }}
-        />
+        {usage ? (
+          <UsageMeter
+            running={usage.runningCount}
+            limit={view.globalLimit}
+            waiting={usage.waiting.length}
+            ru={ru}
+          />
+        ) : failed ? (
+          <div
+            className="flex flex-wrap items-center gap-2 text-xs text-destructive"
+            role="alert"
+          >
+            {ru
+              ? "Не удалось загрузить очередь и число занятых мест."
+              : "Could not load usage and waiting threads."}
+            <Button type="button" variant="outline" size="sm" onClick={retry}>
+              {ru ? "Повторить" : "Retry"}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground" role="status">
+            {ru ? "Обновляем данные о загрузке…" : "Loading usage…"}
+          </p>
+        )}
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {ru
+            ? "Оставьте поле пустым, чтобы снять общий лимит. Укажите 0, чтобы приостановить новые запуски."
+            : "Leave blank for no overall limit. Use 0 to pause new work."}
+        </p>
       </div>
 
-      <div className="border-t border-border/60 pt-4">
-        <h3 className="text-sm font-medium text-foreground">Host limits</h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Auto allows one thread per available processor.
-        </p>
-
-        <div className="ml-2 mt-2 border-l border-border/60 pl-2">
-          {view.hosts.length === 0 ? (
-            <p className="px-2 py-2 text-sm text-muted-foreground">
-              No hosts available.
-            </p>
-          ) : (
-            <div className="space-y-1">
-              {view.hosts.map((host) => (
+      <div className="space-y-3 border-t border-border/60 pt-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium text-foreground">
+            {ru ? "Лимиты машин" : "Host limits"}
+          </h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {ru
+              ? "В авторежиме на каждый доступный процессор приходится один тред."
+              : "Auto allows one thread per available processor."}
+          </p>
+        </div>
+        {view.hosts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {ru ? "Нет доступных машин." : "No hosts available."}
+          </p>
+        ) : (
+          <div className="space-y-1 rounded-lg border border-border/60 p-2">
+            {view.hosts.map((host) => {
+              const name = host.name.trim() || host.id;
+              const hostUsage = summary?.hosts.get(host.id);
+              return (
                 <div
                   key={host.id}
-                  className="flex min-h-14 items-center gap-3 rounded-md px-2 py-2"
+                  className="flex flex-col gap-2 @sm/limits:flex-row @sm/limits:items-center"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-foreground">
-                      {host.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {host.status === "disconnected"
-                        ? host.availableParallelism === null
-                          ? "Offline"
-                          : `${host.availableParallelism} processors · Offline`
-                        : host.availableParallelism === null
-                          ? "Detecting processors…"
-                          : `${host.availableParallelism} processors`}
-                    </div>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto min-w-0 flex-1 justify-start whitespace-normal px-2 text-left aria-pressed:text-primary"
+                    aria-pressed={selected?.id === host.id}
+                    onClick={() => setSelectedId(host.id)}
+                  >
+                    <Icon name="Laptop" aria-hidden />
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="block truncate">{name}</span>
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {hostDetails(
+                          host.availableParallelism,
+                          host.status === "disconnected",
+                          ru,
+                        )}
+                      </span>
+                      {hostUsage && (
+                        <UsageMeter
+                          running={hostUsage.runningCount}
+                          limit={host.effectiveLimit}
+                          waiting={hostUsage.waiting.length}
+                          ru={ru}
+                        />
+                      )}
+                    </span>
+                    <Icon name="ChevronRight" aria-hidden />
+                  </Button>
                   <Input
-                    aria-label={`${host.name} thread limit`}
+                    aria-label={
+                      ru ? `Лимит тредов на ${name}` : `${name} thread limit`
+                    }
                     aria-invalid={invalidField === host.id}
-                    className="w-28 shrink-0"
+                    className="shrink-0 @sm/limits:w-32"
                     disabled={disabled}
                     inputMode="numeric"
                     max={MAX_LIMIT_VALUE}
                     min={0}
-                    placeholder={`Auto (${host.automaticLimit})`}
+                    placeholder={`${ru ? "Авто" : "Auto"} (${host.automaticLimit})`}
                     step={1}
                     type="number"
                     value={drafts[host.id] ?? ""}
@@ -230,10 +336,35 @@ function ConcurrencyLimitSettings() {
                     }}
                   />
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
+        {selected &&
+          selectedUsage &&
+          (selectedUsage.waiting.length > 0 ? (
+            <WaitingThreads
+              title={queueTitle(selected)}
+              threads={selectedUsage.waiting}
+              ru={ru}
+            />
+          ) : (
+            <p
+              className="break-words text-sm text-muted-foreground"
+              role="status"
+            >
+              {ru
+                ? `На ${selected.name.trim() || selected.id} нет ожидающих тредов.`
+                : `No threads are waiting on ${selected.name.trim() || selected.id}.`}
+            </p>
+          ))}
+        {summary && summary.unassigned.length > 0 && (
+          <WaitingThreads
+            title={`${ru ? "Машина не определена" : "No matching host"}${summary.globalFull ? ` · ${globalReason}` : ""}`}
+            threads={summary.unassigned}
+            ru={ru}
+          />
+        )}
       </div>
 
       <div className="flex min-h-5 justify-end" aria-live="polite">
@@ -247,7 +378,13 @@ function ConcurrencyLimitSettings() {
           </span>
         ) : (
           <span className="text-xs text-muted-foreground" role="status">
-            {saveState === "saving" ? "Saving…" : "Saved"}
+            {saveState === "saving"
+              ? ru
+                ? "Сохраняем…"
+                : "Saving…"
+              : ru
+                ? "Сохранено"
+                : "Saved"}
           </span>
         )}
       </div>

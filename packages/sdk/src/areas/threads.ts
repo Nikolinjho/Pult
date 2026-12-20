@@ -25,6 +25,7 @@ import type {
   EditMessageResponse,
   ForkThreadRequest,
   HandoffThreadRequest,
+  ThreadHandoffPreview,
   DeleteThreadRequest,
   ScheduledThreadDeletion,
   CancelThreadDeletionRequest,
@@ -216,6 +217,7 @@ export type ThreadCascadeListResult = ThreadCascadeListResponse;
 export type ThreadSpawnResult = ThreadResponse;
 export type ThreadForkResult = ThreadResponse;
 export type ThreadHandoffResult = ThreadResponse;
+export type ThreadHandoffPreviewResult = ThreadHandoffPreview;
 export type ThreadInteractionGetResult = PendingInteraction;
 export type ThreadInteractionListResult = ThreadPendingInteractionsResponse;
 export type ThreadInteractionResolveResult = PendingInteraction;
@@ -294,6 +296,12 @@ export interface ThreadForkArgs extends Omit<
 > {
   origin?: ForkThreadRequest["origin"];
   visibility?: ForkThreadRequest["visibility"];
+}
+
+export interface ThreadHandoffPreviewArgs {
+  sourceThreadId: string;
+  environment?: HandoffThreadRequest["environment"];
+  signal?: AbortSignal;
 }
 
 export interface ThreadHandoffArgs extends Omit<
@@ -747,6 +755,9 @@ export interface ThreadsArea {
    * "handoff"` with `sourceThreadId`. Experimental: see docs/api_to_audit.md.
    */
   experimental_handoff(args: ThreadHandoffArgs): Promise<ThreadHandoffResult>;
+  experimental_previewHandoff(
+    args: ThreadHandoffPreviewArgs,
+  ): Promise<ThreadHandoffPreviewResult>;
   updatePluginMetadata(
     args: ThreadPluginMetadataUpdateArgs,
   ): Promise<ThreadPluginMetadataResult>;
@@ -1529,6 +1540,19 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
         transport.api.v1.threads.cascade.$post(
           {
             json: { threadIds: [...input.threadIds], action: input.action },
+          },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async experimental_previewHandoff(input) {
+      return transport.readJson(
+        transport.api.v1.threads.handoff.preview.$post(
+          {
+            json: {
+              sourceThreadId: input.sourceThreadId,
+              environment: input.environment ?? { type: "source" },
+            },
           },
           ...signalRequestArgs(input.signal),
         ),

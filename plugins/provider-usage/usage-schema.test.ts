@@ -23,10 +23,15 @@ function provider(
     expiredHint: "Sign in again.",
     usage: {
       status: "ok",
+      observedAt: Date.now(),
       accountEmail: null,
       planLabel: null,
       windows: [
         {
+          id: "five-hour",
+          historyId: "five-hour",
+          kind: "five-hour",
+          model: null,
           label: "Five-hour limit",
           usedPercent,
           resetsAt: null,

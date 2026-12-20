@@ -118,6 +118,7 @@ import {
   sidebarOrganizationModeAtom,
   sidebarShowEmptyProjectsAtom,
   sidebarSnoozedSectionExpandedAtom,
+  sidebarQueueFilterAtom,
   sidebarThreadLifecyclesAtom,
 } from "../preferences/atoms.js";
 import type {
@@ -140,6 +141,7 @@ import {
 import { ReorderableSidebarSectionOrderList } from "./ReorderableSidebarSectionOrderList.js";
 import { useSidebarModeSectionOrder } from "./useSidebarModeSectionOrder.js";
 import { TopLevelSidebarSection } from "./TopLevelSidebarSection.js";
+import { QueueFilteredThreads } from "./QueueFilteredThreads.js";
 import { AttentionSidebarSections } from "./AttentionSidebarSections.js";
 import {
   buildAttentionThreadGroups,
@@ -1501,6 +1503,7 @@ function ProjectListComponent({
     [projects],
   );
   const preferencesReady = usePreferencesReady();
+  const queueFilter = useAtomValue(sidebarQueueFilterAtom);
   const showActiveThreads = useAtomValue(sidebarThreadLifecyclesAtom).includes(
     "active",
   );
@@ -1701,6 +1704,9 @@ function ProjectListComponent({
   const [collapsedSidebarSectionIdList, setCollapsedSidebarSectionIdList] =
     useAtom(collapsedSidebarSectionIdsAtom);
   const [openSidebarMenu, setOpenSidebarMenu] = useState<OpenSidebarMenu>(null);
+  if (queueFilter !== "all" && openSidebarMenu !== null) {
+    setOpenSidebarMenu(null);
+  }
   const setSidebarMenuOpen = useCallback(
     (menu: Exclude<OpenSidebarMenu, null>, open: boolean) => {
       setOpenSidebarMenu((current) =>
@@ -1950,6 +1956,32 @@ function ProjectListComponent({
     );
   }
 
+  const archiveControls = archived !== null && (
+    <>
+      {status === "ready" && archived.status !== "ready" && (
+        <div role="status">
+          {archived.status === "error"
+            ? t("Archived threads unavailable")
+            : t("Loading archived threads…")}
+        </div>
+      )}
+      {archived.hasNextPage && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={archived.isFetchingNextPage}
+          onClick={() => void archived.fetchNextPage()}
+          aria-label={t("Load more archived threads")}
+        >
+          {archived.isFetchingNextPage
+            ? t("Loading…")
+            : archived.isFetchNextPageError
+              ? t("Retry loading")
+              : t("Show more")}
+        </Button>
+      )}
+    </>
+  );
   const showArchivedSection =
     archivedItems.length > 0 ||
     (archived !== null &&
@@ -1981,32 +2013,7 @@ function ProjectListComponent({
           onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
         />
       )}
-      {archived !== null && (
-        <>
-          {status === "ready" && archived.status !== "ready" && (
-            <div role="status">
-              {archived.status === "error"
-                ? t("Archived threads unavailable")
-                : t("Loading archived threads…")}
-            </div>
-          )}
-          {archived.hasNextPage && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={archived.isFetchingNextPage}
-              onClick={() => void archived.fetchNextPage()}
-              aria-label={t("Load more archived threads")}
-            >
-              {archived.isFetchingNextPage
-                ? t("Loading…")
-                : archived.isFetchNextPageError
-                  ? t("Retry loading")
-                  : t("Show more")}
-            </Button>
-          )}
-        </>
-      )}
+      {archiveControls}
     </TopLevelSidebarSection>
   ) : null;
 
@@ -2035,13 +2042,8 @@ function ProjectListComponent({
       </TopLevelSidebarSection>
     ) : null;
 
-  const content = (
-    <SidebarHeaderActionsProvider
-      value={{
-        onNewSection: handleOpenCreateSectionDialog,
-        isCreatingSection: isCreateThreadSectionPending,
-      }}
-    >
+  const threadList =
+    queueFilter === "all" ? (
       <ProjectListShell
         archivedSection={archivedSection}
         dropTarget={dropTarget}
@@ -2147,6 +2149,27 @@ function ProjectListComponent({
         />
         {snoozedSection}
       </ProjectListShell>
+    ) : (
+      <ProjectListShell>
+        <SidebarDraftPresenceSync />
+        <QueueFilteredThreads
+          filter={queueFilter}
+          compareThreads={sidebarThreadComparator}
+          selectedThreadId={selectedThreadId}
+          onProjectSelect={onProjectSelect}
+        />
+        {archiveControls}
+      </ProjectListShell>
+    );
+
+  const content = (
+    <SidebarHeaderActionsProvider
+      value={{
+        onNewSection: handleOpenCreateSectionDialog,
+        isCreatingSection: isCreateThreadSectionPending,
+      }}
+    >
+      {threadList}
       {sectionCreateDialog}
       {sectionDeleteDialogContent}
     </SidebarHeaderActionsProvider>

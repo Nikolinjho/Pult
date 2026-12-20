@@ -349,6 +349,13 @@ afterEach(() => {
 });
 
 describe("Rail", () => {
+  it("подключает к линзе кнопки встроенной навигации и настройки", () => {
+    renderRail(THREAD_PATH);
+    for (const name of ["Home", "Plugins", "Docs", "More", "Settings"]) {
+      expect(railButton(name).hasAttribute("data-nav-rail-control")).toBe(true);
+    }
+  });
+
   it("использует один язык для кнопок приложения и встроенной навигации", () => {
     renderRail(THREAD_PATH, { language: "ru" });
     expect(railButton("Главная")).toBeTruthy();

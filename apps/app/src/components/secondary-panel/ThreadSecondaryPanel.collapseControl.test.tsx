@@ -1241,3 +1241,20 @@ it("ignores tab navigation while chat maximize suppresses the panel and resumes 
   fireEvent.click(button);
   expect(onSelect).toHaveBeenCalledOnce();
 });
+
+it("открывает предпросмотр с закреплённой вкладки и возвращает фокус после переноса", async () => {
+  vi.stubGlobal("CSS", { escape: (value: string) => value });
+  renderFixedTabSplit();
+  const diff = screen.getByRole("button", { name: "Show diff panel" });
+  expect(diff.getAttribute("aria-keyshortcuts")).toContain("ArrowLeft");
+  diff.focus();
+  fireEvent.keyDown(diff, { key: "ArrowLeft" });
+  expect(screen.getByText("Split left")).not.toBeNull();
+  const firstPane = () =>
+    document.querySelector("[data-sidebar-split-tab-group]");
+  expect(firstPane()?.textContent).toContain("Info");
+  fireEvent.keyDown(diff, { key: "Enter" });
+  expect(firstPane()?.textContent).toContain("Diff");
+  await new Promise((resolve) => window.requestAnimationFrame(resolve));
+  expect(document.activeElement).toBe(diff);
+});

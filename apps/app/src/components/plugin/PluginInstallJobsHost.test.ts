@@ -5,6 +5,7 @@ import type {
   PluginInstallJobState,
 } from "@pult/server-contract";
 import { makeInstalledPlugin } from "@/test/fixtures/plugins";
+import { english, translateRussian } from "@/lib/i18n";
 import { appToast } from "@/components/ui/app-toast";
 import {
   pluginCatalogSearchQueryKey,
@@ -24,13 +25,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function createReporter() {
+function createReporter(t = english) {
   const queryClient = new QueryClient();
   const seenStates = new Map<string, PluginInstallJobState>();
   return {
     queryClient,
     publish: (jobs: PluginInstallJob[]) =>
       reportPluginInstallJobs({
+        t,
         jobs,
         seenStates,
         queryClient,
@@ -62,6 +64,31 @@ it("replaces the progress toast with the result once a watched install finishes"
   expect(
     queryClient.getQueryState(pluginCatalogSearchQueryKey(""))?.isInvalidated,
   ).toBe(true);
+});
+
+it("показывает этапы установки и ошибку на русском в одном уведомлении", () => {
+  const loading = vi.spyOn(appToast, "loading").mockReturnValue("toast");
+  const error = vi.spyOn(appToast, "error").mockReturnValue("toast");
+  const { publish } = createReporter(translateRussian);
+  publish([{ ...BASE, state: "queued" }]);
+  publish([{ ...BASE, state: "running" }]);
+  publish([{ ...BASE, state: "cancelling" }]);
+  publish([{ ...BASE, state: "failed", error: "Нет связи" }]);
+
+  const id = "plugin-install:job-1";
+  expect(
+    loading.mock.calls.map(([title, options]) => [title, options?.id]),
+  ).toEqual([
+    ["Установка плагина в очереди", id],
+    ["Установка плагина…", id],
+    ["Отмена установки…", id],
+  ]);
+  expect(loading.mock.calls[0]?.[1]?.action?.label).toBe("Отмена");
+  expect(loading.mock.calls[2]?.[1]?.action).toBeUndefined();
+  expect(error).toHaveBeenCalledWith(
+    "Не удалось установить плагин",
+    expect.objectContaining({ id, description: "Notes — Нет связи" }),
+  );
 });
 
 it("stays quiet about installs that finished before it was watching", () => {

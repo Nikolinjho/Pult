@@ -1,12 +1,30 @@
+import {
+  macEventSoundSchema,
+  macNotificationSoundSchema,
+} from "@pult/desktop-contract";
 import { defineRpcContract } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
   ownNotificationLevelSchema,
+  pushNotificationKindSchema,
   threadNotificationInputsSchema,
+  type PushNotificationKind,
 } from "./preferences.js";
 
 export const DEFAULT_EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 export const DEFAULT_MAC_NOTIFICATION_SOUND = "Glass";
+export const macSoundSettingSchema = z.enum([
+  "Auto",
+  ...macNotificationSoundSchema.options,
+]);
+export type MacSoundSetting = z.infer<typeof macSoundSettingSchema>;
+export const EVENT_SOUNDS_TAG = "event-sounds";
+export type EventSound = z.infer<typeof macEventSoundSchema>;
+export const DEFAULT_EVENT_SOUNDS: Record<PushNotificationKind, EventSound> = {
+  "pending-interaction": "TwoNotes",
+  "turn-finished": "Chime",
+  "thread-error": "Descending",
+};
 export const EXPO_PUSH_TOKEN_MAX_LENGTH = 512;
 export const DEVICE_LABEL_MAX_LENGTH = 120;
 
@@ -104,6 +122,10 @@ export const clientNotificationSchema = z
     body: z.string(),
     threadId: z.string().nullable(),
     channels: z.array(clientChannelSchema),
+    kind: z
+      .enum([...pushNotificationKindSchema.options, "message"])
+      .default("message"),
+    eventSound: macEventSoundSchema.nullable().default(null),
     actions: notificationActionsSchema.nullable(),
   })
   .strict();
@@ -182,6 +204,17 @@ export const pushNotificationsRpcContract = defineRpcContract({
   },
   "presence.report": {
     input: reportPresenceInputSchema,
+    output: z.object({ ok: z.literal(true) }).strict(),
+  },
+  "notificationSounds.get": {
+    input: emptyInputSchema,
+    output: z.record(pushNotificationKindSchema, macEventSoundSchema),
+    tags: () => [EVENT_SOUNDS_TAG],
+  },
+  "notificationSounds.set": {
+    input: z
+      .object({ kind: pushNotificationKindSchema, sound: macEventSoundSchema })
+      .strict(),
     output: z.object({ ok: z.literal(true) }).strict(),
   },
   "notifications.test": {

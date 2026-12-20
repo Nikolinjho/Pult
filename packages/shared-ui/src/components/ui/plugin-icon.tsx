@@ -55,6 +55,7 @@ export function PluginBrandIcon({
   return (
     <img
       src={iconUrl}
+      data-icon-root=""
       alt=""
       className={cn("rounded-sm object-contain", className)}
       onError={() => setFailedIconUrl(iconUrl)}

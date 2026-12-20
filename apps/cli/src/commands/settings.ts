@@ -947,14 +947,21 @@ export function registerSettingsCommands(
     .command("version")
     .description("Show the running Pult version")
     .option("--force", "Bypass the latest-version cache")
+    .option(
+      "--changes",
+      "Include published changes since the previous installation",
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(async (opts: JsonOptions & { force?: boolean }) => {
-        const result = await createCliPultSdk(getUrl()).system.version({
-          force: opts.force,
-        });
-        printJsonResult(result);
-      }),
+      action(
+        async (opts: JsonOptions & { force?: boolean; changes?: boolean }) => {
+          const result = await createCliPultSdk(getUrl()).system.version({
+            force: opts.force,
+            changes: opts.changes,
+          });
+          printJsonResult(result);
+        },
+      ),
     );
 
   settings

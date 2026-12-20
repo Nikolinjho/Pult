@@ -120,7 +120,7 @@ pult settings tool-timeline [kind] [hidden|title|summary|full]
 pult settings experiment <key> <value>
 pult settings usage [--machine <id-or-name>] [--refresh]
 pult settings mobile-app [--json]
-pult settings version [--force]
+pult settings version [--force] [--changes]
 pult settings update <version>
 pult settings reload Reload Pult's managed configuration
 
@@ -132,6 +132,14 @@ From a terminal outside Pult, the bundled CLI's `pult settings update <version>`
 installs the latest stable release matching the exact version (without v) on
 Apple Silicon. It waits for idle threads before restarting. The CLI command
 itself confirms installation. Provider CLI updates are separate.
+
+After an update, open What's new in Pult updates or run
+`pult settings version --changes` (`sdk.system.version({ changes: true })`).
+Pult lists published stable releases after `previousVersion` through
+`currentVersion`, newest first. The first launch records the current version.
+Without a previous lower version, the response omits `previousVersion`
+and `changes`. If `changes.complete` is false, `changes.releases` can
+contain only part of the list. Retry the request later.
 
 AI services: `pult settings ai-services` shows which AI service writes thread
 titles (and so branch names), commit messages, and voice transcripts, plus
@@ -238,6 +246,15 @@ guide via the SDK, read `const config = await pult.sdk.system.config()` and call
 `pult settings usage --refresh` fetches fresh provider usage; ordinary reads may
 reuse results for 10 seconds. The SDK equivalent is
 `pult.sdk.system.usageLimits({ refresh: true })`.
+
+For account comparisons and history, use the Provider usage plugin.
+Run `pult plugin rpc inspect pult--provider-usage --json` to check the available methods and input schemas.
+The CLI accepts `pult plugin rpc call pult--provider-usage <method> --input-file <path> --json`.
+The SDK uses `pult.sdk.plugins.callRpc`.
+
+- Use `getUsage` for current measurements.
+- Use `compareUsage` for one provider and period. Set `comparison.highOnly` to `true` for usage of 80% or more.
+- Pass the selected window's `historyId` to `getUsageHistory`. A gap in the samples indicates missing data.
 
 Command line: Pult threads include `pult` on PATH. For a terminal outside
 Pult, use the packaged executable or link it into a directory on PATH.

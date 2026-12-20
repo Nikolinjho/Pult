@@ -7,7 +7,6 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -570,7 +569,6 @@ export function ThreadDetailPromptArea({
     setEditFocusNonce((nonce) => nonce + 1);
   }, []);
   const sentMessageEditRef = useLatestRef(sentMessageEdit);
-  const clearInlineAttachmentErrorRef = useRef<() => void>(() => {});
   const {
     inlineEditingQueuedMessage,
     inlineEditingQueuedMessageRef,
@@ -584,7 +582,6 @@ export function ThreadDetailPromptArea({
     ownerThreadId: thread.id,
     queuedMessages,
     onBeginEdit: () => {
-      clearInlineAttachmentErrorRef.current();
       setEditFocusNonce((nonce) => nonce + 1);
     },
     onUnsavedEditLost: (draft) => {
@@ -655,16 +652,8 @@ export function ThreadDetailPromptArea({
     [updateSentMessageEditDraft],
   );
   const {
-    bottomAttachmentError,
-    setBottomAttachmentError,
-    handleAttachBottomFiles,
-    isAttachingBottomFiles,
-    bottomPendingUploads,
-    inlineAttachmentError,
-    setInlineAttachmentError,
-    handleAttachInlineFiles,
-    isAttachingInlineFiles,
-    inlinePendingUploads,
+    bottom: { attachments: bottomUploads, clearFailures: clearBottomFailures },
+    inline: { attachments: inlineUploads },
   } = useComposerAttachmentUploads({
     projectId,
     draftStorageKey: promptDraft.storageKey,
@@ -672,24 +661,16 @@ export function ThreadDetailPromptArea({
     inlineEditSessionId: inlineDraftSession?.editSessionId ?? null,
     inlineSessionRef: inlineDraftSessionRef,
   });
-  const {
-    attachmentError: sentMessageAttachmentError,
-    handleAttachFiles: handleAttachSentMessageFiles,
-    isAttachingFiles: isAttachingSentMessageFiles,
-    pendingUploads: sentMessagePendingUploads,
-  } = useDraftAttachmentUploads({
+  const { attachments: sentMessageUploads } = useDraftAttachmentUploads({
     projectId,
+    transient: true,
     target: sentMessageEdit
       ? {
-          key: sentMessageEdit.operationId,
+          key: `${thread.id}:sent:${sentMessageEdit.operationId}`,
           addAttachment: addSentMessageEditAttachment,
         }
       : null,
   });
-  useLayoutEffect(() => {
-    clearInlineAttachmentErrorRef.current = () =>
-      setInlineAttachmentError(null);
-  }, [setInlineAttachmentError]);
   const promptTextEffects = useComposerTextEffects(promptDraft.storageKey);
   const queuedComposerTextEffects = useComposerTextEffects(
     inlineEditingQueuedMessage
@@ -1117,8 +1098,6 @@ export function ThreadDetailPromptArea({
     threadId: thread.id,
     queuedMessages,
     sendProcessingPersistence: "until-left-queue",
-    onSendSuccess: () => setInlineAttachmentError(null),
-    onSaveSuccess: () => setInlineAttachmentError(null),
     inlineEditingQueuedMessage,
     dismissInlineQueuedMessageEditor,
     abandonInlineQueuedMessageEdit,
@@ -1330,12 +1309,12 @@ export function ThreadDetailPromptArea({
       await runWhileCreatingHandoffThread(
         isCreatingHandoffThreadRef,
         async () => {
-          setBottomAttachmentError(null);
           const created = await sendPromptDraft(
             promptDraft,
             submittedDraft,
             () => handoffThread.mutateAsync(request),
           );
+          clearBottomFailures();
           navigate(
             getThreadRoutePath({
               projectId: created.projectId,
@@ -1356,7 +1335,7 @@ export function ThreadDetailPromptArea({
       reasoningLevel,
       selectedProviderId,
       serviceTier,
-      setBottomAttachmentError,
+      clearBottomFailures,
       supportsServiceTier,
     ],
   );
@@ -1404,8 +1383,6 @@ export function ThreadDetailPromptArea({
         throw new Error("This thread's model options are still loading.");
       }
 
-      setBottomAttachmentError(null);
-
       const compactRequestFirst = compactFirst && sendAt === undefined;
       const sendAtFields = sendAt === undefined ? {} : { sendAt };
       const pluginSubmissionFields =
@@ -1435,6 +1412,7 @@ export function ThreadDetailPromptArea({
             }
           }
         });
+        clearBottomFailures();
       } catch (nextError) {
         throw reportMutationError({
           error: nextError,
@@ -1452,7 +1430,7 @@ export function ThreadDetailPromptArea({
       isHandoffSelection,
       promptDraft,
       sendMessage,
-      setBottomAttachmentError,
+      clearBottomFailures,
       startHandoffFromCommand,
       thread.id,
       runtimeDisplayStatus,
@@ -1489,7 +1467,6 @@ export function ThreadDetailPromptArea({
         const pluginSubmissionFields =
           pluginSubmission === undefined ? {} : { pluginSubmission };
         await submitDraft(async () => {
-          setBottomAttachmentError(null);
           await runWhileFollowUpShortcutSending(
             setIsFollowUpShortcutSending,
             async () => {
@@ -1501,6 +1478,7 @@ export function ThreadDetailPromptArea({
                     ...pluginSubmissionFields,
                   }),
                 );
+                clearBottomFailures();
               } catch (nextError) {
                 throw reportMutationError({
                   error: nextError,
@@ -1542,7 +1520,7 @@ export function ThreadDetailPromptArea({
       queuedMessagesRef,
       sendMessage,
       sendQueuedMessageById,
-      setBottomAttachmentError,
+      clearBottomFailures,
       startHandoffFromCommand,
       submitDraft,
       thread.id,
@@ -1569,7 +1547,6 @@ export function ThreadDetailPromptArea({
       const pluginSubmissionFields =
         pluginSubmission === undefined ? {} : { pluginSubmission };
       await submitDraft(async () => {
-        setBottomAttachmentError(null);
         await runWhileFollowUpShortcutSending(
           setIsFollowUpShortcutSending,
           async () => {
@@ -1580,6 +1557,7 @@ export function ThreadDetailPromptArea({
                   ...pluginSubmissionFields,
                 }),
               );
+              clearBottomFailures();
             } catch (nextError) {
               throw reportMutationError({
                 error: nextError,
@@ -1595,7 +1573,7 @@ export function ThreadDetailPromptArea({
       followUpExecutionSelection,
       promptDraft,
       sendMessage,
-      setBottomAttachmentError,
+      clearBottomFailures,
       startHandoffFromCommand,
       submitDraft,
       thread.id,
@@ -1630,22 +1608,8 @@ export function ThreadDetailPromptArea({
     restoreThreadEnvironment.mutate({ id: thread.id });
   }, [restoreThreadEnvironment, thread.id]);
   const bottomAttachmentsConfig = useMemo(
-    () => ({
-      projectId,
-      isAttaching: isAttachingBottomFiles,
-      pendingUploads: bottomPendingUploads,
-      error: bottomAttachmentError,
-      onAttachFiles: handleAttachBottomFiles,
-      onUpdate: promptDraft.updateAttachments,
-    }),
-    [
-      bottomAttachmentError,
-      handleAttachBottomFiles,
-      isAttachingBottomFiles,
-      bottomPendingUploads,
-      projectId,
-      promptDraft.updateAttachments,
-    ],
+    () => ({ ...bottomUploads, onUpdate: promptDraft.updateAttachments }),
+    [bottomUploads, promptDraft.updateAttachments],
   );
   const handleInlineComposerSubmit = useCallback(() => {
     void handleSaveInlineQueuedMessage();
@@ -1705,7 +1669,7 @@ export function ThreadDetailPromptArea({
     submitMode.kind === "ready" &&
     !shouldHideComposer &&
     !isDefaultExecutionOptionsLoading &&
-    !isAttachingSentMessageFiles &&
+    !sentMessageUploads.isAttaching &&
     !isFollowUpSubmitting &&
     !isQueueMutationPending &&
     !sentMessageEdit.isSubmitting;
@@ -2071,11 +2035,7 @@ export function ThreadDetailPromptArea({
       onDismiss: dismissInlineQueuedMessageEditor,
       content: buildInlineDraftComposer({
         attachments: {
-          projectId,
-          isAttaching: isAttachingInlineFiles,
-          pendingUploads: inlinePendingUploads,
-          error: inlineAttachmentError,
-          onAttachFiles: handleAttachInlineFiles,
+          ...inlineUploads,
           onUpdate: updateActiveComposerAttachments,
         },
         canModifierSubmit:
@@ -2112,18 +2072,14 @@ export function ThreadDetailPromptArea({
     composerId,
     dismissInlineQueuedMessageEditor,
     editFocusNonce,
-    handleAttachInlineFiles,
+    inlineUploads,
     handleInlineComposerSubmit,
-    inlineAttachmentError,
     inlineComposerDraftInput.length,
     inlineEditingQueuedMessage,
     inlineExecutionConfig,
     inlinePermissionConfig,
-    isAttachingInlineFiles,
     isPermissionSnapshot,
-    inlinePendingUploads,
     isUpdateQueuedMessagePending,
-    projectId,
     inlinePromptActions,
     promptPlaceholder,
     queuedComposerTextEffects,
@@ -2208,11 +2164,7 @@ export function ThreadDetailPromptArea({
       >
         {buildInlineDraftComposer({
           attachments: {
-            projectId,
-            isAttaching: isAttachingSentMessageFiles,
-            pendingUploads: sentMessagePendingUploads,
-            error: sentMessageAttachmentError,
-            onAttachFiles: handleAttachSentMessageFiles,
+            ...sentMessageUploads,
             onUpdate: (update) => {
               sentMessageEdit.updateDraft((current) => ({
                 ...current,
@@ -2258,14 +2210,10 @@ export function ThreadDetailPromptArea({
     compactExecutionConfig,
     composerId,
     editFocusNonce,
-    handleAttachSentMessageFiles,
+    sentMessageUploads,
     handleSentMessageEditSubmit,
-    isAttachingSentMessageFiles,
-    sentMessagePendingUploads,
-    projectId,
     inlinePromptActions,
     runtimeDisplayStatus,
-    sentMessageAttachmentError,
     sentMessageComposerTextEffects,
     sentMessageEdit,
     sentMessageEditSubmitMode,
@@ -2369,8 +2317,10 @@ export function ThreadDetailPromptArea({
           <QueuedMessagesPendingCard queuedMessageCount={queuedMessageCount} />
         ) : (
           <LazyQueuedMessagesList
+            key={thread.id}
             attachedToComposer={true}
             queuedMessages={drawerQueuedMessages}
+            sendTimeQueue={queuedMessages}
             resolveMentionLink={resolveMentionLink}
             inlineEditor={queuedMessageEditor ?? undefined}
             sendAction={shouldSteerWhenReady ? "steer-when-ready" : "send-now"}
@@ -2439,6 +2389,7 @@ export function ThreadDetailPromptArea({
       displayedProcessingQueuedMessage,
       queuedMessageCount,
       drawerQueuedMessages,
+      queuedMessages,
       queuedMessagesPending,
       resolveMentionLink,
       runtimeDisplayStatus,

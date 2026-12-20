@@ -116,6 +116,12 @@ Attachments:
     --client-file <path>                  Path read on this CLI machine
     --filename <name>                     Attachment filename override
     --mime-type <type>                    MIME override (otherwise inferred)
+    --upload-id <id>                      Retry ID (1–128 letters, digits, _ or -)
+
+  For the same project, ID, filename, MIME type and bytes, a retry returns the
+  original path. The SDK option is projects.attachments.upload({ uploadId, ... }).
+  The HTTP header is X-Pult-Upload-Id.
+
   pult project attachment download <id> <attachment-path>
     --client-file <path>                  Destination on this CLI machine
 

@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  buildTimelineCallTiming,
+  largestCallOverlap,
+} from "../src/timeline-call-timing.js";
 import type {
   TimelineActivityIntent,
   TimelineCommandWorkRow,
@@ -265,6 +269,84 @@ function expectDelegationWorkRow(
   }
   return row;
 }
+
+describe("Интервалы вызовов в группе", () => {
+  it("сохраняет паузы и порядок строк при пересечении вызовов", () => {
+    const timing = buildTimelineCallTiming([
+      commandRow({ id: "last", startedAt: 30_000, durationMs: 6_000 }),
+      commandRow({ id: "first", startedAt: 0, durationMs: 4_000 }),
+      commandRow({ id: "checks", startedAt: 12_000, durationMs: 18_000 }),
+      commandRow({ id: "analysis", startedAt: 12_000, durationMs: 12_000 }),
+      commandRow({ id: "other", startedAt: 28_000, durationMs: 4_000 }),
+    ]);
+    expect(timing).toMatchObject({
+      start: 0,
+      elapsedMs: 36_000,
+      partial: false,
+    });
+    if (!timing?.longest) throw new Error("Нет самого долгого вызова");
+    expect([...timing.calls.keys()]).toEqual([
+      "last",
+      "first",
+      "checks",
+      "analysis",
+      "other",
+    ]);
+    expect(timing.longest.row.id).toBe("checks");
+    expect(largestCallOverlap(timing, timing.longest)).toMatchObject({
+      other: { row: { id: "analysis" } },
+      overlapMs: 12_000,
+      elapsedMs: 18_000,
+    });
+  });
+
+  it("при равной длительности выбирает первый вызов и различает касание и пересечение", () => {
+    const timing = buildTimelineCallTiming([
+      commandRow({ id: "a", startedAt: 100, durationMs: 200 }),
+      commandRow({ id: "b", startedAt: 300, durationMs: 200 }),
+    ]);
+    if (!timing?.longest) throw new Error("Нет самого долгого вызова");
+    expect(timing.longest.row.id).toBe("a");
+    expect(largestCallOverlap(timing, timing.longest)).toBeNull();
+  });
+
+  it("не восстанавливает время из createdAt, времени соседей или статуса", () => {
+    const rows = [
+      commandRow({ id: "missing", durationMs: null, createdAt: 30_000 }),
+      commandRow({ id: "reversed", durationMs: -500 }),
+      commandRow({ id: "instant", durationMs: 0 }),
+      commandRow({ id: "invalid", durationMs: Infinity }),
+      commandRow({ id: "nan", startedAt: NaN }),
+      commandRow({ id: "pending", status: "pending", durationMs: 50_000 }),
+      { ...commandRow({ id: "denied" }), approvalStatus: "denied" as const },
+      fileChangeRow({ id: "edit" }),
+    ];
+    expect(buildTimelineCallTiming(rows)).toBeNull();
+    const timing = buildTimelineCallTiming([
+      ...rows,
+      commandRow({ id: "ok", startedAt: 100, durationMs: 20 }),
+      commandRow({
+        id: "error",
+        status: "error",
+        startedAt: 110,
+        durationMs: 50,
+      }),
+      commandRow({
+        id: "stopped",
+        status: "interrupted",
+        startedAt: 120,
+        durationMs: 80,
+      }),
+    ]);
+    expect(timing).toMatchObject({
+      partial: true,
+      start: 100,
+      elapsedMs: 100,
+      longest: { row: { id: "ok" } },
+    });
+    expect(timing?.calls.size).toBe(3);
+  });
+});
 
 describe("buildTimelineViewRows", () => {
   it("keeps a single completed command work run visible as a leaf", () => {

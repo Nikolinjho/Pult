@@ -6,7 +6,7 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { useMicrophoneSignal } from "./useMicrophoneSignal";
+import { NO_AUDIO_WARNING, useMicrophoneSignal } from "./useMicrophoneSignal";
 import { useAudioInputDevices } from "./useAudioInputDevices";
 import { appToast } from "@/components/ui/app-toast";
 import { saveFile } from "@/lib/save-file";
@@ -787,9 +787,7 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
     state,
     microphoneWarning:
       captureError ??
-      (state === "recording" && silent
-        ? "No audio detected. Check your microphone or choose another."
-        : null) ??
+      (state === "recording" && silent ? NO_AUDIO_WARNING : null) ??
       (hasDeviceAccess && devices.length === 0
         ? "No microphones are available. Connect a microphone or check microphone access."
         : null),

@@ -51,7 +51,7 @@ const SIDEBAR_MOBILE_WHEEL_SWIPE_RESET_MS = 250;
 const SIDEBAR_MOBILE_SHELF_INSET_TRANSITION_CLASS =
   "max-md:[transition:translate_220ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none!";
 const SIDEBAR_MOBILE_BACKDROP_TRANSITION_CLASS =
-  "[transition:opacity_220ms_cubic-bezier(0.32,0.72,0,1),translate_220ms_cubic-bezier(0.32,0.72,0,1)]";
+  "[transition:opacity_220ms_cubic-bezier(0.32,0.72,0,1),translate_220ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none!";
 
 const SIDEBAR_FRAME_CLASS =
   "bg-sidebar bg-[linear-gradient(var(--surface-recessed),var(--surface-recessed))] pt-(--pult-window-title-bar-height) pr-(--pult-window-frame-lip) pb-(--pult-window-frame-lip) [--pult-window-frame-top:var(--pult-window-title-bar-height)] [--pult-window-frame-lip:var(--pult-frame-window-lip)]";
@@ -692,7 +692,7 @@ const SidebarProvider = React.forwardRef<
                     } as React.CSSProperties
                   }
                   className={cn(
-                    "group/sidebar-wrapper flex h-full min-h-0 w-full max-md:overflow-clip",
+                    "group/sidebar-wrapper flex h-full min-h-0 w-full max-md:overflow-clip motion-reduce:[--pult-panel-duration:0ms]",
                     isFramed && SIDEBAR_FRAME_CLASS,
                     isFramed &&
                       desktopCollapsedRailWidth === null &&
@@ -746,7 +746,16 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
       "--sidebar-width": width,
       ...(collapsedRailWidth === null
         ? {}
-        : { "--sidebar-rail-width": collapsedRailWidth }),
+        : {
+            "--sidebar-rail-width": collapsedRailWidth,
+            "--sidebar-fade":
+              "min(90ms, calc(var(--pult-panel-duration, 200ms) * 0.35))",
+            "--sidebar-slide":
+              "calc(var(--pult-panel-duration, 200ms) - var(--sidebar-fade))",
+            transitionDuration: "var(--sidebar-slide)",
+            transitionDelay:
+              state === "collapsed" ? "var(--sidebar-fade)" : "0ms",
+          }),
     } as React.CSSProperties;
     const handleOpenMobileChange = React.useCallback(
       (nextOpen: boolean) => {
@@ -886,6 +895,14 @@ const SidebarCollapsibleBody = React.forwardRef<
             collapsedRailWidth === null
               ? "100%"
               : `calc(${width} - ${collapsedRailWidth})`,
+          ...(collapsedRailWidth === null
+            ? {}
+            : {
+                opacity: open ? 1 : 0,
+                transitionProperty: "opacity",
+                transitionDuration: "var(--sidebar-fade)",
+                transitionDelay: open ? "var(--sidebar-slide)" : "0ms",
+              }),
         }}
       >
         {children}

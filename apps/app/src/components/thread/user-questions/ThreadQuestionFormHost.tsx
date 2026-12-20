@@ -1,4 +1,5 @@
 import { VoiceInputTextarea } from "@/components/promptbox/VoiceInputTextarea";
+import { useLanguage } from "@/lib/i18n";
 import { isEditableKeyboardTarget } from "@/lib/app-keybindings";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -36,6 +37,7 @@ export function ThreadQuestionFormHost({
   promptShownAbove: string | null;
   closeInline: (() => void) | null;
 }) {
+  const language = useLanguage();
   const handlerRef = useRef<((index: number) => boolean) | null>(null);
   const actionHandlerRef = useRef<
     ((action: QuestionFormAction) => boolean) | null
@@ -71,6 +73,7 @@ export function ThreadQuestionFormHost({
   );
   const value = useMemo(
     () => ({
+      language,
       density,
       promptShownAbove,
       closeInline,
@@ -96,6 +99,7 @@ export function ThreadQuestionFormHost({
       bindings,
       closeInline,
       density,
+      language,
       promptShownAbove,
       registerActionHandler,
       registerChoiceHandler,

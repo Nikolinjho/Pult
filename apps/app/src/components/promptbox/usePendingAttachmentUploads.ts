@@ -1,9 +1,13 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import { nanoid } from "nanoid";
 
 export interface PendingAttachmentUpload {
   id: string;
   file: File;
+  failure?:
+    | { kind: "size" | "network" | "unknown" }
+    | { kind: "connectionSize"; reason: string | null }
+    | { kind: "server"; reason: string };
 }
 
 const EMPTY_UPLOADS: readonly PendingAttachmentUpload[] = [];
@@ -49,16 +53,19 @@ export function startPendingAttachmentUploads(
   return uploads;
 }
 
-export function finishPendingAttachmentUploads(
-  uploads: readonly PendingAttachmentUpload[],
-): void {
-  const finishedIds = new Set(uploads.map((upload) => upload.id));
-  for (const [targetKey, pending] of [...pendingUploadsByTarget]) {
-    const remaining = pending.filter((upload) => !finishedIds.has(upload.id));
-    if (remaining.length !== pending.length) {
-      writePendingAttachmentUploads(targetKey, remaining);
-    }
-  }
+export function updateAttachmentUpload(
+  targetKey: string,
+  previous: PendingAttachmentUpload,
+  next: PendingAttachmentUpload | null,
+): boolean {
+  const uploads = readPendingAttachmentUploads(targetKey);
+  const index = uploads.indexOf(previous);
+  if (index === -1) return false;
+  const updated = [...uploads];
+  if (next === null) updated.splice(index, 1);
+  else updated[index] = next;
+  writePendingAttachmentUploads(targetKey, updated);
+  return true;
 }
 
 function subscribePendingAttachmentUploads(
@@ -78,8 +85,18 @@ function subscribePendingAttachmentUploads(
   };
 }
 
-export function usePendingAttachmentUploads(targetKey: string | null) {
-  const pendingUploads = useSyncExternalStore(
+export function usePendingAttachmentUploads(
+  targetKey: string | null,
+  transient: boolean,
+) {
+  useLayoutEffect(() => {
+    if (!transient || targetKey === null) return;
+    return () => {
+      pendingUploadsByTarget.delete(targetKey);
+    };
+  }, [targetKey, transient]);
+
+  return useSyncExternalStore(
     useCallback(
       (listener: () => void) =>
         subscribePendingAttachmentUploads(targetKey, listener),
@@ -88,18 +105,4 @@ export function usePendingAttachmentUploads(targetKey: string | null) {
     () => readPendingAttachmentUploads(targetKey),
     () => EMPTY_UPLOADS,
   );
-
-  const startUploads = useCallback(
-    (files: File[]) =>
-      targetKey === null
-        ? createPendingAttachmentUploads(files)
-        : startPendingAttachmentUploads(targetKey, files),
-    [targetKey],
-  );
-
-  return {
-    pendingUploads,
-    startUploads,
-    finishUploads: finishPendingAttachmentUploads,
-  };
 }

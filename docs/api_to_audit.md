@@ -178,6 +178,13 @@ composer chooses where they go) and host services (`threadLinks`,
 `clipboard`, `attachmentSrc`, app key dispatch, toasts). The composer's
 scope and draft key come from `useComposer().scope` and `.key`, which inside
 the box are bound to the box's host.
+
+`input.attachments.experimental_failedUploads` хранит ошибки по файлам
+текущего черновика. Встроенный редактор показывает `reason` и вызывает
+`remove()` или `recovery.run()` для повтора. При `kind: "replace"` вызов
+`recovery.run(file)` загружает другой файл. Перед стабилизацией нужны
+проверки смены треда, повторного нажатия и замены файла во всех редакторах.
+
 `input.submission.enter` and `.modifier` are the box's two actions, worked
 out by the host from the surface and the user's follow-up behavior setting
 (Queue, Steer or Interrupt): each says what it does now (`send`, `queue`,
@@ -1699,6 +1706,19 @@ Docs: `backend-sdk.md`, `pult guide thread-messaging`.
 2. **Result shape.** The call returns the updated thread; decide whether callers
    need the generating service or a preview that does not apply the title.
 
+## `pult.sdk.threads.experimental_previewHandoff`
+
+Диалог передачи треда и `pult thread handoff --preview` вызывают
+`POST /threads/handoff/preview`. Сервер возвращает текст сводки без дополнения,
+число включённых и пропущенных сообщений, признак отдельного первого запроса
+и версию сводки. Предпросмотр не создаёт тред. При передаче с
+`expectedPreviewRevision` сервер повторно собирает сводку. Если версия
+изменилась, сервер возвращает HTTP 409 (`handoff_preview_stale`).
+
+Для стабилизации нужны проверки совместимости версий сводки при смене
+окружения, правке истории и временной недоступности Git. Справка для
+плагинов находится в Plugin Guide.
+
 ## `pult.sdk.threads.experimental_handoff`
 
 `POST /threads/handoff` continues a thread in another agent. The server reads
@@ -1726,7 +1746,7 @@ Docs: `backend-sdk.md`, `pult guide threads`.
    conversation when one is available, and how the brief marks which parts
    are generated.
 2. **Brief size.** Message, question and output limits are fixed constants;
-   decide whether callers need to choose them or preview the brief.
+   decide whether callers need to choose them.
 3. **Environment.** Only the source environment and a new worktree are
    offered; decide whether any existing environment or a personal workspace
    belongs here.
@@ -3489,7 +3509,7 @@ loader callback.
 
 Caller-owned line comments inside `experimental_Diff`:
 `{ anchors, render, onRequest }` with `ExperimentalDiffLineComments`,
-`ExperimentalDiffLineCommentAnchor` (`{ id, side, line }`),
+`ExperimentalDiffLineCommentAnchor` (`{ id, side, line, experimental_quote? }`),
 `ExperimentalDiffLineCommentRequest` (`{ side, startLine, endLine, lines }`),
 `ExperimentalDiffQuotedLine` and `ExperimentalDiffLineSide`. Pult draws
 `render(anchor)` below the anchored line through the diff library's line
@@ -3499,6 +3519,12 @@ selection opens the selection menu with Comment next to Add to chat, so touch
 devices reach it by tapping a line number. Mixed removed/added ranges are
 numbered on the side of their last line. The caller owns storage, the comment
 UI and delivery.
+
+The Git plugin supplies `ExperimentalDiffLineCommentAnchor.experimental_quote`
+with `{ startLine, disabled, onChange }` for editable drafts. The renderer
+previews contiguous visible lines on the anchor side. Release or Enter calls
+`onChange` with the revised request. Escape and pointer cancellation leave
+the draft untouched. The end line stays fixed. Sending disables the handle.
 
 Callers: the bundled Git plugin's Diff tab (`plugins/git/ui/diff/review/`).
 Core's own diff surfaces have no line comments, so there is no core path to
@@ -3513,10 +3539,9 @@ Docs: `frontend-components.md`.
    not receive line comments, so they disappear while one is active. Decide
    whether replacements must support them or Pult falls back to its own
    renderer when comments are present.
-2. **Anchor model.** Anchors are one line on one side. Confirm multi-line
-   anchors (draw below a range, highlight the range) are not needed, and that
-   anchors on lines outside the rendered hunks being dropped silently is
-   acceptable.
+2. **Anchor model.** Check that a fixed end line and a movable start cover
+   review workflows in both layouts, including folded context, mixed initial
+   selections, and anchors outside the visible hunks.
 3. **Gutter `+` semantics.** The prop changes `+` from Add to chat to
    Comment. Confirm callers never want both on the button, or add an option.
 4. **Second consumer.** Only the Git plugin uses it. Wait for a second
@@ -5151,6 +5176,11 @@ accessible label, and whether anything is working. Hidden threads add their
 attention and work; their queued messages do not count. The host installs the
 function from `packages/plugin-sdk/src/internal/thread-status.ts`, so a plugin
 built against an older SDK still resolves with the running host's precedence.
+
+Когда у самого треда `runtimeStatus` равен `waiting-for-host`, список показывает
+статичный значок «Ожидание хоста». Непрочитанная ошибка и запрос ответа
+важнее этого значка. Статус плагина его не заменяет. Само ожидание хоста
+не меняет `isWorking` на `true`.
 
 **Core callers.** It is the only status resolver.
 `toPluginSidebarThread` (`apps/app/src/lib/plugin-sidebar-threads.ts`) fills

@@ -4,11 +4,13 @@ import {
   THREAD_JUMP_APP_COMMAND_IDS,
   type AppCommandId,
 } from "@pult/domain";
+import { translateRussian, type Translate } from "@/lib/i18n";
 
 interface AppCommandMetadata {
   command: AppCommandId;
   description: string;
   label: string;
+  keywords: readonly string[];
   paletteVisible: boolean;
 }
 
@@ -21,8 +23,9 @@ function command(
   id: AppCommandId,
   label: string,
   description: string,
+  keywords: readonly string[] = [],
 ): AppCommandMetadata {
-  return { command: id, description, label, paletteVisible: true };
+  return { command: id, description, label, keywords, paletteVisible: true };
 }
 
 function paletteHiddenCommand(
@@ -30,7 +33,24 @@ function paletteHiddenCommand(
   label: string,
   description: string,
 ): AppCommandMetadata {
-  return { command: id, description, label, paletteVisible: false };
+  return { ...command(id, label, description), paletteVisible: false };
+}
+
+export function localizeAppCommand(metadata: AppCommandMetadata, t: Translate) {
+  const label = t(metadata.label);
+  const alternate =
+    label === metadata.label
+      ? translateRussian(metadata.label)
+      : metadata.label;
+  return {
+    ...metadata,
+    label,
+    description: t(metadata.description),
+    keywords:
+      alternate === label
+        ? metadata.keywords
+        : [...metadata.keywords, alternate],
+  };
 }
 
 export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
@@ -41,6 +61,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "thread.new",
         "New thread",
         "Start a thread in the active project.",
+        ["thread", "new", "тред", "создать тред"],
       ),
       command(
         "thread.search",
@@ -230,6 +251,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "logs.openServerDaemon",
         "Open local logs",
         "Open local desktop, server, and host daemon logs.",
+        ["daemon", "daemon logs", "logs", "демон", "логи", "журнал"],
       ),
       command(
         "dataDirectory.open",
@@ -335,6 +357,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "browser.focusLocation",
         "Focus location",
         "Focus the embedded browser address bar.",
+        ["address", "address bar", "url", "адрес", "адресная строка"],
       ),
       command(
         "browser.reload",

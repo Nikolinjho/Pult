@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,10 +20,16 @@ import type {
   TimelineConversationRow,
   TimelineRow,
 } from "@pult/server-contract";
+import { LanguageContext } from "@/lib/i18n";
+import { appToast } from "@/components/ui/app-toast";
 import { commandRow } from "@/test/fixtures/thread-timeline-rows";
 
 vi.mock("@/components/ui/bottom-anchored-scroll-body.js", () => ({
   useBottomAnchoredScroll: vi.fn(),
+}));
+
+vi.mock("@/components/ui/app-toast", () => ({
+  appToast: { error: vi.fn() },
 }));
 
 vi.mock("@/hooks/queries/thread-panel-queries", () => ({
@@ -122,6 +129,7 @@ function TocHost({
   hasOlderTimelineRows = false,
   hostPaddingX = 0,
   hostWidth = 1_200,
+  triggerHost,
   loadOlderTimelineRows = () => {},
   onNavigateToRow,
   threadId = "thr_toc_test",
@@ -131,6 +139,7 @@ function TocHost({
   hasOlderTimelineRows?: boolean;
   hostPaddingX?: number;
   hostWidth?: number;
+  triggerHost?: HTMLElement;
   loadOlderTimelineRows?: () => void | Promise<void>;
   onNavigateToRow?: (rowId: string) => void;
   threadId?: string;
@@ -154,6 +163,7 @@ function TocHost({
       <ThreadTableOfContents
         contextBoundarySeq={contextBoundarySeq}
         threadId={threadId}
+        triggerHost={triggerHost}
         timelineRows={timelineRows}
         hasOlderTimelineRows={hasOlderTimelineRows}
         loadOlderTimelineRows={loadOlderTimelineRows}
@@ -385,6 +395,195 @@ describe("selectTocRailItems", () => {
 
     expect(railItems).toHaveLength(20);
     expect(railItems.map((item) => item.id)).toContain("user-20");
+  });
+});
+
+describe("Оглавление на узком экране", () => {
+  const rows = [1, 2, 3].map(userConversationRow);
+
+  it("открывает список из шапки после двух кадров и переходит к вопросу", () => {
+    const header = document.createElement("header");
+    const frames: FrameRequestCallback[] = [];
+    const onNavigateToRow = vi.fn();
+    const view = render(
+      <TocHost
+        hostWidth={400}
+        timelineRows={rows}
+        triggerHost={header}
+        onNavigateToRow={onNavigateToRow}
+      />,
+    );
+    const trigger = within(header).getByRole("button", { name: "Questions" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Thread table of contents" }),
+    ).toBeNull();
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    fireEvent.click(trigger);
+    const drawer = screen.getByRole("dialog", {
+      name: "Questions in this thread",
+    });
+    expect(view.container.hasAttribute("inert")).toBe(false);
+    expect(view.container.getAttribute("aria-hidden")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    act(() => frames.shift()?.(0));
+    expect(within(drawer).queryByText(rows[1]!.text)).toBeNull();
+    act(() => frames.shift()?.(16));
+    const target = timelineRowElement(rows[1]!.id);
+    scrollElement.append(target);
+    expect(within(drawer).getByText("02")).toBeTruthy();
+    fireEvent.click(within(drawer).getByText(rows[1]!.text));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(onNavigateToRow).toHaveBeenCalledWith(rows[1]!.id);
+    expect(scrollElementIntoView).toHaveBeenCalledWith({
+      element: target,
+      options: { block: "start", inline: "nearest" },
+    });
+    expect(target.classList.contains("pult-search-flash")).toBe(true);
+  });
+
+  it("определяет текущий вопрос и сохраняет список при повторном открытии", () => {
+    scrollElement = createScrollElement({
+      clientHeight: 100,
+      rows: [{ id: rows[2]!.id, top: 20, bottom: 60 }],
+      scrollHeight: 500,
+      scrollTop: 400,
+    });
+    render(<TocHost hostWidth={400} timelineRows={rows} />);
+    const trigger = screen.getByRole("button", { name: "Questions" });
+    fireEvent.click(trigger);
+    const active = screen.getByRole("button", { current: true });
+    expect(active.textContent).toContain(rows[2]!.text);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("button", { current: true })).toBe(active);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(scrollElementIntoView).not.toHaveBeenCalled();
+  });
+
+  it("учитывает старые вопросы и показывает загрузку истории после закрытия панели", async () => {
+    const target = timelineRowElement("first");
+    let finish!: () => void;
+    const loadOlder = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    setOutline([
+      {
+        id: "first",
+        role: "user",
+        preview: "Первый вопрос",
+        attachmentSummary: null,
+      },
+      {
+        id: "second",
+        role: "user",
+        preview: "",
+        attachmentSummary: { imageCount: 1, fileCount: 0 },
+      },
+    ]);
+    render(
+      <LanguageContext.Provider value="ru">
+        <TocHost
+          hostWidth={400}
+          hasOlderTimelineRows
+          timelineRows={[userConversationRow(3)]}
+          loadOlderTimelineRows={loadOlder}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(lastOutlineOptions("user")).toEqual({ enabled: true });
+    const trigger = screen.getByRole("button", { name: "Вопросы" });
+    fireEvent.click(trigger);
+    const drawer = screen.getByRole("dialog", { name: "Вопросы в треде" });
+    expect(within(drawer).getByText("Изображение")).toBeTruthy();
+    expect(within(drawer).getByText("Закрыть")).toBeTruthy();
+    fireEvent.click(within(drawer).getByText("Первый вопрос"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(
+      "Загружаем историю…",
+    );
+    expect(scrollElementIntoView).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(loadOlder).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      scrollElement.append(target);
+      finish();
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(scrollElementIntoView).toHaveBeenCalledTimes(1);
+    expect(target.classList.contains("pult-search-flash")).toBe(true);
+  });
+
+  it("при ошибке снимает индикатор и позволяет повторить переход", async () => {
+    const target = timelineRowElement("old");
+    const loadOlder = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementationOnce(() => scrollElement.append(target));
+    setOutline([
+      {
+        id: "old",
+        role: "user",
+        preview: "Old question",
+        attachmentSummary: null,
+      },
+    ]);
+    render(
+      <TocHost
+        hostWidth={400}
+        hasOlderTimelineRows
+        timelineRows={rows}
+        loadOlderTimelineRows={loadOlder}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Questions" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByText("Old question"));
+    expect(screen.getByRole("status").textContent).toContain(
+      "Loading history…",
+    );
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(appToast.error).toHaveBeenCalledWith("Could not open this message.");
+    expect(scrollElementIntoView).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByText("Old question"));
+    await waitFor(() => expect(scrollElementIntoView).toHaveBeenCalledTimes(1));
+    expect(loadOlder).toHaveBeenCalledTimes(2);
+  });
+
+  it("скрывает кнопку для короткого треда и закрывает панель на границе 896 пикселей", () => {
+    const pane = (width: number, timelineRows = rows) => (
+      <TocHost
+        hostWidth={width}
+        hostPaddingX={12}
+        timelineRows={timelineRows}
+      />
+    );
+    const view = render(pane(919, rows.slice(0, 2)));
+    expect(screen.queryByRole("button", { name: "Questions" })).toBeNull();
+    view.rerender(pane(919));
+    fireEvent.click(screen.getByRole("button", { name: "Questions" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    view.rerender(pane(920));
+    act(() => ResizeObserverMock.resizeAll());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Questions" })).toBeNull();
+    const rail = screen.getByRole("button", {
+      name: "Thread table of contents",
+    });
+    expect(rail.getAttribute("aria-expanded")).toBe("false");
+    view.rerender(pane(919));
+    act(() => ResizeObserverMock.resizeAll());
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

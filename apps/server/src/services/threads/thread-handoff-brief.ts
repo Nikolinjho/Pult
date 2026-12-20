@@ -1,4 +1,5 @@
 import type { PromptTextMention } from "@pult/domain";
+import type { ThreadHandoffPreview } from "@pult/server-contract";
 import {
   sliceUtf16Head,
   sliceUtf16Tail,
@@ -35,8 +36,10 @@ export interface ThreadHandoffBriefInput {
   sourceWorkspacePath: string | null;
 }
 
-export interface ThreadHandoffBrief {
-  text: string;
+export interface ThreadHandoffBrief extends Omit<
+  ThreadHandoffPreview,
+  "revision"
+> {
   mentions: PromptTextMention[];
 }
 
@@ -68,28 +71,38 @@ function quoteBlock(text: string): string {
     .join("\n");
 }
 
+interface MessageSelection {
+  selected: ThreadHandoffBriefMessage[];
+  omitted: number;
+  hasSeparateFirstRequest: boolean;
+}
+
 export function selectHandoffBriefMessages(
   messages: readonly ThreadHandoffBriefMessage[],
-): { selected: ThreadHandoffBriefMessage[]; omitted: number } {
+): MessageSelection {
   const meaningful = messages.filter(
     (message) => message.text.trim().length > 0,
   );
   if (meaningful.length <= HANDOFF_BRIEF_RECENT_MESSAGES + 1) {
-    return { selected: meaningful, omitted: 0 };
+    return { selected: meaningful, omitted: 0, hasSeparateFirstRequest: false };
   }
   const firstUserIndex = meaningful.findIndex(
     (message) => message.role === "user",
   );
   const recent = meaningful.slice(-HANDOFF_BRIEF_RECENT_MESSAGES);
   const recentStart = meaningful.length - HANDOFF_BRIEF_RECENT_MESSAGES;
-  if (firstUserIndex === -1 || firstUserIndex >= recentStart) {
-    return { selected: recent, omitted: recentStart };
-  }
   const firstUser = meaningful[firstUserIndex];
-  if (firstUser === undefined) return { selected: recent, omitted: recentStart };
+  if (firstUser === undefined || firstUserIndex >= recentStart) {
+    return {
+      selected: recent,
+      omitted: recentStart,
+      hasSeparateFirstRequest: false,
+    };
+  }
   return {
     selected: [firstUser, ...recent],
     omitted: recentStart - 1,
+    hasSeparateFirstRequest: true,
   };
 }
 
@@ -130,12 +143,12 @@ function commandOutputTail(output: string): string {
 
 function conversationSection(
   input: ThreadHandoffBriefInput,
+  { selected, omitted, hasSeparateFirstRequest }: MessageSelection,
 ): string | null {
-  const { selected, omitted } = selectHandoffBriefMessages(input.messages);
   if (selected.length === 0) return null;
   const parts: string[] = ["## Conversation so far"];
   selected.forEach((message, index) => {
-    if (omitted > 0 && index === 1 && selected[0]?.role === "user") {
+    if (omitted > 0 && index === (hasSeparateFirstRequest ? 1 : 0)) {
       parts.push(
         `_${omitted} earlier ${omitted === 1 ? "message" : "messages"} omitted._`,
       );
@@ -231,10 +244,11 @@ export function buildThreadHandoffBrief(
     input.sourceWorkspacePath === null
       ? null
       : `You are in a fresh worktree. The source thread's workspace is \`${input.sourceWorkspacePath}\`; its uncommitted changes are not here.`;
+  const selection = selectHandoffBriefMessages(input.messages);
   const sections = [
     intro,
     workspaceNote,
-    conversationSection(input),
+    conversationSection(input, selection),
     openQuestionsSection(input),
     changesSection(input),
     lastCommandSection(input),
@@ -249,5 +263,11 @@ export function buildThreadHandoffBrief(
       label: input.sourceThread.title,
     },
   };
-  return { text: sections.join("\n\n"), mentions: [mention] };
+  return {
+    text: sections.join("\n\n"),
+    mentions: [mention],
+    includedMessages: selection.selected.length,
+    omittedMessages: selection.omitted,
+    hasSeparateFirstRequest: selection.hasSeparateFirstRequest,
+  };
 }

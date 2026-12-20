@@ -133,9 +133,12 @@ Spawning:
 
 Handoff (continue in another agent):
 
+  pult thread handoff <source-thread-id> --preview [--json] [environment options]
   pult thread handoff <source-thread-id> --provider <id> [options]
 
-    --provider <id>                Provider for the new thread (required)
+    --preview                      Show the brief without a new thread or uploads
+    --expect-revision <revision>    Stop if the brief differs from this preview revision
+    --provider <id>                Provider for the new thread (required for creation)
     --model <model>                Model ID; omit for the provider's default
     --reasoning-level <level>      Reasoning level id the model lists
     --service-tier <tier>          Service tier id the provider lists
@@ -148,6 +151,12 @@ Handoff (continue in another agent):
     --file <path>                  CLI-local absolute path, file: URL, or uploaded file path
     --image <path>                 CLI-local absolute path, file: URL, or uploaded image path
 
+  With --preview, the command prints the brief, the message counts and a revision.
+  Use --json to read text, includedMessages, omittedMessages, hasSeparateFirstRequest and revision.
+  To send only this brief, use --expect-revision with the same environment options.
+  If the server returns handoff_preview_stale, review a new preview before you try again.
+  Specify prompts and attachments only when you create the thread.
+
   The server writes a handoff brief from the source thread and sends it as the
   new thread's first message: the first task and the latest messages, open
   questions from the last reply, files with uncommitted changes in the source
@@ -157,8 +166,8 @@ Handoff (continue in another agent):
   originKind "handoff" and sourceThreadId (see pult thread show --json), and
   both threads link to each other above the composer. In the
   app, use Continue in another agent… in the thread menu, or Hand off to new
-  thread in the follow-up model picker; both run the same request. SDK callers
-  use threads.experimental_handoff.
+  thread in the follow-up model picker. The dialog shows the brief before you send it.
+  The SDK provides threads.experimental_previewHandoff and threads.experimental_handoff.
 
 Forking:
 

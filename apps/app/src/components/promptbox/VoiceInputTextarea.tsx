@@ -6,7 +6,8 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import type { VoiceInputTextareaProps } from "@pult/shared-ui/voice-input-textarea";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { transcribeVoiceInput } from "@/lib/api";
-import { WaveformVisualizer } from "./WaveformVisualizer";
+import { useTranslate } from "@/lib/i18n";
+import { VoiceRecordingStatus } from "./VoiceRecordingStatus";
 import { VoiceInputButton } from "./VoiceInputButton";
 import { FailedVoiceRecordings } from "./FailedVoiceRecordings";
 
@@ -24,6 +25,7 @@ export function VoiceInputTextarea({
   className,
   ...props
 }: VoiceInputTextareaProps) {
+  const t = useTranslate();
   const mountedRef = useRef(true);
   const latestRef = useRef({ value, onValueChange, onVoiceInputActiveChange });
   useEffect(() => {
@@ -90,8 +92,8 @@ export function VoiceInputTextarea({
                 variant="ghost"
                 aria-label={
                   voice.isProcessing
-                    ? "Cancel transcription"
-                    : "Cancel recording"
+                    ? t("Cancel transcription")
+                    : t("Cancel recording")
                 }
                 className="size-8 rounded-full p-0 max-md:pointer-coarse:size-10"
                 onClick={voice.cancel}
@@ -99,23 +101,20 @@ export function VoiceInputTextarea({
               >
                 <Icon name="X" className="size-4" />
               </Button>
-              <div className="h-7 min-w-0 flex-1">
-                <WaveformVisualizer
-                  stream={voice.stream}
-                  active={voice.isRecording}
-                />
-              </div>
-              <span className="sr-only" aria-live="polite">
-                {voice.isProcessing ? "Transcribing" : "Recording"}
-              </span>
+              <VoiceRecordingStatus
+                stream={voice.stream}
+                transcribing={voice.isProcessing}
+                delivery="insert"
+                microphoneWarning={voice.microphoneWarning}
+              />
               <Button
                 type="button"
                 size="icon"
                 variant="secondary"
                 aria-label={
                   voice.isProcessing
-                    ? "Transcribing voice input"
-                    : "Stop and add text"
+                    ? t("Transcribing voice input")
+                    : t("Stop and add text")
                 }
                 className="size-8 rounded-md p-0 max-md:pointer-coarse:size-10"
                 disabled={disabled || voice.isProcessing}
@@ -138,7 +137,7 @@ export function VoiceInputTextarea({
                 type="button"
                 size="icon"
                 variant="ghost"
-                aria-label="Start voice input"
+                aria-label={t("Start voice input")}
                 className="size-8 rounded-md p-0 max-md:pointer-coarse:size-10"
                 disabled={disabled}
                 onClick={() => {

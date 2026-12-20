@@ -57,6 +57,7 @@ const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(
           type="button"
           variant="ghost"
           size="icon"
+          data-nav-rail-control=""
           aria-label={label}
           aria-current={active ? "page" : undefined}
           className={cn(SIDEBAR_RAIL_BUTTON_CLASS, className)}

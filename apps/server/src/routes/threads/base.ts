@@ -66,7 +66,10 @@ import { listRunningThreadsWithIntendedHosts } from "../../services/threads/disp
 import { syncThreadTitleToProvider } from "../../services/threads/thread-commands.js";
 import { createThreadFromRequest } from "../../services/threads/thread-create.js";
 import { createThreadForkFromRequest } from "../../services/threads/thread-fork.js";
-import { createThreadHandoffFromRequest } from "../../services/threads/thread-handoff.js";
+import {
+  createThreadHandoffFromRequest,
+  previewThreadHandoff,
+} from "../../services/threads/thread-handoff.js";
 import type { GitPluginRpc } from "../../services/environments/git-plugin-reads.js";
 import { requireChildThreadsConfirmation } from "../../services/threads/child-thread-confirmation.js";
 import {
@@ -437,6 +440,10 @@ export function registerThreadBaseRoutes(
   post(routes.fork, async (context, payload) => {
     const thread = await createThreadForkFromRequest(deps, payload);
     return context.json(toThreadResponseFromThread(deps, { thread }), 201);
+  });
+
+  post(routes.previewHandoff, async (context, payload) => {
+    return context.json(await previewThreadHandoff(deps, plugins, payload));
   });
 
   post(routes.handoff, async (context, payload) => {

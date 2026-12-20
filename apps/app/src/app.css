@@ -751,6 +751,25 @@
   animation: pult-search-flash 1.6s ease-out forwards;
 }
 
+.pult-settings-search-frame {
+  position: fixed;
+  pointer-events: none;
+  border-radius: var(--radius-lg, 0.5rem);
+  background-color: var(--state-active);
+  outline: 2px solid var(--ring);
+  outline-offset: 0.375rem;
+}
+
+[data-settings-search-focus]:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+[data-settings-anchor][data-settings-search-focus]:focus {
+  border-radius: var(--radius-lg, 0.5rem);
+  outline-offset: 0.375rem;
+}
+
 @keyframes pult-settings-search-flash {
   0%,
   25% {
@@ -769,8 +788,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pult-search-flash {
+  .pult-search-flash,
+  [data-settings-anchor].pult-search-flash {
     animation: none;
+  }
+
+  .pult-settings-search-frame {
+    display: none;
   }
 }
 

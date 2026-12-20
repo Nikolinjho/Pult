@@ -14,12 +14,25 @@ export interface RankPaletteActionsArgs {
   recentIds: readonly string[];
 }
 
+enum MatchKind {
+  Fuzzy,
+  Keyword,
+  Title,
+}
+
+function matchKind(action: PaletteAction, query: string): MatchKind {
+  if (action.title.toLowerCase().includes(query)) return MatchKind.Title;
+  if (action.keywords?.some((keyword) => keyword.toLowerCase() === query)) {
+    return MatchKind.Keyword;
+  }
+  return MatchKind.Fuzzy;
+}
+
 function titleMatchPositions(title: string, query: string): number[] {
   const positions: number[] = [];
   const haystack = title.toLowerCase();
-  const needle = query.toLowerCase();
-  let cursor = 0;
-  for (const character of needle) {
+  let cursor = Math.max(0, haystack.indexOf(query));
+  for (const character of query) {
     if (character === " ") continue;
     const found = haystack.indexOf(character, cursor);
     if (found === -1) return [];
@@ -32,7 +45,8 @@ function titleMatchPositions(title: string, query: string): number[] {
 export function rankPaletteActions(
   args: RankPaletteActionsArgs,
 ): RankedPaletteAction[] {
-  if (args.query.trim() === "") {
+  const query = args.query.trim().toLowerCase();
+  if (query === "") {
     return args.actions.map((action) => ({ action, positions: [] }));
   }
 
@@ -48,21 +62,27 @@ export function rankPaletteActions(
 
   const matches = fuzzyMatchText({
     items: args.actions,
-    query: args.query,
+    query,
     getText: (action) => action.title,
-    getAliases: (action) => [action.group],
-    limit: PALETTE_RESULT_LIMIT,
+    getAliases: (action) => [action.group, ...(action.keywords ?? [])],
+    limit: args.actions.length,
   });
 
-  return [...matches]
+  return matches
+    .map(({ item, score }) => ({ item, score, kind: matchKind(item, query) }))
     .sort(
       (left, right) =>
+        right.kind - left.kind ||
         right.score - left.score ||
         rankOf(left.item) - rankOf(right.item) ||
         orderOf(left.item) - orderOf(right.item),
     )
-    .map((match) => ({
-      action: match.item,
-      positions: titleMatchPositions(match.item.title, args.query),
+    .slice(0, PALETTE_RESULT_LIMIT)
+    .map(({ item, kind }) => ({
+      action: item,
+      positions:
+        kind === MatchKind.Keyword
+          ? []
+          : titleMatchPositions(item.title, query),
     }));
 }

@@ -574,6 +574,19 @@ export const systemVersionResponseSchema = z.object({
     .nullable(),
   installKind: z.enum(["desktop", "npm", "source"]).nullable(),
   currentVersion: z.string(),
+  previousVersion: z.string().optional(),
+  changes: z
+    .object({
+      complete: z.boolean(),
+      releases: z.array(
+        z.object({
+          version: z.string(),
+          title: z.string(),
+          body: z.string(),
+        }),
+      ),
+    })
+    .optional(),
   latestVersion: z.string().nullable(),
   source: z.literal("github"),
   releaseUrl: z.string().nullable(),
@@ -584,6 +597,7 @@ export const systemVersionResponseSchema = z.object({
 export type SystemVersionResponse = z.infer<typeof systemVersionResponseSchema>;
 
 export const systemVersionQuerySchema = z.object({
+  changes: z.enum(["true", "false"]).optional(),
   force: z.enum(["true", "false"]).optional(),
 });
 export type SystemVersionQuery = z.infer<typeof systemVersionQuerySchema>;

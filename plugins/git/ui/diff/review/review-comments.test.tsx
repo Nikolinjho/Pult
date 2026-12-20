@@ -9,7 +9,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderSlot } from "@pult/plugin-sdk/testing/app";
+import type { ExperimentalDiffLineCommentRequest } from "@pult/plugin-sdk";
 import { DiffReviewBar } from "./DiffReviewBar.js";
+import {
+  DiffReviewProvider,
+  useDiffLineComments,
+} from "./diff-review-context.js";
 import { ReviewCommentBox } from "./ReviewCommentBox.js";
 import {
   formatReviewCommentLocation,
@@ -21,6 +26,7 @@ import {
   resetReviewCommentsStoreForTests,
   setReviewCommentEditing,
   updateReviewCommentBody,
+  updateReviewCommentQuote,
   useReviewComments,
   type DiffReviewComment,
   type NewDiffReviewComment,
@@ -194,6 +200,169 @@ describe("хранилище черновиков ревью", () => {
     const again = addReviewComment(THREAD, newComment());
     expect(again).toBe(first.id);
     expect(getReviewComments(THREAD)).toHaveLength(1);
+  });
+});
+
+describe("изменение цитаты черновика ревью", () => {
+  const quote = {
+    side: "old",
+    startLine: 10,
+    endLine: 12,
+    lines: [
+      { prefix: " ", text: "start" },
+      { prefix: "-", text: "removed" },
+      { prefix: "-", text: "current" },
+    ],
+  } satisfies ExperimentalDiffLineCommentRequest;
+
+  function seedDraft() {
+    return seedComment("Saved", {
+      side: "old",
+      lines: [{ prefix: "-", text: "previous" }],
+    });
+  }
+
+  function Comment() {
+    const comments = useDiffLineComments("src/alpha.ts");
+    const anchor = comments?.anchors[0];
+    if (!comments || !anchor) return null;
+    return (
+      <>
+        <button
+          type="button"
+          disabled={anchor.experimental_quote?.disabled}
+          onClick={() => anchor.experimental_quote?.onChange(quote)}
+        >
+          Изменить цитату
+        </button>
+        {comments.render(anchor)}
+      </>
+    );
+  }
+
+  function Review() {
+    return (
+      <DiffReviewProvider threadId={THREAD}>
+        <Comment />
+      </DiffReviewProvider>
+    );
+  }
+
+  it("оставляет правки в редакторе и сохраняет подтверждённую цитату после отмены правок текста", async () => {
+    const saved = seedDraft();
+    renderSlot({ component: Review }, {});
+    const editor = await screen.findByRole("textbox");
+    fireEvent.change(editor, { target: { value: "In progress" } });
+    fireEvent.click(screen.getByText("Изменить цитату"));
+    expect(
+      screen.getByRole("textbox", {
+        name: "Comment on src/alpha.ts:10-12 (old)",
+      }),
+    ).toHaveProperty("value", "In progress");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Saved")).toBeTruthy();
+    simulateReload();
+    expect(getReviewComments(THREAD)).toEqual([{ ...saved, ...quote }]);
+  });
+
+  it("отправляет подтверждённую цитату с последней правкой текста из редактора", async () => {
+    seedDraft();
+    const send = vi.fn(async () => ({ delivery: "queued" }));
+    renderSlot(
+      { component: Review },
+      {},
+      {
+        sdk: { threads: { send } } as never,
+      },
+    );
+    const editor = await screen.findByRole("textbox");
+    fireEvent.change(editor, { target: { value: "Updated" } });
+    fireEvent.click(screen.getByText("Изменить цитату"));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(getReviewComments(THREAD)).toEqual([]));
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        input: [
+          expect.objectContaining({
+            text: expect.stringContaining(
+              "src/alpha.ts:10-12 (old)\n```diff\n start\n-removed\n-current\n```\nUpdated",
+            ),
+          }),
+        ],
+      }),
+    );
+  });
+
+  it("не меняет сторону, конец, недоступные строки и удалённые комментарии", () => {
+    const saved = seedDraft();
+    for (const invalid of [
+      { ...quote, side: "new" as const },
+      { ...quote, startLine: 11, endLine: 13 },
+      { ...quote, startLine: 0 },
+      { ...quote, startLine: 13, lines: [] },
+      { ...quote, lines: quote.lines.slice(1) },
+      {
+        ...quote,
+        lines: [
+          ...quote.lines.slice(0, 2),
+          { prefix: "+" as const, text: "added" },
+        ],
+      },
+    ]) {
+      updateReviewCommentQuote(THREAD, saved.id, invalid);
+    }
+    updateReviewCommentQuote(THREAD, "removed", quote);
+    expect(getReviewComments(THREAD)).toEqual([saved]);
+  });
+
+  it("передаёт новую цитату при пакетной отправке и сохраняет её при ошибке", async () => {
+    const saved = seedDraft();
+    setReviewCommentEditing(saved.id, false);
+    let fail: (reason: Error) => void = () => {};
+    const send = vi.fn(
+      () =>
+        new Promise<never>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    function BatchReview() {
+      return (
+        <>
+          <Review />
+          <DiffReviewBar threadId={THREAD} environmentId={null} />
+        </>
+      );
+    }
+    renderSlot(
+      { component: BatchReview },
+      {},
+      {
+        sdk: { threads: { send } } as never,
+      },
+    );
+    const handle = await screen.findByText("Изменить цитату");
+    fireEvent.click(handle);
+    fireEvent.click(screen.getByRole("button", { name: "Send to thread" }));
+    expect(send).toHaveBeenCalledWith({
+      threadId: THREAD,
+      mode: "queue-if-active",
+      input: [
+        {
+          type: "text",
+          text: formatReviewMessage([{ ...saved, ...quote }]),
+          mentions: [],
+        },
+      ],
+    });
+    expect(handle).toHaveProperty("disabled", true);
+    updateReviewCommentQuote(THREAD, saved.id, {
+      ...quote,
+      startLine: 11,
+      lines: quote.lines.slice(1),
+    });
+    await act(async () => fail(new Error("Unavailable")));
+    expect(handle).toHaveProperty("disabled", false);
+    expect(getReviewComments(THREAD)).toEqual([{ ...saved, ...quote }]);
   });
 });
 

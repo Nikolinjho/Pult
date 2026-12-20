@@ -79,6 +79,51 @@ describe("rankPaletteActions", () => {
     expect(first?.positions).toEqual([]);
   });
 
+  it("ставит точное название выше недавней команды с синонимом и подсвечивает только название", () => {
+    const byKeyword = {
+      ...action("app:logs", "Open local logs", "System"),
+      keywords: ["daemon", "daemon logs"],
+    };
+    const exact = action("plugin:service", "Daemon", "Tools");
+    const results = rankPaletteActions({
+      actions: [byKeyword, exact],
+      query: "daemon",
+      recentIds: [byKeyword.id],
+    });
+    expect(results).toEqual([
+      { action: exact, positions: [0, 1, 2, 3, 4, 5] },
+      { action: byKeyword, positions: [] },
+    ]);
+  });
+
+  it("ставит ключевое слово выше совпадения по отдельным буквам даже за пределами первых 50 строк", () => {
+    const fuzzy = Array.from({ length: 60 }, (_, index) =>
+      action(`plugin:${index}`, "User list", "Tools"),
+    );
+    const location = {
+      ...action("app:location", "Focus location", "Browser"),
+      keywords: ["url"],
+    };
+    const results = rankPaletteActions({
+      actions: [...fuzzy, location],
+      query: " URL ",
+      recentIds: [],
+    });
+    expect(results).toHaveLength(50);
+    expect(results[0]).toEqual({ action: location, positions: [] });
+  });
+
+  it("подсвечивает слово целиком, даже если его начало встречается раньше", () => {
+    const title = "Открыть локальные логи";
+    const [result] = rankPaletteActions({
+      actions: [action("app:logs", title, "Система")],
+      query: " лог ",
+      recentIds: [],
+    });
+    const start = title.indexOf("логи");
+    expect(result?.positions).toEqual([start, start + 1, start + 2]);
+  });
+
   it("breaks score ties on recency", () => {
     const tied = [
       action("app:a", "Toggle diff", "Workspace"),

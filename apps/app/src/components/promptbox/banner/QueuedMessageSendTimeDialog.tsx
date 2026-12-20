@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import type { ThreadQueuedMessage } from "@pult/domain";
 import { Button } from "@pult/shared-ui/button";
 import {
@@ -14,27 +14,35 @@ import {
   DEFAULT_SCHEDULE_PRESET_ID,
   customScheduleAt,
   defaultCustomSchedule,
-  formatScheduleTime,
   resolveScheduleOption,
   type CustomScheduleFields,
   type ScheduleOptionId,
 } from "@pult/shared-ui/lib/schedule-time";
+import { useLanguage, useTranslate } from "@/lib/i18n";
+import {
+  QueuedMessageGroupScale,
+  type TimeScaleHandle,
+} from "./QueuedMessageGroupScale";
+import { groupSchedule, queuedMessageGroup } from "./queued-message-schedule";
 import { appToast } from "@/components/ui/app-toast";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import type { QueuedMessageSendTimeRequest } from "@/components/promptbox/banner/LazyQueuedMessagesList";
 
 interface QueuedMessageSendTimeDialogProps {
   queuedMessage: ThreadQueuedMessage | null;
+  queuedMessages: readonly ThreadQueuedMessage[];
   onOpenChange: (open: boolean) => void;
   onChangeSendTime: (request: QueuedMessageSendTimeRequest) => Promise<void>;
 }
 
 export function QueuedMessageSendTimeDialog({
   queuedMessage,
+  queuedMessages,
   onOpenChange,
   onChangeSendTime,
 }: QueuedMessageSendTimeDialogProps) {
   const [busy, setBusy] = useState(false);
+  const scaleRef = useRef<TimeScaleHandle>(null);
   return (
     <Dialog
       open={queuedMessage !== null}
@@ -42,12 +50,19 @@ export function QueuedMessageSendTimeDialog({
         if (open || !busy) onOpenChange(open);
       }}
     >
-      <DialogContent>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto"
+        onEscapeKeyDown={(event) => {
+          if (scaleRef.current?.cancel()) event.preventDefault();
+        }}
+      >
         {queuedMessage ? (
           <QueuedMessageSendTimeForm
             key={queuedMessage.id}
             busy={busy}
             queuedMessage={queuedMessage}
+            group={queuedMessageGroup(queuedMessages, queuedMessage.id)}
+            scaleRef={scaleRef}
             onBusyChange={setBusy}
             onDone={() => onOpenChange(false)}
             onChangeSendTime={onChangeSendTime}
@@ -61,7 +76,11 @@ export function QueuedMessageSendTimeDialog({
 function initialSelection(
   sendAt: number | null,
   now: number,
-): { optionId: ScheduleOptionId; custom: CustomScheduleFields } {
+): {
+  optionId: ScheduleOptionId;
+  custom: CustomScheduleFields;
+  anchor?: number;
+} {
   return sendAt !== null && sendAt > now
     ? { optionId: CUSTOM_SCHEDULE_OPTION_ID, custom: customScheduleAt(sendAt) }
     : {
@@ -70,61 +89,28 @@ function initialSelection(
       };
 }
 
-async function saveQueuedMessageSendTime({
-  sendAt,
-  queuedMessage,
-  onBusyChange,
-  onDone,
-  onChangeSendTime,
-  setError,
-}: {
-  sendAt: number | null;
-  queuedMessage: ThreadQueuedMessage;
-  onBusyChange: (busy: boolean) => void;
-  onDone: () => void;
-  onChangeSendTime: (request: QueuedMessageSendTimeRequest) => Promise<void>;
-  setError: (error: string | null) => void;
-}): Promise<void> {
-  onBusyChange(true);
-  setError(null);
-  try {
-    await onChangeSendTime({
-      expectedUpdatedAt: queuedMessage.updatedAt,
-      queuedMessageId: queuedMessage.id,
-      sendAt,
-    });
-    onDone();
-    appToast.success(
-      sendAt === null
-        ? "Send time removed"
-        : `Sending ${formatScheduleTime(sendAt, Date.now())}`,
-    );
-  } catch (saveError: unknown) {
-    setError(
-      getMutationErrorMessage({
-        error: saveError,
-        fallbackMessage: "Failed to change when the queued message sends",
-        lifecycleOperation: "update_queued_message",
-      }),
-    );
-  } finally {
-    onBusyChange(false);
-  }
-}
-
 function QueuedMessageSendTimeForm({
   busy,
   queuedMessage,
+  group,
+  scaleRef,
   onBusyChange,
   onDone,
   onChangeSendTime,
 }: {
   busy: boolean;
   queuedMessage: ThreadQueuedMessage;
+  group: readonly ThreadQueuedMessage[];
+  scaleRef: Ref<TimeScaleHandle>;
   onBusyChange: (busy: boolean) => void;
   onDone: () => void;
   onChangeSendTime: (request: QueuedMessageSendTimeRequest) => Promise<void>;
 }) {
+  const t = useTranslate();
+  const language = useLanguage();
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const [{ sendAt: originalSendAt, updatedAt: expectedUpdatedAt }] =
+    useState(queuedMessage);
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState(() =>
     initialSelection(queuedMessage.sendAt, now),
@@ -136,30 +122,86 @@ function QueuedMessageSendTimeForm({
     now,
   );
 
+  const grouped = group.length > 1;
+  const unchanged =
+    grouped &&
+    originalSendAt !== null &&
+    selection.optionId === CUSTOM_SCHEDULE_OPTION_ID &&
+    preview.ok &&
+    preview.at === Math.floor(originalSendAt / 60_000) * 60_000;
+  const schedule =
+    grouped && preview.ok
+      ? groupSchedule(
+          group,
+          queuedMessage.id,
+          unchanged ? originalSendAt : preview.at,
+          selection.anchor ?? preview.at,
+          now,
+        )
+      : null;
+
+  const confirmationAt =
+    schedule?.togetherAt ?? (preview.ok ? preview.at : null);
+  const confirmation =
+    confirmationAt !== null && (grouped || language === "ru")
+      ? {
+          at: confirmationAt,
+          label: t(
+            grouped ? "Together no earlier than {time}" : "Sends {time}",
+          ).replace(
+            "{time}",
+            new Date(confirmationAt).toLocaleString(language, {
+              dateStyle: "medium",
+              timeStyle: confirmationAt % 60_000 === 0 ? "short" : "medium",
+              hourCycle: "h23",
+            }),
+          ),
+        }
+      : undefined;
+
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(interval);
   }, []);
 
-  const save = (sendAt: number | null) =>
-    saveQueuedMessageSendTime({
-      sendAt,
-      queuedMessage,
-      onBusyChange,
-      onDone,
-      onChangeSendTime,
-      setError,
-    });
+  async function save(sendAt: number | null) {
+    if (busy) return;
+    const successMessage =
+      sendAt === null ? t("Send time removed") : t("Send time saved");
+    onBusyChange(true);
+    setError(null);
+    try {
+      await onChangeSendTime({
+        expectedUpdatedAt,
+        queuedMessageId: queuedMessage.id,
+        sendAt,
+      });
+      onDone();
+      appToast.success(successMessage);
+    } catch (saveError: unknown) {
+      setError(
+        t(
+          getMutationErrorMessage({
+            error: saveError,
+            fallbackMessage: "Failed to change when the queued message sends",
+            lifecycleOperation: "update_queued_message",
+          }),
+        ),
+      );
+    }
+    onBusyChange(false);
+  }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (unchanged) return;
     const resolved = resolveScheduleOption(
       selection.optionId,
       selection.custom,
       Date.now(),
     );
     if (!resolved.ok) {
-      setError(resolved.message);
+      setError(t(resolved.message));
       return;
     }
     void save(resolved.at);
@@ -168,27 +210,50 @@ function QueuedMessageSendTimeForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Change send time</DialogTitle>
+        <DialogTitle>{t("Change send time")}</DialogTitle>
         <DialogDescription>
-          Choose when this message should send.
+          {grouped
+            ? t(
+                "Drag the time or use the arrow keys to move it in 5-minute steps. A busy thread can delay sending.",
+              )
+            : t("Choose when this message should send.")}
         </DialogDescription>
       </DialogHeader>
       <form className="flex flex-col gap-4 text-sm" onSubmit={handleSubmit}>
         <ScheduleTimeFields
+          translate={t}
+          confirmation={confirmation}
           custom={selection.custom}
           disabled={busy}
           error={error}
           now={now}
           onCustomChange={(custom) => {
-            setSelection((current) => ({ ...current, custom }));
+            setSelection({ optionId: selection.optionId, custom });
             setError(null);
           }}
           onOptionChange={(optionId) => {
-            setSelection((current) => ({ ...current, optionId }));
+            setSelection({ optionId, custom: selection.custom });
             setError(null);
           }}
           optionId={selection.optionId}
         />
+        {schedule && preview.ok && (
+          <QueuedMessageGroupScale
+            ref={scaleRef}
+            schedule={schedule}
+            disabled={busy}
+            onAdjust={(at) => {
+              setSelection({
+                optionId: CUSTOM_SCHEDULE_OPTION_ID,
+                custom: customScheduleAt(at),
+                anchor: selection.anchor ?? preview.at,
+              });
+              setError(null);
+            }}
+            onRestore={() => setSelection(selection)}
+            onAccept={() => saveButton.current?.focus()}
+          />
+        )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             className="sm:mr-auto"
@@ -197,7 +262,7 @@ function QueuedMessageSendTimeForm({
             type="button"
             variant="ghost"
           >
-            Remove send time
+            {t("Remove send time")}
           </Button>
           <Button
             disabled={busy}
@@ -205,10 +270,14 @@ function QueuedMessageSendTimeForm({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("Cancel")}
           </Button>
-          <Button disabled={busy || !preview.ok} type="submit">
-            {busy ? "Saving…" : "Save"}
+          <Button
+            ref={saveButton}
+            disabled={busy || !preview.ok || unchanged}
+            type="submit"
+          >
+            {t(busy ? "Saving…" : "Save")}
           </Button>
         </div>
       </form>

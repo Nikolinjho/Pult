@@ -1015,6 +1015,10 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
 
   post(routes.uploadAttachment, async (context) => {
     requirePublicProject(deps.db, context.req.param("id"));
+    const uploadId = context.req.header("X-Pult-Upload-Id");
+    if (uploadId !== undefined && !/^[a-zA-Z0-9_-]{1,128}$/u.test(uploadId)) {
+      throw new ApiError(400, "invalid_request", "Invalid attachment upload ID");
+    }
     const formData = await readMultipartFormData(context.req);
     const fields = [...formData.keys()];
     if (fields.length === 0) {
@@ -1044,6 +1048,7 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
         deps.config.dataDir,
         context.req.param("id"),
         file,
+        uploadId,
       ),
       201,
     );

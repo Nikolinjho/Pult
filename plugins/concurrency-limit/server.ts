@@ -15,8 +15,10 @@ import {
   MAX_LIMIT_VALUE,
   parseLimitValue,
   resolveHostLimit,
+  summarizeUsage,
   type LimitConfiguration,
 } from "./limits.js";
+import { readUsage, usageSchema } from "./usage.js";
 
 const CONFIGURATION_KEY = "configuration";
 const CAPACITIES_KEY = "host-capacities";
@@ -84,6 +86,7 @@ const hostConfigurationSchema = z
   .strict();
 
 export const concurrencyLimitRpcContract = defineRpcContract({
+  getUsage: { input: z.null(), output: usageSchema },
   getConfiguration: {
     input: z.null(),
     output: hostConfigurationSchema,
@@ -252,6 +255,7 @@ export default async function concurrencyLimitPlugin(
   }
 
   pult.rpc.register(concurrencyLimitRpcContract, {
+    getUsage: () => readUsage(pult),
     getConfiguration: readConfiguration,
     async setConfiguration(next) {
       await saveConfiguration(next);
@@ -274,18 +278,61 @@ export default async function concurrencyLimitPlugin(
         "A limit holds new turns in line until a running thread goes idle. The automatic host limit is one thread per available processor.",
       commands: {
         status: cliCommand({
-          summary: "Show effective concurrency limits",
+          summary:
+            "Show limits, running counts and threads that wait for capacity",
           options: { json: JSON_OPTION },
           async run(input) {
-            const view = await readConfiguration();
+            const [view, usage] = await Promise.all([
+              readConfiguration(),
+              readUsage(pult),
+            ]);
+            const { hosts, unassigned, globalFull } = summarizeUsage(
+              view,
+              usage,
+            );
+            const status = {
+              ...view,
+              runningCount: usage.runningCount,
+              waitingCount: usage.waiting.length,
+              hosts: view.hosts.map((host) => ({
+                ...host,
+                ...hosts.get(host.id)!,
+              })),
+              unassigned,
+            };
+            const now = Date.now();
+            function describeQueue(
+              threads: typeof usage.waiting,
+              scope: string | null,
+            ) {
+              return threads.map((thread) => {
+                const minutes = Math.max(
+                  0,
+                  Math.floor((now - thread.queuedAt) / 60_000),
+                );
+                return `  ${thread.id} ${thread.title} (${minutes} min, ${scope === null ? "pending recheck" : `${scope} limit`})`;
+              });
+            }
             return {
               exitCode: 0,
               stdout: input.options.json
-                ? JSON.stringify(view)
+                ? JSON.stringify(status)
                 : [
-                    `Overall: ${view.globalLimit === null ? "unlimited" : view.globalLimit}`,
+                    `Overall: ${view.globalLimit ?? "unlimited"} · ${status.runningCount} running · ${status.waitingCount} waiting`,
                     "Automatic host limit: one thread per available processor",
-                    ...view.hosts.map(formatHostLine),
+                    ...status.hosts.flatMap((host) => [
+                      `${formatHostLine(host)} · ${host.runningCount} running · ${host.waiting.length} waiting`,
+                      ...describeQueue(host.waiting, host.blockedBy),
+                    ]),
+                    ...(unassigned.length
+                      ? [
+                          "No matching host",
+                          ...describeQueue(
+                            unassigned,
+                            globalFull ? "global" : null,
+                          ),
+                        ]
+                      : []),
                   ].join("\n"),
             };
           },

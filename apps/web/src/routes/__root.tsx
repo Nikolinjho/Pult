@@ -1,9 +1,6 @@
-import {
-  HeadContent,
-  Scripts,
-  createRootRoute,
-} from "@tanstack/react-router";
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { installIconMotion } from "@pult/shared-ui/lib/icon-motion";
 
 import { THEME_INIT, watchSystemTheme } from "../lib/theme";
 
@@ -22,6 +19,7 @@ const JS_INIT = `document.documentElement.classList.add("js")`;
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   useEffect(() => watchSystemTheme(), []);
+  useEffect(() => installIconMotion(document), []);
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useAtomValue } from "jotai";
+import { sidebarQueueFilterAtom } from "../preferences/atoms.js";
 import type { PluginThreadActionTarget } from "@pult/plugin-sdk/app";
 import type { SidebarThread } from "../model/sidebar-thread.js";
 import { useSidebarData } from "../model/use-sidebar-data.js";
@@ -304,16 +306,13 @@ export function ThreadSelectionProvider({
   useLayoutEffect(() => {
     store.setActiveThreadId(activeThreadId);
   }, [activeThreadId, store]);
-  const { projects } = useSidebarData();
-  const listedThreadsById = useMemo(
-    () =>
-      new Map(
-        projects.flatMap((project) =>
-          project.threads.map((thread) => [thread.id, thread] as const),
-        ),
-      ),
-    [projects],
-  );
+  const { projects, queueThreads } = useSidebarData();
+  const filter = useAtomValue(sidebarQueueFilterAtom);
+  const matches = filter === "all" ? null : queueThreads[filter];
+  const listedThreadsById = useMemo(() => {
+    const threads = matches ?? projects.flatMap((project) => project.threads);
+    return new Map(threads.map((thread) => [thread.id, thread]));
+  }, [projects, matches]);
   useLayoutEffect(() => {
     store.setListedThreads(listedThreadsById);
   }, [listedThreadsById, store]);

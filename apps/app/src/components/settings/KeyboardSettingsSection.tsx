@@ -2,6 +2,7 @@ import { settingDescriptions } from "./setting-descriptions";
 import {
   memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,18 +12,23 @@ import {
 import {
   defaultAppSettings,
   findAppKeybindingOverride,
+  isMacKeyboardPlatform,
   keyboardPlatform,
   type KeyboardCommandId,
   type AppDefaultKeybindings,
   type AppKeybindingOverrides,
   type AppShortcut,
 } from "@pult/domain";
+import { COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { Input } from "@pult/shared-ui/input";
 import { Switch } from "@pult/shared-ui/switch";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { APP_COMMAND_GROUPS } from "@/lib/app-command-metadata";
+import {
+  APP_COMMAND_GROUPS,
+  localizeAppCommand,
+} from "@/lib/app-command-metadata";
 import {
   areAppShortcutsEqual,
   appShortcutFromInput,
@@ -32,9 +38,13 @@ import {
   isAppCommandAvailableForClient,
   resetCommandShortcutOverride,
   setCommandShortcutOverride,
+  shortcutModifierFlag,
 } from "@/lib/keyboard-shortcut-settings";
 import {
   browserPlatform,
+  formatShortcutModifiers,
+  SHORTCUT_MODIFIERS,
+  type ShortcutModifiers,
   presentAppShortcut,
   appShortcutMatchesQuery,
 } from "@/lib/app-keybindings";
@@ -52,7 +62,8 @@ import {
 } from "@/components/ui/settings-section";
 import { ShortcutPill } from "@pult/shared-ui/shortcut-pill";
 import { getPultDesktopInfo } from "@/lib/pult-desktop";
-import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { useTranslate } from "@/lib/i18n";
+import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
 const EMPTY_OVERRIDES: AppKeybindingOverrides = [];
 const SETTINGS_SHORTCUT_PILL_CLASS =
@@ -70,6 +81,26 @@ function areNullableAppShortcutsEqual(
     left === right ||
     (left !== null && right !== null && areAppShortcutsEqual(left, right))
   );
+}
+
+const NO_MODIFIERS: ShortcutModifiers = {
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  metaKey: false,
+};
+const KEY_CHOICES = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"];
+
+function combineModifiers(
+  held: ShortcutModifiers,
+  selected: ShortcutModifiers,
+): ShortcutModifiers {
+  return {
+    ctrlKey: held.ctrlKey || selected.ctrlKey,
+    altKey: held.altKey || selected.altKey,
+    shiftKey: held.shiftKey || selected.shiftKey,
+    metaKey: held.metaKey || selected.metaKey,
+  };
 }
 
 interface ShortcutRecorderProps {
@@ -92,22 +123,37 @@ const ShortcutRecorder = memo(
     recording,
     shortcut,
   }: ShortcutRecorderProps) {
+    const t = useTranslate();
     const platform = browserPlatform();
+    const mac = isMacKeyboardPlatform(platform);
+    const buttonRef = useRef<HTMLButtonElement>(null);
     const [error, setError] = useState<string | null>(null);
+    const [held, setHeld] = useState(NO_MODIFIERS);
+    const [selected, setSelected] = useState(NO_MODIFIERS);
+    const [showKeys, setShowKeys] = useState(false);
     const shortcutPresentation =
       shortcut === null ? null : presentAppShortcut(shortcut, platform);
-    const formattedShortcut = shortcutPresentation?.label ?? "unassigned";
+    const formattedShortcut = shortcutPresentation?.label ?? t("unassigned");
+    const modifiers = combineModifiers(held, selected);
+    const preview = formatShortcutModifiers(modifiers, platform);
+    const displayedShortcut = recording ? preview : shortcutPresentation?.label;
 
-    function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    useEffect(() => {
       if (!recording) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (isNonImeKey(event, "Escape")) {
-        setError(null);
-        onRecordingChange(null);
-        return;
-      }
-      const next = appShortcutFromInput(event, platform);
+      const cancel = () => onRecordingChange(null);
+      window.addEventListener("blur", cancel);
+      return () => window.removeEventListener("blur", cancel);
+    }, [recording, onRecordingChange]);
+
+    function clearDraft() {
+      setError(null);
+      setSelected(NO_MODIFIERS);
+      setHeld(NO_MODIFIERS);
+      setShowKeys(false);
+    }
+
+    function record(key: string, code: string, input: ShortcutModifiers) {
+      const next = appShortcutFromInput({ key, code, ...input }, platform);
       if (next === null) {
         setError("Press a non-modifier key.");
         return;
@@ -116,18 +162,70 @@ const ShortcutRecorder = memo(
         setError("Use Command, Control, or Alt with a key.");
         return;
       }
-      setError(null);
+      buttonRef.current?.focus();
       onChange(command, next);
       onRecordingChange(null);
     }
 
+    function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+      if (!recording) return;
+      if (isNonImeKey(event, "Escape")) {
+        event.preventDefault();
+        event.stopPropagation();
+        buttonRef.current?.focus();
+        onRecordingChange(null);
+        return;
+      }
+      if (event.target !== buttonRef.current || isImeComposing(event)) return;
+      event.stopPropagation();
+      if (
+        event.key === "Tab" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        setHeld(NO_MODIFIERS);
+        return;
+      }
+      event.preventDefault();
+      if (event.repeat) return;
+      const flag = shortcutModifierFlag(event.key);
+      if (flag) {
+        setError(null);
+        setHeld({ ...combineModifiers(event, NO_MODIFIERS), [flag]: true });
+        return;
+      }
+      record(event.key, event.code, combineModifiers(event, selected));
+    }
+
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div
+        className={cn(
+          "flex min-w-0 flex-col items-end gap-1",
+          recording && "w-64",
+        )}
+        onBlur={(event) => {
+          if (recording && !event.currentTarget.contains(event.relatedTarget)) {
+            onRecordingChange(null);
+          }
+        }}
+        onKeyDown={handleKeyDown}
+        onKeyUp={(event) => {
+          if (recording && shortcutModifierFlag(event.key)) {
+            setHeld(combineModifiers(event, NO_MODIFIERS));
+          }
+        }}
+      >
         <Button
+          ref={buttonRef}
           aria-label={
             recording
-              ? `Recording shortcut for ${label}. Press keys or Escape to cancel.`
-              : `Record shortcut for ${label}, current shortcut ${formattedShortcut}`
+              ? t(
+                  "Recording shortcut for {label}. Press keys or Escape to cancel.",
+                ).replace("{label}", () => label)
+              : t("Record shortcut for {label}, current shortcut {shortcut}")
+                  .replace("{shortcut}", formattedShortcut)
+                  .replace("{label}", () => label)
           }
           aria-pressed={recording}
           className={cn(
@@ -135,35 +233,104 @@ const ShortcutRecorder = memo(
             recording && "border-ring text-foreground",
           )}
           disabled={disabled}
-          onBlur={() => {
-            setError(null);
-            onRecordingChange(null);
-          }}
-          onClick={() => {
+          onClick={(event) => {
+            event.currentTarget.focus();
             if (recording) return;
-            setError(null);
+            clearDraft();
             onRecordingChange(command);
           }}
-          onKeyDown={handleKeyDown}
           size="sm"
           type="button"
           variant="outline"
         >
-          {recording ? (
-            "Press keys"
-          ) : shortcutPresentation === null ? (
-            "Unassigned"
-          ) : (
+          {displayedShortcut ? (
             <ShortcutPill
-              className={SETTINGS_SHORTCUT_PILL_CLASS}
-              shortcut={shortcutPresentation}
+              key={displayedShortcut}
+              className={cn(
+                SETTINGS_SHORTCUT_PILL_CLASS,
+                recording &&
+                  "motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in motion-safe:duration-200",
+              )}
+              shortcut={{ label: displayedShortcut }}
             />
+          ) : (
+            t(recording ? "Press keys" : "Unassigned")
           )}
         </Button>
-        {error ? (
-          <p className="text-xs text-destructive" role="alert">
-            {error}
-          </p>
+        {recording ? (
+          <>
+            <span className="text-xs text-muted-foreground" role="status">
+              {preview && !error ? (
+                <>
+                  <span className="sr-only">{preview} </span>
+                  {t("Waiting for a key")}
+                </>
+              ) : null}
+            </span>
+            <div
+              className="flex flex-wrap justify-end gap-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-200"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {SHORTCUT_MODIFIERS.map(({ flag, key, mac: glyph, other }) => (
+                <Button
+                  key={flag}
+                  type="button"
+                  size="sm"
+                  className={cn(
+                    COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS,
+                    "border border-transparent text-muted-foreground aria-pressed:border-timeline-accent/40 aria-pressed:bg-timeline-accent/15 aria-pressed:text-foreground motion-safe:transition-[background-color,scale,translate,border-color] motion-safe:duration-150 motion-safe:aria-pressed:translate-y-0.5 motion-safe:aria-pressed:scale-90",
+                  )}
+                  variant="ghost"
+                  aria-label={mac && key === "Meta" ? "Command" : key}
+                  aria-pressed={modifiers[flag]}
+                  onClick={() => {
+                    setError(null);
+                    setSelected({ ...selected, [flag]: !selected[flag] });
+                  }}
+                >
+                  {mac ? glyph : other}
+                </Button>
+              ))}
+              <Button
+                type="button"
+                size="sm"
+                className={COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS}
+                variant="outline"
+                aria-expanded={showKeys}
+                onClick={() => setShowKeys(!showKeys)}
+              >
+                {t("Choose a key")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className={COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS}
+                variant="ghost"
+                onClick={clearDraft}
+              >
+                {t("Clear keys")}
+              </Button>
+              {showKeys
+                ? KEY_CHOICES.map((key) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      size="sm"
+                      className={COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS}
+                      variant="outline"
+                      onClick={() => record(key, "", modifiers)}
+                    >
+                      {key}
+                    </Button>
+                  ))
+                : null}
+            </div>
+            {error ? (
+              <p className="text-xs text-destructive" role="alert">
+                {t(error)}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </div>
     );
@@ -341,6 +508,7 @@ const KeyboardCommandRow = memo(
       shortcut,
       webDefaultShortcut,
     } = model;
+    const t = useTranslate();
     const metadata = model;
     const splitDefaults =
       webDefaultShortcut !== null &&
@@ -368,19 +536,23 @@ const KeyboardCommandRow = memo(
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="text-sm text-foreground">{metadata.label}</p>
-            {desktopOnly ? <SettingsBadge>Desktop</SettingsBadge> : null}
-            {customized ? <SettingsBadge>Custom</SettingsBadge> : null}
+            {desktopOnly ? <SettingsBadge>{t("Desktop")}</SettingsBadge> : null}
+            {customized ? <SettingsBadge>{t("Custom")}</SettingsBadge> : null}
           </div>
           <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
             {metadata.description}
           </p>
           {splitDefaults !== null || sharedDefaultShortcut !== null ? (
             <div
-              aria-label={`${splitDefaults === null ? "Default shortcut" : "Default shortcuts"} for ${metadata.label}`}
+              aria-label={t(
+                splitDefaults === null
+                  ? "Default shortcut for {label}"
+                  : "Default shortcuts for {label}",
+              ).replace("{label}", () => metadata.label)}
               className="mt-1.5 flex flex-wrap items-center gap-1.5"
             >
               <span className="text-xs text-subtle-foreground/75">
-                {splitDefaults === null ? "Default:" : "Defaults:"}
+                {t(splitDefaults === null ? "Default:" : "Defaults:")}
               </span>
               {sharedDefaultShortcut !== null ? (
                 <ShortcutPill
@@ -395,7 +567,7 @@ const KeyboardCommandRow = memo(
                     key={entry.label}
                   >
                     <span className="inline-flex items-center bg-muted/40 px-1.5 text-2xs leading-none text-subtle-foreground">
-                      {entry.label}
+                      {t(entry.label)}
                     </span>
                     <ShortcutPill
                       ariaHidden={false}
@@ -409,18 +581,20 @@ const KeyboardCommandRow = memo(
           ) : null}
           {model.defaultConflicts.length > 0 ? (
             <p className="mt-1 text-xs text-warning-text">
-              Default shortcut left unbound: also used by{" "}
-              {model.defaultConflicts.join(", ")}.
+              {t(
+                "Default shortcut left unbound: also used by {commands}.",
+              ).replace("{commands}", () => model.defaultConflicts.join(", "))}
             </p>
           ) : null}
           {conflicts.length > 0 ? (
             <p className="mt-1 text-xs text-warning-text">
-              Also used by {conflicts.join(", ")}. Context determines which
-              command runs.
+              {t(
+                "Also used by {commands}. Context determines which command runs.",
+              ).replace("{commands}", () => conflicts.join(", "))}
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-start justify-end gap-1">
+        <div className="flex min-w-0 items-start justify-end gap-1">
           <ShortcutRecorder
             label={metadata.label}
             command={command}
@@ -431,7 +605,10 @@ const KeyboardCommandRow = memo(
             shortcut={shortcut}
           />
           <Button
-            aria-label={`Clear shortcut for ${metadata.label}`}
+            aria-label={t("Clear shortcut for {label}").replace(
+              "{label}",
+              () => metadata.label,
+            )}
             className="size-7"
             disabled={!availableOnClient || shortcut === null}
             onClick={() => onChange(command, null)}
@@ -442,7 +619,10 @@ const KeyboardCommandRow = memo(
             <Icon name="X" className="size-3.5" />
           </Button>
           <Button
-            aria-label={`Reset shortcut for ${metadata.label}`}
+            aria-label={t("Reset shortcut for {label}").replace(
+              "{label}",
+              () => metadata.label,
+            )}
             className="size-7"
             disabled={!availableOnClient || !customized}
             onClick={() => onReset(command)}
@@ -470,6 +650,7 @@ const KeyboardCommandRow = memo(
 );
 
 export function KeyboardSettingsSection() {
+  const t = useTranslate();
   const systemConfig = useSystemConfig();
   const updateGeneralSettings = useUpdateGeneralSettings();
   const {
@@ -487,17 +668,23 @@ export function KeyboardSettingsSection() {
   } = usePluginCommandBindings();
   const commandGroups = useMemo(
     () => [
-      ...APP_COMMAND_GROUPS,
+      ...APP_COMMAND_GROUPS.map((group) => ({
+        label: group.label,
+        commands: group.commands.map((command) =>
+          localizeAppCommand(command, t),
+        ),
+      })),
       {
         label: "Plugin commands",
         commands: commands.map((command) => ({
           command: pluginCommandId(command.pluginId, command.id),
           label: command.title,
-          description: `Plugin: ${command.pluginId}`,
+          description: t("Plugin: {id}").replace("{id}", command.pluginId),
+          keywords: [],
         })),
       },
     ],
-    [commands],
+    [commands, t],
   );
   const labels = useMemo(
     () =>
@@ -526,6 +713,13 @@ export function KeyboardSettingsSection() {
     draft.sourceKey === serverOverridesKey ? draft.value : serverOverrides;
   const [recordingCommand, setRecordingCommand] =
     useState<KeyboardCommandId | null>(null);
+  const handleRecordingChange = useCallback(
+    (command: KeyboardCommandId | null) => {
+      if (command !== null) setPendingAssignment(null);
+      setRecordingCommand(command);
+    },
+    [],
+  );
   const [search, setSearch] = useState("");
   const [lastAppliedCommand, setLastAppliedCommand] =
     useState<KeyboardCommandId | null>(null);
@@ -593,6 +787,9 @@ export function KeyboardSettingsSection() {
             shortcutMatches(metadata.command, query),
             metadata.command.toLowerCase().includes(query),
             metadata.description.toLowerCase().includes(query),
+            metadata.keywords.some((word) =>
+              word.toLowerCase().includes(query),
+            ),
           ].findIndex(Boolean);
           return { metadata, rank };
         }),
@@ -733,10 +930,10 @@ export function KeyboardSettingsSection() {
           type="button"
           variant="outline"
         >
-          Reset all
+          {t("Reset all")}
         </Button>
       }
-      description="Click a shortcut, then press its new keys. Changes sync to every Pult window."
+      description="Click a shortcut, then press or choose the new keys. Changes sync to every Pult window."
       title="Keyboard shortcuts"
     >
       <div className="space-y-5">
@@ -749,7 +946,7 @@ export function KeyboardSettingsSection() {
           label="Show keyboard hints when holding CMD / Control"
         >
           <Switch
-            aria-label="Show keyboard hints when holding CMD / Control"
+            aria-label={t("Show keyboard hints when holding CMD / Control")}
             checked={generalSettings.showKeyboardHints}
             disabled={systemConfig.data === undefined}
             onCheckedChange={(showKeyboardHints) =>
@@ -758,9 +955,9 @@ export function KeyboardSettingsSection() {
           />
         </SettingsWithControl>
         <Input
-          aria-label="Search keyboard shortcuts"
+          aria-label={t("Search keyboard shortcuts")}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search shortcuts"
+          placeholder={t("Search shortcuts")}
           value={search}
         />
         {pendingAssignment !== null ? (
@@ -769,14 +966,25 @@ export function KeyboardSettingsSection() {
             className="space-y-2 rounded border border-border p-3"
           >
             <p className="text-sm">
-              Shortcut already used by{" "}
-              {pendingAssignment.conflicts
-                .map((id) => labels.get(id) ?? id)
-                .join(", ")}
-              . Replace it with{" "}
-              {labels.get(pendingAssignment.command) ??
-                pendingAssignment.command}
-              ?
+              {t(
+                "{shortcut} is already used by {commands}. Assign it to {label} instead?",
+              )
+                .replace(
+                  "{shortcut}",
+                  presentAppShortcut(pendingAssignment.shortcut, platform)
+                    .label,
+                )
+                .replace("{commands}", () =>
+                  pendingAssignment.conflicts
+                    .map((id) => labels.get(id) ?? id)
+                    .join(", "),
+                )
+                .replace(
+                  "{label}",
+                  () =>
+                    labels.get(pendingAssignment.command) ??
+                    pendingAssignment.command,
+                )}
             </p>
             <div className="flex gap-2">
               <Button
@@ -790,14 +998,15 @@ export function KeyboardSettingsSection() {
                 }
                 size="sm"
               >
-                Replace binding
+                {t("Replace binding")}
               </Button>
               <Button
+                autoFocus
                 onClick={() => setPendingAssignment(null)}
                 size="sm"
                 variant="outline"
               >
-                Cancel
+                {t("Cancel")}
               </Button>
             </div>
           </div>
@@ -813,7 +1022,7 @@ export function KeyboardSettingsSection() {
           {visibleGroups.map((group) => (
             <section key={group.label}>
               <h3 className="mb-2 text-xs font-medium text-subtle-foreground">
-                {group.label}
+                {t(group.label)}
               </h3>
               <div className="divide-y divide-border">
                 {group.commands.map((metadata) => {
@@ -825,7 +1034,7 @@ export function KeyboardSettingsSection() {
                       model={model}
                       onChange={updateCommand}
                       onReset={resetCommand}
-                      onRecordingChange={setRecordingCommand}
+                      onRecordingChange={handleRecordingChange}
                       pending={pendingCommand === metadata.command}
                       platform={platform}
                       recording={recordingCommand === metadata.command}
@@ -837,7 +1046,10 @@ export function KeyboardSettingsSection() {
           ))}
           {visibleGroups.length === 0 ? (
             <p className="py-6 text-center text-sm text-subtle-foreground">
-              No shortcuts match “{search}”.
+              {t("No shortcuts match “{query}”.").replace(
+                "{query}",
+                () => search,
+              )}
             </p>
           ) : null}
         </fieldset>

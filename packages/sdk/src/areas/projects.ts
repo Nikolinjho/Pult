@@ -122,6 +122,7 @@ export type ProjectAttachmentUploadFile =
   | Uint8Array;
 
 interface ProjectAttachmentUploadArgsBase {
+  uploadId?: string;
   mimeType?: string;
   projectId: string;
 }
@@ -456,6 +457,9 @@ export function createProjectsArea(args: CreateSdkAreaArgs): ProjectsArea {
           `${baseUrl}/api/v1/projects/${encodeURIComponent(input.projectId)}/attachments`,
           {
             body: form,
+            ...(input.uploadId === undefined
+              ? {}
+              : { headers: { "X-Pult-Upload-Id": input.uploadId } }),
             method: "POST",
           },
         ),

@@ -545,7 +545,7 @@ describe("useThreadCreationOptions", () => {
     });
   });
 
-  it("persists the reconciled reasoning level when switching to a shorter model ladder", async () => {
+  it("сохраняет показанный в меню уровень при выборе модели с меньшим числом уровней", async () => {
     const response = executionOptionsResponse();
     vi.mocked(sdk.system.executionOptions).mockResolvedValue({
       ...response,
@@ -598,13 +598,18 @@ describe("useThreadCreationOptions", () => {
       expect(result.current.reasoningLevel).toBe("max");
     });
 
+    const preview = result.current.modelOptions
+      .find((option) => option.value === "short-model")
+      ?.resolveReasoning?.(result.current.reasoningLevel);
+    expect(preview).toEqual({ value: "high", label: "High" });
+
     act(() => {
       result.current.setSelectedModel("short-model");
     });
 
     await waitFor(() => {
       expect(result.current.selectedModel).toBe("short-model");
-      expect(result.current.reasoningLevel).toBe("high");
+      expect(result.current.reasoningLevel).toBe(preview?.value);
       expect(result.current.executionInputSources.reasoningLevel).toBe(
         "client-preference",
       );
@@ -1161,6 +1166,7 @@ describe("useThreadCreationOptions", () => {
 
     await waitFor(() => {
       expect(result.current.modelOptions[0]).toEqual({
+        resolveReasoning: expect.any(Function),
         value: "global-model",
         label: "Global Model",
         routeProviderId: "openai-codex",
@@ -1360,7 +1366,9 @@ describe("useThreadCreationOptions", () => {
       result.current.setEnvironmentSelectionValue("host:project-host:worktree");
     });
 
-    expect(window.localStorage.getItem("pult.promptbox.environment")).toBeNull();
+    expect(
+      window.localStorage.getItem("pult.promptbox.environment"),
+    ).toBeNull();
     expect(
       window.localStorage.getItem(
         getProjectScopedStorageKey("pult.promptbox.environment", PROJECT_ID),

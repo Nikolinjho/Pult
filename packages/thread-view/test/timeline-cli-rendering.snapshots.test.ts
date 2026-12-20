@@ -360,6 +360,9 @@ describe("timeline CLI rendering snapshots", () => {
 
       ── Worked for (10ms) ───────────────────────────────────────
         ── Explored 1 search, researched 1 search query, edited 1 file
+          Timed calls · 4ms · Longest · rg timeline packages/core-ui 2ms
+            +0…+2 ms  rg timeline packages/core-ui
+            +3…+4 ms  timeline rendering
           ── Searched for timeline in packages/core-ui
           ── Ran web search: timeline rendering
           ── Edited /repo/packages/core-ui/src/format-timeline-text.ts +1 -1

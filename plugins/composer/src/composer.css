@@ -19,6 +19,26 @@
     background-color: var(--surface-selected);
   }
 
+  [data-promptbox-editor-content]
+    .ProseMirror
+    p.is-editor-empty:first-child:has(.prompt-attachment-preview)::before {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .prompt-attachment-preview {
+      interpolate-size: allow-keywords;
+      animation: prompt-attachment-enter 130ms ease-out;
+    }
+  }
+
+  @keyframes prompt-attachment-enter {
+    from {
+      width: 0;
+      opacity: 0.5;
+    }
+  }
+
   .prompt-mention-pill--selected {
     background: var(--pill-surface-selected);
     border-color: var(--pill-surface-selected-border);

@@ -33,6 +33,8 @@ import type {
   SessionOptionMenuSection,
 } from "./SessionOptionsMenu";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { useMediaQuery } from "@pult/shared-ui/hooks/use-media-query";
+import { useTranslate } from "@/lib/i18n";
 import {
   stripModelBrandPrefix,
   type ProviderPickerOption,
@@ -43,6 +45,7 @@ import { Skeleton } from "@pult/shared-ui/skeleton";
 import type { ModelPickerOption } from "./model-picker-option";
 import {
   MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
+  navigateModelRows,
   splitModelLabelTag,
 } from "./model-picker-menu";
 import {
@@ -51,6 +54,7 @@ import {
 } from "./model-load-error-message";
 import type { ModelNavRow, MoreModelsOpenedBy } from "./ModelReasoningPicker";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import "./model-reasoning-change.css";
 
 const MENU_ROW_FOCUS_VISIBLE_CLASS =
   "focus-visible:bg-state-hover focus-visible:text-foreground";
@@ -72,6 +76,8 @@ export interface ModelReasoningMenuProps {
   modelLoadFailed: boolean;
   navRows: readonly ModelNavRow[];
   highlightedIndex: number;
+  previewModel: string | null;
+  onModelPreview: (value: string | null) => void;
   isSearching: boolean;
   showMoreModels: boolean;
   onToggleMoreModels: () => void;
@@ -81,7 +87,7 @@ export interface ModelReasoningMenuProps {
   isPreviewing: boolean;
   modelValue: string;
   selectionBlocked: boolean;
-  onModelSelect: (model: string) => void;
+  onModelSelect: (option: ModelPickerOption) => void;
   showReasoningSection: boolean;
   showReasoningPlaceholder: boolean;
   reasoningValue: ReasoningLevel | "";
@@ -110,6 +116,8 @@ export function ModelReasoningMenu({
   modelLoadFailed,
   navRows,
   highlightedIndex,
+  previewModel,
+  onModelPreview,
   isSearching,
   showMoreModels,
   onToggleMoreModels,
@@ -132,7 +140,10 @@ export function ModelReasoningMenu({
   onAgentOptionChange,
   onStartHandoff,
 }: ModelReasoningMenuProps) {
+  const t = useTranslate();
   const isCompactViewport = useIsCompactViewport();
+  const hasTouch = useMediaQuery("(any-pointer: coarse), (hover: none)");
+  const inlineChanges = isCompactViewport || hasTouch;
   const brandPrefix = provider?.brandPrefix;
   const singleServiceTier =
     serviceTierOptions.length === 1 ? serviceTierOptions[0] : undefined;
@@ -145,11 +156,79 @@ export function ModelReasoningMenu({
     ? serviceTierValue
     : DEFAULT_SERVICE_TIER;
 
+  const currentReasoning =
+    showReasoningSection &&
+    !showReasoningPlaceholder &&
+    !modelLoadFailed &&
+    !selectionBlocked
+      ? reasoningOptions.find((option) => option.value === reasoningValue)
+      : undefined;
+  function reasoningChange(
+    option: ModelPickerOption | undefined,
+  ): ReasoningChange | null {
+    if (
+      !currentReasoning ||
+      !option ||
+      option.disabled ||
+      (!isPreviewing && option.value === modelValue)
+    ) {
+      return null;
+    }
+    const next = option.resolveReasoning?.(currentReasoning.value);
+    if (!next || next.value === currentReasoning.value) return null;
+    return {
+      from: currentReasoning.label,
+      to: next.label,
+      description: t("Reasoning will change from {from} to {to}")
+        .replace("{from}", currentReasoning.label)
+        .replace("{to}", next.label),
+    };
+  }
+
+  const previewRow =
+    previewModel === null
+      ? navRows[highlightedIndex]
+      : navRows.find(
+          (row) => row.kind === "model" && row.option.value === previewModel,
+        );
+  const previewOption =
+    previewRow?.kind === "model"
+      ? previewRow.option
+      : moreModelsOpenedBy
+        ? moreModelOptions.find((option) => option.value === previewModel)
+        : undefined;
+  const change = inlineChanges ? null : reasoningChange(previewOption);
+
+  function modelRow(option: ModelPickerOption, index?: number) {
+    return (
+      <MenuRowButton
+        key={option.value}
+        id={index === undefined ? undefined : optionId(index)}
+        role={index !== undefined && listboxId ? "option" : undefined}
+        isActive={highlightedIndex === index}
+        modelAccent={modelAccent}
+        label={stripModelBrandPrefix(option.label, brandPrefix)}
+        qualifier={option.routeProviderId}
+        selected={!isPreviewing && option.value === modelValue}
+        disabled={selectionBlocked || option.disabled === true}
+        disabledReason={option.disabledReason}
+        onClick={() => onModelSelect(option)}
+        onPreview={
+          inlineChanges
+            ? undefined
+            : (active) => onModelPreview(active ? option.value : null)
+        }
+        change={inlineChanges ? reasoningChange(option) : null}
+      />
+    );
+  }
+
   return (
     <MenuHoverProvider>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div
           ref={listRef}
+          onKeyDown={navigateModelRows}
           key={providerId || "no-provider"}
           role={listboxId ? "listbox" : undefined}
           id={listboxId}
@@ -180,12 +259,8 @@ export function ModelReasoningMenu({
                       isActive={active}
                       openedBy={moreModelsOpenedBy}
                       onOpenedByChange={onMoreModelsOpenedByChange}
-                      modelAccent={modelAccent}
-                      activeBrandPrefix={brandPrefix}
-                      isPreviewing={isPreviewing}
-                      modelValue={modelValue}
                       options={moreModelOptions}
-                      onSelect={onModelSelect}
+                      renderOption={modelRow}
                     />
                   );
                 }
@@ -200,22 +275,7 @@ export function ModelReasoningMenu({
                     />
                   );
                 }
-                const option = row.option;
-                return (
-                  <MenuRowButton
-                    key={option.value}
-                    id={domId}
-                    role={listboxId ? "option" : undefined}
-                    isActive={active}
-                    modelAccent={modelAccent}
-                    label={stripModelBrandPrefix(option.label, brandPrefix)}
-                    qualifier={option.routeProviderId}
-                    selected={!isPreviewing && option.value === modelValue}
-                    disabled={selectionBlocked || option.disabled === true}
-                    disabledReason={option.disabledReason}
-                    onClick={() => onModelSelect(option.value)}
-                  />
-                );
+                return modelRow(row.option, index);
               })}
               {isSearching && navRows.length === 0 ? (
                 <div
@@ -264,12 +324,26 @@ export function ModelReasoningMenu({
           <>
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 px-2 py-2.5">
-              <MenuSectionLabel className="mb-2 px-1 py-0">
-                Reasoning
+              <MenuSectionLabel className="mb-2 flex items-center gap-2 px-1 py-0">
+                {t("Reasoning")}
+                <span
+                  role="status"
+                  aria-atomic="true"
+                  className="relative min-w-0 flex-1 self-stretch"
+                >
+                  {change && (
+                    <span className="absolute inset-0 flex items-center justify-end">
+                      <ReasoningChangeHint
+                        key={previewOption?.value}
+                        change={change}
+                      />
+                    </span>
+                  )}
+                </span>
               </MenuSectionLabel>
               <ToggleGroup
                 type="single"
-                aria-label="Reasoning"
+                aria-label={t("Reasoning")}
                 value={reasoningValue}
                 onValueChange={(value) => {
                   const option = reasoningOptions.find(
@@ -318,7 +392,7 @@ export function ModelReasoningMenu({
               className="shrink-0 px-2 py-2.5"
             >
               <MenuSectionLabel className="mb-2 px-1 py-0">
-                Reasoning
+                {t("Reasoning")}
               </MenuSectionLabel>
               <div aria-hidden className="flex gap-1">
                 {REASONING_PLACEHOLDER_KEYS.map((key) => (
@@ -558,23 +632,15 @@ function MoreModelsSubmenu({
   isActive,
   openedBy,
   onOpenedByChange,
-  activeBrandPrefix,
-  modelAccent,
-  isPreviewing,
-  modelValue,
   options,
-  onSelect,
+  renderOption,
 }: {
   id: string;
   isActive: boolean;
   openedBy: MoreModelsOpenedBy | null;
   onOpenedByChange: (openedBy: MoreModelsOpenedBy | null) => void;
-  activeBrandPrefix: string | undefined;
-  modelAccent?: string;
-  isPreviewing: boolean;
-  modelValue: string;
   options: readonly ModelPickerOption[];
-  onSelect: (value: string) => void;
+  renderOption: (option: ModelPickerOption) => ReactNode;
 }) {
   const { isLastHovered, hoverProps } = useMenuItemHover();
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -596,7 +662,9 @@ function MoreModelsSubmenu({
   useEffect(() => {
     if (openedBy !== "activation") return;
     const timer = window.setTimeout(() => {
-      contentRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      contentRef.current
+        ?.querySelector<HTMLButtonElement>("button:enabled")
+        ?.focus();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [openedBy]);
@@ -687,39 +755,39 @@ function MoreModelsSubmenu({
             onOpenedByChange(null);
             return;
           }
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          const items = Array.from(
-            event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
-          );
-          if (items.length === 0) return;
-          event.preventDefault();
-          const index = items.findIndex(
-            (item) => item === document.activeElement,
-          );
-          const step = event.key === "ArrowDown" ? 1 : -1;
-          const next =
-            index < 0
-              ? step > 0
-                ? 0
-                : items.length - 1
-              : (index + step + items.length) % items.length;
-          items[next]?.focus();
+          navigateModelRows(event);
         }}
       >
         <MenuHoverProvider>
-          {options.map((option) => (
-            <MenuRowButton
-              key={option.value}
-              modelAccent={modelAccent}
-              label={stripModelBrandPrefix(option.label, activeBrandPrefix)}
-              qualifier={option.routeProviderId}
-              selected={!isPreviewing && option.value === modelValue}
-              onClick={() => onSelect(option.value)}
-            />
-          ))}
+          {options.map((option) => renderOption(option))}
         </MenuHoverProvider>
       </PopoverContent>
     </Popover>
+  );
+}
+
+interface ReasoningChange {
+  from: string;
+  to: string;
+  description: string;
+}
+
+function ReasoningChangeHint({ change }: { change: ReasoningChange }) {
+  return (
+    <span
+      key={change.description}
+      className="model-reasoning-change inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-sm bg-warning/10 px-1.5 text-xs font-medium text-warning-text"
+      title={change.description}
+    >
+      <span className="sr-only">{change.description}</span>
+      <span aria-hidden className="truncate text-muted-foreground">
+        {change.from}
+      </span>
+      <Icon aria-hidden name="ArrowRight" className="size-3.5 shrink-0" />
+      <span aria-hidden className="truncate">
+        {change.to}
+      </span>
+    </span>
   );
 }
 
@@ -730,6 +798,8 @@ function MenuRowButton({
   selected,
   disabled = false,
   disabledReason,
+  onPreview,
+  change,
   onClick,
   isActive,
   id,
@@ -741,12 +811,16 @@ function MenuRowButton({
   selected: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  onPreview?: (active: boolean) => void;
+  change: ReasoningChange | null;
   onClick: () => void;
   isActive?: boolean;
   id?: string;
   role?: React.AriaRole;
 }) {
-  const { hoverProps } = useMenuItemHover();
+  const { hoverProps } = useMenuItemHover({
+    onPointerEnter: () => onPreview?.(true),
+  });
   const { base, tag } = splitModelLabelTag(label);
   return (
     <button
@@ -754,7 +828,11 @@ function MenuRowButton({
       id={id}
       role={role}
       disabled={disabled}
-      aria-selected={role === "option" ? Boolean(isActive) : undefined}
+      onPointerLeave={() => onPreview?.(false)}
+      onFocus={() => onPreview?.(true)}
+      onBlur={() => onPreview?.(false)}
+      aria-description={change?.description}
+      aria-selected={role === "option" ? selected : undefined}
       onClick={onClick}
       className={cn(
         "relative flex w-full cursor-default select-none items-center justify-between gap-3 rounded-sm px-2 text-xs outline-none hover:bg-state-hover hover:text-foreground",
@@ -781,7 +859,18 @@ function MenuRowButton({
           <span className="ml-1.5 text-subtle-foreground">{qualifier}</span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-center gap-1.5">
+      {change ? (
+        <span
+          aria-hidden
+          className="flex max-w-3/5 shrink-0 items-center gap-1"
+        >
+          <Icon
+            name="Brain"
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+          <ReasoningChangeHint change={change} />
+        </span>
+      ) : (
         <Icon
           name="Check"
           style={{ color: modelAccent }}
@@ -791,7 +880,7 @@ function MenuRowButton({
             selected ? "opacity-100" : "opacity-0",
           )}
         />
-      </span>
+      )}
     </button>
   );
 }

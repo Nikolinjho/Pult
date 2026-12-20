@@ -12,6 +12,7 @@ type IndicatorLabelKind = Exclude<PluginSidebarThreadIndicator, "none">;
 const INDICATOR_LABELS: Record<IndicatorLabelKind, string> = {
   "unread-error": "Unread thread failed",
   "waiting-for-input": "Thread needs user input",
+  "waiting-for-host": "Waiting for host",
   "working-draft": "Thread working with unsubmitted draft",
   workflow: "Workflow running",
   "background-agent": "Background agent running",
@@ -48,7 +49,7 @@ const DONE_THREAD_STATUSES: Record<PluginSidebarThread["status"], boolean> = {
 };
 
 const INDICATORS_OVER_ROW_STATUS: ReadonlySet<PluginSidebarThreadIndicator> =
-  new Set(["runtime", "unread-error", "waiting-for-input"]);
+  new Set(["runtime", "unread-error", "waiting-for-input", "waiting-for-host"]);
 
 interface IndicatorFlags {
   pending: boolean;
@@ -99,21 +100,22 @@ function addThreadFlags(
 
 function resolveIndicator(
   flags: IndicatorFlags,
-  queuedWork: PluginThreadStatusThread["queuedWork"],
+  thread: PluginThreadStatusThread | null,
   hasUnsubmittedDraft: boolean,
   isWorking: boolean,
 ): PluginSidebarThreadIndicator {
   if (flags.unreadError) return "unread-error";
   if (flags.pending) return "waiting-for-input";
+  if (thread?.runtimeStatus === "waiting-for-host") return "waiting-for-host";
   if (hasUnsubmittedDraft && isWorking) return "working-draft";
   if (flags.planMode) return "plan-mode";
   if (flags.runtime) return "runtime";
   if (flags.workflow) return "workflow";
-  if (queuedWork === "failed") return "queued-failed";
+  if (thread?.queuedWork === "failed") return "queued-failed";
   if (flags.unreadSuccess) return "unread-success";
   if (flags.backgroundAgent) return "background-agent";
   if (flags.backgroundCommand) return "background-command";
-  if (queuedWork === "waiting") return "queued-waiting";
+  if (thread?.queuedWork === "waiting") return "queued-waiting";
   if (hasUnsubmittedDraft) return "draft";
   return "none";
 }
@@ -144,7 +146,7 @@ export function experimental_resolveThreadStatus({
     flags.planMode;
   const indicator = resolveIndicator(
     flags,
-    thread?.queuedWork ?? "none",
+    thread,
     hasUnsubmittedDraft,
     isThreadWorking,
   );

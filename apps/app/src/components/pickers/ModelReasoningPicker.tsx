@@ -61,6 +61,7 @@ import type { PickerOption } from "./OptionPicker";
 import type { ModelPickerOption } from "./model-picker-option";
 import {
   MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
+  navigateModelRows,
   splitModelLabelTag,
 } from "./model-picker-menu";
 import { ModelReasoningMenu } from "./ModelReasoningMenuSplit";
@@ -277,6 +278,7 @@ export function ModelReasoningPicker({
   const [searchQuery, setSearchQuery] = useState("");
   const listRef = useResetPickerScroll<HTMLDivElement>(searchQuery);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [previewModel, setPreviewModel] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isSearching = searchQuery.trim().length > 0;
   const navId = useId();
@@ -299,6 +301,7 @@ export function ModelReasoningPicker({
 
   if (trackedSelectedProviderId !== selectedProviderId) {
     setTrackedSelectedProviderId(selectedProviderId);
+    setPreviewModel(null);
     setHandoffMode(
       open &&
         handoff !== undefined &&
@@ -593,6 +596,7 @@ export function ModelReasoningPicker({
     !selectedModelLoadFailed;
 
   const resetBrowseState = useCallback(() => {
+    setPreviewModel(null);
     setHandoffMode(false);
     setHandoffReasoningLevel(null);
     setPreviewProviderId(null);
@@ -615,16 +619,17 @@ export function ModelReasoningPicker({
   }, []);
 
   const handleModelSelect = useCallback(
-    (model: string) => {
-      if (previewSelectionBlocked) return;
+    (option: ModelPickerOption) => {
+      if (previewSelectionBlocked || option.disabled) return;
+      setPreviewModel(null);
+      setActiveIndex(-1);
+      const model = option.value;
       if (handoff !== undefined && handoffMode) {
+        const current = activeReasoningValue || reasoningValue;
         handoff.onSelect({
           providerId: activeProviderId,
           model,
-          reasoningLevel:
-            handoffReasoningLevel ??
-            (isPreviewing ? previewSelection?.reasoningLevel : undefined) ??
-            reasoningValue,
+          reasoningLevel: option.resolveReasoning?.(current)?.value ?? current,
         });
         setMoreModelsOpenedBy(null);
         return;
@@ -637,10 +642,8 @@ export function ModelReasoningPicker({
       activeProviderId,
       handoff,
       handoffMode,
-      handoffReasoningLevel,
-      isPreviewing,
+      activeReasoningValue,
       onModelChange,
-      previewSelection,
       previewSelectionBlocked,
       reasoningValue,
     ],
@@ -648,6 +651,7 @@ export function ModelReasoningPicker({
 
   const handleHandoffProviderSelect = useCallback(
     (providerId: string) => {
+      setPreviewModel(null);
       setHandoffMode(true);
       setPreviewProviderId(
         providerId === selectedProviderId ? null : providerId,
@@ -670,6 +674,7 @@ export function ModelReasoningPicker({
         handleHandoffProviderSelect(providerId);
         return;
       }
+      setPreviewModel(null);
       onSelectedProviderChange?.(providerId);
       if (usesProviderButtons && open) setOpenProviderId(providerId);
       const nextPreviewProviderId =
@@ -697,6 +702,7 @@ export function ModelReasoningPicker({
     setHandoffReasoningLevel(null);
     setPreviewProviderId(null);
     setSearchQuery("");
+    setPreviewModel(null);
     handoff?.onExit();
   }, [handoff]);
 
@@ -789,7 +795,8 @@ export function ModelReasoningPicker({
           : previousCycleValue(options, value);
       if (next !== null) {
         if (handoffMode) {
-          handleModelSelect(next);
+          const option = options.find((candidate) => candidate.value === next);
+          if (option) handleModelSelect(option);
         } else {
           onModelChange(next);
           setPreviewProviderId(null);
@@ -886,6 +893,7 @@ export function ModelReasoningPicker({
   };
 
   const handleQueryChange = useCallback((value: string) => {
+    setPreviewModel(null);
     setSearchQuery(value);
     setActiveIndex(-1);
   }, []);
@@ -895,6 +903,9 @@ export function ModelReasoningPicker({
   >(
     (event) => {
       const total = navRows.length;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        setPreviewModel(null);
+      }
 
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -935,8 +946,7 @@ export function ModelReasoningPicker({
       if (isNonImeKey(event, "Enter")) {
         event.preventDefault();
         if (row.kind === "model") {
-          if (row.option.disabled === true) return;
-          handleModelSelect(row.option.value);
+          handleModelSelect(row.option);
         } else if (row.kind === "more-toggle") {
           toggleShowMoreModels();
         } else {
@@ -1141,6 +1151,10 @@ export function ModelReasoningPicker({
                 onMouseDown={(event) => event.preventDefault()}
                 onPointerEnter={() => prefetchProviderTab(provider.value)}
                 onFocus={() => prefetchProviderTab(provider.value)}
+                onKeyDown={(event) => {
+                  if (!showSearchInput)
+                    navigateModelRows(event, listRef.current);
+                }}
                 onClick={() => {
                   if (provider.value === activeProviderId) {
                     return;
@@ -1205,12 +1219,24 @@ export function ModelReasoningPicker({
         modelLoadFailed={activeModelLoadFailed}
         navRows={navRows}
         highlightedIndex={highlightedIndex}
+        previewModel={previewModel}
+        onModelPreview={setPreviewModel}
         isSearching={isSearching}
         showMoreModels={showMoreModels}
         onToggleMoreModels={toggleShowMoreModels}
         moreModelOptions={filteredMoreModelOptions}
         moreModelsOpenedBy={moreModelsOpenedBy}
-        onMoreModelsOpenedByChange={setMoreModelsOpenedBy}
+        onMoreModelsOpenedByChange={(openedBy) => {
+          if (
+            !openedBy &&
+            activeMoreModelOptions.some(
+              (option) => option.value === previewModel,
+            )
+          ) {
+            setPreviewModel(null);
+          }
+          setMoreModelsOpenedBy(openedBy);
+        }}
         isPreviewing={isPreviewing}
         modelValue={modelValue}
         selectionBlocked={previewSelectionBlocked}

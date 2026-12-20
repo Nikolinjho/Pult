@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import { installIconMotion } from "@pult/shared-ui/lib/icon-motion";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -26,6 +27,8 @@ import "./app.css";
 installStaleChunkRecovery();
 installForeignDomMutationGuard();
 installTouchSelectionPassthrough(document);
+const stopIconMotion = installIconMotion(document);
+if (import.meta.hot) import.meta.hot.dispose(stopIconMotion);
 
 Error.stackTraceLimit = 50;
 
