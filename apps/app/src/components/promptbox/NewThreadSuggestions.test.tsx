@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import type { ComponentProps } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeEnvironment } from "@pult/test-helpers/domain-fixtures";
 import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
 import { LanguageContext } from "@/lib/i18n";
 import { composerDraft } from "@/test/fixtures/composer-draft";
 import { makeProjectWithThreadsResponse } from "@/test/fixtures/projects";
-import { FirstPromptSuggestions } from "./FirstPromptSuggestions";
+import { NewThreadSuggestions } from "./NewThreadSuggestions";
 
 vi.mock("@/hooks/queries/project-queries", () => ({
   useProjectSourceBranches: () => ({
@@ -15,7 +21,7 @@ vi.mock("@/hooks/queries/project-queries", () => ({
   }),
 }));
 
-type Props = ComponentProps<typeof FirstPromptSuggestions>;
+type Props = ComponentProps<typeof NewThreadSuggestions>;
 
 const draft = getPromptDraftAccessor({ kind: "new-thread" });
 const project = makeProjectWithThreadsResponse({
@@ -28,7 +34,7 @@ function suggestions(
 ) {
   return (
     <LanguageContext.Provider value="ru">
-      <FirstPromptSuggestions
+      <NewThreadSuggestions
         composer={{
           promptDraft: draft,
           focusPromptBox: vi.fn(),
@@ -50,7 +56,7 @@ afterEach(() => {
   draft.clear();
 });
 
-describe("Первый запрос после тура", () => {
+describe("Подсказки для нового треда", () => {
   it("при смене проекта сохраняет текст и предлагает структуру только для репозитория", () => {
     const focusPromptBox = vi.fn();
     const { rerender } = render(suggestions({ focusPromptBox }));
@@ -117,7 +123,9 @@ describe("Первый запрос после тура", () => {
 
   it("блокирует примеры для текста, пробелов, упоминаний, вложений, загрузки и отправки", () => {
     const { rerender } = render(suggestions());
-    const button = screen.getByRole("button", { name: "Помоги составить план" });
+    const button = screen.getByRole("button", {
+      name: "Помоги составить план",
+    });
     for (const value of [
       composerDraft("Мой текст"),
       composerDraft("  "),
@@ -128,9 +136,11 @@ describe("Первый запрос после тура", () => {
           resource: { kind: "project", projectId: project.id, label: "Лес" },
         },
       ]),
-      composerDraft("", [], [
-        { type: "localFile", name: "note.txt", path: "uploads/note.txt" },
-      ]),
+      composerDraft(
+        "",
+        [],
+        [{ type: "localFile", name: "note.txt", path: "uploads/note.txt" }],
+      ),
     ]) {
       act(() => draft.setDraft(value));
       expect(button.hasAttribute("disabled")).toBe(true);
@@ -147,7 +157,9 @@ describe("Первый запрос после тура", () => {
 
   it("перед вставкой проверяет черновик, изменённый в другой вкладке", () => {
     render(suggestions());
-    const button = screen.getByRole("button", { name: "Помоги составить план" });
+    const button = screen.getByRole("button", {
+      name: "Помоги составить план",
+    });
     const changed = composerDraft("Сохранённый текст");
     window.localStorage.setItem(draft.storageKey, JSON.stringify(changed));
     fireEvent.click(button);

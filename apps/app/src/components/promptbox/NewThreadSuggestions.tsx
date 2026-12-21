@@ -9,7 +9,7 @@ import { COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS } from "@pult/shared-ui/coars
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { usePluginCheckoutState } from "@/components/plugin/usePluginBranchPickerState";
-import type { NewThreadComposerState } from "@/components/promptbox/NewThreadComposer";
+import type { NewThreadComposerState } from "./NewThreadComposer";
 import { useLanguage } from "@/lib/i18n";
 
 const english = {
@@ -26,7 +26,7 @@ const russian: typeof english = {
   review: "Проверь формулировку задачи",
 };
 
-interface FirstPromptSuggestionsProps {
+interface NewThreadSuggestionsProps {
   composer: Pick<
     NewThreadComposerState,
     | "currentProject"
@@ -43,7 +43,7 @@ interface FirstPromptSuggestionsProps {
 function useHasRepository({
   composer,
   environment,
-}: FirstPromptSuggestionsProps) {
+}: NewThreadSuggestionsProps) {
   const { currentProject, projectHostId, parsedEnvironment } = composer;
   const project = currentProject?.kind === "standard" ? currentProject : null;
   const reuse = parsedEnvironment?.type === "reuse";
@@ -70,7 +70,7 @@ function useHasRepository({
   );
 }
 
-export function FirstPromptSuggestions(props: FirstPromptSuggestionsProps) {
+export function NewThreadSuggestions(props: NewThreadSuggestionsProps) {
   const copy = useLanguage() === "ru" ? russian : english;
   const { promptDraft, focusPromptBox, isSubmitting, hasAttachmentUploads } =
     props.composer;

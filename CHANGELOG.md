@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Подсказки для нового треда.** Кнопки «С чего начнём?» доступны в каждом новом треде, даже если вы пропустили тур. Нажатие вставляет вопрос в пустое поле. Перед отправкой его можно отредактировать.
 - **История вопросов.** В пустом поле ввода стрелка вверх возвращает предыдущий вопрос из этого треда. Теперь так можно вернуть и первый вопрос, даже если агент ещё не ответил. Стрелка вниз листает историю к более новым вопросам.
 - **History search:** Search history in the quick palette, or `pult thread search --semantic "<query>"`, finds threads by meaning, with project, time, and agent filters; Enter opens the thread at the matching message. It needs an AI service that embeds text, chosen in Settings → AI services → History search; without one it shows keyword matches. `pult thread search-index` shows indexing progress.
 - **Thread title rules:** Settings → AI services → Thread title rules, or `bb settings general threadTitleInstructions '<rules>'`, adds your naming rules to the thread title prompt, for example `<project> · <task in 2–5 words>`.

@@ -9,9 +9,8 @@ import {
 } from "@/lib/thread-creation-placement";
 import { useRootComposePlacement } from "@/lib/root-compose-selection";
 import { useInitialPromptDraft } from "@/components/promptbox/mentions/initial-prompt-draft";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DismissFirstPromptSuggestions } from "@/components/onboarding/InterfaceTourButton";
-import { FirstPromptSuggestions } from "@/components/onboarding/FirstPromptSuggestions";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { NewThreadSuggestions } from "@/components/promptbox/NewThreadSuggestions";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useProviderDirectory } from "@/hooks/queries/system-queries";
 import {
@@ -406,7 +405,6 @@ export function RootComposeView() {
   const [rootComposeProjectId, setRootComposeProjectId] =
     useRootComposeProjectId();
   const createThread = useCreateThread();
-  const dismissSuggestions = useContext(DismissFirstPromptSuggestions);
   const [placement, setPlacement] = useRootComposePlacement();
   const [lastCreatedThreadId, setLastCreatedThreadId] = useState<string | null>(
     null,
@@ -422,7 +420,6 @@ export function RootComposeView() {
         ...placement,
         ...(sendAt === undefined ? {} : { sendAt }),
       });
-      dismissSuggestions?.();
       setLastCreatedThreadId(thread.id);
       setPlacement(DEFAULT_THREAD_CREATION_PLACEMENT);
       if (navigateToThreadAfterCreate) {
@@ -431,7 +428,6 @@ export function RootComposeView() {
     },
     [
       createThread,
-      dismissSuggestions,
       navigateInPane,
       navigateToThreadAfterCreate,
       placement,
@@ -451,7 +447,6 @@ export function RootComposeView() {
       {(composer) => (
         <RootComposeSurface
           composer={composer}
-          showSuggestions={dismissSuggestions !== null}
           lastCreatedThreadId={lastCreatedThreadId}
           rootComposeProjectId={rootComposeProjectId}
           setRootComposeProjectId={setRootComposeProjectId}
@@ -463,7 +458,6 @@ export function RootComposeView() {
 
 interface RootComposeSurfaceProps {
   composer: NewThreadComposerState;
-  showSuggestions: boolean;
   lastCreatedThreadId: string | null;
   rootComposeProjectId: string;
   setRootComposeProjectId: (projectId: string) => void;
@@ -471,7 +465,6 @@ interface RootComposeSurfaceProps {
 
 function RootComposeSurface({
   composer,
-  showSuggestions,
   lastCreatedThreadId,
   rootComposeProjectId,
   setRootComposeProjectId,
@@ -1496,12 +1489,10 @@ function RootComposeSurface({
                 }}
               >
                 <div className="flex flex-col gap-3">
-                  {showSuggestions && (
-                    <FirstPromptSuggestions
-                      composer={composer}
-                      environment={rootPanelEnvironment}
-                    />
-                  )}
+                  <NewThreadSuggestions
+                    composer={composer}
+                    environment={rootPanelEnvironment}
+                  />
                   {promptBox}
                 </div>
               </RootComposeSecondaryContent>

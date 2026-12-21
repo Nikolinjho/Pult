@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { defaultAppSettings } from "@pult/domain";
 import type { PluginHomepageSectionProps } from "@pult/plugin-sdk/app";
+import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
 import { makeProjectWithThreadsResponse } from "@/test/fixtures/projects";
 import { resetFixedPanelTabsStateForTest } from "@/lib/fixed-panel-tabs";
 import {
@@ -303,6 +311,26 @@ function renderNewThreadScreen(sink: ContractStateSink) {
 function HomepageProjectProbe({ projectId }: PluginHomepageSectionProps) {
   return <div data-testid="homepage-project">{projectId ?? "no project"}</div>;
 }
+
+it("показывает подсказки без тура и снова предлагает их после очистки черновика", async () => {
+  const draft = getPromptDraftAccessor({ kind: "new-thread" });
+  renderNewThreadScreen({ current: null });
+  const plan = await screen.findByRole("button", {
+    name: "Help me make a plan",
+  });
+  const review = screen.getByRole("button", {
+    name: "Review my task description",
+  });
+
+  fireEvent.click(plan);
+  expect(draft.getCurrent().text).toBe("Help me make a plan");
+  expect(review.hasAttribute("disabled")).toBe(true);
+
+  act(() => draft.clear());
+  fireEvent.click(review);
+  expect(draft.getCurrent().text).toBe("Review my task description");
+  act(() => draft.clear());
+});
 
 describe("New thread screen homepage sections", () => {
   beforeEach(() => {
