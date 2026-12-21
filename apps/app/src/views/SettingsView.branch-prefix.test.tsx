@@ -71,6 +71,34 @@ function branchPrefixInput() {
   return input;
 }
 
+it.each([
+  ["en", "Option 1 when", "Option 1 amount", "Remove option 1"],
+  [
+    "ru",
+    "Вариант 1, когда напомнить",
+    "Вариант 1, длительность",
+    "Удалить вариант 1",
+  ],
+] as const)(
+  "называет элементы отсрочки на языке интерфейса и показывает дату без обрезки (%s)",
+  (language, when, amount, remove) => {
+    render(
+      <LanguageContext.Provider value={language}>
+        {section()}
+      </LanguageContext.Provider>,
+    );
+    const picker = screen.getByRole("combobox", { name: when });
+    const row = picker.closest("[data-snooze-preset-row]");
+    expect(screen.getByRole("spinbutton", { name: amount })).toBeDefined();
+    expect(screen.getByRole("button", { name: remove })).toBeDefined();
+    expect(
+      row?.querySelector("span.tabular-nums")?.classList.contains("truncate"),
+    ).toBe(false);
+    const body = row?.closest("section")?.lastElementChild;
+    expect(body?.classList.contains("border")).toBe(false);
+  },
+);
+
 describe("выбор движка терминала", () => {
   it("показывает сохранённый движок и позволяет вернуться к xterm", () => {
     const onChange = vi.fn();

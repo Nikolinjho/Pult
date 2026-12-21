@@ -539,7 +539,7 @@ const KeyboardCommandRow = memo(
             {desktopOnly ? <SettingsBadge>{t("Desktop")}</SettingsBadge> : null}
             {customized ? <SettingsBadge>{t("Custom")}</SettingsBadge> : null}
           </div>
-          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
             {metadata.description}
           </p>
           {splitDefaults !== null || sharedDefaultShortcut !== null ? (
@@ -551,7 +551,7 @@ const KeyboardCommandRow = memo(
               ).replace("{label}", () => metadata.label)}
               className="mt-1.5 flex flex-wrap items-center gap-1.5"
             >
-              <span className="text-xs text-subtle-foreground/75">
+              <span className="text-xs text-subtle-foreground">
                 {t(splitDefaults === null ? "Default:" : "Defaults:")}
               </span>
               {sharedDefaultShortcut !== null ? (

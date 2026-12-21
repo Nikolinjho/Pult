@@ -125,7 +125,6 @@ export function MarketplacesSettingsSection() {
     <SettingsSection
       title="Plugin marketplaces"
       description="Pult reads plugin catalogs from these marketplaces. Adding one validates and caches its catalog; it never installs, updates, or runs plugin code."
-      bodyClassName="border-0 bg-transparent p-0"
     >
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">

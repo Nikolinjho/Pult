@@ -133,7 +133,7 @@ export function MachineRowContent({
                 ) : null}
                 {showServerBadge ? <SettingsBadge>server</SettingsBadge> : null}
               </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground/75">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <MachineStatusDot tone={machineStatusTone(host)} />
                   <span className="min-w-0 truncate">{connectionLabel}</span>
@@ -314,7 +314,7 @@ export function MachinesSettingsSection() {
     <>
       <SettingsSection
         title="Machines"
-        bodyClassName="space-y-3 border-0 bg-transparent p-0"
+        bodyClassName="space-y-3"
       >
         {attentionHosts.length > 0 ? (
           <AttentionBanner

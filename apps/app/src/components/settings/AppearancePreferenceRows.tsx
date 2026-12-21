@@ -58,9 +58,9 @@ import {
 } from "@/lib/appearance/appearance-fonts";
 
 const SIZE_TRIGGER_CLASS =
-  "h-7 w-20 shrink-0 justify-between border-border/60 bg-card px-2 text-xs";
+  "h-7 min-w-20 shrink-0 justify-between border-border/60 bg-card px-2 text-xs";
 const CHOICE_TRIGGER_CLASS =
-  "h-7 w-full justify-between border-border/60 bg-card px-2 text-xs @min-[36rem]/settings:w-44";
+  "h-auto min-h-7 w-full justify-between border-border/60 bg-card px-2 py-1 text-xs @min-[36rem]/settings:w-44";
 
 export function SettingResetButton({
   label,
@@ -137,7 +137,7 @@ function FontSizeDropdown({
           className={SIZE_TRIGGER_CLASS}
           aria-label={label}
         >
-          <span className="min-w-0 truncate tabular-nums">
+          <span className="whitespace-nowrap tabular-nums">
             {selected?.label ?? `${value} px`}
           </span>
           <Icon name="ChevronDown" className="size-3.5 text-muted-foreground" />
@@ -213,7 +213,7 @@ export function FontFamilyInput({
             aria-invalid={missing || undefined}
             className={CHOICE_TRIGGER_CLASS}
           >
-            <span className="truncate">{value ?? placeholder}</span>
+            <span className="min-w-0 whitespace-normal wrap-anywhere text-left">{value ?? placeholder}</span>
             <Icon
               name="ChevronDown"
               className={COARSE_POINTER_ICON_SIZE_CLASS}

@@ -16,7 +16,11 @@ import {
 import { Button } from "@pult/shared-ui/button";
 import { Input } from "@pult/shared-ui/input";
 import { sdk } from "@/lib/sdk";
-import { SettingsSection } from "@/components/ui/settings-section";
+import {
+  SettingsLoadError,
+  SettingsSection,
+} from "@/components/ui/settings-section";
+import { useTranslate } from "@/lib/i18n";
 import { getSettingsSectionRoutePath } from "@/components/settings/settings-sections";
 import { MachineEnvironmentImportDialog } from "@/components/settings/MachineEnvironmentImportDialog";
 import type { ParsedEnvEntry } from "@/lib/parse-env-file";
@@ -114,7 +118,7 @@ export function ScopedMachineEnvironmentSettings({
         invalidateMachineEnvironment({ queryClient });
         invalidateSystemConfig({ queryClient });
       }}
-      onSaveFailed={() => void query.refetch()}
+      onRefetch={() => void query.refetch()}
       onSetGitCredentials={(enabled) => {
         if (!settings) return;
         updateSettings.mutate(
@@ -136,7 +140,7 @@ export function MachineEnvironmentSettingsContent({
   gitSwitchDisabled = false,
   onSave,
   onSaved,
-  onSaveFailed,
+  onRefetch,
   onSetGitCredentials,
 }: {
   environment: MachineEnvironmentList | null;
@@ -148,9 +152,10 @@ export function MachineEnvironmentSettingsContent({
   gitSwitchDisabled?: boolean;
   onSave: (rows: readonly DraftRow[]) => Promise<void>;
   onSaved?: () => void | Promise<void>;
-  onSaveFailed?: () => void;
+  onRefetch: () => void;
   onSetGitCredentials: (enabled: boolean) => void;
 }) {
+  const t = useTranslate();
   const [draft, setDraft] = useState<DraftRow[] | null>(null);
   const [visible, setVisible] = useState<Set<string>>(new Set());
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -186,7 +191,7 @@ export function MachineEnvironmentSettingsContent({
       setError(null);
     },
     onError: () => {
-      onSaveFailed?.();
+      onRefetch();
       setError(
         "Some changes could not be saved. Your edits are retained; try saving again.",
       );
@@ -274,10 +279,18 @@ export function MachineEnvironmentSettingsContent({
     >
       <div className="space-y-5">
         {scopeControl}
-        {environment === null && !loadFailed && (
-          <p className="text-xs text-subtle-foreground">Loading…</p>
-        )}
-        {(environment !== null || loadFailed) && (
+        {loadFailed ? (
+          <SettingsLoadError
+            message="Could not load machine variables."
+            retryLabel="Retry loading environment variables"
+            onRetry={onRefetch}
+          />
+        ) : environment === null ? (
+          <p role="status" className="text-xs text-subtle-foreground">
+            {t("Loading…")}
+          </p>
+        ) : null}
+        {environment !== null && (
           <MachineEnvironmentAutomaticRow
             git={git}
             enabled={gitCredentialsEnabled}
@@ -348,11 +361,6 @@ export function MachineEnvironmentSettingsContent({
             ),
           )}
       </div>
-      {loadFailed && (
-        <p role="alert" className="text-xs text-destructive-text">
-          Could not load machine variables. Try refreshing this page.
-        </p>
-      )}
       {error && (
         <p role="alert" className="text-xs text-destructive-text">
           {error}
@@ -367,7 +375,7 @@ export function MachineEnvironmentSettingsContent({
             disabled={disabled}
             onClick={addRow}
           >
-            Add variable
+            {t("Add variable")}
           </Button>
           <Button
             size="sm"
@@ -376,9 +384,9 @@ export function MachineEnvironmentSettingsContent({
             disabled={disabled}
             onClick={() => setImporting(true)}
           >
-            Import from .env
+            {t("Import from .env")}
           </Button>
-          <div className="ml-auto flex w-full items-center justify-end gap-2 @min-[36rem]/settings:w-auto">
+          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 @min-[36rem]/settings:w-auto">
             {isDirty && (
               <Button
                 size="sm"
@@ -390,7 +398,7 @@ export function MachineEnvironmentSettingsContent({
                   setVisible(new Set());
                 }}
               >
-                Discard changes
+                {t("Discard changes")}
               </Button>
             )}
             <Button
@@ -398,7 +406,7 @@ export function MachineEnvironmentSettingsContent({
               disabled={disabled || !isDirty || issues.some(Boolean)}
               onClick={() => mutation.mutate()}
             >
-              {mutation.isPending ? "Saving…" : "Save variables"}
+              {t(mutation.isPending ? "Saving…" : "Save variables")}
             </Button>
           </div>
         </div>

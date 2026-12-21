@@ -269,7 +269,7 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
         '<SettingsSection title="Colors & themes">',
         '<SettingsWithControl label="Theme">',
         'label="Palette"',
-        "Palettes change Pult's colors, including syntax colors in diffs and file previews.",
+        "description={settingDescriptions.Palette}",
         'label="Favicon color"',
         "<SplitDimmingSetting />",
       ],
@@ -277,14 +277,21 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
         "The Appearance projection keeps Pult's current theme, palette, favicon, and inactive-split controls.",
     },
     {
+      file: "apps/app/src/components/settings/setting-descriptions.ts",
+      mustContain: [
+        "Palettes change Pult's colors, including syntax colors in diffs and file previews.",
+      ],
+      because: "Текст описания палитры должен совпадать с предпросмотром.",
+    },
+    {
       file: "apps/app/src/components/ui/settings-section.tsx",
       classLists: [
-        ["rounded-lg", "border", "border-border", "bg-card", "px-4", "py-3.5"],
+        ["@container/settings", "scroll-mt-4", "space-y-4"],
         ["flex-col", "gap-2.5"],
-        ["text-xs", "leading-snug", "text-subtle-foreground/75"],
+        ["text-xs", "leading-normal", "text-subtle-foreground"],
       ],
       because:
-        "The Appearance projection keeps Pult's section card, responsive rows, and supporting-copy hierarchy.",
+        "Предпросмотр сохраняет интервалы между группами, адаптивные строки и контраст описаний.",
     },
   ],
 };

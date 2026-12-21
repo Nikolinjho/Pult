@@ -641,7 +641,7 @@ function ManagedBranchPrefixSetting(props: TextSettingProps) {
             `Pult puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
           )
         ) : (
-          <span className="text-destructive" role="alert">
+          <span className="text-destructive-text" role="alert">
             {t("This prefix cannot start a valid git branch name.")}
           </span>
         )
@@ -703,7 +703,7 @@ export function AppearanceSettingsSection({
     onAppearanceThemeChange(themeId);
   };
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <SettingsSection title="Colors & themes">
         <div className="space-y-5">
           <SettingsWithControl label="Theme">

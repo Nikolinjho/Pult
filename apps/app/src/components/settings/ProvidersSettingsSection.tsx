@@ -461,7 +461,7 @@ export function ProvidersSettingsSection({
               >
                 Collapse finished turns
               </h3>
-              <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+              <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
                 {settingDescriptions["Collapse finished turns"]}
               </p>
             </div>

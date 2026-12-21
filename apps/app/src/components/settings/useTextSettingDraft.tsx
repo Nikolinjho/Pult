@@ -70,7 +70,7 @@ export function useTextSettingDraft({
   const failed = save?.status === "failed";
   const error = failed ? (
     <div className="flex items-center gap-2 text-xs">
-      <span id={id} role="alert" className="text-destructive">
+      <span id={id} role="alert" className="text-destructive-text">
         {t("Could not save this setting.")}
       </span>
       <Button

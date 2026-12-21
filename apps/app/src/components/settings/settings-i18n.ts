@@ -10,6 +10,14 @@ import {
 } from "./setting-descriptions";
 
 const descriptions: Readonly<Record<string, string>> = {
+  [settingDescriptions["Commits to the default branch"]]:
+    "Перед коммитом, слиянием или отправкой в основную ветку агент может запросить подтверждение или создать отдельную ветку.",
+  [settingDescriptions["Branch name pattern"]]:
+    "Шаблон имени новой ветки. <type> обозначает тип коммита, например fix или feat. <slug> обозначает его краткое описание.",
+  [settingDescriptions["Keep the default branch fresh"]]:
+    "Получать изменения из origin в фоне и обновлять основную ветку без слияния. При локальных изменениях, неотправленных коммитах или расхождении веток обновление пропускается.",
+  [settingDescriptions["Default branch refresh"]]:
+    "Как часто обновлять основную ветку. Перед созданием рабочего дерева ветка обновляется дополнительно.",
   [settingDescriptions["Interface language"]]:
     "Во всех окнах и на всех устройствах. Язык ответов агентов не изменится.",
   [settingDescriptions["Palette"]]:

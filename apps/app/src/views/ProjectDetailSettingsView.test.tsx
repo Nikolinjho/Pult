@@ -134,14 +134,18 @@ function stubSidebarBootstrapFetch(
   );
 }
 
-function renderView(projectId = "proj_pult") {
+function renderView(projectId = "proj_pult", language: "en" | "ru" = "en") {
   const { wrapper } = createQueryClientTestHarness();
   return render(
     <MemoryRouter initialEntries={[`/settings/projects/${projectId}`]}>
       <Routes>
         <Route
           path={SETTINGS_PROJECT_ROUTE_PATH}
-          element={<ProjectDetailSettingsView />}
+          element={
+            <LanguageContext.Provider value={language}>
+              <ProjectDetailSettingsView />
+            </LanguageContext.Provider>
+          }
         />
         <Route path="/settings/projects" element={<p>Projects list</p>} />
       </Routes>
@@ -198,7 +202,9 @@ describe("ProjectDetailSettingsView", () => {
       const projectId = "proj_maple";
       stubSidebarBootstrapFetch([], { projectId });
       const settings = createDeferredPromise<ProjectGitSettings>();
-      vi.mocked(sdk.projects.git.settings).mockReturnValueOnce(settings.promise);
+      vi.mocked(sdk.projects.git.settings).mockReturnValueOnce(
+        settings.promise,
+      );
       const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
       const { wrapper } = createQueryClientTestHarness();
       render(
@@ -226,6 +232,8 @@ describe("ProjectDetailSettingsView", () => {
       fireEvent.click(screen.getByRole("link", { name: label }));
       const loading = await screen.findByRole("textbox", { name: label });
       expect(loading.hasAttribute("disabled")).toBe(true);
+      expect(loading.getAttribute("aria-invalid")).toBe("false");
+      expect(loading.getAttribute("aria-describedby")).toBeNull();
       const row = loading.closest("[data-settings-anchor]");
       await waitFor(() => expect(scroll.mock.contexts).toContain(row));
       expect(scroll).toHaveBeenCalledWith({ block: "center" });
@@ -235,6 +243,74 @@ describe("ProjectDetailSettingsView", () => {
       );
       await waitFor(() => expect(document.activeElement).toBe(field));
       expect(field.getAttribute("aria-label")).toBe(label);
+    },
+  );
+
+  it.each([
+    [
+      "ru",
+      "Повторить загрузку параметров тредов",
+      "Повторить загрузку настроек Git",
+      "Повторить загрузку статуса ветки",
+      "Добавь <slug> в шаблон.",
+      "Выкл.",
+    ],
+    [
+      "en",
+      "Retry loading thread defaults",
+      "Retry loading Git settings",
+      "Retry loading branch status",
+      "Pattern must include <slug>",
+      "Off",
+    ],
+  ] as const)(
+    "повторяет только выбранный запрос и сохраняет незавершённый шаблон (%s)",
+    async (
+      language,
+      retryDefaults,
+      retrySettings,
+      retryStatus,
+      validation,
+      status,
+    ) => {
+      const projectId = "proj_spruce";
+      stubSidebarBootstrapFetch([], { projectId });
+      const failure = new Error("offline");
+      vi.mocked(sdk.projects.defaultExecutionOptions).mockRejectedValueOnce(
+        failure,
+      );
+      vi.mocked(sdk.projects.git.settings).mockRejectedValueOnce(failure);
+      vi.mocked(sdk.projects.git.defaultBranchStatus).mockRejectedValueOnce(
+        failure,
+      );
+      renderView(projectId, language);
+      fireEvent.click(
+        await screen.findByRole("button", { name: retrySettings }),
+      );
+      const input = await screen.findByDisplayValue(
+        DEFAULT_PROJECT_GIT_SETTINGS.branchNamePattern,
+      );
+      fireEvent.change(input, { target: { value: "topic/" } });
+      const warning = screen.getByText(validation);
+      expect(warning.getAttribute("role")).toBe("alert");
+      expect(input.getAttribute("aria-describedby")).toBe(warning.id);
+      expect(sdk.projects.defaultExecutionOptions).toHaveBeenCalledTimes(1);
+      expect(sdk.projects.git.defaultBranchStatus).toHaveBeenCalledTimes(1);
+      fireEvent.click(await screen.findByRole("button", { name: retryStatus }));
+      expect(await screen.findByText(status)).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: retryDefaults }));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("button", { name: retryDefaults }),
+        ).toBeNull(),
+      );
+      expect(sdk.projects.defaultExecutionOptions).toHaveBeenCalledTimes(2);
+      expect(sdk.projects.git.defaultBranchStatus).toHaveBeenCalledTimes(2);
+      expect(sdk.projects.git.settings).toHaveBeenCalledTimes(2);
+      expect(screen.getByDisplayValue("topic/")).toBe(input);
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(input.getAttribute("aria-describedby")).toBeNull();
+      expect(screen.queryByText(validation)).toBeNull();
     },
   );
 
@@ -303,7 +379,9 @@ describe("ProjectDetailSettingsView", () => {
   });
 
   it("opens the path dialog when the local machine has no checkout", async () => {
-    stubSidebarBootstrapFetch([{ hostId: "host_remote", path: "/home/me/pult" }]);
+    stubSidebarBootstrapFetch([
+      { hostId: "host_remote", path: "/home/me/pult" },
+    ]);
 
     renderView();
     fireEvent.click(await screen.findByRole("button", { name: "Set up" }));

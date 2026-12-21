@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { experimental_useUiPreference } from "@pult/plugin-sdk/app";
 
 const russian: Readonly<Record<string, string>> = {
-  "Fix flaky login test": "Исправить нестабильный тест входа",
+  "Fix flaky login test": "Исправить сбой теста входа",
   "Add dark mode toggle": "Добавить переключатель темы",
   "Explain the billing service": "Как устроена оплата",
   Threads: "Треды",
@@ -32,6 +32,7 @@ const russian: Readonly<Record<string, string>> = {
   "Retry loading": "Повторить загрузку",
   "Show more": "Показать ещё",
   "Loading…": "Загрузка…",
+  "Thread row preview": "Предпросмотр строк тредов",
   "Provider icon": "Значок провайдера",
   "The agent's icon before the title.": "Значок агента перед названием.",
   Branch: "Ветка",

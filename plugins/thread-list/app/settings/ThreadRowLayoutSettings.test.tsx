@@ -65,6 +65,15 @@ describe("настройки строки треда", () => {
     ).toBe("true");
   });
 
+  it("позволяет превью сжиматься в узкой колонке без вложенной рамки", async () => {
+    renderSettings();
+    const preview = await screen.findByRole("list", { name: "Thread row preview" });
+    expect(preview.classList.contains("min-w-0")).toBe(true);
+    expect(preview.classList.contains("border")).toBe(false);
+    expect(preview.parentElement?.classList.contains("grid-cols-1")).toBe(true);
+    expect(preview.classList.contains("self-start")).toBe(true);
+  });
+
   it("переключатели сразу меняют превью и сохраняют настройку через RPC", async () => {
     const view = renderSettings();
     await waitFor(() => previewRow("Fix flaky login test"));

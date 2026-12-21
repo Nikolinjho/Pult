@@ -10,6 +10,13 @@ Read this before adding or changing UI in `apps/app`, `packages/shared-ui`, or a
 - A control bar sits above the column or region it affects and spans only that region. In a list-and-detail layout, the list's filters, segments and `…` view menu form the list column's own toolbar, with the `…` menu at its right end as in the thread list header; the detail pane runs from the top of the panel to the bottom, with its own header aligned to that toolbar row and a full-height resize handle. Never span one control bar across a list and an independent detail pane: it reads as filtering both. When a narrow layout shows the detail in place of the list, the list toolbar goes away with the list. The MR dashboard panel (`plugins/mr-dashboard/ui/panel/MrDashboardPanel.tsx`) is the reference caller.
 - Use the Tailwind spacing scale (`gap-1.5`, `space-y-4`, `mt-1`). Never use arbitrary values (`mt-[7px]`) unless an existing primitive in the same area already uses that value.
 
+## Borders
+
+- Group related content with spacing, alignment, and headings first. If necessary, use a subtle background or a single divider between groups.
+- Use at most one enclosing border for a group. Inside a bordered panel, keep cards, sections, and rows free of enclosing borders. Count borders from shared components and parent containers, including borders drawn with rings or shadows.
+- Keep visible boundaries on controls that need them, such as text fields. Preserve indicators for keyboard focus, selection, and errors.
+- Check the complete view with nested sections open. For example, `SettingsSection` uses a heading and spacing. Use `SettingsRowList` for dividers between rows.
+
 ## Rows, glyphs, and states
 
 - Sidebar rows take their classes from `packages/shared-ui/src/components/ui/sidebar-row-classes.ts`: base, padding, text, glyph slot, selected, accent, open-in-split, and control states. Do not restyle a row's hover or selected state locally.

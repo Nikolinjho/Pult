@@ -47,11 +47,13 @@ export function ChoiceDropdownSetting<Key extends string>({
             <Button
               variant="outline"
               size="sm"
-              className="min-w-0 flex-1 justify-between @min-[36rem]/settings:w-40 @min-[36rem]/settings:flex-none"
+              className="h-auto min-h-8 min-w-0 flex-1 justify-between py-1 @min-[36rem]/settings:w-40 @min-[36rem]/settings:flex-none"
               aria-label={t(triggerAriaLabel)}
               disabled={disabled}
             >
-              <span className="min-w-0 truncate">{t(selected.title)}</span>
+              <span className="min-w-0 whitespace-normal wrap-anywhere text-left">
+                {t(selected.title)}
+              </span>
               <Icon
                 name="ChevronDown"
                 className="size-3.5 text-muted-foreground"
@@ -67,7 +69,9 @@ export function ChoiceDropdownSetting<Key extends string>({
                 className="flex items-start gap-2"
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate">{t(option.title)}</span>
+                  <span className="whitespace-normal wrap-anywhere">
+                    {t(option.title)}
+                  </span>
                   <span className="whitespace-normal break-words text-xs text-muted-foreground">
                     {t(option.description)}
                   </span>

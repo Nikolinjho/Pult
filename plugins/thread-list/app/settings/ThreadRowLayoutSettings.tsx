@@ -159,7 +159,10 @@ function PreviewRow({
           />
         </span>
       ) : null}
-      <span className="pult-thread-title min-w-0 truncate">
+      <span
+        className="pult-thread-title min-w-0 truncate"
+        title={t(thread.title)}
+      >
         {t(thread.title)}
       </span>
     </span>
@@ -209,11 +212,12 @@ export function ThreadRowLayoutPreview({
   layout: ThreadRowPreviewLayout;
   provider: PluginProvidersState["providers"][number] | undefined;
 }) {
+  const t = useTranslate();
   return (
     <div
       role="list"
-      aria-label="Thread row preview"
-      className="flex flex-col gap-px rounded-lg border border-border-hairline bg-sidebar p-1.5"
+      aria-label={t("Thread row preview")}
+      className="flex min-w-0 flex-col gap-px self-start rounded-lg bg-sidebar p-1.5"
     >
       {PREVIEW_THREADS.map((thread) => (
         <PreviewRow
@@ -249,7 +253,7 @@ function ToggleRow({
         <label htmlFor={id} className="text-sm text-foreground">
           {t(label)}
         </label>
-        <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+        <p className="mt-0.5 text-xs leading-normal text-subtle-foreground">
           {t(description)}
         </p>
       </div>
@@ -292,8 +296,8 @@ export function ThreadRowLayoutSettings() {
   return (
     <div className="@container/thread-row-layout">
       <PreferencesSync />
-      <div className="grid gap-5 @min-[36rem]/thread-row-layout:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-5 @min-[36rem]/thread-row-layout:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
+        <div className="min-w-0 space-y-4">
           <ToggleRow
             label="Provider icon"
             description="The agent's icon before the title."

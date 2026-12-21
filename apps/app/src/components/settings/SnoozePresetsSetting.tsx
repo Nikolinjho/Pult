@@ -137,7 +137,10 @@ function DurationFields({
   return (
     <>
       <Input
-        aria-label={`Option ${index + 1} amount`}
+        aria-label={t("Option {index} amount").replace(
+          "{index}",
+          String(index + 1),
+        )}
         className="h-7 w-16 px-2 text-xs tabular-nums"
         inputMode="numeric"
         min={1}
@@ -158,7 +161,10 @@ function DurationFields({
         }}
       >
         <SelectTrigger
-          aria-label={`Option ${index + 1} unit`}
+          aria-label={t("Option {index} unit").replace(
+            "{index}",
+            String(index + 1),
+          )}
           className={`${TRIGGER_CLASS} w-24`}
         >
           <SelectValue />
@@ -224,8 +230,11 @@ function SnoozePresetRow({
         }}
       >
         <SelectTrigger
-          aria-label={`Option ${index + 1} when`}
-          className={`${TRIGGER_CLASS} w-28`}
+          aria-label={t("Option {index} when").replace(
+            "{index}",
+            String(index + 1),
+          )}
+          className={`${TRIGGER_CLASS} ${when === AFTER ? "w-28" : "w-36"}`}
         >
           <SelectValue />
         </SelectTrigger>
@@ -246,8 +255,11 @@ function SnoozePresetRow({
         />
       ) : (
         <Input
-          aria-label={`Option ${index + 1} time`}
-          className="h-7 w-28 px-2 text-xs tabular-nums"
+          aria-label={t("Option {index} time").replace(
+            "{index}",
+            String(index + 1),
+          )}
+          className="h-7 w-32 px-2 text-xs tabular-nums"
           type="time"
           value={preset.time}
           onChange={(event) => {
@@ -257,7 +269,7 @@ function SnoozePresetRow({
           }}
         />
       )}
-      <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
+      <span className="min-w-0 grow basis-36 wrap-anywhere text-xs tabular-nums text-subtle-foreground">
         {language === "ru"
           ? new Intl.DateTimeFormat("ru", {
               weekday: "short",
@@ -272,7 +284,10 @@ function SnoozePresetRow({
         size="icon"
         variant="ghost"
         className="size-7 shrink-0 text-subtle-foreground"
-        aria-label={`Remove option ${index + 1}`}
+        aria-label={t("Remove option {index}").replace(
+          "{index}",
+          String(index + 1),
+        )}
         onClick={onRemove}
       >
         <Icon name="Trash2" className="size-3.5" />
@@ -300,7 +315,7 @@ export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
       <fieldset disabled={disabled} className="min-w-0">
         {presets.length === 0 ? (
           <p className="py-1.5 text-xs text-subtle-foreground">
-            Only Pick a time… is offered.
+            {t("Only Pick a time… is offered.")}
           </p>
         ) : (
           <ul aria-label={t(SETTING_LABEL)} className="divide-y divide-border">
@@ -356,7 +371,10 @@ export function SnoozePresetsSetting({ disabled }: { disabled: boolean }) {
           )}
           {atLimit ? (
             <span className="text-xs text-subtle-foreground">
-              Up to {MAX_SNOOZE_PRESETS} options
+              {t("Up to {count} options").replace(
+                "{count}",
+                String(MAX_SNOOZE_PRESETS),
+              )}
             </span>
           ) : null}
         </div>

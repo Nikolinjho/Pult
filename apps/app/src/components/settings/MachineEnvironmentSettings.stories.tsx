@@ -77,6 +77,7 @@ function Stage({
         scopeControl={scopeControl}
         inheritedVariables={inheritedVariables}
         onSave={noopSave}
+        onRefetch={noop}
         onSetGitCredentials={noop}
       />
     </div>

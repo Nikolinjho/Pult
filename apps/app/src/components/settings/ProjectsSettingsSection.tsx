@@ -1,4 +1,4 @@
-import { useTranslate } from "@/lib/i18n";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useProjectDefaultBranchStatuses } from "@/hooks/queries/project-git-queries";
 import { summarizeDefaultBranchFreshness } from "./ProjectGitSettingsSection";
@@ -26,6 +26,7 @@ import {
 } from "@/components/dialogs/ProjectRenameDialog";
 import {
   SettingsBadge,
+  SettingsLoadError,
   SettingsRow,
   SettingsSection,
 } from "@/components/ui/settings-section";
@@ -134,6 +135,8 @@ function SortableProjectRow({
   onRename,
   onDelete,
 }: SortableProjectRowProps) {
+  const t = useTranslate();
+  const language = useLanguage();
   const { setNodeRef, style, isDragging, handle } = useSortableSettingsRow({
     id: project.id,
     disabled: dragDisabled,
@@ -169,35 +172,48 @@ function SortableProjectRow({
       >
         <Link
           to={detailPath}
-          aria-label={`Open ${project.name} settings`}
+          aria-label={t("Open {name} settings").replace(
+            "{name}",
+            () => project.name,
+          )}
           className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <Icon
                 name="FolderGit"
                 className="size-4 shrink-0 text-muted-foreground"
               />
-              <span className="min-w-0 truncate text-sm font-medium text-foreground">
+              <span className="min-w-0 wrap-anywhere text-sm font-medium text-foreground">
                 {project.name}
               </span>
-              {needsSetup ? <SettingsBadge>needs setup</SettingsBadge> : null}
-              {allOffline ? <SettingsBadge>offline</SettingsBadge> : null}
+              {needsSetup ? (
+                <SettingsBadge>{t("needs setup")}</SettingsBadge>
+              ) : null}
+              {allOffline ? (
+                <SettingsBadge>{t("offline")}</SettingsBadge>
+              ) : null}
             </div>
-            <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground/75">
+            <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">
               {remoteLabel === null ? (
-                <div className="italic">No git remote</div>
+                <div className="italic">{t("No git remote")}</div>
               ) : (
-                <div className="truncate">{remoteLabel}</div>
+                <div className="wrap-anywhere">{remoteLabel}</div>
               )}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                 <span
-                  className={cn("shrink-0", needsSetup && "text-warning-text")}
+                  className={cn("min-w-0", needsSetup && "text-warning-text")}
                 >
-                  {machineLabel(summary)}
+                  {language === "ru"
+                    ? needsSetup
+                      ? "Нет рабочих копий"
+                      : `Компьютеры ${summary.configuredMachineCount} из ${summary.totalMachineCount}`
+                    : machineLabel(summary)}
                 </span>
                 <span className="shrink-0">
-                  {pluralize(project.threads.length, "thread")}
+                  {language === "ru"
+                    ? `Треды ${project.threads.length}`
+                    : pluralize(project.threads.length, "thread")}
                 </span>
                 {freshness !== null ? (
                   <span
@@ -216,11 +232,11 @@ function SortableProjectRow({
         </Link>
         <div className="flex shrink-0 items-center gap-1">
           <ResourceOverflowMenu
-            label={`${project.name} actions`}
+            label={t("{name} actions").replace("{name}", () => project.name)}
             items={[
-              { label: "Rename", icon: "Edit", onSelect: onRename },
+              { label: t("Rename"), icon: "Edit", onSelect: onRename },
               {
-                label: "Delete project",
+                label: t("Delete project"),
                 icon: "Trash2",
                 tone: "destructive",
                 onSelect: onDelete,
@@ -324,9 +340,11 @@ export function ProjectsSettingsSection() {
         }
       >
         {sidebarNavigationQuery.isError ? (
-          <p className="text-sm text-destructive" role="alert">
-            {t("Couldn't load projects.")}
-          </p>
+          <SettingsLoadError
+            message="Couldn't load projects."
+            retryLabel="Retry loading projects"
+            onRetry={() => void sidebarNavigationQuery.refetch()}
+          />
         ) : projects === undefined ? (
           <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
         ) : projects.length === 0 ? (

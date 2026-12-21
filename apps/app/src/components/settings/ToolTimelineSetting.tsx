@@ -74,7 +74,7 @@ export function ToolTimelineSetting({
                 if (!level.success || level.data === value[kind]) return;
                 onChange({ ...value, [kind]: level.data });
               }}
-              className="grid w-full grid-cols-4 gap-0.5 rounded-md bg-muted/50 p-0.5 @min-[36rem]/settings:w-auto"
+              className="grid w-full grid-cols-2 gap-0.5 @min-[22rem]/settings:grid-cols-4 rounded-md bg-muted/50 p-0.5 @min-[36rem]/settings:w-auto"
             >
               {TOOL_TIMELINE_DETAIL_LEVELS.map((level) => (
                 <ToggleGroupItem

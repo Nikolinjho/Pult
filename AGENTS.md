@@ -47,6 +47,7 @@
 
 - Include English and Russian translations in the same change for every new or changed user-facing string in the app and plugins, including accessibility labels, tooltips, empty states, errors, and plural forms. Use the existing language preference and check both languages before finishing.
 - Follow Pult's existing visual and interaction patterns when adding or changing features. Reuse its components, layout conventions, and design tokens. Before any UI change, read [docs/ui-guidelines.md](docs/ui-guidelines.md) and verify the states it lists in the running app.
+- For UI changes, mockups, and reviews, apply the [border rules](docs/ui-guidelines.md#borders). Check for nested borders in the rendered view.
 - Use sanctioned typography tokens instead of arbitrary `text-[Npx]` classes.
 - Derive theme colors from `--canvas`/`--ink` or other derived tokens; never use achromatic `oklch(L 0 0)` literals. Mix opaque steps in `oklch` and translucent steps in `oklab`. See `apps/app/src/components/ui/theme.css` and `theme.test.ts`.
 - Never make a scroll container a container-query container (`@container` or `container-type` with `overflow-*-auto`/`scroll`); Blink then lays out the whole scrolled subtree on every content change. Put the container on the scroller's content child. `scroll-container-queries.test.ts` enforces this.

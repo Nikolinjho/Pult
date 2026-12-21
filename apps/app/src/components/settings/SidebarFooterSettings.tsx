@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { DndContext } from "@dnd-kit/core";
 import {
@@ -33,10 +34,7 @@ export function SidebarFooterSettings() {
       description={settingDescriptions["Sidebar footer"]}
       controlPlacement="below"
     >
-      <div
-        className="rounded-md border border-border"
-        onClickCapture={onClickCapture}
-      >
+      <div onClickCapture={onClickCapture}>
         <DndContext {...dndContextProps}>
           <SortableContext
             items={preferences.items.map((item) => item.key)}
@@ -75,6 +73,7 @@ function FooterSettingsRow({
   disabled: boolean;
   onVisibleChange(visible: boolean): void;
 }) {
+  const t = useTranslate();
   const { dragBindings, setNodeRef, style } = useSidebarSortable({
     id: item.key,
     disabled: false,
@@ -84,7 +83,7 @@ function FooterSettingsRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-2 border-b border-border px-2 py-2 last:border-b-0"
+      className="flex items-center gap-2 border-b border-border py-2 last:border-b-0"
       data-footer-setting={item.key}
     >
       <Button
@@ -94,7 +93,7 @@ function FooterSettingsRow({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Reorder ${item.label}`}
+        aria-label={t("Reorder {item}").replace("{item}", item.label)}
       >
         <Icon name="DragDropVertical" className="size-4" />
       </Button>
@@ -104,7 +103,7 @@ function FooterSettingsRow({
         checked={visible}
         disabled={disabled}
         onCheckedChange={onVisibleChange}
-        aria-label={`Show ${item.label} in footer`}
+        aria-label={t("Show {item} in footer").replace("{item}", item.label)}
       />
     </div>
   );

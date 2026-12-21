@@ -78,6 +78,32 @@ async function show(
   await screen.findByDisplayValue("API_KEY");
 }
 
+it("после ошибки загрузки убирает проверку входа и повторяет запрос без обновления страницы", async () => {
+  mocks.list.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+    builtInGit: { status: "disabled", statusMessage: "" },
+    variables: [],
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MachineEnvironmentSettings />
+    </QueryClientProvider>,
+  );
+  const retry = await screen.findByRole("button", {
+    name: "Retry loading environment variables",
+  });
+  expect(screen.queryByText(/Checking the server/)).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
+  fireEvent.click(retry);
+  expect(
+    await screen.findByRole("button", { name: "Add variable" }),
+  ).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(mocks.list).toHaveBeenCalledTimes(2);
+});
+
 it("stages additions and preserves an unchanged saved secret", async () => {
   await show();
   fireEvent.click(screen.getByRole("button", { name: "Add variable" }));

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   describeDefaultBranchRefreshOutcome,
   guardBranchPatternSchema,
@@ -15,6 +15,7 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import {
   SettingsDetailRow,
+  SettingsLoadError,
   SettingsRowList,
   SettingsSection,
   SettingsWithControl,
@@ -53,7 +54,11 @@ const COMMIT_POLICY_OPTIONS = [
 }[];
 
 const REFRESH_INTERVAL_OPTIONS = [
-  { key: "15m", title: "Every 15 minutes", description: "And before new worktrees." },
+  {
+    key: "15m",
+    title: "Every 15 minutes",
+    description: "And before new worktrees.",
+  },
   { key: "1h", title: "Every hour", description: "And before new worktrees." },
   {
     key: "before_worktree",
@@ -69,7 +74,8 @@ const REFRESH_INTERVAL_OPTIONS = [
 function formatFuture(timestamp: number, now: number): string {
   const minutes = Math.max(0, Math.round((timestamp - now) / 60_000));
   if (minutes === 0) return "next run soon";
-  if (minutes < 60) return `next in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  if (minutes < 60)
+    return `next in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
   const hours = Math.round(minutes / 60);
   return `next in ${hours} ${hours === 1 ? "hour" : "hours"}`;
 }
@@ -105,7 +111,10 @@ export function summarizeDefaultBranchFreshness(
     isDefaultBranchRefreshWarning(checkout.outcome),
   );
   if (warning !== undefined) {
-    return { text: describeDefaultBranchRefreshOutcome(warning), warning: true };
+    return {
+      text: describeDefaultBranchRefreshOutcome(warning),
+      warning: true,
+    };
   }
   const latest = status.checkouts
     .filter((checkout) => checkout.lastUpdatedAt !== null)
@@ -124,10 +133,11 @@ function StatusLine({
   status: ProjectDefaultBranchStatus;
   now: number;
 }) {
+  const t = useSettingsTranslate();
   if (status.checkouts.length === 0) {
     return (
-      <span className="text-xs text-subtle-foreground/75">
-        {status.enabled ? "Not pulled yet" : "Off"}
+      <span className="text-xs text-subtle-foreground">
+        {t(status.enabled ? "Not pulled yet" : "Off")}
       </span>
     );
   }
@@ -139,20 +149,22 @@ function StatusLine({
           <p
             key={checkout.hostId}
             className={cn(
-              "min-w-0 text-xs",
-              warning ? "text-warning-text" : "text-subtle-foreground/75",
+              "min-w-0 wrap-anywhere text-xs",
+              warning ? "text-warning-text" : "text-subtle-foreground",
             )}
           >
             {describeCheckoutStatus(checkout, now)}
             {status.checkouts.length > 1 ? (
               <span className="font-mono"> · {checkout.path}</span>
             ) : null}
-            {warning && checkout.message !== null ? ` — ${checkout.message}` : null}
+            {warning && checkout.message !== null
+              ? ` — ${checkout.message}`
+              : null}
           </p>
         );
       })}
       {status.nextRunAt !== null ? (
-        <p className="text-xs text-subtle-foreground/75">
+        <p className="text-xs text-subtle-foreground">
           {formatFuture(status.nextRunAt, now)}
         </p>
       ) : null}
@@ -171,7 +183,10 @@ function BranchPatternInput({
 }) {
   const t = useSettingsTranslate();
   const [draft, setDraft] = useState(value);
+  const errorId = useId();
   const parsed = guardBranchPatternSchema.safeParse(draft);
+  const invalid = !disabled && !parsed.success;
+  const issue = invalid ? parsed.error.issues[0] : undefined;
   const commit = () => {
     if (!parsed.success || parsed.data === value) return;
     onSave(parsed.data);
@@ -180,7 +195,8 @@ function BranchPatternInput({
     <div className="w-full space-y-1 @min-[36rem]/settings:w-56">
       <Input
         aria-label={t("Branch name pattern")}
-        aria-invalid={!parsed.success}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
         className="h-8 font-mono text-xs"
         value={draft}
         disabled={disabled}
@@ -191,16 +207,27 @@ function BranchPatternInput({
           if (isNonImeKey(event, "Escape")) setDraft(value);
         }}
       />
-      {!parsed.success ? (
-        <p className="text-xs text-destructive">
-          {parsed.error.issues[0]?.message ?? "Invalid pattern"}
+      {invalid ? (
+        <p id={errorId} role="alert" className="text-xs text-destructive-text">
+          {issue?.code === "too_big"
+            ? t("Use at most {count} characters.").replace(
+                "{count}",
+                String(issue.maximum),
+              )
+            : issue?.code === "too_small"
+              ? t("Enter a pattern with <slug>.")
+              : t(issue?.message ?? "Invalid pattern")}
         </p>
       ) : null}
     </div>
   );
 }
 
-export function ProjectGitSettingsSection({ projectId }: { projectId: string }) {
+export function ProjectGitSettingsSection({
+  projectId,
+}: {
+  projectId: string;
+}) {
   const t = useSettingsTranslate();
   const settingsQuery = useProjectGitSettings(projectId);
   const statusQuery = useProjectDefaultBranchStatus(projectId);
@@ -233,10 +260,13 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
       description="Keep agents off the default branch and keep it in sync with origin."
     >
       {settingsQuery.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          Couldn't load git settings.
-        </p>
-      ) : (
+        <SettingsLoadError
+          message="Couldn't load git settings."
+          retryLabel="Retry loading Git settings"
+          onRetry={() => void settingsQuery.refetch()}
+        />
+      ) : null}
+      {!settingsQuery.isError || settings !== undefined ? (
         <div className="space-y-5">
           <ChoiceDropdownSetting
             label="Commits to the default branch"
@@ -255,7 +285,9 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
               key={settings?.branchNamePattern ?? ""}
               value={settings?.branchNamePattern ?? ""}
               disabled={disabled}
-              onSave={(pattern) => update.mutate({ branchNamePattern: pattern })}
+              onSave={(pattern) =>
+                update.mutate({ branchNamePattern: pattern })
+              }
             />
           </SettingsWithControl>
           <SettingsWithControl
@@ -284,15 +316,24 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
           />
           <SettingsRowList>
             <SettingsDetailRow label="Default branch">
-              <span className="font-mono text-xs">
-                {branchName ?? "Detected from origin/HEAD"}
+              <span className="min-w-0 wrap-anywhere font-mono text-xs">
+                {branchName ?? t("Detected from origin/HEAD")}
               </span>
             </SettingsDetailRow>
             <SettingsDetailRow label="Status">
-              <div className="flex min-w-0 items-center gap-3">
-                {status === undefined ? (
-                  <span className="text-xs text-subtle-foreground/75">
-                    Loading…
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                {statusQuery.isError ? (
+                  <SettingsLoadError
+                    message="Couldn't load the branch status."
+                    retryLabel="Retry loading branch status"
+                    onRetry={() => void statusQuery.refetch()}
+                  />
+                ) : status === undefined ? (
+                  <span
+                    role="status"
+                    className="text-xs text-subtle-foreground"
+                  >
+                    {t("Loading…")}
                   </span>
                 ) : (
                   <StatusLine status={status} now={now} />
@@ -304,13 +345,13 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
                   disabled={pull.isPending}
                   onClick={() => pull.mutate()}
                 >
-                  {pull.isPending ? "Pulling…" : "Pull now"}
+                  {t(pull.isPending ? "Pulling…" : "Pull now")}
                 </Button>
               </div>
             </SettingsDetailRow>
           </SettingsRowList>
         </div>
-      )}
+      ) : null}
     </SettingsSection>
   );
 }

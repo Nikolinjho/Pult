@@ -40,6 +40,7 @@ import { useRevealSettingsSearchTarget } from "@/components/settings/useRevealSe
 import {
   SettingsBadge,
   SettingsDetailRow,
+  SettingsLoadError,
   SettingsRow,
   SettingsRowList,
   SettingsSection,
@@ -64,6 +65,7 @@ import {
   type LocalPathSubmitParams,
 } from "@/hooks/useLocalPathPicker";
 import { PERMISSION_MODE_OPTIONS } from "@/lib/permission-mode-options";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import { formatRelativeTime } from "@/lib/relative-time";
 import {
   getSettingsMachineRoutePath,
@@ -99,11 +101,12 @@ function CheckoutRow({
   onChangePath,
   onRemove,
 }: CheckoutRowProps) {
+  const t = useTranslate();
   const connected = host.status === "connected";
   return (
     <SettingsRow className="items-start">
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <Icon
             name="Laptop"
             className={cn(
@@ -114,18 +117,20 @@ function CheckoutRow({
           <MachineStatusDot connected={connected} />
           <Link
             to={getSettingsMachineRoutePath(host.id)}
-            className="min-w-0 truncate text-sm font-medium text-foreground hover:underline"
+            className="min-w-0 wrap-anywhere text-sm font-medium text-foreground hover:underline"
           >
             {host.name}
           </Link>
-          {isPrimary ? <SettingsBadge>primary</SettingsBadge> : null}
+          {isPrimary ? <SettingsBadge>{t("primary")}</SettingsBadge> : null}
           {isPathInvalid ? (
-            <Pill variant="destructive">Path not found</Pill>
+            <Pill variant="destructive">{t("Path not found")}</Pill>
           ) : null}
         </div>
-        <div className="min-w-0 truncate font-mono text-xs text-subtle-foreground/75">
+        <div className="min-w-0 wrap-anywhere font-mono text-xs text-subtle-foreground">
           {source === null ? (
-            <span className="font-sans italic">Not set up on this machine</span>
+            <span className="font-sans italic">
+              {t("Not set up on this machine")}
+            </span>
           ) : (
             source.path
           )}
@@ -140,28 +145,31 @@ function CheckoutRow({
             disabled={pending || !connected}
             onClick={onSetUp}
           >
-            {connected ? "Set up" : "Offline"}
+            {t(connected ? "Set up" : "Offline")}
           </Button>
         ) : (
           <ResourceOverflowMenu
-            label={`${host.name} checkout actions`}
+            label={t("{name} checkout actions").replace(
+              "{name}",
+              () => host.name,
+            )}
             items={[
               {
-                label: "Change folder",
+                label: t("Change folder"),
                 icon: "Folder",
                 disabled: !connected || pending,
                 disabledReason: connected
                   ? undefined
-                  : "Bring this machine online to change its folder.",
+                  : t("Bring this machine online to change its folder."),
                 onSelect: onChangePath,
               },
               {
-                label: "Remove checkout",
+                label: t("Remove checkout"),
                 icon: "Trash2",
                 tone: "destructive",
                 disabled: isOnlySource || pending,
                 disabledReason: isOnlySource
-                  ? "A project needs at least one checkout."
+                  ? t("A project needs at least one checkout.")
                   : undefined,
                 onSelect: onRemove,
               },
@@ -174,6 +182,7 @@ function CheckoutRow({
 }
 
 function LoadingShell({ children }: { children: ReactNode }) {
+  const t = useTranslate();
   return (
     <PageShell contentClassName="pt-4 md:pt-5">
       <div className="mx-auto w-full max-w-3xl space-y-3">
@@ -182,7 +191,7 @@ function LoadingShell({ children }: { children: ReactNode }) {
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <Icon name="ChevronLeft" className="size-3.5" />
-          Projects
+          {t("Projects")}
         </Link>
         {children}
       </div>
@@ -191,6 +200,8 @@ function LoadingShell({ children }: { children: ReactNode }) {
 }
 
 export function ProjectDetailSettingsView() {
+  const t = useTranslate();
+  const language = useLanguage();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   useRevealSettingsSearchTarget();
@@ -300,9 +311,15 @@ export function ProjectDetailSettingsView() {
   if (sidebarNavigationQuery.isError || hostsQuery.isError) {
     return (
       <LoadingShell>
-        <p className="text-sm text-destructive" role="alert">
-          Couldn't load this project.
-        </p>
+        <SettingsLoadError
+          message="Couldn't load this project."
+          retryLabel="Retry loading project"
+          onRetry={() => {
+            if (sidebarNavigationQuery.isError)
+              void sidebarNavigationQuery.refetch();
+            if (hostsQuery.isError) void hostsQuery.refetch();
+          }}
+        />
       </LoadingShell>
     );
   }
@@ -310,7 +327,7 @@ export function ProjectDetailSettingsView() {
   if (projects === undefined || hostsQuery.data === undefined) {
     return (
       <LoadingShell>
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
       </LoadingShell>
     );
   }
@@ -319,7 +336,7 @@ export function ProjectDetailSettingsView() {
     return (
       <LoadingShell>
         <p className="text-sm text-muted-foreground">
-          This project no longer exists.
+          {t("This project no longer exists.")}
         </p>
       </LoadingShell>
     );
@@ -343,44 +360,48 @@ export function ProjectDetailSettingsView() {
 
   return (
     <PageShell contentClassName="pt-4 md:pt-5">
-      <div className="mx-auto w-full max-w-3xl space-y-6 pb-10">
+      <div className="mx-auto w-full max-w-3xl space-y-10 pb-10">
         <div className="space-y-3">
           <Link
             to={getSettingsRoutePath("projects")}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <Icon name="ChevronLeft" className="size-3.5" />
-            Projects
+            {t("Projects")}
           </Link>
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Icon
                   name="FolderGit"
                   className="size-4 shrink-0 text-muted-foreground"
                 />
-                <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">
+                <h1 className="min-w-0 wrap-anywhere text-sm font-semibold text-foreground">
                   {project.name}
                 </h1>
                 {configuredCount === 0 ? (
-                  <SettingsBadge>needs setup</SettingsBadge>
+                  <SettingsBadge>{t("needs setup")}</SettingsBadge>
                 ) : null}
               </div>
-              <p className="mt-1 min-w-0 truncate text-xs text-subtle-foreground/75">
-                {remoteLabel ?? "No git remote"}
+              <p className="mt-1 min-w-0 wrap-anywhere text-xs text-subtle-foreground">
+                {remoteLabel ?? t("No git remote")}
                 {" · "}
-                {hosts.length > 1
-                  ? `${configuredCount} of ${pluralize(hosts.length, "machine")}`
-                  : pluralize(configuredCount, "machine")}
+                {language === "ru"
+                  ? `Компьютеры ${configuredCount} из ${hosts.length}`
+                  : hosts.length > 1
+                    ? `${configuredCount} of ${pluralize(hosts.length, "machine")}`
+                    : pluralize(configuredCount, "machine")}
                 {" · "}
-                {pluralize(project.threads.length, "thread")}
+                {language === "ru"
+                  ? `Треды ${project.threads.length}`
+                  : pluralize(project.threads.length, "thread")}
               </p>
             </div>
             <ResourceOverflowMenu
-              label={`${project.name} actions`}
+              label={t("{name} actions").replace("{name}", () => project.name)}
               items={[
                 {
-                  label: "Rename",
+                  label: t("Rename"),
                   icon: "Edit",
                   onSelect: () => {
                     updateProject.reset();
@@ -398,7 +419,7 @@ export function ProjectDetailSettingsView() {
         <SettingsSection title="Checkouts" description={CHECKOUTS_DESCRIPTION}>
           {hosts.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No machines are paired yet.
+              {t("No machines are paired yet.")}
             </p>
           ) : (
             <SettingsRowList>
@@ -461,7 +482,9 @@ export function ProjectDetailSettingsView() {
                 aria-hidden
               />
               <span>
-                {showAllMachines ? "Show fewer machines" : "Show all machines"}
+                {t(
+                  showAllMachines ? "Show fewer machines" : "Show all machines",
+                )}
               </span>
             </button>
           ) : null}
@@ -472,15 +495,18 @@ export function ProjectDetailSettingsView() {
           description={DEFAULTS_DESCRIPTION}
         >
           {defaultsQuery.isError ? (
-            <p className="text-sm text-destructive" role="alert">
-              Couldn't load thread defaults.
-            </p>
-          ) : defaultsQuery.isPending ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <SettingsLoadError
+              message="Couldn't load thread defaults."
+              retryLabel="Retry loading thread defaults"
+              onRetry={() => void defaultsQuery.refetch()}
+            />
+          ) : defaultsQuery.isPending || defaultsQuery.isPlaceholderData ? (
+            <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
           ) : defaults === null ? (
             <p className="text-sm text-muted-foreground">
-              No threads have run here yet. The first thread's options become
-              the defaults.
+              {t(
+                "No threads have run here yet. The first thread's options become the defaults.",
+              )}
             </p>
           ) : (
             <SettingsRowList>
@@ -488,7 +514,9 @@ export function ProjectDetailSettingsView() {
                 <span>{defaults.providerId}</span>
               </SettingsDetailRow>
               <SettingsDetailRow label="Model">
-                <span className="font-mono text-xs">{defaults.model}</span>
+                <span className="min-w-0 wrap-anywhere font-mono text-xs">
+                  {defaults.model}
+                </span>
               </SettingsDetailRow>
               <SettingsDetailRow label="Permission mode">
                 <span>{permissionLabel}</span>
@@ -506,19 +534,25 @@ export function ProjectDetailSettingsView() {
           <SettingsRowList>
             <SettingsDetailRow label="Git remote">
               {project.gitRemoteUrl === null ? (
-                <span>None detected</span>
+                <span>{t("None detected")}</span>
               ) : (
-                <span className="min-w-0 truncate font-mono text-xs">
+                <span className="min-w-0 wrap-anywhere font-mono text-xs">
                   {project.gitRemoteUrl}
                 </span>
               )}
             </SettingsDetailRow>
             <SettingsDetailRow label="Project ID">
-              <span className="font-mono text-xs">{project.id}</span>
+              <span className="min-w-0 wrap-anywhere font-mono text-xs">
+                {project.id}
+              </span>
             </SettingsDetailRow>
             <SettingsDetailRow label="Created">
               <span>
-                {formatRelativeTime({ timestamp: project.createdAt, now })}
+                {formatRelativeTime({
+                  timestamp: project.createdAt,
+                  now,
+                  language,
+                })}
               </span>
             </SettingsDetailRow>
           </SettingsRowList>
@@ -528,7 +562,9 @@ export function ProjectDetailSettingsView() {
 
         <SettingsSection
           title="Danger zone"
-          description={`Deleting ${project.name} removes the project and every thread in it, including archived ones. Checkouts stay on disk.`}
+          description={t(
+            "Deleting {name} removes the project and every thread in it, including archived ones. Checkouts stay on disk.",
+          ).replace("{name}", () => project.name)}
         >
           <SettingsRowList>
             <SettingsRow>
@@ -541,7 +577,7 @@ export function ProjectDetailSettingsView() {
                   setDeleteTarget({ id: project.id, name: project.name });
                 }}
               >
-                Delete project
+                {t("Delete project")}
               </Button>
             </SettingsRow>
           </SettingsRowList>

@@ -1183,8 +1183,8 @@ function SettingsPage({
             style={{
               marginTop: 2,
               fontSize: 12,
-              lineHeight: "16px",
-              color: `color-mix(in oklab, ${v("subtle-foreground", v("muted-foreground"))} 75%, transparent)`,
+              lineHeight: "18px",
+              color: v("subtle-foreground", v("muted-foreground")),
             }}
           >
             {description}
@@ -1224,7 +1224,7 @@ function SettingsPage({
           boxSizing: "border-box",
         }}
       >
-        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <h2
             style={{
               margin: 0,
@@ -1235,52 +1235,43 @@ function SettingsPage({
           >
             Appearance
           </h2>
-          <div
-            style={{
-              borderRadius: RADIUS_LG,
-              border: `1px solid ${v("border")}`,
-              background: v("card"),
-              padding: "14px 16px",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              {row(
-                "Theme",
-                null,
-                control("Theme", mode === "light" ? "Light" : "Dark"),
-              )}
-              {row(
-                "Palette",
-                "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
-                control("Palette", themeName),
-              )}
-              {row(
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            {row(
+              "Theme",
+              null,
+              control("Theme", mode === "light" ? "Light" : "Dark"),
+            )}
+            {row(
+              "Palette",
+              "Palettes change Pult's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
+              control("Palette", themeName),
+            )}
+            {row(
+              "Favicon color",
+              "Tint browser tabs to tell instances apart.",
+              control(
                 "Favicon color",
-                "Tint browser tabs to tell instances apart.",
-                control(
-                  "Favicon color",
+                <span
+                  style={{ display: "flex", alignItems: "center", gap: 8 }}
+                >
                   <span
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}
-                  >
-                    <span
-                      aria-hidden
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 3,
-                        background: v("foreground"),
-                      }}
-                    />
-                    Default
-                  </span>,
-                ),
-              )}
-              {row(
-                "Fade inactive splits",
-                "Fade out splits that do not have focus.",
-                <PultSwitch checked aria-label="Fade inactive splits" />,
-              )}
-            </div>
+                    aria-hidden
+                    style={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: 3,
+                      background: v("foreground"),
+                    }}
+                  />
+                  Default
+                </span>,
+              ),
+            )}
+            {row(
+              "Fade inactive splits",
+              "Fade out splits that do not have focus.",
+              <PultSwitch checked aria-label="Fade inactive splits" />,
+            )}
           </div>
         </section>
       </div>

@@ -1,6 +1,36 @@
+import { Button } from "@pult/shared-ui/button";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { useSettingsTranslate } from "@/components/settings/settings-i18n";
 import { cn } from "@pult/shared-ui/lib/utils";
+
+export function SettingsLoadError({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+}) {
+  const t = useSettingsTranslate();
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <p className="text-sm text-destructive-text" role="alert">
+        {t(message)}
+      </p>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        className="px-0"
+        aria-label={t(retryLabel)}
+        onClick={onRetry}
+      >
+        {t("Retry")}
+      </Button>
+    </div>
+  );
+}
 
 interface SettingsSectionProps {
   action?: ReactNode;
@@ -25,7 +55,7 @@ export function SettingsSection({
   return (
     <section
       data-settings-anchor={typeof title === "string" ? title : undefined}
-      className="@container/settings scroll-mt-4 space-y-3"
+      className="@container/settings scroll-mt-4 space-y-4"
     >
       <div
         className={cn(
@@ -48,7 +78,7 @@ export function SettingsSection({
             </h2>
           </div>
           {description ? (
-            <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+            <p className="mt-0.5 wrap-anywhere text-xs leading-normal text-subtle-foreground">
               {t(description)}
             </p>
           ) : null}
@@ -56,14 +86,7 @@ export function SettingsSection({
         {action ? <div className="shrink-0 self-start">{action}</div> : null}
       </div>
       {banner}
-      <div
-        className={cn(
-          "rounded-lg border border-border bg-card px-4 py-3.5",
-          bodyClassName,
-        )}
-      >
-        {children}
-      </div>
+      <div className={cn("min-w-0", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -131,7 +154,7 @@ interface SettingsWithControlProps {
 
 export function SettingsBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
+    <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
       {children}
     </span>
   );
@@ -169,13 +192,13 @@ export function SettingsWithControl({
       >
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="min-w-0 text-sm font-normal text-foreground">
+            <p className="min-w-0 wrap-anywhere text-sm font-normal text-foreground">
               {t(label)}
             </p>
             {labelBadge ? <SettingsBadge>{labelBadge}</SettingsBadge> : null}
           </div>
           {description ? (
-            <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+            <p className="mt-0.5 wrap-anywhere text-xs leading-normal text-subtle-foreground">
               {typeof description === "string" ? t(description) : description}
             </p>
           ) : null}
