@@ -16,7 +16,7 @@ import { createStore, Provider } from "jotai";
 import { paletteThreadLifecyclesAtom } from "@/lib/command-palette/palette-preferences";
 import { splitLayoutAtom } from "@/lib/split-layout/atoms";
 import { MAX_PANES, type SplitLayout } from "@/lib/split-layout";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   defaultAppSettings,
   type AppCommandId,
@@ -45,6 +45,7 @@ import {
 } from "@/lib/plugin-thread-row-status";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
 import { collectPluginAppRegistrations } from "@pult/plugin-sdk/internal/plugin-app-collector";
+import { BackToAppCommandHandler } from "@/components/layout/BackToAppCommandHandler";
 import { LocationProbe } from "@/test/location-probe";
 import { PluginActionContextProvider } from "@/lib/plugin-action-context-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -93,6 +94,13 @@ const THREAD_SEARCH_BINDING: AppKeybinding = {
     alt: false,
     shift: false,
   },
+  when: { all: ["mainSurface"], none: ["modalOpen"] },
+};
+
+const APP_BACK_BINDING: AppKeybinding = {
+  command: "app.back",
+  desktopOnly: false,
+  shortcut: { ...PALETTE_SHORTCUT, key: "Escape", mod: false, shift: false },
   when: { all: ["mainSurface"], none: ["modalOpen"] },
 };
 
@@ -183,8 +191,14 @@ vi.mock("@/hooks/queries/system-queries", () => ({
         showKeyboardHints: testState.showKeyboardHints,
       },
       keybindingOverrides: testState.overrides,
-      keybindings: [PALETTE_BINDING, THREAD_SEARCH_BINDING, THREAD_NEW_BINDING],
+      keybindings: [
+        PALETTE_BINDING,
+        THREAD_SEARCH_BINDING,
+        THREAD_NEW_BINDING,
+        APP_BACK_BINDING,
+      ],
       defaultKeybindings: [
+        APP_BACK_BINDING,
         PALETTE_BINDING,
         THREAD_SEARCH_BINDING,
         ...defaults(
@@ -372,12 +386,14 @@ function PaletteActionProbe({ id }: { id: string }) {
 function renderPalette({
   language = "en",
   compact = false,
+  settings = false,
   layout = null,
   lifecycles = ["active"],
   probeId = null,
 }: {
   language?: "en" | "ru";
   compact?: boolean;
+  settings?: boolean;
   layout?: SplitLayout | null;
   lifecycles?: ThreadArchiveFilter[];
   probeId?: string | null;
@@ -388,7 +404,7 @@ function renderPalette({
   const result = render(
     <Provider store={store}>
       <CompactViewportOverrideProvider isCompactViewport={compact}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[settings ? "/settings" : "/"]}>
           <QueryClientProvider client={new QueryClient()}>
             <PluginActionContextProvider>
               <AppCommandProvider>
@@ -402,6 +418,7 @@ function renderPalette({
                 <Handler command="terminal.open" />
                 <Handler command="composer.focus" />
                 <Handler command="browser.reload" />
+                {settings && <BackToAppCommandHandler routePath="/" />}
                 <LanguageContext.Provider value={language}>
                   <CommandPalette threadId={null} projectId={null} />
                 </LanguageContext.Provider>
@@ -416,6 +433,32 @@ function renderPalette({
   );
   screen.getByTestId("origin").focus();
   return { ...result, store };
+}
+
+function holdPaletteExitAnimation() {
+  let animate = true;
+  const computedStyle = window.getComputedStyle;
+  const styles = vi
+    .spyOn(window, "getComputedStyle")
+    .mockImplementation((element, pseudo) => {
+      const style = computedStyle(element, pseudo);
+      if (element.getAttribute("data-testid") === "command-palette") {
+        Object.defineProperty(style, "animationName", {
+          configurable: true,
+          get: () =>
+            animate && element.getAttribute("data-state") === "closed"
+              ? "exit"
+              : "none",
+        });
+      }
+      return style;
+    });
+  onTestFinished(() => {
+    styles.mockRestore();
+  });
+  return () => {
+    animate = false;
+  };
 }
 
 async function openPalette(): Promise<KeyboardEvent> {
@@ -702,6 +745,89 @@ describe("CommandPalette", () => {
       await waitFor(() =>
         expect(testState.calls).toEqual(["thread.new", "thread.new"]),
       );
+    },
+  );
+
+  it("возвращает фокус в поиск при повторном вызове до окончания перехода к треду", async () => {
+    const releaseAnimation = holdPaletteExitAnimation();
+    modeState.activeRecents = [makeThread("selected")];
+    renderPalette();
+    const origin = screen.getByTestId("origin");
+    await openThreadSearch();
+    fireEvent.keyDown(searchField(), { key: "Enter" });
+    expect(routeNavigateMock).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(origin);
+
+    await openThreadSearch();
+    expect(document.activeElement).toBe(searchField());
+    releaseAnimation();
+    fireEvent.keyDown(searchField(), { key: "Escape" });
+    await settleLazyModules();
+    fireEvent.keyDown(searchField(), { key: "Escape" });
+    expect(document.activeElement).toBe(origin);
+    expect(routeNavigateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Enter", "клик", "сочетание"])(
+    "выполняет команду один раз до конца анимации и сохраняет фокус при повторном открытии (%s)",
+    async (activation) => {
+      const releaseAnimation = holdPaletteExitAnimation();
+
+      renderPalette();
+      const origin = screen.getByTestId("origin");
+      await openPalette();
+      const palette = screen.getByTestId("command-palette");
+      const input = searchField();
+      if (activation === "клик") {
+        fireEvent.click(screen.getByRole("option", { selected: true }));
+      } else if (activation === "Enter") {
+        fireEvent.keyDown(input, { key: "Enter" });
+      } else {
+        fireEvent.keyDown(input, { key: "o", ctrlKey: true, shiftKey: true });
+      }
+      expect(palette.isConnected).toBe(true);
+      expectAttribute(palette, "data-state", "closed");
+      expect(testState.calls).toEqual(["thread.new"]);
+      expect(testState.targets).toEqual([origin]);
+      expect(document.activeElement).toBe(origin);
+
+      fireEvent.keyDown(input, { key: "k", ctrlKey: true });
+      await settleLazyModules();
+      expectAttribute(palette, "data-state", "open");
+      expect(document.activeElement).toBe(searchField());
+      expectAttribute(searchField(), "aria-label", "Search threads");
+      releaseAnimation();
+      fireEvent.keyDown(searchField(), { key: "Escape" });
+      await settleLazyModules();
+      fireEvent.keyDown(searchField(), { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(origin));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(testState.calls).toEqual(["thread.new"]);
+    },
+  );
+
+  it.each([
+    ["en", "Search threads", "Search commands"],
+    ["ru", "Поиск по тредам", "Поиск команд"],
+  ] as const)(
+    "в компактных настройках Escape закрывает поиск, затем палитру и только потом настройки (%s)",
+    async (language, threads, commands) => {
+      renderPalette({ language, compact: true, settings: true });
+      const origin = screen.getByTestId("origin");
+      const location = screen.getByTestId("location");
+      await openThreadSearch();
+      const input = await screen.findByRole("combobox", { name: threads });
+      fireEvent.keyDown(input, { key: "Escape" });
+      await settleLazyModules();
+      expect(location.textContent).toBe("/settings");
+      const field = screen.getByRole("combobox", { name: commands });
+      expect(document.activeElement).toBe(field);
+      fireEvent.keyDown(field, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(location.textContent).toBe("/settings");
+      expect(document.activeElement).toBe(origin);
+      fireEvent.keyDown(origin, { key: "Escape" });
+      await waitFor(() => expect(location.textContent).toBe("/"));
     },
   );
 

@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SystemAiServicesResponse } from "@pult/server-contract";
+import { createDeferredPromise } from "@pult/test-helpers";
+import { LanguageContext } from "@/lib/i18n";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import {
   AiServicesSettingsSection,
@@ -212,6 +214,66 @@ describe("AiServicesSettingsSection", () => {
     expect(
       screen.getByRole("button", { name: "Test thread titles" }).textContent,
     ).toBe("Test");
+  });
+
+  it("оставляет новые правила при ошибке старого запроса и повторно отправляет их по кнопке", async () => {
+    stubFetch();
+    const { wrapper } = createQueryClientTestHarness();
+    const first = createDeferredPromise<void>();
+    const onChange = vi.fn().mockReturnValueOnce(first.promise);
+    const section = (value: string) => (
+      <LanguageContext.Provider value="ru">
+        <AiServicesSettingsSection
+          {...SECTION_PROPS}
+          threadTitleInstructions={value}
+          onThreadTitleInstructionsChange={onChange}
+        />
+      </LanguageContext.Provider>
+    );
+    const { rerender } = render(section("Старые правила"), { wrapper });
+    const field = screen.getByRole("textbox", {
+      name: "Правила для названий тредов",
+    });
+    fireEvent.change(field, { target: { value: "Тема" } });
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("Тема");
+    fireEvent.change(field, { target: { value: "Тема и задача" } });
+    rerender(section("Тема"));
+    expect(screen.getByDisplayValue("Тема и задача")).toBe(field);
+
+    first.reject(new Error("503"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Не удалось сохранить настройку.");
+    rerender(section("Старые правила"));
+    expect(field.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(screen.getByDisplayValue("Тема и задача")).toBe(field);
+    fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
+    expect(onChange).toHaveBeenNthCalledWith(2, "Тема и задача");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("сохраняет правила в поле после ошибки и убирает сообщение при отмене", async () => {
+    stubFetch();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <AiServicesSettingsSection
+        {...SECTION_PROPS}
+        onThreadTitleInstructionsChange={vi
+          .fn()
+          .mockRejectedValue(new Error("503"))}
+      />,
+      { wrapper },
+    );
+    const field = screen.getByRole("textbox", { name: "Thread title rules" });
+    fireEvent.change(field, { target: { value: "Коротко" } });
+    fireEvent.blur(field);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not save this setting.",
+    );
+    expect(screen.getByDisplayValue("Коротко")).toBe(field);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("saves thread title rules on blur and resets them on Escape", async () => {

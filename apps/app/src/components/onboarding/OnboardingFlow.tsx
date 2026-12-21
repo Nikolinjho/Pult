@@ -347,7 +347,7 @@ function AgentStepContainer({
   noHost: boolean;
   hostName: string | null;
   loadRecords: StepLoadRecords;
-  onContinue: () => void;
+  onContinue: (outcome: StepOutcome) => void;
 }) {
   const t = useTranslate();
   const statesQuery = useSystemProviderStates({
@@ -436,8 +436,12 @@ function AgentStepContainer({
       }
     : null;
   const shownStates = rows?.flatMap((row) =>
-    row.kind === "agent" ? [row.state] : [],
+    row.kind === "agent" &&
+    (choices === undefined || checkedProviderIds.includes(row.state.providerId))
+      ? [row.state]
+      : [],
   );
+  const ready = hostId !== null && hasReadyAgent(shownStates);
   const recheck = (providerIds: readonly string[]) => {
     if (hostId === null || providerIds.length === 0) return;
     void recheckHostProviderStates({ queryClient, hostId, providerIds });
@@ -505,8 +509,8 @@ function AgentStepContainer({
 
   const { runningJobKey } = installRunner;
   useEffect(() => {
-    if (runningJobKey === null) void refetchStates();
-  }, [refetchStates, runningJobKey]);
+    if (hostId !== null && runningJobKey === null) void refetchStates();
+  }, [hostId, refetchStates, runningJobKey]);
 
   const previousRunningJobKeyRef = useRef<string | null>(null);
   const [settlingJobKeys, setSettlingJobKeys] = useState<
@@ -557,22 +561,28 @@ function AgentStepContainer({
     installRunner.startInstall({ hostId, issue, onboardingEntry: entry });
   };
 
-  const providerIcon = (providerId: string) =>
-    providersQuery.data?.find((provider) => provider.id === providerId) ??
-    catalogQuery.data?.find((entry) => entry.id === providerId) ?? {
-      id: providerId,
-      logoUrl: null,
+  const providerDetails = (id: string) => {
+    const provider = providersQuery.data?.find((item) => item.id === id);
+    const choice = catalogQuery.data?.find((item) => item.id === id);
+    const installUrl =
+      provider?.strings?.installUrl ?? choice?.info?.strings?.installUrl;
+    return {
+      id,
+      provider: provider ?? choice ?? { id, logoUrl: null },
+      ...(installUrl && /^https?:\/\//iu.test(installUrl)
+        ? { installUrl }
+        : {}),
     };
-  const agents: (OnboardingAgent | AgentLoadingRow)[] | null =
+  };
+  const agents: (OnboardingAgent | AgentLoadingRow)[] =
     hostId === null || rows === undefined || listFailed
-      ? null
+      ? []
       : rows.map((row) => {
           if (row.kind === "loading") return { loadingKey: row.key };
           if (row.kind === "failed") {
             return {
-              id: row.providerId,
+              ...providerDetails(row.providerId),
               name: row.name,
-              provider: providerIcon(row.providerId),
               state: {
                 status: "checkFailed",
                 message: agentCheckFailedMessage(row.failure),
@@ -592,9 +602,8 @@ function AgentStepContainer({
           const view = signIns.views.get(health.providerId) ?? null;
           const instructionReady = view !== null && view.started;
           return {
-            id: health.providerId,
+            ...providerDetails(health.providerId),
             name: health.displayName,
-            provider: providerIcon(health.providerId),
             setup: agentRowSetup({
               connect: connectFlow !== null,
               awaitingSession: starting && signIn === null,
@@ -628,7 +637,11 @@ function AgentStepContainer({
                 installFailure === undefined ? null : INSTALL_FAILED_MESSAGE,
               signingIn,
               signInFailed: signIns.failedProviderIds.has(health.providerId),
-              installInfoPending: cliStatusQuery.isPending,
+              installInfoPending:
+                cliStatusQuery.isPending &&
+                (health.status === "unsupported_version"
+                  ? health.canUpdate
+                  : health.canInstall),
             }),
             expanded:
               signIn === null ? undefined : (
@@ -650,23 +663,74 @@ function AgentStepContainer({
           };
         });
 
+  const checking = statesLoading && !statesLoad.timedOut;
+  for (const choice of choices ?? []) {
+    if (
+      !choice.enabled ||
+      agents.some((agent) => "id" in agent && agent.id === choice.id)
+    )
+      continue;
+    const check = checks.find(
+      (candidate) => candidate.providerId === choice.id,
+    );
+    const cli = cliStatusQuery.data?.[choice.id];
+    const jobKey =
+      hostId === null ? null : providerCliJobKey(hostId, choice.id);
+    const retryable = hostId !== null && !listFailed && choice.available;
+    const agent = { ...providerDetails(choice.id), name: choice.displayName };
+    if (jobKey !== null && cli?.installed === false) {
+      const queued = installRunner.queuedJobKeys.has(jobKey);
+      const failure = installRunner.failuresByJobKey.get(jobKey);
+      const canInstall = cli.installAction !== null;
+      agents.push({
+        ...agent,
+        installQueued: queued,
+        ...(failure && { installLog: failure.logDialogState.log }),
+        state:
+          queued ||
+          installRunner.runningJobKey === jobKey ||
+          settlingJobKeys.has(jobKey)
+            ? { status: "installing", update: false }
+            : failure
+              ? {
+                  status: "installFailed",
+                  message: INSTALL_FAILED_MESSAGE,
+                  canInstall,
+                }
+              : { status: "install", canInstall },
+      });
+    } else if (checking && !listFailed && check?.kind !== "absent") {
+      agents.push({ ...agent, state: { status: "checking" } });
+    } else if (retryable) {
+      agents.push({
+        ...agent,
+        state: {
+          status: "checkFailed",
+          message: "Couldn't check this agent",
+          detail: null,
+          retrying: check?.kind === "pending",
+        },
+      });
+    } else {
+      agents.push({ ...agent, state: { status: "unknown", message: null } });
+    }
+  }
+
   return (
     <OnboardingLayout
       {...chrome}
       step="agent"
       {...STEP_COPY.agent}
-      primaryDisabled={
-        setProvider.isPending ||
-        (statesLoading && !statesLoad.timedOut) ||
-        (choices !== undefined &&
-          choices.length > 0 &&
-          !choices.some((choice) => choice.enabled))
+      primaryLabel={ready ? STEP_COPY.agent.primaryLabel : "Set up later"}
+      primaryDisabled={setProvider.isPending || (checking && !ready)}
+      confirmCancelSignIn={
+        signIns.signIns.size > 0 || signIns.startingProviderIds.size > 0
       }
-      onPrimary={onContinue}
+      onPrimary={() => onContinue(ready ? "completed" : "skipped")}
     >
       <AgentStep
         machineName={hostName}
-        agents={agents}
+        agents={agents.length === 0 && rows === undefined ? null : agents}
         choices={choices ?? []}
         saving={setProvider.isPending}
         onChoose={(providerId, enabled) =>
@@ -746,6 +810,7 @@ function ProjectsStepContainer({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const hosts = useHosts();
   const reposQuery = useHostDiscoveredRepos(hostId);
   const quickCreateProject = useQuickCreateProjectController();
   const navigationQuery = useSidebarNavigation();
@@ -873,7 +938,7 @@ function ProjectsStepContainer({
     void importProjects(hostId, chosen);
   };
 
-  const scanning = hostId === null || reposQuery.isPending || rescanning;
+  const scanning = hostId !== null && (reposQuery.isPending || rescanning);
   const copy = STEP_COPY.projects;
   return (
     <OnboardingLayout
@@ -882,15 +947,18 @@ function ProjectsStepContainer({
       title={copy.title}
       description={copy.description}
       primaryLabel={
-        scanning || selectedPaths.size === 0
-          ? copy.primaryLabel
-          : language === "ru"
-            ? `Импортировать (${selectedPaths.size})`
-            : `Import ${selectedPaths.size} ${selectedPaths.size === 1 ? "project" : "projects"}`
+        hostId === null
+          ? "Skip import"
+          : scanning || selectedPaths.size === 0
+            ? copy.primaryLabel
+            : language === "ru"
+              ? `Импортировать (${selectedPaths.size})`
+              : `Import ${selectedPaths.size} ${selectedPaths.size === 1 ? "project" : "projects"}`
       }
       primaryDisabled={scanning}
       primaryBusy={importing}
       onPrimary={() => {
+        if (hostId === null) return onSkip();
         const action = projectsPrimaryAction({
           selectedCount: selectedPaths.size,
           existingProjectIds: projectIdsAtOpen,
@@ -904,14 +972,24 @@ function ProjectsStepContainer({
     >
       <ProjectsStep
         status={
-          scanning
-            ? { kind: "scanning" }
-            : reposQuery.isError
-              ? {
-                  kind: "error",
-                  message: "Pult couldn't scan this computer for git repos.",
-                }
-              : { kind: "results", truncated: reposQuery.data.truncated }
+          hostId === null
+            ? {
+                kind: "noHost",
+                checking: hosts.isFetching,
+                message: hosts.isPending
+                  ? "Checking for a computer…"
+                  : hosts.isError
+                    ? "Couldn't check for a computer"
+                    : "No computer connected",
+              }
+            : scanning
+              ? { kind: "scanning" }
+              : reposQuery.isError || reposQuery.data === undefined
+                ? {
+                    kind: "error",
+                    message: "Pult couldn't scan this computer for git repos.",
+                  }
+                : { kind: "results", truncated: reposQuery.data.truncated }
         }
         repos={repos}
         selectedIds={selectedPaths}
@@ -933,6 +1011,10 @@ function ProjectsStepContainer({
         onSelectNone={() => setSelection(new Set())}
         onAddFolder={addFolder}
         onRetry={() => {
+          if (hostId === null) {
+            void hosts.refetch();
+            return;
+          }
           setRescanning(true);
           void refetchRepos().finally(() => setRescanning(false));
         }}
@@ -1016,7 +1098,8 @@ export function OnboardingFlow({
   const hostsLoaded = useHosts().data !== undefined;
   const primaryHost = usePrimaryHost();
   const hostId = primaryHost?.id ?? null;
-  const reposQuery = useHostDiscoveredRepos(hostId);
+  const projectHostId = primaryHost?.status === "connected" ? hostId : null;
+  const reposQuery = useHostDiscoveredRepos(projectHostId);
   const noHost = hostsLoaded && primaryHost === null;
   useProjectsScanTelemetry({
     entry,
@@ -1101,7 +1184,7 @@ export function OnboardingFlow({
     const next = STEP_ORDER[STEP_ORDER.indexOf(step) + offset];
     if (next !== undefined) setStep(next);
   };
-  const advance = (outcome: StepOutcome) => () => {
+  const advance = (outcome: StepOutcome) => {
     setStepOutcomes((current) => new Map(current).set(step, outcome));
     recordTelemetryEvent({
       name:
@@ -1124,9 +1207,7 @@ export function OnboardingFlow({
           noHost={noHost}
           hostName={primaryHost?.name ?? null}
           loadRecords={loadRecords}
-          onContinue={advance(
-            hasReadyAgent(agentStates) ? "completed" : "skipped",
-          )}
+          onContinue={advance}
         />
       );
     case "projects":
@@ -1134,7 +1215,7 @@ export function OnboardingFlow({
         <ProjectsStepContainer
           chrome={chrome}
           entry={entry}
-          hostId={hostId}
+          hostId={projectHostId}
           projectIdsAtOpen={projectIdsAtOpen}
           onBack={goTo(-1)}
           onContinue={() => close("completed")}
@@ -1146,7 +1227,7 @@ export function OnboardingFlow({
         <PluginsStepContainer
           chrome={chrome}
           onBack={goTo(-1)}
-          onContinue={advance("completed")}
+          onContinue={() => advance("completed")}
         />
       );
     case "devices":

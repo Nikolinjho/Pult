@@ -2,7 +2,13 @@ import {
   DiffLanguageContext,
   useDiffLanguage,
 } from "@pult/shared-ui/git-diff/files-view";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import {
   experimental_useFixedTabTarget as useFixedTabTarget,
   experimental_useTabVisible as useTabVisible,
@@ -14,7 +20,12 @@ import { Button } from "@pult/shared-ui/button";
 import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
-import type { DiffFileEntry, ThreadRepository } from "../../contract.js";
+import type {
+  DiffFileEntry,
+  ThreadRepository,
+  WorkspaceCommitSummary,
+  WorkspaceDiffTarget,
+} from "../../contract.js";
 import { GIT_DIFF_TAB_REFERENCE } from "../diff-tab-target.js";
 import { useMergeBase } from "../merge-base.js";
 import { useGitStatus, useWorkspacePath } from "../queries.js";
@@ -60,6 +71,53 @@ const EMPTY_DIFF_FILES: readonly DiffFileEntry[] = [];
 
 function readBorderBoxWidth(element: HTMLElement): number {
   return element.getBoundingClientRect().width;
+}
+
+function DiffLoadingNotice({
+  requested,
+  shown,
+  commits,
+}: {
+  requested: WorkspaceDiffTarget;
+  shown: WorkspaceDiffTarget;
+  commits: readonly WorkspaceCommitSummary[];
+}) {
+  const ru = useDiffLanguage() === "ru";
+  function label(target: WorkspaceDiffTarget) {
+    switch (target.type) {
+      case "commit":
+        return (
+          commits.find((commit) => commit.sha === target.sha)?.shortSha ??
+          target.sha
+        );
+      case "uncommitted":
+        return ru ? "Вне коммитов" : "Uncommitted changes";
+      case "branch_committed":
+        return ru
+          ? `В коммитах относительно ${target.mergeBaseBranch}`
+          : `Committed changes against ${target.mergeBaseBranch}`;
+      case "all":
+        return ru
+          ? `Все изменения относительно ${target.mergeBaseBranch}`
+          : `All changes against ${target.mergeBaseBranch}`;
+    }
+  }
+  const next = label(requested);
+  const previous = label(shown);
+  return (
+    <div
+      role="status"
+      className="shrink-0 break-words px-4 pb-2 text-xs text-muted-foreground"
+    >
+      {next === previous
+        ? ru
+          ? `Обновляем сравнение «${next}»…`
+          : `Updating diff for “${next}”…`
+        : ru
+          ? `Загружаем «${next}»… Показаны файлы из «${previous}».`
+          : `Loading “${next}”… Showing files from “${previous}”.`}
+    </div>
+  );
 }
 
 function NoRepository() {
@@ -269,6 +327,13 @@ function EnvironmentDiffTab({
   const pendingCommitSha =
     tabTarget?.target.kind === "commit" ? tabTarget.target.sha : null;
 
+  const hasLocalTarget =
+    pendingScrollPath !== null || pendingCommitSha !== null;
+  const setMergeRequestView = mergeRequests.setView;
+  useLayoutEffect(() => {
+    if (hasLocalTarget) setMergeRequestView("local");
+  }, [hasLocalTarget, setMergeRequestView]);
+
   const openFileInEditor = useCallback(
     (path: string) => {
       navigate.experimental_openFileExternally({
@@ -320,10 +385,9 @@ function EnvironmentDiffTab({
   const showInheritedDiff =
     mergeRequests.view === "auto" &&
     status.workspace?.allChanges.fileCount === 0 &&
-    gitDiffSelectValue === ALL_GIT_DIFF_SELECTION &&
-    pendingScrollPath === null &&
-    pendingCommitSha === null;
+    gitDiffSelectValue === ALL_GIT_DIFF_SELECTION;
   const showsMergeRequest =
+    !hasLocalTarget &&
     (mergeRequests.view === "merge_request" || showInheritedDiff) &&
     selectedMergeRequest !== null &&
     mergeRequests.providerId !== null;
@@ -346,9 +410,9 @@ function EnvironmentDiffTab({
   const selectionValue = showsMergeRequest
     ? MERGE_REQUEST_GIT_DIFF_SELECTION
     : gitDiffSelectValue;
-  const setMergeRequestView = mergeRequests.setView;
   const changeSelection = useCallback(
     (value: string) => {
+      if (hasLocalTarget) clearPendingIntent();
       if (value === MERGE_REQUEST_GIT_DIFF_SELECTION) {
         setMergeRequestView("merge_request");
         return;
@@ -356,7 +420,13 @@ function EnvironmentDiffTab({
       if (showsMergeRequest) setMergeRequestView("local");
       onGitDiffSelectionChange(value);
     },
-    [onGitDiffSelectionChange, setMergeRequestView, showsMergeRequest],
+    [
+      clearPendingIntent,
+      hasLocalTarget,
+      onGitDiffSelectionChange,
+      setMergeRequestView,
+      showsMergeRequest,
+    ],
   );
   const filesQuery = useDiffFiles({
     environmentId,
@@ -398,7 +468,7 @@ function EnvironmentDiffTab({
   const shownTarget = filesQuery.shown?.target ?? gitDiffTarget;
   const shownIgnoreWhitespace =
     filesQuery.shown?.ignoreWhitespace ?? gitDiffIgnoreWhitespace;
-  const isDiffFilesLoading = filesQuery.isLoading;
+  const isDiffFilesLoading = filesQuery.isLoading || filesQuery.isPlaceholder;
   const diffFiles =
     diffFilesResponse?.outcome === "available"
       ? diffFilesResponse.files
@@ -475,7 +545,7 @@ function EnvironmentDiffTab({
             selectionOptions={selectionOptions}
             onSelectionChange={changeSelection}
             isSelectorDisabled={
-              isDiffFilesLoading || gitDiffTarget === undefined
+              filesQuery.isLoading || gitDiffTarget === undefined
             }
             stats={gitDiffStats}
             isStatsLoading={isDiffFilesLoading || gitDiffTarget === undefined}
@@ -516,6 +586,13 @@ function EnvironmentDiffTab({
           repositoryPath={repository?.path ?? null}
         >
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            {filesQuery.isPlaceholder && gitDiffTarget && shownTarget ? (
+              <DiffLoadingNotice
+                requested={gitDiffTarget}
+                shown={shownTarget}
+                commits={status.workspace?.mergeBase?.commits ?? []}
+              />
+            ) : null}
             <GitDiffTabContent
               environmentId={environmentId}
               target={shownTarget}
@@ -523,7 +600,7 @@ function EnvironmentDiffTab({
               files={{
                 result: diffFilesResponse,
                 error: filesQuery.error,
-                isLoading: isDiffFilesLoading,
+                isLoading: filesQuery.isLoading,
                 isPlaceholder: filesQuery.isPlaceholder,
               }}
               gitDiffPresentation={gitDiffPresentation}

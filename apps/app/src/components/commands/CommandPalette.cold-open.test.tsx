@@ -100,7 +100,7 @@ function press(key: string) {
 const loadingInput = () =>
   vi.waitFor(() => screen.getByRole("textbox", { name: "Search commands" }));
 
-it("stays usable before its body downloads on first open and keeps typed text", async () => {
+it("сохраняет ввод и выполняет сочетание клавиш до загрузки команд", async () => {
   render(
     <MemoryRouter>
       <AppCommandProvider>
@@ -125,18 +125,16 @@ it("stays usable before its body downloads on first open and keeps typed text", 
   press("p");
   await loadingInput();
   press("o");
-  await vi.waitFor(() => {
-    expect(calls).toEqual(["thread.new"]);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(origin);
-  });
+  expect(calls).toEqual(["thread.new"]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(origin);
 
   press("p");
   const input = await loadingInput();
   expect(screen.getByRole("status", { name: "Loading commands" })).toBeTruthy();
   expect(document.activeElement).toBe(input);
   fireEvent.change(input, { target: { value: "new thr" } });
-  expect(body.imports).toBe(1);
+  await vi.waitFor(() => expect(body.imports).toBe(1));
 
   await settleLazyModules();
   const combobox = screen.getByRole("combobox", {

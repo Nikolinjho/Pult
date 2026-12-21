@@ -58,7 +58,10 @@ describe("SidebarSectionRow", () => {
       name: "Collapse Nested work section",
     });
     const icon = result.container.querySelector('[data-icon="ListView"]');
-    const label = screen.getByText("Nested work");
+    const label = screen.getByRole("heading", {
+      name: "Nested work",
+      level: 3,
+    });
     const row = label.parentElement?.parentElement as HTMLElement | null;
 
     expect(icon).toBeNull();

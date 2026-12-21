@@ -170,6 +170,42 @@ describe("ResponsiveDrawerShell", () => {
 });
 
 describe("responsive Popover", () => {
+  it("использует заголовок панели на десктопе и сохраняет явное имя", () => {
+    const content = (name?: string) => (
+      <Popover defaultOpen>
+        <PopoverContent mobileTitle="Фильтры" aria-label={name} />
+      </Popover>
+    );
+    const view = render(content());
+    expect(screen.getByRole("dialog", { name: "Фильтры" })).toBeTruthy();
+    view.rerender(content("Фильтры списка"));
+    expect(screen.getByRole("dialog", { name: "Фильтры списка" })).toBeTruthy();
+  });
+
+  it("не удаляет заново открытое меню при отмене предыдущего перехода", async () => {
+    const content = (open: boolean) => (
+      <Popover open={open}>
+        <PopoverContent mobileTitle="Фильтры" />
+      </Popover>
+    );
+    fireEvent.pointerDown(document);
+    const view = render(content(true));
+    const dialog = screen.getByRole("dialog");
+    let cancel!: () => void;
+    const finished = new Promise<void>((_, reject) => {
+      cancel = reject;
+    });
+    Object.defineProperty(dialog, "getAnimations", {
+      value: () => [{ transitionProperty: "opacity", finished }],
+    });
+    view.rerender(content(false));
+    expect(dialog.isConnected).toBe(true);
+    view.rerender(content(true));
+    await act(async () => cancel());
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(dialog.getAttribute("data-state")).toBe("open");
+  });
+
   it.each([
     ["compact viewports", true, false, false],
     ["coarse pointers", false, true, false],

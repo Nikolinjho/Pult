@@ -298,7 +298,14 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
       : (visibleFiles[startIndex]?.path ?? null);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
+    <div
+      inert={isPlaceholder}
+      aria-busy={isPlaceholder}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-1",
+        isPlaceholder && "opacity-60",
+      )}
+    >
       <div
         ref={viewRef}
         data-navigator-layout={layout}
@@ -356,7 +363,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
                 ignoreWhitespace,
                 isViewed:
                   viewedRevisionByPath.get(entry.path) === entry.revision,
-                isViewedDisabled: !isViewedLoaded,
+                isViewedDisabled: isPlaceholder || !isViewedLoaded,
                 onViewedChange,
                 headerExtras: renderFileHeaderExtras?.(entry),
                 filePathRoot,

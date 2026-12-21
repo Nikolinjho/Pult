@@ -6,6 +6,7 @@ import {
   useRef,
 } from "react";
 import { useAtom } from "jotai";
+import { useTranslate } from "@/lib/i18n";
 import type { ProviderInfo, ThreadListEntry } from "@pult/domain";
 import { RouteAnchor } from "@/components/ui/app-route-anchor";
 import { ThreadStatusGlyph } from "@/components/thread/ThreadStatusGlyph";
@@ -406,6 +407,7 @@ export function RootComposeMobileRecents({
   showCreatingRow,
   threads,
 }: RootComposeMobileRecentsProps) {
+  const t = useTranslate();
   const [collapsedThreadIdList, setCollapsedThreadIdList] = useAtom(
     mobileRecentsCollapsedThreadIdsAtom,
   );
@@ -465,7 +467,7 @@ export function RootComposeMobileRecents({
           id="root-compose-mobile-recents"
           className={CHROME_SECTION_LABEL_CLASS}
         >
-          Recent
+          {t("Recent")}
         </h2>
         <OverflowFade placement="below" tone="background" size="sm" />
       </div>

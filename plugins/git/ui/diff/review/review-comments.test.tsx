@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderSlot } from "@pult/plugin-sdk/testing/app";
 import type { ExperimentalDiffLineCommentRequest } from "@pult/plugin-sdk";
+import { DiffLanguageContext } from "@pult/shared-ui/git-diff/files-view";
 import { DiffReviewBar } from "./DiffReviewBar.js";
 import {
   DiffReviewProvider,
@@ -480,6 +481,137 @@ describe("DiffReviewBar", () => {
       },
     );
   }
+
+  function renderEditors(
+    send: (args: unknown) => Promise<unknown>,
+    language: "en" | "ru" = "en",
+  ) {
+    function Review() {
+      return (
+        <DiffLanguageContext.Provider value={language}>
+          <LiveCommentBoxes threadId={THREAD} />
+          <DiffReviewBar threadId={THREAD} environmentId={null} />
+        </DiffLanguageContext.Provider>
+      );
+    }
+    return renderSlot(
+      { component: Review },
+      {},
+      { sdk: { threads: { send } } as never },
+    );
+  }
+
+  it.each([
+    ["ru", "Комментарии (2)", "Отправить в тред"],
+    ["en", "2 comments", "Send to thread"],
+  ] as const)(
+    "включает в общую отправку открытые правки и новый текст, пропускает стёртый (%s)",
+    async (language, count, label) => {
+      const first = seedComment("Прежний текст");
+      const second = seedComment("", { path: "beta.ts" });
+      const third = seedComment("Убрать", { path: "gamma.ts" });
+      const send = vi.fn(async () => ({ delivery: "queued" }));
+      renderEditors(send, language);
+      const [edited, added, cleared] = screen.getAllByRole("textbox");
+      fireEvent.change(edited, { target: { value: "Поправка" } });
+      fireEvent.change(added, { target: { value: "Добавление" } });
+      fireEvent.change(cleared, { target: { value: "  " } });
+      expect(screen.getByText(count)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      expect(send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          input: [
+            {
+              type: "text",
+              text: formatReviewMessage([
+                { ...first, body: "Поправка" },
+                { ...second, body: "Добавление" },
+              ]),
+              mentions: [],
+            },
+          ],
+        }),
+      );
+      await waitFor(() => expect(getReviewComments(THREAD)).toEqual([third]));
+      expect(screen.getByRole("textbox")).toHaveProperty("value", "  ");
+      expect(screen.queryByRole("button", { name: label })).toBeNull();
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+      expect(screen.getByText(third.body)).toBeTruthy();
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    },
+  );
+
+  it.each(["успех", "ошибка"])(
+    "сохраняет правки за время запроса и удаляет только доставленные версии (%s)",
+    async (outcome) => {
+      const first = seedComment("Первая версия");
+      const second = seedComment("Вторая версия", { path: "beta.ts" });
+      const third = seedComment("Без правок", { path: "gamma.ts" });
+      let settle = () => {};
+      const send = vi.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () =>
+              outcome === "успех"
+                ? resolve({ delivery: "sent" })
+                : reject(new Error("Unavailable"));
+          }),
+      );
+      renderEditors(send);
+      const editor = screen.getAllByRole("textbox")[0];
+      fireEvent.change(editor, { target: { value: "В отправке" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send to thread" }));
+      expect(editor).toHaveProperty("readOnly", false);
+      fireEvent.change(editor, { target: { value: "Новая правка" } });
+      fireEvent.keyDown(editor, { key: "Enter" });
+      expect(send).toHaveBeenCalledOnce();
+      act(() => updateReviewCommentBody(THREAD, second.id, "Другая правка"));
+      await act(async () => settle());
+      expect(editor).toHaveProperty("value", "Новая правка");
+      expect(
+        screen.getByText(outcome === "успех" ? "2 comments" : "3 comments"),
+      ).toBeTruthy();
+      cleanup();
+      simulateReload();
+      expect(getReviewComments(THREAD)).toEqual([
+        { ...first, body: "Новая правка" },
+        { ...second, body: "Другая правка" },
+        ...(outcome === "успех" ? [] : [third]),
+      ]);
+    },
+  );
+
+  it("отмена восстанавливает сохранённый текст и удаляет новый комментарий из пакета", async () => {
+    const saved = seedComment("Сохранённый текст");
+    seedComment("", { path: "beta.ts" });
+    const rendered = renderEditors(vi.fn());
+    const [existing, added] = screen.getAllByRole("textbox");
+    fireEvent.change(existing, { target: { value: "Отменить" } });
+    fireEvent.change(added, { target: { value: "Удалить" } });
+    fireEvent.keyDown(added, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(getReviewComments(THREAD)).toEqual([saved]);
+    fireEvent.click(screen.getByRole("button", { name: /Edit comment/ }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "В новый тред" },
+    });
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "More review actions" }),
+      { button: 0, ctrlKey: false },
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Send to new thread" }),
+    );
+    expect(rendered.navigateCalls).toContainEqual({
+      method: "toCompose",
+      options: expect.objectContaining({
+        initialPrompt: formatReviewMessage([
+          { ...saved, body: "В новый тред" },
+        ]),
+      }),
+    });
+    expect(getReviewComments(THREAD)).toEqual([]);
+  });
 
   it("ничего не показывает без комментариев", () => {
     const { container } = renderBar(vi.fn());

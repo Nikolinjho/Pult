@@ -18,6 +18,7 @@ import { SecondaryPanelHostLayoutContext } from "./SecondaryPanelHostLayoutConte
 import { Panel, PanelGroup } from "react-resizable-panels";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { LanguageContext } from "@/lib/i18n";
 import {
   createGitDiffFixedPanelTab,
   createPluginPageFixedPanelTab,
@@ -37,6 +38,11 @@ import {
   ThreadSecondaryPanel,
   type SecondaryPanelRenderableTab,
 } from "./ThreadSecondaryPanel";
+
+vi.mock(
+  "react-resizable-panels",
+  () => import("@/test/react-resizable-panels-browser"),
+);
 
 const fullScreenShortcut = vi.hoisted(() => ({
   current: null as AppShortcutPresentation | null,
@@ -781,7 +787,7 @@ describe("ThreadSecondaryPanel hide control glyph", () => {
 });
 
 describe("ThreadSecondaryPanel resize boundary", () => {
-  it("keeps the panel seam visible while the clipped panel surface moves", () => {
+  it("показывает границу и включает её в обход по Tab", () => {
     const view = renderPanel({
       isConversationCollapsed: false,
       onToggleConversationCollapse: noop,
@@ -793,8 +799,57 @@ describe("ThreadSecondaryPanel resize boundary", () => {
     const seam = boundary.querySelector(
       "span:not([data-panel-resize-hit-target])",
     );
-    expect(boundary.tabIndex).toBe(-1);
+    expect(boundary.tabIndex).toBe(0);
+    expect(boundary.classList).toContain("focus-visible:outline-ring");
+    expect(boundary.getAttribute("aria-orientation")).toBe("vertical");
     expect(seam?.className).toContain("bg-border-seam");
+  });
+
+  it("изменяет ширину стрелками и пропускает недоступный разделитель при обходе по Tab", () => {
+    const { wrapper: Wrapper } = createQueryClientTestHarness();
+    const panel = (open: boolean, collapsed: boolean) => (
+      <Wrapper>
+        <LanguageContext.Provider value="ru">
+          <TooltipProvider>
+            <PanelGroup direction="horizontal">
+              <Panel id="main" order={1} defaultSize={50}>
+                Тред
+              </Panel>
+              <ThreadSecondaryPanel
+                activeTab={infoFixedTab}
+                fixedTabs={infoFixedTabs}
+                tabs={[]}
+                isOpen={open}
+                isConversationCollapsed={collapsed}
+                metadataContent={null}
+                onClose={noop}
+                onCollapse={noop}
+                onTabReorder={noop}
+                onOpenNewTab={noop}
+                onPanelFocus={noop}
+                onToggleConversationCollapse={noop}
+                renderAsDrawer={false}
+              />
+            </PanelGroup>
+          </TooltipProvider>
+        </LanguageContext.Provider>
+      </Wrapper>
+    );
+    const view = render(panel(true, false));
+    const boundary = screen.getByRole("separator", {
+      name: "Изменить ширину треда и правой панели",
+    });
+    boundary.focus();
+    expect(boundary.getAttribute("aria-valuenow")).not.toBeNull();
+    const before = Number(boundary.getAttribute("aria-valuenow"));
+    fireEvent.keyDown(boundary, { key: "ArrowRight" });
+    expect(Number(boundary.getAttribute("aria-valuenow"))).toBe(before + 10);
+    fireEvent.keyDown(boundary, { key: "ArrowLeft" });
+    expect(Number(boundary.getAttribute("aria-valuenow"))).toBe(before);
+    view.rerender(panel(true, true));
+    expect(boundary.tabIndex).toBe(-1);
+    view.rerender(panel(false, false));
+    expect(boundary.tabIndex).toBe(-1);
   });
 });
 

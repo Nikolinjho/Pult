@@ -284,15 +284,17 @@ export function GitDiffToolbar({
             )}
             data-testid="git-diff-toolbar-summary"
             title={
-              isFiltering
-                ? ru
-                  ? `Под фильтр подходят ${stats.filesCount} из ${totalFilesCount}${isTruncated ? "+" : ""}`
-                  : `${stats.filesCount} of ${totalFilesCount}${isTruncated ? "+" : ""} changed files match the filter`
-                : isTruncated
+              isStatsLoading
+                ? undefined
+                : isFiltering
                   ? ru
-                    ? `Показано файлов — ${stats.filesCount}. Добавлено строк — ${stats.insertions}, удалено — ${stats.deletions}`
-                    : `Showing the first ${stats.filesCount} changed file${stats.filesCount === 1 ? "" : "s"}; shown slice: ${stats.insertions} insertion${stats.insertions === 1 ? "" : "s"}, ${stats.deletions} deletion${stats.deletions === 1 ? "" : "s"}`
-                  : completeSummary
+                    ? `Под фильтр подходят ${stats.filesCount} из ${totalFilesCount}${isTruncated ? "+" : ""}`
+                    : `${stats.filesCount} of ${totalFilesCount}${isTruncated ? "+" : ""} changed files match the filter`
+                  : isTruncated
+                    ? ru
+                      ? `Показано файлов — ${stats.filesCount}. Добавлено строк — ${stats.insertions}, удалено — ${stats.deletions}`
+                      : `Showing the first ${stats.filesCount} changed file${stats.filesCount === 1 ? "" : "s"}; shown slice: ${stats.insertions} insertion${stats.insertions === 1 ? "" : "s"}, ${stats.deletions} deletion${stats.deletions === 1 ? "" : "s"}`
+                    : completeSummary
             }
           >
             {isStatsLoading ? (
@@ -345,6 +347,7 @@ export function GitDiffToolbar({
                     COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
                     "relative text-muted-foreground",
                   )}
+                  disabled={isStatsLoading}
                   aria-label={ru ? "Фильтр файлов" : "Filter files"}
                   aria-pressed={isFiltering}
                 >

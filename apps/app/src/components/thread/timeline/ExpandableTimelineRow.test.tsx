@@ -20,7 +20,56 @@ const title = {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+it.each(["Enter", " "])(
+  "возвращает фокус на заголовок без прокрутки при раскрытии предпросмотра клавишей %j",
+  (key) => {
+    render(
+      <ExpandableTimelineRow
+        title={title}
+        titleContent="Команда"
+        collapsedPreview="Итог"
+        renderBody={() => <button type="button">Переносить строки</button>}
+      />,
+    );
+    const header = screen.getByRole("button", { name: "Команда" });
+    const preview = screen.getByRole("button", { name: "Итог" });
+    const focus = vi.spyOn(header, "focus");
+    act(() => preview.focus());
+
+    fireEvent.keyDown(preview, { key });
+
+    expect(screen.queryByText("Итог")).toBeNull();
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(header);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  },
+);
+
+it("при автоматическом раскрытии не забирает фокус с другого элемента", () => {
+  const row = (autoExpanded: boolean) => (
+    <>
+      <input />
+      <ExpandableTimelineRow
+        title={title}
+        titleContent="Команда"
+        autoExpanded={autoExpanded}
+        collapsedPreview="Итог"
+        renderBody={() => "Вывод команды"}
+      />
+    </>
+  );
+  const view = render(row(false));
+  const input = screen.getByRole("textbox");
+  input.focus();
+
+  view.rerender(row(true));
+
+  expect(screen.getByText("Вывод команды")).toBeTruthy();
+  expect(document.activeElement).toBe(input);
 });
 
 it("settles a refreshed automatic group without retaining or animating its stale body", () => {

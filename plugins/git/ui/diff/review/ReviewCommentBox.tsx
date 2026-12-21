@@ -1,5 +1,5 @@
 import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { Icon } from "@pult/shared-ui/icon";
@@ -9,10 +9,12 @@ import { formatReviewCommentLocation } from "./review-comments-format.js";
 import {
   isSubmittableReviewComment,
   removeReviewComments,
+  setReviewCommentDraft,
   setReviewCommentEditing,
   updateReviewCommentBody,
   useIsReviewCommentEditing,
   usePendingReviewSend,
+  useReviewCommentDraft,
   type DiffReviewComment,
 } from "./review-comments-store.js";
 import { useSendReviewComments } from "./useSendReviewComments.js";
@@ -43,7 +45,7 @@ function ReviewCommentEditor({
   comment: DiffReviewComment;
 }) {
   const ru = useDiffLanguage() === "ru";
-  const [draft, setDraft] = useState(comment.body);
+  const draft = useReviewCommentDraft(comment);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isNew = !isSubmittableReviewComment(comment);
   const isPointerCoarse = usePointerCoarse();
@@ -67,7 +69,7 @@ function ReviewCommentEditor({
     setReviewCommentEditing(comment.id, false);
   };
   const submit = () => {
-    if (hasText) void send([{ ...comment, body: draft }]);
+    if (hasText) void send([comment]);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
@@ -91,7 +93,9 @@ function ReviewCommentEditor({
       <Textarea
         ref={textareaRef}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) =>
+          setReviewCommentDraft(comment.id, event.target.value)
+        }
         onKeyDown={handleKeyDown}
         placeholder={ru ? "Написать в этот тред" : "Message this thread"}
         aria-label={
@@ -100,7 +104,6 @@ function ReviewCommentEditor({
             : `Comment on ${formatReviewCommentLocation(comment)}`
         }
         enterKeyHint={isPointerCoarse ? "enter" : "send"}
-        readOnly={isSending}
         rows={3}
         className="min-h-16 resize-y bg-background text-xs"
       />

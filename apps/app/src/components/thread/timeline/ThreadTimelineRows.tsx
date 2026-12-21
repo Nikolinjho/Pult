@@ -1165,7 +1165,7 @@ function TimelineSystemDetailBlock({
       streaming={streaming}
       className="overflow-hidden rounded-lg border border-border bg-card"
     >
-      <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-xs leading-tight text-subtle-foreground opacity-70">
+      <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-xs leading-tight text-subtle-foreground">
         {detail}
       </pre>
     </TimelineDetailScroll>
@@ -1703,7 +1703,8 @@ function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
   );
 }
 
-export const PAST_ROW_DIM_CLASS_NAME = "opacity-40";
+export const PAST_ROW_DIM_CLASS_NAME =
+  "text-readback-foreground [&_.text-foreground]:text-readback-foreground [&_.text-muted-foreground]:text-subtle-foreground";
 
 export function pastRowDimClassName({
   activeLatestBundleId,

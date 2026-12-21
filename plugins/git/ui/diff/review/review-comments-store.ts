@@ -39,7 +39,7 @@ const NO_PENDING_COMMENTS: ReadonlySet<string> = new Set();
 
 const cache = new Map<string, readonly DiffReviewComment[]>();
 const pendingSends = new Map<string, ReadonlySet<string>>();
-const editingIds = new Set<string>();
+const editors = new Map<string, string | null>();
 const listeners = new Set<() => void>();
 let editingVersion = 0;
 
@@ -214,7 +214,7 @@ export function removeReviewComments(
       ? current.filter((comment) => !ids.has(comment.id))
       : current,
   );
-  for (const id of ids) editingIds.delete(id);
+  for (const id of ids) editors.delete(id);
 }
 
 export function restoreReviewComments(
@@ -229,11 +229,38 @@ export function restoreReviewComments(
 }
 
 export function setReviewCommentEditing(id: string, editing: boolean): void {
-  if (editingIds.has(id) === editing) return;
-  if (editing) editingIds.add(id);
-  else editingIds.delete(id);
+  if (editors.has(id) === editing) return;
+  if (editing) editors.set(id, null);
+  else editors.delete(id);
   editingVersion += 1;
   notify();
+}
+
+export function setReviewCommentDraft(id: string, body: string): void {
+  editors.set(id, body);
+  editingVersion += 1;
+  notify();
+}
+
+function withDraft(comment: DiffReviewComment): DiffReviewComment {
+  const body = editors.get(comment.id);
+  return body == null || body === comment.body ? comment : { ...comment, body };
+}
+
+export function useReviewCommentDraft(comment: DiffReviewComment): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => editors.get(comment.id) ?? comment.body,
+    () => comment.body,
+  );
+}
+
+export function useReviewDrafts(
+  threadId: string,
+): readonly DiffReviewComment[] {
+  const comments = useReviewComments(threadId);
+  useSyncExternalStore(subscribe, getEditingVersion, getEditingVersion);
+  return comments.map(withDraft);
 }
 
 export function isSubmittableReviewComment(
@@ -255,16 +282,45 @@ export function useReviewComments(
 export function beginReviewSend(
   threadId: string,
   ids: ReadonlySet<string>,
-): boolean {
-  if (ids.size === 0 || pendingSends.has(threadId)) return false;
-  pendingSends.set(threadId, ids);
-  notify();
-  return true;
+): readonly DiffReviewComment[] {
+  if (pendingSends.has(threadId)) return EMPTY_COMMENTS;
+  const sent = getReviewComments(threadId)
+    .filter((comment) => ids.has(comment.id))
+    .map(withDraft)
+    .filter(isSubmittableReviewComment);
+  if (sent.length === 0) return EMPTY_COMMENTS;
+
+  const versions = new Map(sent.map((comment) => [comment.id, comment]));
+  pendingSends.set(threadId, new Set(versions.keys()));
+  for (const id of versions.keys()) {
+    if (editors.has(id)) editors.set(id, null);
+  }
+  setReviewComments(threadId, (current) =>
+    current.map((comment) => versions.get(comment.id) ?? comment),
+  );
+  return sent;
 }
 
-export function finishReviewSend(threadId: string): void {
+export function finishReviewSend(
+  threadId: string,
+  delivered: readonly DiffReviewComment[],
+): void {
+  const pending = pendingSends.get(threadId);
   pendingSends.delete(threadId);
-  notify();
+  const versions = new Set(delivered);
+  setReviewComments(threadId, (current) =>
+    current.flatMap((comment) => {
+      if (!pending?.has(comment.id)) return [comment];
+      if (editors.get(comment.id) != null) {
+        const updated = withDraft(comment);
+        editors.set(comment.id, null);
+        return [updated];
+      }
+      if (!versions.has(comment)) return [comment];
+      editors.delete(comment.id);
+      return [];
+    }),
+  );
 }
 
 export function usePendingReviewSend(threadId: string): ReadonlySet<string> {
@@ -284,13 +340,16 @@ function getEditingVersion(): number {
 }
 
 export function useIsReviewCommentEditing(comment: DiffReviewComment): boolean {
-  useSyncExternalStore(subscribe, getEditingVersion, getEditingVersion);
-  return editingIds.has(comment.id) || !isSubmittableReviewComment(comment);
+  return useSyncExternalStore(
+    subscribe,
+    () => editors.has(comment.id) || !isSubmittableReviewComment(comment),
+    () => !isSubmittableReviewComment(comment),
+  );
 }
 
 export function resetReviewCommentsStoreForTests(): void {
   cache.clear();
   pendingSends.clear();
-  editingIds.clear();
+  editors.clear();
   editingVersion = 0;
 }

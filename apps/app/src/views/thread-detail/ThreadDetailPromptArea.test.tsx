@@ -42,6 +42,7 @@ import {
   usePromptDraftController,
   type PromptDraftController,
 } from "@/hooks/usePromptDraftStorage";
+import { LanguageContext } from "@/lib/i18n";
 import { PultHttpError } from "@/lib/sdk";
 import type { ExperimentalComposerSelection } from "@pult/plugin-sdk";
 import { setComposerTextEffect } from "@/lib/composer-text-effects";
@@ -244,6 +245,138 @@ describe("shared draft submission ownership", () => {
       threadId,
     });
   }
+
+  it.each([
+    ["ru", "Не удалось отправить. Текст сохранён в поле", "Отправить ещё раз"],
+    ["en", "Couldn't send. Your text is still in the field.", "Send again"],
+  ] as const)(
+    "после ошибки 503 показывает повтор над полем и отправляет исправленный текст один раз (%s)",
+    async (language, message, retryLabel) => {
+      const threadId = `thr_retry_${++nextId}`;
+      const draft = draftFor(threadId);
+      draft.setDraft({ text: "Первый вариант", mentions: [], attachments: [] });
+      const response = createDeferredPromise<void>();
+      mocks.sendMessageMutateAsync
+        .mockRejectedValueOnce(
+          new PultHttpError({
+            status: 503,
+            code: "unavailable",
+            body: null,
+            message: "Service unavailable",
+          }),
+        )
+        .mockReturnValueOnce(response.promise);
+      render(
+        <LanguageContext.Provider value={language}>
+          {buildPromptAreaElement({ thread: makeThread({ id: threadId }) })}
+        </LanguageContext.Provider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Capture plugin host" }),
+      );
+      await act(async () => {
+        await expect(mocks.composerSubmit?.()).rejects.toThrow();
+      });
+
+      const stack = within(screen.getByTestId("prompt-stack"));
+      expect(stack.getByRole("alert").textContent).toContain(message);
+      expect(mocks.toastError).not.toHaveBeenCalled();
+      const input = screen.getByRole("textbox", { name: "Composer message" });
+      expect(input).toHaveProperty("value", "Первый вариант");
+      const retry = stack.getByRole("button", { name: retryLabel });
+      fireEvent.change(input, { target: { value: "Исправленный вариант" } });
+      try {
+        fireEvent.click(retry);
+        expect(retry).toHaveProperty("disabled", true);
+        fireEvent.click(retry);
+        expect(mocks.sendMessageMutateAsync).toHaveBeenCalledTimes(2);
+        expect(mocks.sendMessageMutateAsync).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            id: threadId,
+            input: [
+              { type: "text", text: "Исправленный вариант", mentions: [] },
+            ],
+          }),
+        );
+      } finally {
+        await act(async () => response.resolve());
+      }
+      expect(stack.queryByRole("alert")).toBeNull();
+      expect(stack.queryByRole("button", { name: retryLabel })).toBeNull();
+      expect(input).toHaveProperty("value", "");
+    },
+  );
+
+  it("после второго сбоя уточнения сохраняет одну копию текста и не отправляет очередь при пустом поле", async () => {
+    const threadId = `thr_steer_${++nextId}`;
+    const draft = draftFor(threadId);
+    draft.setDraft({ text: "Уточнение", mentions: [], attachments: [] });
+    mocks.queuedMessages = [makeQueuedMessage({ threadId })];
+    mocks.sendMessageMutateAsync
+      .mockRejectedValueOnce(new Error("Сбой"))
+      .mockRejectedValueOnce(new Error("Повторный сбой"));
+    const view = openComposer(threadId);
+    await act(async () => {
+      await expect(view.modifier()).rejects.toThrow();
+    });
+
+    const retry = screen.getByRole("button", { name: "Send again" });
+    await act(async () => {
+      fireEvent.click(retry);
+    });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(draft.getCurrent().text).toBe("Уточнение");
+    expect(mocks.sendMessageMutateAsync).toHaveBeenCalledTimes(2);
+    expect(mocks.sendMessageMutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: "steer-if-active" }),
+    );
+    act(() => draft.clear());
+    expect(retry).toHaveProperty("disabled", true);
+    fireEvent.click(retry);
+    expect(mocks.sendQueuedMessageMutateAsync).not.toHaveBeenCalled();
+    expect(mocks.sendMessageMutateAsync).toHaveBeenCalledTimes(2);
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it("не предлагает немедленную отправку вместо неудачной отложенной", async () => {
+    const threadId = `thr_later_${++nextId}`;
+    const draft = draftFor(threadId);
+    draft.setDraft({ text: "На потом", mentions: [], attachments: [] });
+    const view = openComposer(threadId);
+    mocks.sendMessageMutateAsync.mockRejectedValueOnce(new Error("Сбой"));
+    await act(async () => {
+      await expect(
+        view.ordinary({ sendAt: Date.now() + 60_000 }),
+      ).rejects.toThrow();
+    });
+    expect(draft.getCurrent().text).toBe("На потом");
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+    expect(mocks.toastError).toHaveBeenCalledOnce();
+  });
+
+  it("оставляет ошибку в своём треде до успешной отправки из другого поля того же треда", async () => {
+    const threadId = `thr_shared_${++nextId}`;
+    draftFor(threadId).setDraft({
+      text: "Черновик",
+      mentions: [],
+      attachments: [],
+    });
+    const first = openComposer(threadId);
+    const second = openComposer(threadId);
+    const other = openComposer(`${threadId}_other`);
+    mocks.sendMessageMutateAsync.mockRejectedValueOnce(new Error("Сбой"));
+    await act(async () => {
+      await expect(first.ordinary()).rejects.toThrow();
+    });
+    expect(within(first.container).getByRole("alert")).toBeTruthy();
+    expect(within(second.container).getByRole("alert")).toBeTruthy();
+    expect(within(other.container).queryByRole("alert")).toBeNull();
+    await act(async () => {
+      await second.ordinary();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.sendMessageMutateAsync).toHaveBeenCalledTimes(2);
+  });
 
   describe.each(["same callback", "remount", "sibling"])("%s", (lifetime) => {
     it.each([

@@ -49,6 +49,7 @@ import {
   historyProjectFilterAtom,
   historyTimeRangeAtom,
 } from "@/lib/command-palette/palette-preferences";
+import { useTranslate } from "@/lib/i18n";
 import { getSettingsRoutePath, getThreadRoutePath } from "@/lib/route-paths";
 import { PaletteStatusMessage } from "./ThreadSearchPalettePlaceholder";
 import { PaletteCursor, PaletteShell } from "./PaletteShell";
@@ -220,6 +221,7 @@ export function HistorySearchPaletteMode({
   onExit: () => void;
   runAfterClose: (run: () => void) => void;
 }) {
+  const t = useTranslate();
   const listId = useId();
   const optionIdPrefix = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -291,6 +293,7 @@ export function HistorySearchPaletteMode({
         ? null
         : index.data,
   });
+  if (rows.length === 0 && highlightedIndex !== 0) setHighlightedIndex(0);
   const activeIndex =
     rows.length === 0 ? -1 : Math.min(highlightedIndex, rows.length - 1);
   const scrollOnNextHighlightRef = useRef(false);
@@ -377,11 +380,13 @@ export function HistorySearchPaletteMode({
       activeDescendantId={
         activeIndex < 0 ? undefined : `${optionIdPrefix}-${activeIndex}`
       }
-      inputDescription="Enter opens the thread at that message. Use Escape to return to commands."
-      inputLabel={HISTORY_SEARCH_INPUT.label}
+      inputDescription={t(
+        "Enter opens the thread at that message. Use Escape to return to commands.",
+      )}
+      inputLabel={t(HISTORY_SEARCH_INPUT.label)}
       inputRef={inputRef}
       listId={listId}
-      listLabel="History search results"
+      listLabel={t("History search results")}
       listRef={listRef}
       modeChip={historySearchModeChip(onExit, isCompact)}
       onInputChange={(value) => {
@@ -390,7 +395,7 @@ export function HistorySearchPaletteMode({
         if (listRef.current !== null) listRef.current.scrollTop = 0;
       }}
       onInputKeyDown={handleInputKeyDown}
-      placeholder={HISTORY_SEARCH_INPUT.placeholder}
+      placeholder={t(HISTORY_SEARCH_INPUT.placeholder)}
       value={query}
       toolbar={
         <div className="border-b border-border bg-background" data-history-search-toolbar>
@@ -446,7 +451,7 @@ export function HistorySearchPaletteMode({
       }
     >
       {emptyMessage !== null ? (
-        <PaletteStatusMessage>{emptyMessage}</PaletteStatusMessage>
+        <PaletteStatusMessage>{t(emptyMessage)}</PaletteStatusMessage>
       ) : (
         rows.map((row, rowIndex) => (
           <div

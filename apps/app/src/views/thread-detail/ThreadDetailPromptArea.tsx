@@ -82,7 +82,11 @@ import {
   type SessionOptionChoices,
 } from "@/components/pickers/SessionOptionsMenu";
 import { useThreadSessionOptionChoices } from "./useThreadSessionOptionChoices";
-import { useDraftSubmission } from "./useDraftSubmission";
+import { draftSendError, useDraftSubmission } from "./useDraftSubmission";
+import { useComposerEditorBridge } from "@/lib/composer-editor-registry";
+import { useTranslate } from "@/lib/i18n";
+import { PromptBannerActionButton } from "@pult/shared-ui/prompt-banner-actions";
+import { PromptStackCard } from "@/components/promptbox/banner/PromptStackCard";
 import {
   LazyQueuedMessagesList,
   QueuedMessagesPendingCard,
@@ -128,10 +132,7 @@ import {
   useThreadPromptHistory,
 } from "@/hooks/queries/thread-panel-queries";
 import { useThreadDefaultExecutionOptions } from "@/hooks/queries/thread-default-execution-options-query";
-import {
-  getMutationErrorMessage,
-  reportMutationError,
-} from "@/lib/mutation-errors";
+import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { promptHistoryEntriesToDrafts } from "@/lib/prompt-history";
 import { usePromptHistoryEnabled } from "@/hooks/usePromptHistoryEnabled";
 import { getThreadRoutePath } from "@/lib/route-paths";
@@ -173,6 +174,35 @@ import {
 
 const ignoreReportedSubmitError = () => {};
 const ignorePermissionModeChange = () => {};
+
+function DraftSendFailure({
+  storageKey,
+  disabled,
+  onRetry,
+}: {
+  storageKey: string;
+  disabled: boolean;
+  onRetry: () => Promise<void>;
+}) {
+  const t = useTranslate();
+  const editor = useComposerEditorBridge(storageKey);
+  return (
+    <PromptStackCard>
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 text-xs">
+        <span role="alert" className="text-destructive-text">
+          {t("Couldn't send. Your text is still in the field.")}
+        </span>
+        <PromptBannerActionButton
+          className="ml-auto max-md:pointer-coarse:min-h-11"
+          disabled={disabled || editor?.state.isSubmittingBlocked}
+          onClick={() => void onRetry().catch(ignoreReportedSubmitError)}
+        >
+          {t("Send again")}
+        </PromptBannerActionButton>
+      </div>
+    </PromptStackCard>
+  );
+}
 
 export interface ThreadDetailSentMessageEdit {
   draft: PromptDraftState;
@@ -626,9 +656,11 @@ export function ThreadDetailPromptArea({
     inlineDraft: inlineEditingQueuedMessage?.draft ?? null,
     inlineSessionRef: inlineDraftSessionRef,
   });
-  const { isSubmitting: isDraftSubmitting, submitDraft } = useDraftSubmission(
-    promptDraft.storageKey,
-  );
+  const {
+    isSubmitting: isDraftSubmitting,
+    failedAction,
+    submitDraft,
+  } = useDraftSubmission(promptDraft.storageKey);
   const subscribeInlineQueuedDraft = useComposerHostDraftNotifier(
     inlineEditingQueuedMessage?.draft ?? null,
   );
@@ -1341,7 +1373,8 @@ export function ThreadDetailPromptArea({
   );
 
   const submitFollowUpDraft = useCallback(
-    async ({ sendAt, pluginSubmission }: ComposerSubmitExtras = {}) => {
+    async (extras: ComposerSubmitExtras = {}) => {
+      const { sendAt, pluginSubmission } = extras;
       const submittedDraft = promptDraft.getCurrent();
       if (startHandoffFromCommand(submittedDraft)) {
         return;
@@ -1387,12 +1420,6 @@ export function ThreadDetailPromptArea({
       const sendAtFields = sendAt === undefined ? {} : { sendAt };
       const pluginSubmissionFields =
         pluginSubmission === undefined ? {} : { pluginSubmission };
-      const failureMessage = isQueuingMessage
-        ? "Failed to queue message"
-        : "Failed to send message";
-      const failureLifecycleOperation = isQueuingMessage
-        ? "queue_message"
-        : "send_message";
       try {
         await sendPromptDraft(promptDraft, submittedDraft, async () => {
           const request = buildAutoFollowUpRequest({
@@ -1414,11 +1441,11 @@ export function ThreadDetailPromptArea({
         });
         clearBottomFailures();
       } catch (nextError) {
-        throw reportMutationError({
-          error: nextError,
-          fallbackMessage: failureMessage,
-          lifecycleOperation: failureLifecycleOperation,
-        });
+        throw draftSendError(
+          nextError,
+          isQueuingMessage ? "queue" : "send",
+          extras,
+        );
       }
     },
     [
@@ -1442,7 +1469,8 @@ export function ThreadDetailPromptArea({
     [submitDraft, submitFollowUpDraft],
   );
   const handleModifierSubmit = useCallback(
-    async ({ sendAt, pluginSubmission }: ComposerSubmitExtras = {}) => {
+    async (extras: ComposerSubmitExtras = {}) => {
+      const { sendAt, pluginSubmission } = extras;
       if (!canSubmitModifierShortcut) {
         throw new Error("There is nothing to send right now.");
       }
@@ -1480,11 +1508,7 @@ export function ThreadDetailPromptArea({
                 );
                 clearBottomFailures();
               } catch (nextError) {
-                throw reportMutationError({
-                  error: nextError,
-                  fallbackMessage: "Failed to send message",
-                  lifecycleOperation: "send_message",
-                });
+                throw draftSendError(nextError, "steer", extras);
               }
             },
           );
@@ -1528,7 +1552,8 @@ export function ThreadDetailPromptArea({
   );
 
   const handleInterruptSubmit = useCallback(
-    async ({ sendAt, pluginSubmission }: ComposerSubmitExtras = {}) => {
+    async (extras: ComposerSubmitExtras = {}) => {
+      const { sendAt, pluginSubmission } = extras;
       if (sendAt !== undefined) {
         throw new Error("An interrupt can't be scheduled.");
       }
@@ -1559,11 +1584,7 @@ export function ThreadDetailPromptArea({
               );
               clearBottomFailures();
             } catch (nextError) {
-              throw reportMutationError({
-                error: nextError,
-                fallbackMessage: "Failed to interrupt and send",
-                lifecycleOperation: "send_message",
-              });
+              throw draftSendError(nextError, "interrupt", extras);
             }
           },
         );
@@ -2223,6 +2244,12 @@ export function ThreadDetailPromptArea({
   ]);
   const contextBannerKey = `thread-prompt-context-banner:${thread.id}`;
   const childThreadsBannerKey = `thread-child-threads-banner:${thread.id}`;
+  const retrySend =
+    failedAction === "steer" && canSubmitModifierShortcut
+      ? handleModifierSubmit
+      : failedAction === "interrupt" && submitMode.kind === "queue"
+        ? handleInterruptSubmit
+        : handleSend;
   const promptStack = useMemo(
     () => (
       <>
@@ -2344,9 +2371,28 @@ export function ThreadDetailPromptArea({
             threadStatus={thread.status}
           />
         )}
+        {failedAction && !shouldHideComposer && !isHandoffSelection ? (
+          <DraftSendFailure
+            storageKey={promptDraft.storageKey}
+            disabled={
+              !hasPromptDraftInput ||
+              isFollowUpSubmitting ||
+              isQueueMutationPending ||
+              bottomUploads.isAttaching ||
+              submitMode.kind === "blocked"
+            }
+            onRetry={retrySend}
+          />
+        ) : null}
       </>
     ),
     [
+      failedAction,
+      isHandoffSelection,
+      promptDraft.storageKey,
+      hasPromptDraftInput,
+      bottomUploads.isAttaching,
+      retrySend,
       queueExpanded,
       setQueueExpanded,
       childThreadsBannerKey,

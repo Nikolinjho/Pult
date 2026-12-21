@@ -38,7 +38,7 @@ export function useGitDiffPanelState({
   pendingSequence,
   onClearPendingIntent,
 }: UseGitDiffPanelStateParams) {
-  const [selectedGitDiffSelection, setSelectedGitDiffSelection] = useDiffState(
+  const [savedGitDiffSelection, setSelectedGitDiffSelection] = useDiffState(
     selections,
     panelId,
   );
@@ -48,6 +48,10 @@ export function useGitDiffPanelState({
   );
   const [gitDiffFilters, setGitDiffFilters] = useDiffState(filters, panelId);
 
+  const selectedGitDiffSelection =
+    pendingScrollPath !== null
+      ? null
+      : (pendingCommitSha ?? savedGitDiffSelection);
   const gitDiffTarget = useMemo(
     () =>
       buildGitDiffTarget(selectedGitDiffSelection, requestedMergeBaseBranch),

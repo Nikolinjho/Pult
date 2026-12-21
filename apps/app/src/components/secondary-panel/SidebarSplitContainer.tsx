@@ -11,8 +11,11 @@ import {
 import { useAtomValue } from "jotai";
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { paneSizeFromKey } from "@pult/shared-ui/pane-resize-handle";
+import { useTranslate } from "@/lib/i18n";
 import type { SplitDropTarget } from "@/lib/split-drag";
 import {
+  clampSplitPairFraction,
   computePaneRects,
   countPanes,
   listPanes,
@@ -657,6 +660,8 @@ function SidebarSplitTrackTree(props: SidebarSplitTrackTreeProps) {
             <SidebarSplitDivider
               boundaryIndex={index}
               childCount={node.children.length}
+              beforeSize={node.sizes[index - 1] ?? 1}
+              afterSize={node.sizes[index] ?? 1}
               dir={node.dir}
               hidden={props.maximizedPaneId !== null}
               onResize={(fraction) =>
@@ -817,7 +822,14 @@ function SidebarSplitLeaf(props: SidebarSplitLeafProps) {
   );
 }
 
+const PAIR_PERCENT_LIMITS = {
+  min: clampSplitPairFraction(0) * 100,
+  max: clampSplitPairFraction(1) * 100,
+};
+
 function SidebarSplitDivider({
+  beforeSize,
+  afterSize,
   boundaryIndex,
   childCount,
   dir,
@@ -826,6 +838,8 @@ function SidebarSplitDivider({
   onResizeDragChange,
   onPreviewResize,
 }: {
+  beforeSize: number;
+  afterSize: number;
   boundaryIndex: number;
   childCount: number;
   dir: "row" | "col";
@@ -834,7 +848,9 @@ function SidebarSplitDivider({
   onResizeDragChange: (cursor: SidebarSplitResizeCursor | null) => void;
   onPreviewResize: (fraction: number | null) => void;
 }) {
+  const t = useTranslate();
   const horizontal = dir === "row";
+  const percent = Math.round((beforeSize / (beforeSize + afterSize)) * 100);
   const finishResizeRef = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
@@ -960,12 +976,36 @@ function SidebarSplitDivider({
       aria-hidden={hidden || undefined}
       aria-label={
         horizontal
-          ? "Resize right panel panes"
-          : "Resize stacked right panel panes"
+          ? t("Resize right panel panes")
+          : t("Resize stacked right panel panes")
       }
       aria-orientation={horizontal ? "vertical" : "horizontal"}
+      aria-valuemin={PAIR_PERCENT_LIMITS.min}
+      aria-valuemax={PAIR_PERCENT_LIMITS.max}
+      aria-valuenow={percent}
+      aria-valuetext={`${percent}%`}
+      tabIndex={hidden ? -1 : 0}
+      onKeyDown={(event) => {
+        if (
+          hidden ||
+          finishResizeRef.current !== null ||
+          event.defaultPrevented
+        )
+          return;
+        const next = paneSizeFromKey({
+          key: event.key,
+          axis: horizontal ? "x" : "y",
+          size: percent,
+          pane: "before",
+          limits: PAIR_PERCENT_LIMITS,
+          step: 10,
+        });
+        if (next === null) return;
+        event.preventDefault();
+        if (next !== percent) onResize(next / 100);
+      }}
       className={cn(
-        "group relative z-[25] shrink-0 bg-border-seam transition-colors hover:bg-ring/40 data-[dragging]:bg-ring/40",
+        "group relative z-[25] shrink-0 bg-border-seam transition-colors hover:bg-ring/40 focus-visible:outline-2 focus-visible:outline-ring data-[dragging]:bg-ring/40",
         MACOS_APP_REGION_NO_DRAG_CLASS,
         "pointer-events-auto",
         hidden && "invisible pointer-events-none",

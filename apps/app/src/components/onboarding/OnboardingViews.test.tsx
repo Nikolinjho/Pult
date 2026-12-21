@@ -555,7 +555,7 @@ describe("AgentStep progress", () => {
     });
   });
 
-  it("drops subtitles the button already says and keeps informative ones", () => {
+  it("показывает статус установки рядом с кнопкой и сохраняет сведения об аккаунте", () => {
     renderAgents([
       agent("claude-code", {
         status: "signIn",
@@ -577,7 +577,7 @@ describe("AgentStep progress", () => {
 
     expect(hasSubtitle("claude-code")).toBe(false);
     expect(hasSubtitle("pi")).toBe(false);
-    expect(hasSubtitle("codex")).toBe(false);
+    expect(within(rowOf("codex")).getByText("Not installed")).toBeTruthy();
     expect(hasSubtitle("cursor")).toBe(true);
     expect(hasSubtitle("amp")).toBe(true);
     within(
@@ -585,9 +585,7 @@ describe("AgentStep progress", () => {
     ).getByRole("button", { name: "Sign in" });
     expect(screen.getByText("me@example.com · Pro")).toBeTruthy();
     expect(screen.getByText("Update needed")).toBeTruthy();
-    expect(
-      screen.queryByText(/not signed in|Not installed|no model/u),
-    ).toBeNull();
+    expect(screen.queryByText(/not signed in|no model/u)).toBeNull();
   });
 
   it("leaves a ready agent without account detail to its Ready label", () => {

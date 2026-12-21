@@ -12,13 +12,16 @@ import {
 import { PultRequestTimeoutError } from "@pult/sdk/browser";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
-import { makeHost } from "@pult/test-helpers/domain-fixtures";
+import { makeHost, makeProviderInfo } from "@pult/test-helpers/domain-fixtures";
+import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
+import { LanguageContext } from "@/lib/i18n";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppToasterView } from "@/components/AppToasterView";
 import { appToast } from "@/components/ui/app-toast";
 import { APP_OVERLAY_LAYER } from "@/components/ui/app-overlay-layers";
 import { hostsQueryOptions } from "@/hooks/queries/host-queries";
+import { QuickCreateProjectProvider } from "@/hooks/useQuickCreateProject";
 import {
   hostProviderStateQueryKey,
   pluginCatalogSearchQueryKey,
@@ -34,6 +37,7 @@ import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { OnboardingFlow } from "./OnboardingFlow";
 
 const sdkCalls = vi.hoisted(() => [] as string[]);
+const sdkAnswers = vi.hoisted(() => new Map<string, () => Promise<unknown>>());
 const providerStateAnswers = vi.hoisted(
   () => new Map<string, () => Promise<unknown>>(),
 );
@@ -50,6 +54,8 @@ vi.mock("@/lib/sdk", () => ({
             get: (_area, method) => (args?: { providerId?: string }) => {
               const call = `${String(area)}.${String(method)}`;
               sdkCalls.push(call);
+              const reply = sdkAnswers.get(call);
+              if (reply) return reply();
               if (call === "system.providerStates") {
                 providerStateCalls.push(args?.providerId);
                 const answer = providerStateAnswers.get(args?.providerId ?? "");
@@ -85,7 +91,8 @@ function agentLoadFailures(): unknown[] {
 function catalogEntry(id: string): SystemProviderCatalogEntry {
   return {
     id,
-    displayName: id === "claude-code" ? "Claude Code" : "Codex",
+    displayName:
+      id === "claude-code" ? "Claude Code" : id === "codex" ? "Codex" : id,
     pluginId: `provider-${id}`,
     pluginName: id,
     pluginEnabled: true,
@@ -102,7 +109,7 @@ function providerState(
 ): SystemProviderState {
   return {
     providerId,
-    displayName: providerId === "claude-code" ? "Claude Code" : "Codex",
+    displayName: catalogEntry(providerId).displayName,
     status: "ready",
     statusMessage: null,
     accountEmail: null,
@@ -125,19 +132,24 @@ function renderFlow({
   catalog,
   cachedStates,
   hostStatus = "connected",
+  language = "en",
 }: {
   initialStep: OnboardingStepId;
   onClose?: () => void;
   catalog?: string[];
   cachedStates?: SystemProviderState[];
-  hostStatus?: "connected" | "disconnected";
+  hostStatus?: "connected" | "disconnected" | null;
+  language?: "en" | "ru";
 }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  queryClient.setQueryData(hostsQueryOptions(false).queryKey, [
-    makeHost({ id: "host_1", name: "bee", status: hostStatus }),
-  ]);
+  queryClient.setQueryData(
+    hostsQueryOptions(false).queryKey,
+    hostStatus === null
+      ? []
+      : [makeHost({ id: "host_1", name: "bee", status: hostStatus })],
+  );
   if (catalog !== undefined) {
     queryClient.setQueryData(
       systemProviderCatalogQueryKey(),
@@ -154,12 +166,16 @@ function renderFlow({
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <TooltipProvider>
-          <OnboardingFlow
-            initialStep={initialStep}
-            entry="first_run"
-            closing={closing}
-            onClose={onClose}
-          />
+          <LanguageContext.Provider value={language}>
+            <QuickCreateProjectProvider>
+              <OnboardingFlow
+                initialStep={initialStep}
+                entry="first_run"
+                closing={closing}
+                onClose={onClose}
+              />
+            </QuickCreateProjectProvider>
+          </LanguageContext.Provider>
         </TooltipProvider>
       </MemoryRouter>
     </QueryClientProvider>
@@ -234,11 +250,229 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   sdkCalls.length = 0;
+  sdkAnswers.clear();
   providerStateAnswers.clear();
   providerStateCalls.length = 0;
 });
 
 describe("OnboardingFlow", () => {
+  it("предлагает пропустить импорт без компьютера и завершает мастер", () => {
+    const onClose = vi.fn();
+    renderFlow({
+      initialStep: "projects",
+      hostStatus: null,
+      language: "ru",
+      onClose,
+    });
+
+    expect(screen.getByText("Компьютер не подключён")).toBeTruthy();
+    expect(screen.queryByText(/Ищем недавние/u)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Выбрать папку" })).toBeNull();
+    expect(button(/^Проверить снова$/u).disabled).toBe(false);
+    fireEvent.click(button(/^Пропустить импорт$/u));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("projects");
+    expect(sdkCalls).not.toContain("hosts.experimental_discoverRepos");
+    expect(recordTelemetryEvent).toHaveBeenCalledWith({
+      name: "onboarding_finished",
+      properties: {
+        entry: "first_run",
+        last_step: "projects",
+        outcome: "skipped",
+      },
+    });
+  });
+
+  it("при потере связи позволяет пропустить импорт во время повторной проверки", async () => {
+    const onClose = vi.fn();
+    renderFlow({
+      initialStep: "projects",
+      hostStatus: "disconnected",
+      onClose,
+    });
+    fireEvent.click(button(/^Check again$/u));
+    await waitFor(() => expect(button(/^Checking…$/u).disabled).toBe(true));
+    fireEvent.click(button(/^Skip import$/u));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("projects");
+    expect(sdkCalls).not.toContain("hosts.experimental_discoverRepos");
+  });
+
+  it("повторно запрашивает компьютеры и ищет проекты после подключения", async () => {
+    renderFlow({ initialStep: "projects", hostStatus: null });
+    expect(screen.getByText("No computer connected")).toBeTruthy();
+    expect(button(/^Skip import$/u).disabled).toBe(false);
+    sdkAnswers.set("hosts.list", async () => [
+      makeHost({ id: "host_1", status: "connected" }),
+    ]);
+    sdkAnswers.set("hosts.experimental_discoverRepos", async () => ({
+      repos: [],
+      truncated: false,
+      unreadableCount: 0,
+    }));
+    fireEvent.click(button(/^Check again$/u));
+    expect(
+      await screen.findByRole("button", { name: "Scan again" }),
+    ).toBeTruthy();
+    expect(
+      sdkCalls.filter((call) => call === "hosts.experimental_discoverRepos"),
+    ).toHaveLength(1);
+    expect(screen.queryByText("Skip import")).toBeNull();
+  });
+
+  it("отличает отсутствие результата от отсутствия установки и принимает результат повторной проверки", async () => {
+    const { queryClient } = renderFlow({
+      initialStep: "agent",
+      cachedStates: [],
+      language: "ru",
+    });
+    const id = "spark";
+    await act(async () => {
+      queryClient.setQueryData(systemProviderCatalogQueryKey(), [
+        {
+          ...catalogEntry(id),
+          info: makeProviderInfo({
+            id,
+            strings: {
+              signInHint: "Login",
+              expiredHint: "Expired",
+              installUrl: "https://example.test/guide",
+            },
+          }),
+        },
+      ]);
+    });
+    const row = await waitFor(() => agentRow(id));
+    expect(within(row).getByText("Не удалось проверить агента")).toBeTruthy();
+    expect(within(row).queryByText("Не установлен")).toBeNull();
+    expect(button(/^Настроить позже$/u).disabled).toBe(false);
+    providerStateAnswers.set(id, async () => ({
+      providers: [
+        providerState(id, {
+          status: "not_installed",
+          installedVersion: null,
+          canInstall: false,
+        }),
+      ],
+    }));
+    fireEvent.click(within(row).getByRole("button", { name: "Повторить" }));
+    expect(await screen.findByText("Не установлен")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Установить" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Как установить" }).getAttribute("href"),
+    ).toBe("https://example.test/guide");
+    fireEvent.click(button(/^Настроить позже$/u));
+    expect(button(/^Агент \(пропущено\)$/u)).toBeTruthy();
+    fireEvent.click(button(/^Назад$/u));
+    expect(await screen.findByText("Не установлен")).toBeTruthy();
+  });
+
+  it("учитывает явный ответ об отсутствии установки, даже если в общем списке агента нет", async () => {
+    sdkAnswers.set("hosts.providerCliStatus", async () => ({
+      spark: { installed: false, installAction: null },
+    }));
+    renderFlow({ initialStep: "agent", catalog: ["spark"], cachedStates: [] });
+
+    expect(await screen.findByText("Not installed")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
+    expect(button(/^Set up later$/u).disabled).toBe(false);
+  });
+
+  it("снимает отметку о пропуске, если после возврата агент готов", async () => {
+    renderFlow({ initialStep: "agent", catalog: ["spark"], cachedStates: [] });
+    fireEvent.click(button(/^Set up later$/u));
+    fireEvent.click(button(/^Agent \(skipped\)$/u));
+    providerStateAnswers.set("spark", async () => ({
+      providers: [providerState("spark")],
+    }));
+    fireEvent.click(button(/^Retry$/u));
+    expect(await screen.findByText("Ready")).toBeTruthy();
+    fireEvent.click(button(/^Continue$/u));
+    expect(button(/^Agent$/u)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Agent (skipped)" }),
+    ).toBeNull();
+  });
+
+  it("не считает отключённого агента готовым и разрешает отложить настройку без выбора", async () => {
+    const { queryClient } = renderFlow({
+      initialStep: "agent",
+      cachedStates: [providerState("spark")],
+    });
+    await act(async () => {
+      queryClient.setQueryData(systemProviderCatalogQueryKey(), [
+        { ...catalogEntry("spark"), enabled: false },
+      ]);
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Set up later" }),
+    );
+    expect(button(/^Agent \(skipped\)$/u)).toBeTruthy();
+  });
+
+  it("оставляет ссылку входа при отказе от перехода и закрывает терминал только после подтверждения", async () => {
+    const session = makeTerminalSession({ id: "login" });
+    sdkAnswers.set("terminals.list", async () => ({ sessions: [] }));
+    sdkAnswers.set("terminals.create", async () => session);
+    sdkAnswers.set("terminals.output", async () => ({
+      status: "running",
+      chunks: [{ dataBase64: btoa("https://example.test/authorize") }],
+    }));
+    renderFlow({
+      initialStep: "agent",
+      language: "ru",
+      catalog: ["spark"],
+      cachedStates: [
+        providerState("spark", {
+          status: "unauthenticated",
+          loginCommand: "spark login",
+          internal_DO_NOT_USE_guidedSignIn: true,
+        }),
+      ],
+    });
+    fireEvent.click(button(/^Войти$/u));
+    const link = await screen.findByRole("link", { name: "example.test" });
+    fireEvent.click(button(/^Настроить позже$/u));
+    expect(screen.getByRole("dialog", { name: "Отменить вход?" })).toBeTruthy();
+    fireEvent.click(button(/^Остаться$/u));
+    expect(screen.getByRole("link", { name: "example.test" })).toBe(link);
+    expect(sdkCalls).not.toContain("terminals.close");
+    fireEvent.click(button(/^Настроить позже$/u));
+    fireEvent.click(button(/^Отменить вход и продолжить$/u));
+    expect(button(/^Агент \(пропущено\)$/u)).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        sdkCalls.filter((call) => call === "terminals.close"),
+      ).toHaveLength(1),
+    );
+  });
+
+  it("предупреждает о запуске входа даже при наличии другого готового агента", () => {
+    renderFlow({
+      initialStep: "agent",
+      catalog: ["spark", "frost"],
+      cachedStates: [
+        providerState("spark", {
+          status: "unauthenticated",
+          loginCommand: "spark login",
+        }),
+        providerState("frost"),
+      ],
+    });
+    fireEvent.click(button(/^Sign in$/u));
+    fireEvent.click(button(/^Continue$/u));
+    expect(
+      screen.getByRole("dialog", { name: "Cancel sign-in?" }),
+    ).toBeTruthy();
+    fireEvent.click(button(/^Stay$/u));
+    fireEvent.click(button(/^Cancel signing in to spark$/u));
+    fireEvent.click(button(/^Continue$/u));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button(/^Agent$/u)).toBeTruthy();
+    expect(recordTelemetryEvent).toHaveBeenCalledWith({
+      name: "onboarding_step_completed",
+      properties: { entry: "first_run", step: "agent" },
+    });
+  });
+
   it("не запрашивает каталог плагинов при первом запуске", () => {
     vi.stubGlobal(
       "fetch",
@@ -254,11 +488,11 @@ describe("OnboardingFlow", () => {
     ).toBeUndefined();
   });
 
-  it("offers Retry and Continue when the agent check never answers", async () => {
+  it("предлагает настроить агента позже и повторить проверку после тайм-аута", async () => {
     vi.useFakeTimers();
     renderFlow({ initialStep: "agent" });
 
-    expect(button(/Continue/u).disabled).toBe(true);
+    expect(button(/Set up later/u).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 
     await act(async () => {
@@ -266,20 +500,20 @@ describe("OnboardingFlow", () => {
     });
 
     expect(screen.getByText("Couldn't load agents")).toBeTruthy();
-    expect(button(/Continue/u).disabled).toBe(false);
+    expect(button(/Set up later/u).disabled).toBe(false);
     expect(agentLoadFailures()).toEqual(["timed_out"]);
 
     const requestsBeforeRetry = providerStateRequests();
     fireEvent.click(button(/^Retry$/u));
     expect(providerStateRequests()).toBe(requestsBeforeRetry + 1);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(button(/Continue/u).disabled).toBe(true);
+    expect(button(/Set up later/u).disabled).toBe(true);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(button(/^Retry$/u)).toBeTruthy();
-    expect(button(/Continue/u).disabled).toBe(false);
+    expect(button(/Set up later/u).disabled).toBe(false);
     expect(agentLoadFailures()).toEqual(["timed_out"]);
   });
 

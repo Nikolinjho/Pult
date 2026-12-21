@@ -80,9 +80,9 @@ function mockMobileCoarsePointer() {
   }));
 }
 
-function openDesktopMenu() {
+function openDesktopMenu(name = "Message actions") {
   fireEvent.pointerDown(
-    screen.getByRole("button", { name: "Message actions" }),
+    screen.getByRole("button", { name }),
   );
   return screen.getByRole("menu");
 }
@@ -204,7 +204,7 @@ describe("Копирование сообщения", () => {
       </LanguageContext.Provider>,
     );
     resize.reportWidth(30);
-    const menu = openDesktopMenu();
+    const menu = openDesktopMenu("Действия с сообщением");
     await act(async () => {
       fireEvent.click(
         within(menu).getByRole("menuitem", { name: "Скопировать сообщение" }),

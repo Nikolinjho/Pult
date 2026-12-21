@@ -4,7 +4,10 @@ import { OverflowFade } from "@pult/shared-ui/overflow-fade";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { PAGE_SHELL_CONTENT_STYLE } from "@/components/ui/page-shell-content-style.js";
-import { ComposerMaxHeightContext } from "@/components/promptbox/composer-max-height";
+import {
+  ComposerMaxHeightContext,
+  NewThreadOptionsTargetContext,
+} from "@/components/promptbox/composer-max-height";
 import { composerRootWithin } from "@/lib/pane-composer-focus";
 import {
   MOBILE_RECENT_LABEL_HEIGHT_PX,
@@ -48,6 +51,10 @@ function useCompactHomeMetrics(isCompact: boolean) {
   const composerRef = useRef<HTMLDivElement>(null);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const scrollContentRef = useRef<HTMLDivElement>(null);
+  const optionsSlotRef = useRef<HTMLDivElement>(null);
+  const [optionsTarget, setOptionsTarget] = useState<HTMLDivElement | null>(
+    null,
+  );
   const leadingSpacerRef = useRef<HTMLDivElement>(null);
   const bottomSpacerRef = useRef<HTMLDivElement>(null);
   const composerFadeRef = useRef<HTMLDivElement>(null);
@@ -59,6 +66,7 @@ function useCompactHomeMetrics(isCompact: boolean) {
     const composer = composerRef.current;
     const scrollViewport = scrollViewportRef.current;
     const scrollContent = scrollContentRef.current;
+    const optionsSlot = optionsSlotRef.current;
     const leadingSpacer = leadingSpacerRef.current;
     const bottomSpacer = bottomSpacerRef.current;
     const composerFade = composerFadeRef.current;
@@ -67,6 +75,7 @@ function useCompactHomeMetrics(isCompact: boolean) {
       !composer ||
       !scrollViewport ||
       !scrollContent ||
+      !optionsSlot ||
       !leadingSpacer ||
       !bottomSpacer ||
       !composerFade
@@ -74,38 +83,47 @@ function useCompactHomeMetrics(isCompact: boolean) {
       return;
     }
     const measure = () => {
+      const regionHeight = region.offsetHeight;
+      const availableHeight = regionHeight - COMPACT_HOME_CHROME_OFFSET_PX;
+      const composerHeight = composer.offsetHeight;
+      const optionsHeight = optionsSlot.offsetHeight;
+      const needsScroll =
+        composerHeight + optionsHeight + MOBILE_RECENT_ROW_HEIGHT_PX >
+        availableHeight;
+      setOptionsTarget(needsScroll ? optionsSlot : null);
+
       const composerRoot = composerRootWithin(composer);
       if (composerRoot) {
-        const surroundingHeight =
-          composer.offsetHeight - composerRoot.offsetHeight;
+        const surroundingHeight = composerHeight - composerRoot.offsetHeight;
+        const reservedHeight =
+          optionsHeight > 0 ? MOBILE_RECENT_ROW_HEIGHT_PX : 0;
         setComposerMaxHeight(
-          region.offsetHeight -
-            COMPACT_HOME_CHROME_OFFSET_PX -
-            surroundingHeight,
+          Math.max(0, availableHeight - surroundingHeight - reservedHeight),
         );
       }
-      const composerHeight = composer.offsetHeight;
-      leadingSpacer.style.height = `${getCompactHomeLeadingSpace({
-        regionHeight: region.offsetHeight,
-        composerHeight,
-      })}px`;
+      const leadingSpace = needsScroll
+        ? 0
+        : getCompactHomeLeadingSpace({ regionHeight, composerHeight });
+      leadingSpacer.style.height = `${leadingSpace}px`;
       bottomSpacer.style.height = `${composerHeight}px`;
       composerFade.hidden =
         scrollViewport.scrollHeight <= scrollViewport.clientHeight;
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    return observeSharedResize([region, composer, scrollContent], {
+    return observeSharedResize([region, composer, scrollContent, optionsSlot], {
       read: () => undefined,
       write: measure,
     });
-  }, [isCompact]);
+  }, [isCompact, optionsTarget]);
 
   return {
     regionRef,
     composerRef,
     scrollViewportRef,
     scrollContentRef,
+    optionsSlotRef,
+    optionsTarget,
     leadingSpacerRef,
     bottomSpacerRef,
     composerFadeRef,
@@ -125,6 +143,8 @@ export function RootComposeHome({
     composerRef,
     scrollViewportRef,
     scrollContentRef,
+    optionsSlotRef,
+    optionsTarget,
     leadingSpacerRef,
     bottomSpacerRef,
     composerFadeRef,
@@ -180,6 +200,11 @@ export function RootComposeHome({
                   data-testid="root-compose-compact-leading-spacer"
                 />
                 <div className={COMPACT_HOME_COLUMN_CLASS}>
+                  <div
+                    ref={optionsSlotRef}
+                    data-promptbox-shell={optionsTarget ? "" : undefined}
+                    className="flow-root"
+                  />
                   {compactScrollContent}
                   {homepageSections}
                 </div>
@@ -210,7 +235,11 @@ export function RootComposeHome({
                 <ComposerMaxHeightContext.Provider
                   value={isCompact ? composerMaxHeight : undefined}
                 >
-                  {composer}
+                  <NewThreadOptionsTargetContext.Provider
+                    value={isCompact ? optionsTarget : null}
+                  >
+                    {composer}
+                  </NewThreadOptionsTargetContext.Provider>
                 </ComposerMaxHeightContext.Provider>
               </div>
             </div>

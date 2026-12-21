@@ -725,15 +725,20 @@ export function buildSettingsSearchItems(
               !args.conditions.has(setting.when)
             )
               return [];
+            const anchor =
+              setting.anchor === undefined ? setting.title : setting.anchor;
             const description =
-              setting.anchor === null ? "" : settingDescription(setting.title);
+              anchor === null ? "" : settingDescription(setting.title);
+            const target =
+              setting.to && anchor !== null
+                ? `${setting.to}:${anchor}`
+                : setting.to ?? anchor ?? setting.title;
             return [
               {
-                anchor:
-                  setting.anchor === undefined ? setting.title : setting.anchor,
+                anchor,
                 context: t(section.label),
                 icon,
-                id: `setting:${section.id}:${setting.to ?? setting.anchor ?? setting.title}`,
+                id: `setting:${section.id}:${target}`,
                 keywords: [
                   setting.title,
                   section.label,
@@ -745,7 +750,8 @@ export function buildSettingsSearchItems(
                   ] ?? []),
                 ],
                 title:
-                  index < indexed.settings.length
+                  index < indexed.settings.length ||
+                  (section.id === "projects" && anchor !== null)
                     ? t(setting.title)
                     : setting.title,
                 to: setting.to ?? to,

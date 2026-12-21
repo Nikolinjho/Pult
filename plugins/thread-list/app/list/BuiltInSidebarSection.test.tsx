@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { DndContext } from "@dnd-kit/core";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeSidebarThread } from "../model/fixtures.js";
@@ -11,6 +12,7 @@ import {
 import type { BuiltInSidebarSectionOptionsById } from "./BuiltInSidebarSection.js";
 
 installTestPluginRuntime();
+const { ThreadListLanguage } = await import("../language.js");
 const { renderBuiltInSidebarSection } =
   await import("./BuiltInSidebarSection.js");
 
@@ -59,6 +61,80 @@ function BuiltInSectionsProbe({ showPinned }: { showPinned: boolean }) {
 afterEach(() => cleanup());
 
 describe("built-in sidebar section renderer", () => {
+  it.each([
+    [
+      "ru",
+      "В простое",
+      "Свернуть раздел «В простое»",
+      "Переместить «В простое»",
+      "Пробел",
+    ],
+    ["en", "Idle", "Collapse Idle section", "Move Idle", "Space"],
+  ] as const)(
+    "оставляет заголовок и сворачивание доступными при смене режима сортировки (%s)",
+    async (language, label, collapse, move, startKey) => {
+      const onToggleCollapsed = vi.fn();
+      const onDragStart = vi.fn();
+      const section = (disabled: boolean) => (
+        <ThreadListLanguage>
+          <DndContext onDragStart={onDragStart}>
+            {renderBuiltInSidebarSection({
+              sections: {
+                ...SECTIONS,
+                threads: {
+                  label,
+                  content: null,
+                  actions: <button type="button">+</button>,
+                },
+              },
+              disabled,
+              collapsedSectionIds: new Set(),
+              onToggleCollapsed,
+              sectionId: "threads",
+              showPinnedSection: false,
+            })}
+          </DndContext>
+        </ThreadListLanguage>
+      );
+      const result = renderSlot(
+        { component: Slot },
+        { children: section(true) },
+        { uiPreferences: { "appearance.language": language } },
+      );
+      const heading = screen.getByRole("heading", { name: label, level: 2 });
+      const header = heading.closest("[data-sidebar-sticky-tier]");
+      const disclosure = screen.getByRole("button", { name: collapse });
+      const action = screen.getByRole("button", { name: "+" });
+      expect(header).not.toBeNull();
+      expect(header?.hasAttribute("tabindex")).toBe(false);
+      expect(screen.queryByRole("button", { name: move })).toBeNull();
+      for (const element of [heading, disclosure, action]) {
+        expect(
+          element.closest('[aria-disabled="true"], [role="button"]'),
+        ).toBeNull();
+      }
+      expect(disclosure.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(disclosure);
+      expect(onToggleCollapsed).toHaveBeenCalledWith("threads");
+
+      result.rerender(<Slot>{section(false)}</Slot>);
+      const handle = screen.getByRole("button", { name: move });
+      expect(handle.getAttribute("aria-description")).toContain(startKey);
+      expect(
+        header?.querySelector(':is(button, [role="button"]) button'),
+      ).toBeNull();
+      fireEvent.keyDown(action, { key: "Enter", code: "Enter" });
+      fireEvent.keyDown(disclosure, { key: " ", code: "Space" });
+      expect(onDragStart).not.toHaveBeenCalled();
+      handle.focus();
+      fireEvent.keyDown(handle, { key: " ", code: "Space" });
+      expect(onDragStart).toHaveBeenCalledOnce();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.keyDown(handle, { key: "Escape", code: "Escape" });
+      expect(onToggleCollapsed).toHaveBeenCalledOnce();
+    },
+  );
+
   it.each([false, true])(
     "keeps Pinned in normal flow without changing Threads stickiness (collapsed: %s)",
     (collapsed) => {

@@ -4,6 +4,16 @@ import { useId, useState, type ReactNode } from "react";
 import type { ExperimentalProviderIconProps } from "@pult/plugin-sdk/app";
 import { Button } from "@pult/shared-ui/button";
 import { Checkbox } from "@pult/shared-ui/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@pult/shared-ui/dialog";
 import { Icon } from "@pult/shared-ui/icon";
 import { CONTROL_HOVER_TRANSITION } from "@pult/shared-ui/motion";
 import { ResourceBrowseGrid } from "@pult/shared-ui/resource-list";
@@ -48,6 +58,7 @@ import {
 import { PultLogo } from "@/components/ui/pult-logo";
 
 import { useTranslate } from "@/lib/i18n";
+import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { useAtom } from "jotai";
 import { languageAtom } from "@/lib/appearance/appearance-preferences";
 
@@ -69,6 +80,7 @@ interface OnboardingLayoutProps {
   primaryLabel: string;
   primaryDisabled?: boolean;
   primaryBusy?: boolean;
+  confirmCancelSignIn?: boolean;
   onPrimary: () => void;
   onBack?: () => void;
   onSelectStep: (step: OnboardingStepId) => void;
@@ -86,6 +98,7 @@ export function OnboardingLayout({
   primaryLabel,
   primaryDisabled = false,
   primaryBusy = false,
+  confirmCancelSignIn = false,
   onPrimary,
   onBack,
   onSelectStep,
@@ -93,6 +106,19 @@ export function OnboardingLayout({
   const t = useTranslate();
   const [language, setLanguage] = useAtom(languageAtom);
   const activeIndex = ONBOARDING_STEPS.findIndex((entry) => entry.id === step);
+  const primary = (
+    <Button
+      size="sm"
+      disabled={primaryDisabled || primaryBusy}
+      onClick={confirmCancelSignIn ? undefined : onPrimary}
+    >
+      {primaryBusy ? (
+        <Icon name="Spinner" aria-hidden className="animate-spin" />
+      ) : null}
+      {t(primaryLabel)}
+      {primaryBusy ? null : <Icon name="ArrowRight" aria-hidden />}
+    </Button>
+  );
   return (
     <div
       data-testid="onboarding"
@@ -210,17 +236,31 @@ export function OnboardingLayout({
                   {t("Back")}
                 </Button>
               ) : null}
-              <Button
-                size="sm"
-                disabled={primaryDisabled || primaryBusy}
-                onClick={onPrimary}
-              >
-                {primaryBusy ? (
-                  <Icon name="Spinner" aria-hidden className="animate-spin" />
-                ) : null}
-                {t(primaryLabel)}
-                {primaryBusy ? null : <Icon name="ArrowRight" aria-hidden />}
-              </Button>
+              {confirmCancelSignIn ? (
+                <Dialog>
+                  <DialogTrigger asChild>{primary}</DialogTrigger>
+                  <DialogContent hideCloseButton>
+                    <DialogHeader>
+                      <DialogTitle>{t("Cancel sign-in?")}</DialogTitle>
+                      <DialogDescription>
+                        {t(
+                          "If you continue, you'll need to start signing in again.",
+                        )}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline">{t("Stay")}</Button>
+                      </DialogClose>
+                      <Button variant="destructive" onClick={onPrimary}>
+                        {t("Cancel sign-in and continue")}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              ) : (
+                primary
+              )}
             </div>
           </div>
         </div>
@@ -241,6 +281,7 @@ export interface OnboardingAgent {
   setup?: "signIn" | "connect";
   installQueued?: boolean;
   installLog?: string;
+  installUrl?: string;
   subline?: ReactNode;
   expanded?: ReactNode;
 }
@@ -274,10 +315,14 @@ function agentSubline(
   setup: "signIn" | "connect",
 ): string | null {
   switch (state.status) {
+    case "checking":
+      return "Checking…";
     case "ready":
       return state.detail;
     case "signIn":
-      if (state.reason !== "failed") return null;
+      if (state.reason === "expired") return "Session expired";
+      if (state.reason === "signedOut")
+        return state.canSignIn ? null : "Sign-in required";
       return setup === "connect"
         ? "Connecting didn't finish · try again"
         : AGENT_STATUS_COPY.signInFailed;
@@ -294,6 +339,7 @@ function agentSubline(
         ? "Choose a provider and sign in below."
         : AGENT_STATUS_COPY.startingSignIn;
     case "install":
+      return "Not installed";
     case "installing":
       return null;
   }
@@ -400,6 +446,10 @@ function AgentRow({
   const statusSubline = hasSubline ? null : agentSubline(state, setup);
   const hasSubtitle = hasSubline || statusSubline !== null;
   const inProgress = state.status === "signingIn" && hasSubtitle;
+  const showGuide =
+    state.status === "install" ||
+    state.status === "checkFailed" ||
+    state.status === "unknown";
   return (
     <li className="px-3 py-3" data-agent-id={agent.id}>
       <div className="flex items-center gap-3">
@@ -451,6 +501,19 @@ function AgentRow({
               )}
             </span>
           ) : null}
+          {showGuide && agent.installUrl && (
+            <span className="text-xs text-muted-foreground">
+              <InlineTextLink
+                href={agent.installUrl}
+                onOpen={(url) => {
+                  openUrlInExternalBrowser(url);
+                  return true;
+                }}
+              >
+                {t("Installation guide")}
+              </InlineTextLink>
+            </span>
+          )}
         </div>
         <div className="flex shrink-0 items-center justify-end gap-2">
           {state.status === "ready" ? (
@@ -572,11 +635,6 @@ export function AgentStep({
             : t("On {machine}").replace("{machine}", machineName)}
         </span>
       </div>
-      {choices.length > 0 && !choices.some((choice) => choice.enabled) && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("Choose at least one agent.")}
-        </p>
-      )}
       {loadFailed !== null ? (
         <ul className={ONBOARDING_LIST_CLASS}>
           <li className="flex items-center gap-3 px-3 py-3">
@@ -633,6 +691,7 @@ export interface OnboardingRepo {
 }
 
 type ProjectsStepStatus =
+  | { kind: "noHost"; checking: boolean; message: string }
   | { kind: "scanning" }
   | { kind: "error"; message: string }
   | { kind: "results"; truncated: boolean };
@@ -701,30 +760,45 @@ export function ProjectsStep({
     );
   }
 
-  if (status.kind === "error" || repos.length === 0) {
+  if (
+    status.kind === "noHost" ||
+    status.kind === "error" ||
+    repos.length === 0
+  ) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
         <Icon
-          name="FolderGit"
+          name={status.kind === "noHost" ? "Laptop" : "FolderGit"}
           aria-hidden
           className="size-6 text-muted-foreground"
         />
-        <p className="text-sm text-muted-foreground">
-          {status.kind === "error"
+        <p role="status" className="text-sm text-muted-foreground">
+          {status.kind !== "results"
             ? t(status.message)
             : t(
                 "Pult didn't find a git repo you've worked in over the last 30 days.",
               )}
         </p>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            {status.kind === "error" ? t("Try again") : t("Scan again")}
+        {status.kind === "noHost" ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={status.checking}
+            onClick={onRetry}
+          >
+            {status.checking ? t("Checking…") : t("Check again")}
           </Button>
-          <Button size="sm" variant="outline" onClick={onAddFolder}>
-            <Icon name="FolderPlus" aria-hidden />
-            {t("Choose a folder")}
-          </Button>
-        </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={onRetry}>
+              {status.kind === "error" ? t("Try again") : t("Scan again")}
+            </Button>
+            <Button size="sm" variant="outline" onClick={onAddFolder}>
+              <Icon name="FolderPlus" aria-hidden />
+              {t("Choose a folder")}
+            </Button>
+          </div>
+        )}
       </div>
     );
   }

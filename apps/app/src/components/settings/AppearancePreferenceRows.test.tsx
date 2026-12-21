@@ -2,7 +2,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LanguageContext } from "@/lib/i18n";
-import { FontFamilyInput } from "./AppearancePreferenceRows";
+import { Provider } from "jotai";
+import {
+  ContrastSetting,
+  FontFamilyInput,
+  PanelAnimationSetting,
+} from "./AppearancePreferenceRows";
 
 vi.mock("@/lib/appearance/appearance-fonts", async (original) => ({
   ...(await original<typeof import("@/lib/appearance/appearance-fonts")>()),
@@ -13,7 +18,40 @@ vi.mock("@/lib/appearance/appearance-fonts", async (original) => ({
   isFontFamilyAvailable: () => true,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
+
+it.each([
+  ["en", "Contrast", "Panel animations", "200 ms", "Off"],
+  ["ru", "Контрастность", "Анимация панелей", "200 мс", "Выкл."],
+] as const)(
+  "даёт ползункам имена и обновляет озвучиваемое значение с клавиатуры (%s)",
+  (language, contrast, animation, duration, off) => {
+    render(
+      <Provider>
+        <LanguageContext.Provider value={language}>
+          <ContrastSetting />
+          <PanelAnimationSetting />
+        </LanguageContext.Provider>
+      </Provider>,
+    );
+    const percent = screen.getByRole("slider", { name: contrast });
+    expect(percent.tabIndex).toBe(0);
+    expect(percent.getAttribute("aria-valuetext")).toBe("100%");
+    percent.focus();
+    fireEvent.keyDown(percent, { key: "ArrowRight" });
+    expect(percent.getAttribute("aria-valuetext")).toBe("105%");
+
+    const panel = screen.getByRole("slider", { name: animation });
+    expect(panel.getAttribute("aria-valuetext")).toBe(duration);
+    panel.focus();
+    fireEvent.keyDown(panel, { key: "Home" });
+    expect(panel.getAttribute("aria-valuenow")).toBe("0");
+    expect(panel.getAttribute("aria-valuetext")).toBe(off);
+  },
+);
 
 it("выбирает системный шрифт с клавиатуры и не применяет незаконченный поиск после Escape", async () => {
   const commit = vi.fn();

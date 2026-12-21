@@ -30,6 +30,10 @@ import {
   SectionDropTargetOverlay,
   useSectionDropTargetState,
 } from "../dnd/useSectionDropTargetState.js";
+import {
+  SidebarDragHandle,
+  sidebarDragListeners,
+} from "../dnd/SidebarDragHandle.js";
 import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motion";
 import { experimental_ThreadStatusGlyph as ThreadStatusGlyph } from "@pult/plugin-sdk/app";
 import type { SidebarThread } from "../model/sidebar-thread.js";
@@ -188,7 +192,6 @@ export function TopLevelSidebarSection({
         <SectionDropTargetOverlay state={threadDropState} />
       ) : null}
       <SidebarStickyTier
-        ref={dragBindings?.setActivatorNodeRef}
         tier="label"
         className={cn(
           SIDEBAR_HOVER_ACTIONS_ROW_CLASS,
@@ -197,14 +200,17 @@ export function TopLevelSidebarSection({
           SIDEBAR_STANDARD_ROW_PADDING_CLASS,
           "rounded-md pr-0 transition-colors",
           !stickyHeader && "relative top-auto",
-          dragBindings && !dragBindings.disabled && "select-none",
+          dragBindings &&
+            !dragBindings.disabled &&
+            "group/sidebar-drag select-none",
         )}
-        {...dragBindings?.attributes}
-        {...(dragBindings?.listeners ?? {})}
+        {...sidebarDragListeners(dragBindings)}
       >
         <span className="relative z-10 flex min-w-0 flex-1 items-center gap-1 text-left">
           {labelEditor ?? (
             <span
+              role="heading"
+              aria-level={2}
               className="min-w-0 truncate"
               title={label}
               onDoubleClick={
@@ -258,6 +264,7 @@ export function TopLevelSidebarSection({
               />
             </button>
           ) : null}
+          <SidebarDragHandle bindings={dragBindings} label={label} />
         </span>
         {status || actions || collapsedActivityIndicator ? (
           <span

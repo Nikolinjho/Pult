@@ -35,6 +35,37 @@ export function hasTextSelectionWithin(root: Element): boolean {
   );
 }
 
+export function suppressGestureClick(
+  target: Element | null,
+  pointerId: number | null,
+): () => void {
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  const clear = () => {
+    controller.abort();
+    window.clearTimeout(timeout);
+  };
+  const timeout = window.setTimeout(clear, 400);
+  window.addEventListener("pointerdown", clear, options);
+  window.addEventListener("touchstart", clear, options);
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (event.detail === 0) return;
+      if (pointerId !== null && "pointerId" in event) {
+        if (event.pointerId !== pointerId) return;
+      } else if (target === null || event.target !== target) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      clear();
+    },
+    options,
+  );
+  return clear;
+}
+
 export function listenToGesture<K extends keyof GlobalEventHandlersEventMap>(
   origin: EventTarget | null,
   type: K,

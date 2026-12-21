@@ -19,6 +19,10 @@ import {
   SETTINGS_DROPDOWN_TRIGGER_CLASS,
 } from "@/components/settings/settings-dropdown";
 import { useSettingsTranslate } from "@/components/settings/settings-i18n";
+import {
+  useTextSettingDraft,
+  type TextSettingProps,
+} from "@/components/settings/useTextSettingDraft";
 import { RemoteAccessSettingsSection } from "@/components/settings/RemoteAccessSettingsSection";
 import { MachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
 import { MachineAccessSettings } from "@/components/settings/MachineAccessSettings";
@@ -619,36 +623,12 @@ const STREAMER_MODE_SETTING_LABEL = "Streamer mode";
 const MANAGED_BRANCH_PREFIX_SETTING_LABEL = "New branch prefix";
 const MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG = "fix-login-flow-thr_ab12cd34ef";
 
-interface ManagedBranchPrefixSettingProps {
-  disabled: boolean;
-  onChange: (prefix: string) => Promise<void> | void;
-  value: string;
-}
-
-function ManagedBranchPrefixSetting({
-  disabled,
-  onChange,
-  value,
-}: ManagedBranchPrefixSettingProps) {
+function ManagedBranchPrefixSetting(props: TextSettingProps) {
   const t = useSettingsTranslate();
   const language = useLanguage();
-  const [draft, setDraft] = useState(value);
-  const [committedValue, setCommittedValue] = useState(value);
-  if (value !== committedValue) {
-    setCommittedValue(value);
-    setDraft(value);
-  }
-
+  const { draft, setDraft, reset, commit, onBlur, error, errorId } =
+    useTextSettingDraft(props);
   const valid = managedBranchPrefixSchema.safeParse(draft).success;
-  const commit = () => {
-    if (!valid) {
-      setDraft(value);
-      return;
-    }
-    if (draft !== value) {
-      void Promise.resolve(onChange(draft)).catch(() => setDraft(value));
-    }
-  };
 
   return (
     <SettingsWithControl
@@ -671,26 +651,29 @@ function ManagedBranchPrefixSetting({
       <Input
         value={draft}
         aria-label={t(MANAGED_BRANCH_PREFIX_SETTING_LABEL)}
+        aria-describedby={valid ? errorId : undefined}
         aria-invalid={!valid}
-        disabled={disabled}
+        disabled={props.disabled}
         placeholder={t("No prefix")}
         className={cn(
           "h-8 font-mono text-xs",
           !valid && "border-destructive focus-visible:ring-destructive",
         )}
         onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
+        onBlur={valid ? onBlur : reset}
         onKeyDown={(event) => {
           if (isNonImeKey(event, "Enter")) {
             event.preventDefault();
-            commit();
+            if (valid) void commit();
+            else reset();
           }
           if (isNonImeKey(event, "Escape")) {
             event.preventDefault();
-            setDraft(value);
+            reset();
           }
         }}
       />
+      {valid && error}
     </SettingsWithControl>
   );
 }

@@ -107,6 +107,9 @@ const russian: Readonly<Record<string, string>> = {
     "Не удалось переместить закреплённый тред.",
   "{label} — contains a thread open in split":
     "{label} — тред открыт в соседней панели",
+  "Move {label}": "Переместить «{label}»",
+  "Space to start, arrow keys to move, Enter to drop, Escape to cancel":
+    "Пробел — начать, стрелки — переместить, Enter — завершить, Escape — отменить",
   "Expand {label} section": "Развернуть раздел «{label}»",
   "Collapse {label} section": "Свернуть раздел «{label}»",
   "{label} section": "{label}",

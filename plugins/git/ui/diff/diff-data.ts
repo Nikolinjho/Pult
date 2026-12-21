@@ -68,7 +68,9 @@ export function useDiffFiles(args: {
           ignoreWhitespace: args.ignoreWhitespace,
           result: query.data,
         }
-      : query.isLoading
+      : query.isLoading &&
+          shown?.result.outcome === "available" &&
+          shown.result.files.length > 0
         ? shown
         : null;
   return {

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   renderSlot,
@@ -13,7 +19,7 @@ import type {
 import type { JsonValue } from "@pult/plugin-sdk";
 import { makeWorkspaceMergeBase, makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
-import type { GitStatusRow } from "../../contract.js";
+import type { GitFilesResult, GitStatusRow } from "../../contract.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
 import { DiffTab } from "./DiffTab.js";
 
@@ -81,6 +87,7 @@ function renderTab(
     canOpenFileExternally?: (target: ExperimentalLiveFileTarget) => boolean;
     experimental_fixedTabTarget?: { tabId: string; target: JsonValue };
     tabVisible?: boolean;
+    uiPreferences?: { "appearance.language": "en" | "ru" };
   } = {},
 ) {
   const {
@@ -187,6 +194,109 @@ describe("DiffTab", () => {
     await screen.findByRole("button", { name: "All changes" });
     expect((await path()).getAttribute("value")).toBe("total");
   });
+
+  it.each([
+    ["ru", "Все изменения", "Просмотрено", "Загружаем", "Показаны файлы"],
+    ["en", "All changes", "Viewed", "Loading", "Showing files"],
+  ] as const)(
+    "подписывает прежний список и блокирует отметки до загрузки выбранного коммита (%s)",
+    async (language, all, viewed, loading, shown) => {
+      const commits = ["aaaaaaa", "bbbbbbb"].map((shortSha) => ({
+        sha: shortSha + "123",
+        shortSha,
+        subject: `Правка ${shortSha}`,
+        authorName: "Example",
+        authoredAt: 1,
+      }));
+      const path = "total.ts";
+      const files = (revision: string) => ({
+        outcome: "available" as const,
+        files: [makeDiffFileEntry({ path, revision })],
+        truncated: false,
+        shortstat: "",
+        mergeBaseRef: null,
+        initialPatches: [{ path, patch: "", truncated: false }],
+      });
+      let complete = () => {};
+      const markViewed = vi.fn(() => ({ ok: true as const }));
+      const clearViewed = vi.fn(() => ({ ok: true as const }));
+      renderTab(
+        {
+          status: statusRows({
+            outcome: "available",
+            workspace: makeWorkspaceStatus({
+              mergeBase: makeWorkspaceMergeBase({ commits }),
+            }),
+          }),
+          files: ({ target }) => {
+            if (target.type !== "commit") return files("base");
+            if (target.sha === commits[0].sha) return files("first");
+            return new Promise<GitFilesResult>((resolve) => {
+              complete = () => resolve(files("second"));
+            });
+          },
+          viewed: ({ target }) => ({
+            files:
+              target.type === "commit" && target.sha === commits[0].sha
+                ? [{ path, revision: "first" }]
+                : [],
+          }),
+          markViewed,
+          clearViewed,
+        },
+        {
+          threadId: `thr-switch-${language}`,
+          uiPreferences: { "appearance.language": language },
+        },
+      );
+      const checkbox = () =>
+        screen.getByRole("checkbox", { name: `${viewed} ${path}` });
+      await screen.findByRole("region", { name: path });
+      fireEvent.keyDown(screen.getByRole("button", { name: all }), {
+        key: "ArrowDown",
+      });
+      fireEvent.click(await screen.findByText(commits[0].subject));
+      await waitFor(() =>
+        expect(checkbox().getAttribute("aria-checked")).toBe("true"),
+      );
+      fireEvent.keyDown(screen.getByRole("button", { name: /aaaaaaa/ }), {
+        key: "ArrowDown",
+      });
+      fireEvent.click(await screen.findByText(commits[1].subject));
+      const status = await screen.findByText(
+        new RegExp(`${loading}.*bbbbbbb.*${shown}.*aaaaaaa`),
+      );
+      expect(status.getAttribute("role")).toBe("status");
+      expect(checkbox().closest("[inert]")).not.toBeNull();
+      expect(
+        screen.getByTestId("git-diff-toolbar-summary").getAttribute("title"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", {
+          name: language === "ru" ? "Свернуть все файлы" : "Collapse all files",
+        }),
+      ).toHaveProperty("disabled", true);
+      expect(checkbox()).toHaveProperty("disabled", true);
+      fireEvent.click(checkbox());
+      expect(clearViewed).not.toHaveBeenCalled();
+      expect(markViewed).not.toHaveBeenCalled();
+      await act(async () => complete());
+      await waitFor(() => expect(checkbox()).toHaveProperty("disabled", false));
+      expect(status.isConnected).toBe(false);
+      expect(checkbox().closest("[inert]")).toBeNull();
+      expect(checkbox().getAttribute("aria-checked")).toBe("false");
+      fireEvent.click(checkbox());
+      await waitFor(() =>
+        expect(markViewed).toHaveBeenCalledWith(
+          expect.objectContaining({
+            target: { type: "commit", sha: commits[1].sha },
+            path,
+            revision: "second",
+          }),
+        ),
+      );
+    },
+  );
 
   it("shows the status failure and retries the status read", async () => {
     const rendered = renderTab(

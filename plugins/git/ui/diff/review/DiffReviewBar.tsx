@@ -1,5 +1,4 @@
 import { useDiffLanguage } from "@pult/shared-ui/git-diff/files-view";
-import { useMemo } from "react";
 import { toast } from "sonner";
 import { usePultContext, usePultNavigate } from "@pult/plugin-sdk/app";
 import { Button } from "@pult/shared-ui/button";
@@ -16,7 +15,7 @@ import {
   isSubmittableReviewComment,
   removeReviewComments,
   restoreReviewComments,
-  useReviewComments,
+  useReviewDrafts,
 } from "./review-comments-store.js";
 import {
   formatReviewCount,
@@ -34,11 +33,8 @@ export function DiffReviewBar({
   const ru = useDiffLanguage() === "ru";
   const navigate = usePultNavigate();
   const { projectId } = usePultContext();
-  const comments = useReviewComments(threadId);
-  const ready = useMemo(
-    () => comments.filter(isSubmittableReviewComment),
-    [comments],
-  );
+  const comments = useReviewDrafts(threadId);
+  const ready = comments.filter(isSubmittableReviewComment);
   const { pending, send } = useSendReviewComments(threadId);
   const isSending = pending.size > 0;
   if (ready.length === 0) return null;

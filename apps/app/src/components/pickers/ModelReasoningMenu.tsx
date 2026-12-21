@@ -45,6 +45,7 @@ import { Skeleton } from "@pult/shared-ui/skeleton";
 import type { ModelPickerOption } from "./model-picker-option";
 import {
   MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
+  serviceTierModeLabel,
   navigateModelRows,
   splitModelLabelTag,
 } from "./model-picker-menu";
@@ -148,7 +149,7 @@ export function ModelReasoningMenu({
   const singleServiceTier =
     serviceTierOptions.length === 1 ? serviceTierOptions[0] : undefined;
   const singleServiceTierText = singleServiceTier
-    ? `${singleServiceTier.label} mode`
+    ? serviceTierModeLabel(singleServiceTier.label, t)
     : "";
   const selectedServiceTier = serviceTierOptions.some(
     (option) => option.id === serviceTierValue,
@@ -232,18 +233,18 @@ export function ModelReasoningMenu({
           key={providerId || "no-provider"}
           role={listboxId ? "listbox" : undefined}
           id={listboxId}
-          aria-label={listboxId ? "Models" : undefined}
+          aria-label={listboxId ? t("Models") : undefined}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1 pt-0",
             !isCompactViewport && "max-h-64",
           )}
         >
           {isShowingModelError ? null : (
-            <MenuSectionLabel>Model</MenuSectionLabel>
+            <MenuSectionLabel>{t("Model")}</MenuSectionLabel>
           )}
           {modelIsLoading ? (
             <PickerLoadingRows
-              label="Loading models"
+              label={t("Loading models")}
               rowDataAttribute="data-model-loading-row"
             />
           ) : hasModelOptions ? (
@@ -284,7 +285,7 @@ export function ModelReasoningMenu({
                     "py-[0.3125rem] max-md:pointer-coarse:py-2",
                   )}
                 >
-                  No models match your search
+                  {t("No models match your search")}
                 </div>
               ) : null}
             </>
@@ -297,6 +298,7 @@ export function ModelReasoningMenu({
               title={
                 modelLoadError
                   ? formatModelLoadErrorTitle({
+                      t,
                       error: modelLoadError,
                       providerLabel,
                     })
@@ -312,9 +314,9 @@ export function ModelReasoningMenu({
                     : { installUrl: provider.installUrl })}
                 />
               ) : modelLoadFailed ? (
-                "Could not load models."
+                t("Could not load models.")
               ) : (
-                "No models available"
+                t("No models available")
               )}
             </div>
           )}
@@ -388,7 +390,7 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div
               role="status"
-              aria-label="Loading reasoning levels"
+              aria-label={t("Loading reasoning levels")}
               className="shrink-0 px-2 py-2.5"
             >
               <MenuSectionLabel className="mb-2 px-1 py-0">
@@ -440,11 +442,11 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 px-2 py-2.5">
               <MenuSectionLabel className="mb-2 px-1 py-0">
-                Speed
+                {t("Speed")}
               </MenuSectionLabel>
               <ToggleGroup
                 type="single"
-                aria-label="Speed"
+                aria-label={t("Speed")}
                 value={selectedServiceTier}
                 onValueChange={(value) => {
                   if (
@@ -457,7 +459,7 @@ export function ModelReasoningMenu({
                 className="flex flex-wrap gap-1"
               >
                 {[
-                  { id: DEFAULT_SERVICE_TIER, label: "Default" },
+                  { id: DEFAULT_SERVICE_TIER, label: t("Default") },
                   ...serviceTierOptions,
                 ].map((option: ProviderOptionDescriptor) => (
                   <ToggleGroupItem
@@ -470,7 +472,9 @@ export function ModelReasoningMenu({
                       LIST_HOVER_TRANSITION,
                     )}
                   >
-                    {option.label}
+                    {option.label === "Fast" || option.label === "Ultrafast"
+                      ? t(option.label)
+                      : option.label}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -481,7 +485,7 @@ export function ModelReasoningMenu({
         {agentSections.map((section) => {
           const note = section.appliesOnNextTurn ? (
             <span className="ml-1.5 font-normal text-subtle-foreground">
-              from the next turn
+              {t("from the next turn")}
             </span>
           ) : null;
           const on = section.items.find((item) => item.value === true);
@@ -558,7 +562,7 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 p-1">
               <MenuActionButton
-                label="Hand off to new thread"
+                label={t("Hand off to new thread")}
                 iconName="MessageSquarePlus"
                 onClick={onStartHandoff}
               />
@@ -601,6 +605,7 @@ function MoreModelsToggleRow({
   isActive?: boolean;
   id?: string;
 }) {
+  const t = useTranslate();
   const { hoverProps } = useMenuItemHover();
   return (
     <button
@@ -618,7 +623,7 @@ function MoreModelsToggleRow({
       )}
       {...hoverProps}
     >
-      <span>{expanded ? "Fewer models" : "More models"}</span>
+      <span>{expanded ? t("Fewer models") : t("More models")}</span>
       <Icon
         name={expanded ? "ChevronUp" : "ChevronDown"}
         className="size-3.5 shrink-0"
@@ -642,6 +647,7 @@ function MoreModelsSubmenu({
   options: readonly ModelPickerOption[];
   renderOption: (option: ModelPickerOption) => ReactNode;
 }) {
+  const t = useTranslate();
   const { isLastHovered, hoverProps } = useMenuItemHover();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -680,7 +686,7 @@ function MoreModelsSubmenu({
         <button
           type="button"
           id={id}
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => onOpenedByChange("activation")}
           onPointerEnter={(event) => {
@@ -715,17 +721,18 @@ function MoreModelsSubmenu({
           )}
           data-last-hovered={hoverProps["data-last-hovered"]}
         >
-          <span>More models</span>
+          <span>{t("More models")}</span>
           <Icon name="ChevronRight" className="size-3.5 shrink-0" />
         </button>
       </PopoverAnchor>
       <PopoverContent
         ref={contentRef}
+        mobileTitle={t("More models")}
         side="right"
         align="start"
         sideOffset={6}
         className={cn(
-          "max-h-[min(20rem,var(--radix-popover-content-available-height),calc(100dvh-0.5rem))] overflow-y-auto overscroll-contain p-1 data-[state=closed]:animate-none",
+          "max-h-[min(20rem,var(--radix-popover-content-available-height),calc(100dvh-0.5rem))] overflow-y-auto overscroll-contain p-1 motion-safe:data-[state=closed]:transition-none",
           MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
         )}
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -832,6 +839,7 @@ function MenuRowButton({
       onFocus={() => onPreview?.(true)}
       onBlur={() => onPreview?.(false)}
       aria-description={change?.description}
+      aria-pressed={role === "option" ? undefined : selected}
       aria-selected={role === "option" ? selected : undefined}
       onClick={onClick}
       className={cn(

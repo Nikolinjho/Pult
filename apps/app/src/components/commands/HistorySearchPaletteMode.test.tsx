@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { createDeferredPromise } from "@pult/test-helpers";
+import { historySearchQueryKey } from "@/hooks/queries/query-keys";
+import {
+  historyAgentFilterAtom,
+  historyProjectFilterAtom,
+  historyTimeRangeAtom,
+} from "@/lib/command-palette/palette-preferences";
+import { LanguageContext } from "@/lib/i18n";
+import { sdk } from "@/lib/sdk";
 import { MemoryRouter } from "react-router-dom";
 import { createStore, Provider } from "jotai";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,21 +25,13 @@ import { HistorySearchPaletteMode } from "./HistorySearchPaletteMode";
 const state = vi.hoisted(() => ({
   search: undefined as ThreadSemanticSearchResponse | undefined,
   index: undefined as ThreadSemanticIndexStatusResponse | undefined,
-  lastFilters: null as unknown,
 }));
 const navigateMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/hooks/queries/history-search-queries", () => ({
-  hasHistorySearchableQuery: (query: string) => query.trim().length >= 2,
-  useHistorySearch: (filters: unknown) => {
-    state.lastFilters = filters;
-    return {
-      data: state.search,
-      debouncedQuery: "",
-      isPending: false,
-      isError: false,
-    };
-  },
+vi.mock("@/hooks/queries/history-search-queries", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/hooks/queries/history-search-queries")
+  >()),
   useHistorySearchIndex: () => ({ data: state.index }),
 }));
 
@@ -83,28 +85,53 @@ function result(
   };
 }
 
-function renderMode(query = "pinned header") {
+function renderMode(query = "pinned header", language: "en" | "ru" = "en") {
   const onExit = vi.fn();
   const runAfterClose = vi.fn((run: () => void) => run());
+  const store = createStore();
+  const client = new QueryClient();
+  if (state.search) {
+    client.setQueryData(
+      historySearchQueryKey({
+        query,
+        projectIds: null,
+        providerIds: null,
+        since: null,
+        includeArchived: true,
+      }),
+      state.search,
+    );
+  }
+  function Mode() {
+    const [value, setValue] = useState(query);
+    return (
+      <HistorySearchPaletteMode
+        query={value}
+        onQueryChange={setValue}
+        onExit={onExit}
+        runAfterClose={runAfterClose}
+      />
+    );
+  }
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Provider store={createStore()}>
+    <QueryClientProvider client={client}>
+      <Provider store={store}>
         <MemoryRouter>
-          <HistorySearchPaletteMode
-            query={query}
-            onQueryChange={() => undefined}
-            onExit={onExit}
-            runAfterClose={runAfterClose}
-          />
+          <LanguageContext.Provider value={language}>
+            <Mode />
+          </LanguageContext.Provider>
         </MemoryRouter>
       </Provider>
     </QueryClientProvider>,
   );
-  return { onExit, runAfterClose };
+  return { onExit, runAfterClose, store };
 }
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
   state.search = undefined;
   state.index = undefined;
   navigateMock.mockReset();
@@ -224,11 +251,100 @@ describe("режим палитры «Search history»", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["запрос", "en"],
+    ["проект", "ru"],
+    ["агент", "en"],
+    ["период", "ru"],
+  ] as const)(
+    "блокирует старую выдачу до ответа, если изменился %s (%s)",
+    async (change, language) => {
+      vi.useFakeTimers();
+      const next = createDeferredPromise<ThreadSemanticSearchResponse>();
+      const search = vi
+        .spyOn(sdk.threads, "experimental_semanticSearch")
+        .mockReturnValue(next.promise);
+      state.search = {
+        semantic: { kind: "ready", serviceName: "Vectors" },
+        results: [
+          result({ id: "thr_a", title: "First" }),
+          result({ id: "thr_b", title: "Second" }),
+        ],
+        stats: { scannedChunks: 2, scanCapped: false, durationMs: 1 },
+      };
+      const { store, runAfterClose } = renderMode("header", language);
+      const input = screen.getByRole("combobox", {
+        name: language === "ru" ? "Поиск по истории" : "Search history",
+      });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      const stale = screen.getByRole("option", { selected: true });
+      expect(stale.textContent).toContain("Second");
+      if (change === "запрос") {
+        fireEvent.change(input, { target: { value: "footer" } });
+      } else {
+        act(() => {
+          if (change === "проект")
+            store.set(historyProjectFilterAtom, ["proj_shop"]);
+          if (change === "агент")
+            store.set(historyAgentFilterAtom, ["agent-one"]);
+          if (change === "период") store.set(historyTimeRangeAtom, "week");
+        });
+      }
+
+      function expectPending() {
+        fireEvent.keyDown(input, { key: "Enter" });
+        fireEvent.click(stale);
+        expect(runAfterClose).not.toHaveBeenCalled();
+        expect(screen.queryByRole("option")).toBeNull();
+        expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+        expect(document.activeElement).toBe(input);
+        expect(
+          screen.getByText(
+            language === "ru" ? "Ищем в истории…" : "Searching history",
+          ),
+        ).toBeTruthy();
+      }
+
+      expectPending();
+      expect(search).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(search).toHaveBeenCalledTimes(1);
+      expectPending();
+      await act(async () => {
+        next.resolve({
+          semantic: { kind: "ready", serviceName: "Vectors" },
+          results: [
+            result({ id: "thr_c", title: "Current" }),
+            result({ id: "thr_d", title: "Another" }),
+          ],
+          stats: { scannedChunks: 2, scanCapped: false, durationMs: 1 },
+        });
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      const current = screen.getByRole("option", { selected: true });
+      expect(current.textContent).toContain("Current");
+      if (language === "en") fireEvent.keyDown(input, { key: "Enter" });
+      else fireEvent.click(current);
+      expect(navigateMock).toHaveBeenCalledTimes(1);
+      expect(navigateMock).toHaveBeenCalledWith(
+        "/projects/proj_shop/threads/thr_c",
+        { state: { searchMessageSeq: 42, searchThreadId: "thr_c" } },
+      );
+    },
+  );
+
   it("Escape и Backspace в пустом поле возвращают к командам", () => {
     const first = renderMode("");
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Backspace" });
     expect(first.onExit).toHaveBeenCalledTimes(1);
     cleanup();
+    state.search = {
+      semantic: { kind: "ready", serviceName: "Vectors" },
+      results: [],
+      stats: { scannedChunks: 0, scanCapped: false, durationMs: 1 },
+    };
     const second = renderMode("header");
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
     expect(second.onExit).toHaveBeenCalledTimes(1);

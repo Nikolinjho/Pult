@@ -48,7 +48,7 @@ interface TimelineTitleViewProps {
 function emToneClass(tone: TimelineTitleTone): string {
   switch (tone) {
     case "default":
-      return "font-medium text-foreground opacity-70";
+      return "font-medium text-foreground";
     case "summary":
       return "text-subtle-foreground";
     default:
@@ -105,13 +105,7 @@ function renderStatusDecorationText(
   className?: string,
 ): ReactNode {
   return (
-    <span
-      className={cn(
-        STATUS_DECORATION_TEXT_CLASS,
-        "ml-px opacity-75",
-        className,
-      )}
-    >
+    <span className={cn(STATUS_DECORATION_TEXT_CLASS, "ml-px", className)}>
       {text}
     </span>
   );

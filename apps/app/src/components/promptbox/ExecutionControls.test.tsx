@@ -156,7 +156,7 @@ describe("ExecutionControls", () => {
       screen.queryByRole("button", { name: "Provider, model and reasoning" }),
     ).toBeNull();
     expect(
-      screen.getByRole("dialog").querySelector('[title="Luma"]'),
+      screen.getByRole("dialog").querySelector('[aria-label="Luma"]'),
     ).toBeNull();
     expect(
       screen.queryByRole("button", { name: props.model.options[0]!.label }),
@@ -175,7 +175,7 @@ describe("ExecutionControls", () => {
     );
 
     expect(screen.queryByText("Model")).not.toBeNull();
-    expect(screen.queryByTitle("Claude Code")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Claude Code" })).toBeNull();
   });
 
   it("shows provider tabs when provider changes are allowed", () => {
@@ -187,7 +187,9 @@ describe("ExecutionControls", () => {
       }),
     );
 
-    expect(screen.queryByTitle("Claude Code")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Claude Code" }),
+    ).not.toBeNull();
   });
 
   it("keeps showing the known model when model options fail to load", () => {

@@ -67,6 +67,16 @@ describe("уровни подробности инструментов в лен
     expect(screen.queryByText("running suites")).toBeNull();
   });
 
+  it.each(["summary", "title"] as const)(
+    "сохраняет контраст заголовка завершённой команды на уровне %s",
+    (shell) => {
+      renderTimeline([testCommand(), finalAnswer()], { shell });
+      const command = screen.getByText("pnpm test");
+      expect(command.closest(".text-readback-foreground")).toBeTruthy();
+      expect(command.closest('[class*="opacity-"]')).toBeNull();
+    },
+  );
+
   it("на уровне Full не показывает строку итога", () => {
     renderTimeline([testCommand(), finalAnswer()], { shell: "full" });
     expect(screen.queryByText("12 passed")).toBeNull();

@@ -13,6 +13,7 @@ import {
 import type { TimelineTitle } from "@pult/thread-view";
 import {
   COLLAPSIBLE_HEADER_STATIC_TONE_CLASS,
+  DISCLOSURE_FOCUS_CLASS,
   ExpandablePanel,
   getCollapsibleHeaderToneClass,
   type ExpandablePanelIntentHandlers,
@@ -284,10 +285,12 @@ function ExpandableTimelineRowComponent({
       collapsedContent={
         collapsedPreview ? (
           <div
+            ref={returnFocusOnRemoval}
             className={cn(
               horizontalPaddingClass,
               "pb-1 pt-0.5",
-              expandable ? "cursor-pointer focus-visible:outline-none" : null,
+              expandable && "cursor-pointer",
+              expandable && DISCLOSURE_FOCUS_CLASS,
             )}
             role={expandable ? "button" : undefined}
             tabIndex={expandable ? 0 : undefined}

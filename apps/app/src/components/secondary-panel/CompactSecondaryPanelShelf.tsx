@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { usePrefersReducedMotion } from "@pult/shared-ui/hooks/use-media-query";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { usePersistentOverlayFocus } from "@pult/shared-ui/responsive-overlay";
 import { APP_OVERLAY_LAYER } from "@/components/ui/app-overlay-layers";
@@ -42,6 +43,7 @@ export function CompactSecondaryPanelShelf({
   srLabel,
 }: CompactSecondaryPanelShelfProps) {
   const labelId = useId();
+  const reducedMotion = usePrefersReducedMotion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const draggedInsetRef = useRef<HTMLElement | null>(null);
   const state = open ? "full" : "closed";
@@ -234,12 +236,16 @@ export function CompactSecondaryPanelShelf({
 
   useEffect(() => {
     if (onContentAnimationEnd === undefined) return;
+    if (reducedMotion) {
+      onContentAnimationEnd(open);
+      return;
+    }
     const timer = window.setTimeout(
       () => onContentAnimationEnd(open),
       SHELF_SETTLE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [onContentAnimationEnd, open]);
+  }, [onContentAnimationEnd, open, reducedMotion]);
 
   return createPortal(
     <div

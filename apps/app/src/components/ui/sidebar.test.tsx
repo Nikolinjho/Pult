@@ -195,11 +195,7 @@ describe("useIsSidebarShowing", () => {
       return <output data-testid="showing">{String(isShowing)}</output>;
     });
     function Controls() {
-      const {
-        openMobileSidebar,
-        closeMobileSidebar,
-        setSuppressMobileOpenAnimation,
-      } = useSidebar();
+      const { openMobileSidebar, closeMobileSidebar, setOpen } = useSidebar();
       return (
         <>
           <button type="button" onClick={openMobileSidebar}>
@@ -208,11 +204,8 @@ describe("useIsSidebarShowing", () => {
           <button type="button" onClick={closeMobileSidebar}>
             close
           </button>
-          <button
-            type="button"
-            onClick={() => setSuppressMobileOpenAnimation(true)}
-          >
-            suppress
+          <button type="button" onClick={() => setOpen(false)}>
+            desktop
           </button>
         </>
       );
@@ -228,7 +221,7 @@ describe("useIsSidebarShowing", () => {
     expect(screen.getByTestId("showing").textContent).toBe("false");
     const settled = showingRenders.length;
 
-    fireEvent.click(screen.getByRole("button", { name: "suppress" }));
+    fireEvent.click(screen.getByRole("button", { name: "desktop" }));
     expect(showingRenders).toHaveLength(settled);
 
     fireEvent.click(screen.getByRole("button", { name: "open" }));
@@ -238,7 +231,7 @@ describe("useIsSidebarShowing", () => {
     expect(afterOpen).toBe(settled + 1);
 
     fireEvent.click(screen.getByRole("button", { name: "close" }));
-    expect(showingRenders).toHaveLength(afterOpen);
+    expect(showingRenders).toHaveLength(afterOpen + 1);
     settleMobileToggle();
     expect(screen.getByTestId("showing").textContent).toBe("false");
     expect(showingRenders).toHaveLength(afterOpen + 1);
@@ -461,12 +454,12 @@ describe("framed desktop sidebar", () => {
         .getByTestId("wrapper")
         .style.getPropertyValue("--pult-window-card-collapsed-left"),
     ).toBe("52px");
-    expect(body.classList.contains("rounded-tl-(--pult-frame-card-radius)")).toBe(
-      true,
-    );
-    expect(body.classList.contains("rounded-bl-(--pult-frame-card-radius)")).toBe(
-      true,
-    );
+    expect(
+      body.classList.contains("rounded-tl-(--pult-frame-card-radius)"),
+    ).toBe(true);
+    expect(
+      body.classList.contains("rounded-bl-(--pult-frame-card-radius)"),
+    ).toBe(true);
     expect(
       inset.classList.contains("before:rounded-tl-(--pult-frame-card-radius)"),
     ).toBe(false);
@@ -496,8 +489,12 @@ describe("framed desktop sidebar", () => {
 
     const wrapper = screen.getByTestId("wrapper");
     const inset = screen.getByTestId("inset");
-    expect(wrapper.classList.contains("pr-(--pult-window-frame-lip)")).toBe(true);
-    expect(wrapper.classList.contains("pb-(--pult-window-frame-lip)")).toBe(true);
+    expect(wrapper.classList.contains("pr-(--pult-window-frame-lip)")).toBe(
+      true,
+    );
+    expect(wrapper.classList.contains("pb-(--pult-window-frame-lip)")).toBe(
+      true,
+    );
     expect(
       wrapper.classList.contains("pl-(--pult-window-frame-leading-lip)"),
     ).toBe(true);
@@ -528,9 +525,9 @@ describe("framed desktop sidebar", () => {
     ]) {
       expect(insetEdge?.classList.contains(edge)).toBe(true);
     }
-    expect(inset.classList.contains("-mt-(--pult-window-title-bar-height)")).toBe(
-      true,
-    );
+    expect(
+      inset.classList.contains("-mt-(--pult-window-title-bar-height)"),
+    ).toBe(true);
     expect(screen.getByTestId("window-title-bar-drag-region")).toBeTruthy();
   });
 
@@ -608,9 +605,9 @@ describe("SidebarContent", () => {
 
     render(<SidebarContent data-testid="content">Rows</SidebarContent>);
     const content = screen.getByTestId("content");
-    expect(content.style.getPropertyValue("--pult-sidebar-scrollbar-lane")).toBe(
-      "10px",
-    );
+    expect(
+      content.style.getPropertyValue("--pult-sidebar-scrollbar-lane"),
+    ).toBe("10px");
 
     clientWidth.mockReturnValue(256);
     act(() => {
@@ -620,9 +617,9 @@ describe("SidebarContent", () => {
         }
       }
     });
-    expect(content.style.getPropertyValue("--pult-sidebar-scrollbar-lane")).toBe(
-      "0px",
-    );
+    expect(
+      content.style.getPropertyValue("--pult-sidebar-scrollbar-lane"),
+    ).toBe("0px");
   });
 });
 
@@ -631,17 +628,18 @@ function getMobilePanel(): HTMLElement | null {
   return panel instanceof HTMLElement ? panel : null;
 }
 
-const SHELF_OPEN_TRANSLATE = "360px";
-const SHELF_CLOSED_TRANSLATE = "0px";
-
-function getShelfRevealTranslate(): string {
-  const backdrop = document.querySelector("[data-sidebar-mobile-backdrop]");
-  return backdrop instanceof HTMLElement ? backdrop.style.translate : "";
+function focusTriggerFromKeyboard(trigger: HTMLElement) {
+  trigger.focus();
+  const matches = trigger.matches.bind(trigger);
+  vi.spyOn(trigger, "matches").mockImplementation((selector) =>
+    selector === '[data-sidebar="trigger"]:focus-visible'
+      ? true
+      : matches(selector),
+  );
 }
 
-function getShelfInsetTranslate(): string {
-  const inset = document.querySelector('[data-sidebar="inset"]');
-  return inset instanceof HTMLElement ? inset.style.translate : "";
+function getShelfState() {
+  return screen.getByTestId("sidebar-mobile-backdrop").dataset.state;
 }
 
 const MOBILE_REALIZE_TIMEOUT_MS = 1000;
@@ -722,7 +720,7 @@ describe("mobile sidebar deferred realization", () => {
     }
   });
 
-  it("realizes the subtree at the start of a deferred open before idle", () => {
+  it("сразу открывает панель и сохраняет её содержимое после закрытия", () => {
     vi.useFakeTimers();
     renderCompactSidebarHarness();
     expect(getMobilePanel()?.textContent).not.toContain("Sidebar content");
@@ -730,7 +728,7 @@ describe("mobile sidebar deferred realization", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
 
     const openingPanel = getMobilePanel();
-    expect(openingPanel?.dataset.state).toBe("closed");
+    expect(openingPanel?.dataset.state).toBe("open");
     expect(openingPanel?.textContent).toContain("Sidebar content");
 
     settleMobileToggle();
@@ -748,20 +746,19 @@ describe("mobile sidebar deferred realization", () => {
     renderCompactSidebarHarness();
     const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
 
-    let panelStyledForSlideInTap = false;
+    let panelOpenInTap = false;
     let realizedInTapFlush = true;
     act(() => {
       flushSync(() => {
         trigger.click();
       });
       const panel = getMobilePanel();
-      panelStyledForSlideInTap =
-        getShelfRevealTranslate() === SHELF_OPEN_TRANSLATE;
+      panelOpenInTap = getShelfState() === "open";
       realizedInTapFlush =
         panel?.textContent?.includes("Sidebar content") ?? false;
     });
 
-    expect(panelStyledForSlideInTap).toBe(true);
+    expect(panelOpenInTap).toBe(true);
     expect(realizedInTapFlush).toBe(false);
     expect(getMobilePanel()?.textContent).toContain("Sidebar content");
 
@@ -895,15 +892,32 @@ describe("mobile sidebar persistence", () => {
 
     fireTouch(backdrop, "touchstart", createTouch(360, 160));
     fireTouch(window, "touchmove", createTouch(180, 164));
-    fireTouchEnd(window, createTouch(180, 164));
     expect(inset.getAttribute("data-vaul-animate")).toBe("false");
-    settleMobileToggle();
-
+    fireTouchEnd(window, createTouch(180, 164));
     expect(panel?.dataset.state).toBe("closed");
+    expect(inset.style.translate).toBe("");
     expect(shelfStatesAtDragStyleClear).toEqual(["closed"]);
     act(() => {
       vi.advanceTimersByTime(400);
     });
+  });
+
+  it("Escape отменяет возврат панели после короткого свайпа и возвращает фокус", () => {
+    vi.useFakeTimers();
+    renderCompactSidebarHarness();
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    focusTriggerFromKeyboard(trigger);
+    fireEvent.click(trigger);
+    const backdrop = screen.getByTestId("sidebar-mobile-backdrop");
+    fireTouch(backdrop, "touchstart", createTouch(360, 160));
+    fireTouch(window, "touchmove", createTouch(330, 160));
+    fireTouchEnd(window, createTouch(330, 160));
+    expect(getShelfState()).toBe("open");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.activeElement).toBe(trigger);
+    expect(backdrop.style.translate).toBe("");
+    settleMobileToggle();
+    expect(getShelfState()).toBe("closed");
   });
 
   it("stays open when a drawer row gesture claims the swipe's touchmoves", () => {
@@ -975,8 +989,8 @@ describe("mobile sidebar persistence", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
 
     const openingPanel = getMobilePanel();
-    expect(openingPanel?.dataset.state).toBe("closed");
-    expect(getShelfInsetTranslate()).toBe(SHELF_OPEN_TRANSLATE);
+    expect(openingPanel?.dataset.state).toBe("open");
+    expect(inset?.getAttribute("data-sidebar-shelf")).toBe("open");
     settleMobileToggle();
 
     const openPanel = getMobilePanel();
@@ -992,8 +1006,8 @@ describe("mobile sidebar persistence", () => {
 
     fireEvent.click(backdrop);
     const closingPanel = getMobilePanel();
-    expect(closingPanel?.dataset.state).toBe("open");
-    expect(getShelfInsetTranslate()).toBe(SHELF_CLOSED_TRANSLATE);
+    expect(closingPanel?.dataset.state).toBe("closed");
+    expect(inset?.getAttribute("data-sidebar-shelf")).toBe("closed");
 
     settleMobileToggle();
 
@@ -1004,35 +1018,75 @@ describe("mobile sidebar persistence", () => {
     expect(inset?.hasAttribute("inert")).toBe(false);
   });
 
-  it("blocks tap-through with the backdrop during the deferred open", () => {
+  it.each([
+    ["Escape", 64],
+    ["Escape", 155],
+    ["Enter", 100],
+  ] as const)("отменяет открытие по %s через %i мс", (key, delay) => {
     vi.useFakeTimers();
+    renderCompactSidebarHarness();
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    focusTriggerFromKeyboard(trigger);
+    fireEvent.click(trigger, { detail: 0 });
+    const panel = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(panel);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.hasAttribute("inert")).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(delay);
+    });
+    fireEvent.keyDown(panel, { key });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    settleMobileToggle();
+    expect(getShelfState()).toBe("closed");
+  });
+
+  it("закрывает панель по фону и сразу открывает снова без старого таймера", () => {
+    vi.useFakeTimers();
+    renderCompactSidebarHarness();
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    fireEvent.click(trigger);
+    const backdrop = screen.getByTestId("sidebar-mobile-backdrop");
+    expect(backdrop.dataset.state).toBe("open");
+    fireEvent.click(backdrop);
+    expect(getMobilePanel()?.hasAttribute("inert")).toBe(true);
+    fireEvent.click(trigger);
+    expect(getShelfState()).toBe("open");
+    settleMobileToggle();
+    expect(getMobilePanel()?.hasAttribute("inert")).toBe(false);
+    expect(backdrop.style.translate).toBe("");
+  });
+
+  it("при уменьшении движения сразу переключает доступность и завершает закрытие", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    function ClosingState() {
+      return <output>{String(useSidebar().isMobileSidebarClosing)}</output>;
+    }
     render(
       <CompactViewportOverrideProvider isCompactViewport>
         <SidebarProvider>
-          <Sidebar>Sidebar content</Sidebar>
+          <Sidebar>Панель</Sidebar>
           <SidebarInset>
-            <SidebarTrigger />
-            Main content
+            <ClosingState />
           </SidebarInset>
+          <SidebarTrigger />
         </SidebarProvider>
       </CompactViewportOverrideProvider>,
     );
-
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-
-    const backdrop = screen.getByTestId("sidebar-mobile-backdrop");
-    expect(getMobilePanel()?.dataset.state).toBe("closed");
-    expect(backdrop.style.pointerEvents).toBe("auto");
-
-    fireEvent.click(backdrop);
-    settleMobileToggle();
-    expect(getMobilePanel()?.dataset.state).toBe("open");
-    expect(backdrop.style.pointerEvents).toBe("");
-
-    fireEvent.click(backdrop);
-    settleMobileToggle();
-    expect(getMobilePanel()?.dataset.state).toBe("closed");
-    expect(backdrop.style.pointerEvents).not.toBe("auto");
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog").hasAttribute("inert")).toBe(false);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("status").textContent).toBe("false");
+    expect(getMobilePanel()?.hasAttribute("inert")).toBe(true);
   });
 
   it("keeps the pinned trigger interactive and closes on a second press", () => {
@@ -1060,8 +1114,8 @@ describe("mobile sidebar persistence", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
     fireEvent.click(trigger);
-    expect(getMobilePanel()?.dataset.state).toBe("open");
-    expect(getShelfRevealTranslate()).toBe(SHELF_CLOSED_TRANSLATE);
+    expect(getMobilePanel()?.dataset.state).toBe("closed");
+    expect(getShelfState()).toBe("closed");
 
     settleMobileToggle();
     expect(getMobilePanel()?.dataset.state).toBe("closed");
@@ -1122,7 +1176,7 @@ describe("mobile sidebar persistence", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open destination" }));
 
     expect(screen.getByText("Origin")).toBeTruthy();
-    expect(getShelfRevealTranslate()).not.toBe(SHELF_CLOSED_TRANSLATE);
+    expect(getShelfState()).toBe("open");
     settleMobileToggle();
     expect(getMobilePanel()?.dataset.state).toBe("open");
 
@@ -1133,7 +1187,7 @@ describe("mobile sidebar persistence", () => {
     });
 
     expect(screen.getByText("Destination")).toBeTruthy();
-    expect(getShelfRevealTranslate()).toBe(SHELF_CLOSED_TRANSLATE);
+    expect(getShelfState()).toBe("closed");
     settleMobileToggle();
     expect(getMobilePanel()?.dataset.state).toBe("closed");
   });
@@ -1204,13 +1258,7 @@ describe("mobile sidebar persistence", () => {
 
     fireEvent.click(screen.getByTestId("sidebar-mobile-backdrop"));
     settleMobileToggle();
-    trigger.focus();
-    const matches = trigger.matches.bind(trigger);
-    vi.spyOn(trigger, "matches").mockImplementation((selector) =>
-      selector === '[data-sidebar="trigger"]:focus-visible'
-        ? true
-        : matches(selector),
-    );
+    focusTriggerFromKeyboard(trigger);
     fireEvent.click(trigger);
     settleMobileToggle();
 
@@ -1270,6 +1318,32 @@ describe("mobile sidebar swipe-open touch listener scoping", () => {
 });
 
 describe("mobile sidebar interrupted swipe sessions", () => {
+  it("после свайпа вправо пропускает нажатие с новым pointerdown", () => {
+    vi.useFakeTimers();
+    renderSelectableSwipeHarness();
+    const prose = screen.getByText("Selectable message prose");
+    firePointer(prose, "pointerdown", 40, 160);
+    firePointer(window, "pointermove", 60, 160);
+    firePointer(window, "pointerup", 60, 160);
+    expect(getShelfState()).toBe("closed");
+    firePointer(prose, "pointerdown", 60, 160);
+    firePointer(window, "pointerup", 60, 160);
+    expect(fireEvent.click(prose, { detail: 1 })).toBe(true);
+  });
+
+  it("при отмене во время свайпа сбрасывает смещение и прекращает следить за пальцем", () => {
+    renderSelectableSwipeHarness();
+    const prose = screen.getByText("Selectable message prose");
+    fireTouch(prose, "touchstart", createTouch(40, 160));
+    fireTouch(window, "touchmove", createTouch(100, 160));
+    const backdrop = screen.getByTestId("sidebar-mobile-backdrop");
+    expect(backdrop.style.translate).not.toBe("");
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireTouchEnd(window, createTouch(240, 160));
+    expect(getShelfState()).toBe("closed");
+    expect(backdrop.style.translate).toBe("");
+  });
+
   it.each(["touch", "pointer"] as const)(
     "finishes a %s swipe whose touched node remounts mid-drag",
     (kind) => {

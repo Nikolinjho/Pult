@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useContext, useLayoutEffect, useRef } from "react";
 import { RootComposeHome } from "./RootComposeHome";
-import { ComposerMaxHeightContext } from "@/components/promptbox/composer-max-height";
+import {
+  ComposerMaxHeightContext,
+  NewThreadOptions,
+} from "@/components/promptbox/composer-max-height";
 import { registerPaneComposerFocus } from "@/lib/pane-composer-focus";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function ComposerRootProbe() {
@@ -54,6 +58,79 @@ describe("RootComposeHome", () => {
     expect(composer.contains(screen.getByTestId("composer"))).toBe(true);
     expect(viewport.contains(screen.getByTestId("recents"))).toBe(true);
   });
+
+  it.each([
+    [568, 320, 332],
+    [320, 480, 484],
+  ])(
+    "на экране %i × %i переносит карточки и подсказки в прокрутку, сохраняя поле ввода",
+    (_width, height, fullHeight) => {
+      let regionHeight = height;
+      let notifyResize = () => {};
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(notify: (entries: ResizeObserverEntry[]) => void) {
+            notifyResize = () => notify([]);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      const pinnedHeight = 188;
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          if (this.dataset.testid === "root-compose-compact-home")
+            return regionHeight;
+          const hasCards = this.querySelector("[data-cards]") !== null;
+          if (this.dataset.testid === "root-compose-compact-composer") {
+            return hasCards ? fullHeight : pinnedHeight;
+          }
+          if (this.dataset.testid === "composer-root") return 130;
+          return hasCards ? fullHeight - pinnedHeight : 0;
+        },
+      );
+      render(
+        <RootComposeHome
+          isCompact
+          composer={
+            <>
+              <NewThreadOptions>
+                <div data-cards="">Выбор агента</div>
+                <button>Подсказка</button>
+              </NewThreadOptions>
+              <ComposerRootProbe />
+            </>
+          }
+          compactScrollContent={<div>История</div>}
+          homepageSections={null}
+        />,
+      );
+
+      const viewport = screen.getByTestId(
+        "root-compose-compact-scroll-viewport",
+      );
+      const editor = screen.getByTestId("composer-root");
+      const spacer = screen.getByTestId("root-compose-compact-bottom-spacer");
+      expect(viewport.contains(screen.getByText("Выбор агента"))).toBe(true);
+      expect(viewport.contains(screen.getByText("Подсказка"))).toBe(true);
+      expect(viewport.contains(screen.getByText("История"))).toBe(true);
+      expect(viewport.contains(editor)).toBe(false);
+      expect(spacer.style.height).toBe("188px");
+      expect(
+        screen.getByTestId("root-compose-compact-leading-spacer").style.height,
+      ).toBe("0px");
+      expect(Number(editor.dataset.maxHeight)).toBe(
+        height - 56 - (188 - 130) - 60,
+      );
+
+      regionHeight = 852;
+      act(() => notifyResize());
+      expect(viewport.contains(screen.getByText("Выбор агента"))).toBe(false);
+      expect(screen.getByTestId("composer-root")).toBe(editor);
+      expect(spacer.style.height).toBe(fullHeight + "px");
+    },
+  );
 
   it("writes measured geometry directly before the compact home paints", () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(

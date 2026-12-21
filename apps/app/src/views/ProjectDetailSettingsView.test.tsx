@@ -7,10 +7,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { Host, ProjectExecutionDefaults } from "@pult/domain";
+import {
+  DEFAULT_PROJECT_GIT_SETTINGS,
+  type Host,
+  type ProjectExecutionDefaults,
+  type ProjectGitSettings,
+} from "@pult/domain";
+import { createDeferredPromise } from "@pult/test-helpers";
 import { makeHost } from "@pult/test-helpers/domain-fixtures";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SETTINGS_SEARCH_ANCHOR_STATE_KEY } from "@/components/settings/settings-search";
+import { LanguageContext } from "@/lib/i18n";
 import { sdk } from "@/lib/sdk";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeSystemConfig } from "@/test/fixtures/system-config";
@@ -28,6 +36,7 @@ vi.mock("@/lib/sdk", () => ({
     },
     projects: {
       defaultExecutionOptions: vi.fn(),
+      git: { settings: vi.fn(), defaultBranchStatus: vi.fn() },
       delete: vi.fn(),
       sources: { add: vi.fn(), delete: vi.fn(), update: vi.fn() },
       update: vi.fn(),
@@ -158,15 +167,77 @@ beforeEach(() => {
     path: "/home/me/pult",
   });
   vi.mocked(sdk.projects.defaultExecutionOptions).mockResolvedValue(null);
+  vi.mocked(sdk.projects.git.settings).mockResolvedValue(
+    DEFAULT_PROJECT_GIT_SETTINGS,
+  );
+  vi.mocked(sdk.projects.git.defaultBranchStatus).mockImplementation(
+    async ({ projectId }) => ({
+      projectId,
+      enabled: false,
+      interval: "15m",
+      nextRunAt: null,
+      checkouts: [],
+    }),
+  );
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
 describe("ProjectDetailSettingsView", () => {
+  it.each([
+    ["en", "Branch name pattern"],
+    ["ru", "Шаблон имени ветки"],
+  ] as const)(
+    "прокручивает страницу к найденному параметру и фокусирует поле после загрузки (%s)",
+    async (language, label) => {
+      const projectId = "proj_maple";
+      stubSidebarBootstrapFetch([], { projectId });
+      const settings = createDeferredPromise<ProjectGitSettings>();
+      vi.mocked(sdk.projects.git.settings).mockReturnValueOnce(settings.promise);
+      const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+      const { wrapper } = createQueryClientTestHarness();
+      render(
+        <LanguageContext.Provider value={language}>
+          <MemoryRouter initialEntries={["/settings"]}>
+            <Link
+              to={`/settings/projects/${projectId}`}
+              state={{
+                [SETTINGS_SEARCH_ANCHOR_STATE_KEY]: "Branch name pattern",
+              }}
+            >
+              {label}
+            </Link>
+            <Routes>
+              <Route path="/settings" element={null} />
+              <Route
+                path={SETTINGS_PROJECT_ROUTE_PATH}
+                element={<ProjectDetailSettingsView />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </LanguageContext.Provider>,
+        { wrapper },
+      );
+      fireEvent.click(screen.getByRole("link", { name: label }));
+      const loading = await screen.findByRole("textbox", { name: label });
+      expect(loading.hasAttribute("disabled")).toBe(true);
+      const row = loading.closest("[data-settings-anchor]");
+      await waitFor(() => expect(scroll.mock.contexts).toContain(row));
+      expect(scroll).toHaveBeenCalledWith({ block: "center" });
+      settings.resolve(DEFAULT_PROJECT_GIT_SETTINGS);
+      const field = await screen.findByDisplayValue(
+        DEFAULT_PROJECT_GIT_SETTINGS.branchNamePattern,
+      );
+      await waitFor(() => expect(document.activeElement).toBe(field));
+      expect(field.getAttribute("aria-label")).toBe(label);
+    },
+  );
+
   it("keeps checkout counts in sync with the show-all machine toggle", async () => {
     const sandbox = host({
       id: "host_sandbox",

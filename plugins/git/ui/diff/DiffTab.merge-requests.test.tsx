@@ -29,7 +29,10 @@ import {
   type DiffFilesContractFile,
   type DiffFilesContractRenderOptions,
 } from "@pult/shared-ui/git-diff/files-view-contract";
-import { makeWorkspaceStatus } from "../../testing.js";
+import { TooltipProvider } from "@pult/shared-ui/tooltip";
+import { CommitsInfoSection } from "../info/CommitsInfoSection.js";
+import { makeDiffFileEntry } from "./diff-file-fixtures.js";
+import { makeWorkspaceMergeBase, makeWorkspaceStatus } from "../../testing.js";
 import { gitRpcContract } from "../../rpc-contract.js";
 import type { ThreadRepository } from "../../contract.js";
 import { threadRepositoryId } from "../../thread-repository-id.js";
@@ -171,6 +174,7 @@ function diffOf(path: string): MergeRequestDiff {
 function handlers(options: {
   repositories?: ThreadRepository[];
   environmentFiles?: number;
+  mergeBase?: ReturnType<typeof makeWorkspaceMergeBase>;
   mergeRequests?: ThreadMergeRequest[];
   viewed?: { key: string; paths: string[]; viewed: boolean }[];
 }) {
@@ -185,6 +189,7 @@ function handlers(options: {
             ? {
                 outcome: "available" as const,
                 workspace: makeWorkspaceStatus({
+                  mergeBase: options.mergeBase ?? null,
                   allChanges: {
                     ...makeWorkspaceStatus().allChanges,
                     fileCount: options.environmentFiles ?? 0,
@@ -201,7 +206,9 @@ function handlers(options: {
     threadRepositories: () => ({ environmentIsGitRepo: false, repositories }),
     files: () => ({
       outcome: "available",
-      files: [],
+      files: (options.mergeBase?.files ?? []).map(({ path }) =>
+        makeDiffFileEntry({ path }),
+      ),
       truncated: false,
       shortstat: "",
       mergeBaseRef: null,
@@ -353,6 +360,81 @@ describe("выбор MR в треде", () => {
 });
 
 describe("режим MR во вкладке Diff", () => {
+  it.each([
+    ["file", "ru"],
+    ["file", "en"],
+    ["commit", "ru"],
+    ["commit", "en"],
+  ] as const)(
+    "выходит из выбранного MR при переходе из сведений о треде к цели %s (%s)",
+    async (kind, language) => {
+      const commit = {
+        sha: "abc123456",
+        shortSha: "abc1234",
+        subject: "Расчёт цены",
+        authorName: "Example",
+        authoredAt: 1,
+      };
+      const path = "price.ts";
+      const rpc = handlers({
+        mergeBase: makeWorkspaceMergeBase({
+          commits: [commit],
+          files: [{ path, status: "M", insertions: 1, deletions: 0 }],
+        }),
+      });
+      function Review(props: ExperimentalThreadTabProps) {
+        return (
+          <TooltipProvider>
+            <CommitsInfoSection
+              threadId={props.threadId}
+              environment={props.environment}
+              projectId="project"
+            />
+            <Surfaces {...props} />
+          </TooltipProvider>
+        );
+      }
+      const rendered = renderSlot(
+        { component: Review },
+        {
+          threadId: `thr-local-${kind}-${language}`,
+          environment: { id: "env-personal" },
+        },
+        {
+          ...renderOptions(rpc),
+          experimental_panel: { openTab: () => true },
+          uiPreferences: { "appearance.language": language },
+        },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: `chip ${SITE_MR.reference}` }),
+      );
+      await screen.findByRole("region", { name: "web/page.tsx" });
+      expect(screen.getByTestId("selection").textContent).toBe(
+        `/work/site | ${SITE_MR.key} | merge_request`,
+      );
+      fireEvent.click(
+        screen.getByText(kind === "file" ? path : commit.subject),
+      );
+      await screen.findByRole("region", { name: path });
+      expect(screen.getByTestId("selection").textContent).toBe(
+        `/work/site | ${SITE_MR.key} | local`,
+      );
+      expect(screen.queryByRole("region", { name: "web/page.tsx" })).toBeNull();
+      expect(
+        rendered.rpcCalls.filter(({ method }) => method === "files").at(-1)
+          ?.input,
+      ).toMatchObject({
+        environmentId: SITE.id,
+        target:
+          kind === "file"
+            ? { type: "all" }
+            : { type: "commit", sha: commit.sha },
+      });
+      expect(rendered.navigateCalls).toEqual([]);
+    },
+  );
+
   it("открывает выбранный MR из локального диффа и обновляет ссылку при смене репозитория", async () => {
     const rendered = renderSlot(
       { component: Surfaces },

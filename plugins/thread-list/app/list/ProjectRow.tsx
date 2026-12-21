@@ -1,3 +1,7 @@
+import {
+  SidebarDragHandle,
+  sidebarDragListeners,
+} from "../dnd/SidebarDragHandle.js";
 import { useTranslate } from "../language.js";
 import {
   ThreadCreationPlacementScope,
@@ -798,9 +802,11 @@ function EnvironmentThreadGroupHeader({
     null,
   );
   const showRollupGlyph = isCollapsed && rollup.indicator !== "none";
+  const bindings = rename.isEditing ? undefined : dragBindings;
   const className = cn(
     SIDEBAR_HOVER_ACTIONS_ROW_CLASS,
     stickyLevel === undefined && "relative",
+    bindings && !bindings.disabled && "group/sidebar-drag select-none",
     SIDEBAR_ROW_BASE_CLASS,
     COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
   );
@@ -834,6 +840,8 @@ function EnvironmentThreadGroupHeader({
       >
         {rename.editor ?? (
           <span
+            role="heading"
+            aria-level={3}
             className="min-w-0 truncate"
             onDoubleClick={(event) => {
               event.preventDefault();
@@ -859,6 +867,7 @@ function EnvironmentThreadGroupHeader({
           onToggle={() => onToggleCollapsed(environmentId)}
           revealOnHover={!isCollapsed}
         />
+        <SidebarDragHandle bindings={bindings} label={displayName} />
       </span>
       <span
         className={cn(
@@ -907,9 +916,7 @@ function EnvironmentThreadGroupHeader({
   if (stickyLevel !== undefined) {
     return (
       <SidebarStickyTier
-        {...dragBindings?.attributes}
-        {...dragBindings?.listeners}
-        ref={dragBindings?.setActivatorNodeRef}
+        {...sidebarDragListeners(bindings)}
         tier="parent"
         data-sidebar-rename-row=""
         level={stickyLevel}
@@ -923,9 +930,7 @@ function EnvironmentThreadGroupHeader({
 
   return (
     <div
-      {...dragBindings?.attributes}
-      {...dragBindings?.listeners}
-      ref={dragBindings?.setActivatorNodeRef}
+      {...sidebarDragListeners(bindings)}
       data-sidebar-rename-row=""
       className={className}
       style={style}
@@ -1599,6 +1604,7 @@ export const ThreadTreeNodeRow = memo(function ThreadTreeNodeRow({
 
   return (
     <SidebarStickyGroup
+      ref={nestDropEnabled ? undefined : sortableRef}
       style={sortableStyle}
       className={cn(
         "relative space-y-0.5",

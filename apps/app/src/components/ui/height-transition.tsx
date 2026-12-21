@@ -144,6 +144,8 @@ export function HeightTransition({ visible, children }: HeightTransitionProps) {
   return (
     <div
       ref={wrapperRef}
+      aria-hidden={!visible}
+      inert={!visible}
       className={cn(!visible && PAUSE_COLLAPSED_DESCENDANT_ANIMATIONS_CLASS)}
       style={{
         overflowX: "visible",

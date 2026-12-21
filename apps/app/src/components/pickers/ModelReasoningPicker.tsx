@@ -36,6 +36,12 @@ import {
   PopoverAnchor,
   PopoverTrigger,
 } from "@pult/shared-ui/popover";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@pult/shared-ui/tooltip";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { LIST_HOVER_TRANSITION } from "@pult/shared-ui/motion";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -49,6 +55,7 @@ import {
   usePromptBoxSessionOptionsPreference,
 } from "@/hooks/thread-creation-options/persisted-selection-fields";
 import { formatModelLabel as formatFallbackModelLabel } from "@/hooks/thread-creation-options/selection-state";
+import { useTranslate } from "@/lib/i18n";
 import { reasoningLevelLabel } from "@/lib/reasoning-labels";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import {
@@ -61,6 +68,7 @@ import type { PickerOption } from "./OptionPicker";
 import type { ModelPickerOption } from "./model-picker-option";
 import {
   MODEL_PICKER_MENU_WIDTH_CLASS_NAME,
+  serviceTierModeLabel,
   navigateModelRows,
   splitModelLabelTag,
 } from "./model-picker-menu";
@@ -124,7 +132,6 @@ export interface ModelReasoningPickerHandoff {
   onSelect: (selection: ModelReasoningPickerHandoffSelection) => void;
 }
 
-const FAILED_TO_LOAD_MODELS_LABEL = "Failed to load models";
 const EMPTY_MODEL_OPTIONS: readonly ModelPickerOption[] = [];
 const EMPTY_SERVICE_TIER_OPTIONS: readonly ProviderOptionDescriptor[] = [];
 const preserveModelLabel = (displayName: string): string => displayName;
@@ -262,6 +269,7 @@ export function ModelReasoningPicker({
   disabled,
   handoff,
 }: ModelReasoningPickerProps) {
+  const t = useTranslate();
   const isCompactViewport = useIsCompactViewport();
   const [openProviderId, setOpenProviderId] = useState<string | null>(null);
   const usesProviderButtons = prominent && providerOptions.length > 0;
@@ -354,25 +362,25 @@ export function ModelReasoningPicker({
   const selectedModelLoadErrorText =
     selectedModelLoadErrorMatches && modelLoadError
       ? formatModelLoadErrorText({
+          t,
           error: modelLoadError,
           providerLabel: selectedProviderLabel,
         })
-      : "Could not load models.";
+      : t("Could not load models.");
+  const triggerModelValueIsDestructive =
+    !modelIsLoading &&
+    !hasSelectedModel &&
+    selectedModelLoadFailed &&
+    !hasAlternateSelectionPath;
   const triggerModelLabel = showLoadingTrigger
-    ? "Loading models..."
+    ? t("Loading models...")
     : hasSelectedModel
       ? stripModelBrandPrefix(selectedModelLabel, selectedProvider?.brandPrefix)
-      : selectedModelLoadFailed
-        ? hasAlternateSelectionPath
-          ? "Select model"
-          : FAILED_TO_LOAD_MODELS_LABEL
-        : modelOptions.length === 0
-          ? canSwitchProviders
-            ? "Select model"
-            : "No models available"
-          : "Select model";
-  const triggerModelValueIsDestructive =
-    triggerModelLabel === FAILED_TO_LOAD_MODELS_LABEL;
+      : triggerModelValueIsDestructive
+        ? t("Failed to load models")
+        : modelOptions.length === 0 && !canSwitchProviders
+          ? t("No models available")
+          : t("Select model");
   const { base: triggerModelBase, tag: triggerModelTag } =
     splitModelLabelTag(triggerModelLabel);
 
@@ -968,16 +976,18 @@ export function ModelReasoningPicker({
   const providerIconClassName = prominent
     ? "size-6 shrink-0"
     : "size-4 shrink-0";
-  const triggerTitleModelLabel = showLoadingTrigger
-    ? "Loading models..."
-    : selectedModelLoadFailed
+  const triggerTitleModelLabel =
+    !showLoadingTrigger && selectedModelLoadFailed
       ? selectedModelLoadErrorText
       : triggerModelLabel;
+  const triggerLabel = t("Provider, model and reasoning");
   const triggerTitle = [
     `${selectedProviderLabel}: ${triggerTitleModelLabel}`,
-    triggerReasoningLabel ? ` · ${triggerReasoningLabel} reasoning` : "",
+    triggerReasoningLabel
+      ? ` · ${t("{level} reasoning").replace("{level}", triggerReasoningLabel)}`
+      : "",
     selectedServiceTierOption
-      ? ` (${selectedServiceTierOption.label} mode)`
+      ? ` (${serviceTierModeLabel(selectedServiceTierOption.label, t)})`
       : "",
   ].join("");
   const trigger = (
@@ -988,8 +998,8 @@ export function ModelReasoningPicker({
       size="sm"
       aria-label={
         toggleShortcut
-          ? `Provider, model and reasoning (${toggleShortcut.label})`
-          : "Provider, model and reasoning"
+          ? `${triggerLabel} (${toggleShortcut.label})`
+          : triggerLabel
       }
       aria-keyshortcuts={toggleShortcut?.ariaKeyshortcuts}
       disabled={disabled}
@@ -1026,7 +1036,7 @@ export function ModelReasoningPicker({
                 aria-hidden
               />
             )}
-            <span className="sr-only">Loading models</span>
+            <span className="sr-only">{t("Loading models")}</span>
             <Skeleton
               aria-hidden
               data-model-loading-placeholder="trigger-model"
@@ -1108,10 +1118,13 @@ export function ModelReasoningPicker({
       align={align}
       mobileTitle={
         handoffMode
-          ? "Handoff to new thread"
+          ? t("Handoff to new thread")
           : usesProviderButtons
-            ? selectedProviderLabel
-            : "Model"
+            ? t("Models for {provider}").replace(
+                "{provider}",
+                selectedProviderLabel,
+              )
+            : t("Model")
       }
       mobileClassName={cn(
         "h-[min(32rem,80dvh)]",
@@ -1132,56 +1145,75 @@ export function ModelReasoningPicker({
       {handoffMode ? <HandoffModeHeader onBack={exitHandoffMode} /> : null}
       {showProviderTabs ? (
         <div className="flex shrink-0 items-center gap-0.5 border-b border-border bg-background px-2.5 pt-1">
-          {providerOptions.map((provider) => {
-            const TabIcon = provider.icon;
-            const isActive = provider.value === activeProviderId;
-            const isHandoffSource =
-              handoffMode &&
-              handoff !== undefined &&
-              provider.value === handoff.sourceProviderId;
-            return (
-              <button
-                key={provider.value}
-                type="button"
-                title={
-                  isHandoffSource
-                    ? `${provider.label} (current thread)`
-                    : provider.label
-                }
-                onMouseDown={(event) => event.preventDefault()}
-                onPointerEnter={() => prefetchProviderTab(provider.value)}
-                onFocus={() => prefetchProviderTab(provider.value)}
-                onKeyDown={(event) => {
-                  if (!showSearchInput)
-                    navigateModelRows(event, listRef.current);
-                }}
-                onClick={() => {
-                  if (provider.value === activeProviderId) {
-                    return;
-                  }
-                  handleProviderSelect(provider.value);
-                }}
-                className={cn(
-                  "flex items-center justify-center border-b-2 focus-visible:outline-none",
-                  LIST_HOVER_TRANSITION,
-                  COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS,
-                  isActive
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {TabIcon ? (
-                  <TabIcon className={COARSE_POINTER_ICON_SIZE_CLASS} />
-                ) : (
-                  <span
-                    className={cn("font-medium", COARSE_POINTER_TEXT_SM_CLASS)}
+          <TooltipProvider>
+            {providerOptions.map((provider) => {
+              const TabIcon = provider.icon;
+              const isActive = provider.value === activeProviderId;
+              const isHandoffSource =
+                handoffMode &&
+                handoff !== undefined &&
+                provider.value === handoff.sourceProviderId;
+              const label = isHandoffSource
+                ? t("{provider} (current thread)").replace(
+                    "{provider}",
+                    provider.label,
+                  )
+                : provider.label;
+              return (
+                <Tooltip key={provider.value}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={isActive}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onPointerEnter={() => prefetchProviderTab(provider.value)}
+                      onFocus={() => prefetchProviderTab(provider.value)}
+                      onKeyDown={(event) => {
+                        if (!showSearchInput)
+                          navigateModelRows(event, listRef.current);
+                      }}
+                      onClick={() => {
+                        if (provider.value === activeProviderId) {
+                          return;
+                        }
+                        handleProviderSelect(provider.value);
+                      }}
+                      className={cn(
+                        "flex items-center justify-center border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        LIST_HOVER_TRANSITION,
+                        COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS,
+                        isActive
+                          ? "border-foreground text-foreground"
+                          : "border-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {TabIcon ? (
+                        <TabIcon className={COARSE_POINTER_ICON_SIZE_CLASS} />
+                      ) : (
+                        <span
+                          className={cn(
+                            "font-medium",
+                            COARSE_POINTER_TEXT_SM_CLASS,
+                          )}
+                        >
+                          {provider.label.charAt(0)}
+                        </span>
+                      )}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="motion-reduce:animate-none motion-reduce:data-[state=closed]:animate-none"
+                    onEscapeKeyDown={(event) => {
+                      if (!event.defaultPrevented) setOpen(false);
+                    }}
                   >
-                    {provider.label.charAt(0)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    {label}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </TooltipProvider>
         </div>
       ) : null}
 
@@ -1268,7 +1300,7 @@ export function ModelReasoningPicker({
       return (
         <div
           role="group"
-          aria-label="Agent provider"
+          aria-label={t("Agent provider")}
           className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2"
         >
           {visibleProviders.map((option) => {
@@ -1307,7 +1339,10 @@ export function ModelReasoningPicker({
                     <Button
                       type="button"
                       variant="ghost"
-                      aria-label={`Select ${option.label}`}
+                      aria-label={t("Select {provider}").replace(
+                        "{provider}",
+                        option.label,
+                      )}
                       aria-describedby={`${navId}-model-${option.value}`}
                       aria-pressed={selected}
                       disabled={disabled || option.disabled}
@@ -1354,7 +1389,10 @@ export function ModelReasoningPicker({
                         ref={selected ? triggerRef : undefined}
                         type="button"
                         variant="ghost"
-                        aria-label={`Models for ${option.label}`}
+                        aria-label={t("Models for {provider}").replace(
+                          "{provider}",
+                          option.label,
+                        )}
                         aria-keyshortcuts={
                           selected
                             ? toggleShortcut?.ariaKeyshortcuts
@@ -1398,6 +1436,7 @@ function InactiveProviderModelLabel({
   provider: ProviderPickerOption;
   routing?: SystemProvidersQuery;
 }) {
+  const t = useTranslate();
   const preferenceId = provider.localModel === undefined ? provider.value : "";
   const storedModel = usePromptBoxModelPreference(preferenceId);
   const sessionOptions = usePromptBoxSessionOptionsPreference(preferenceId);
@@ -1430,25 +1469,26 @@ function InactiveProviderModelLabel({
       formatFallbackModelLabel(model),
       provider.brandPrefix,
     );
-  return query.isFetching ? "Loading models..." : "No models available";
+  return query.isFetching ? t("Loading models...") : t("No models available");
 }
 
 function HandoffModeHeader({ onBack }: { onBack: () => void }) {
+  const t = useTranslate();
   return (
     <div className="flex shrink-0 items-center gap-1 bg-background px-2 pb-1 pt-1.5">
       <button
         type="button"
-        aria-label="Exit handoff"
+        aria-label={t("Exit handoff")}
         onClick={onBack}
         className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-state-hover hover:text-foreground",
+          "flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           LIST_HOVER_TRANSITION,
         )}
       >
         <Icon name="X" className="size-3.5" aria-hidden />
       </button>
       <span className="min-w-0 truncate text-xs font-normal text-subtle-foreground">
-        Handoff to new thread
+        {t("Handoff to new thread")}
       </span>
     </div>
   );
@@ -1480,6 +1520,7 @@ function ModelSearchInput({
   listboxId,
   activeOptionId,
 }: ModelSearchInputProps) {
+  const t = useTranslate();
   return (
     <div className="shrink-0 border-b border-border px-1.5 py-1">
       <div className="relative">
@@ -1492,14 +1533,14 @@ function ModelSearchInput({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search models"
-          aria-label="Search models"
+          placeholder={t("Search models")}
+          aria-label={t("Search models")}
           role="combobox"
           aria-expanded
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeOptionId}
-          className="h-7 border-0 bg-transparent pl-8 pr-2 text-xs text-foreground placeholder:text-subtle-foreground shadow-none focus-visible:ring-0"
+          className="h-7 border-0 bg-transparent pl-8 pr-2 text-xs text-foreground placeholder:text-subtle-foreground shadow-none focus-visible:ring-inset"
         />
       </div>
     </div>

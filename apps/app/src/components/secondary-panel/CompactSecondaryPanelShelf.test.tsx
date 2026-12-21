@@ -45,6 +45,8 @@ afterEach(() => {
   cleanup();
   window.getSelection()?.removeAllRanges();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function renderShelf(open: boolean, onClose = vi.fn()) {
@@ -167,6 +169,91 @@ describe("CompactSecondaryPanelShelf", () => {
       vi.useRealTimers();
       Reflect.deleteProperty(document.documentElement, "clientWidth");
     }
+  });
+
+  it("после свайпа на 36 пикселей сохраняет самостоятельный клик через 299 мс", () => {
+    vi.useFakeTimers();
+    const openSidebar = vi.fn();
+    const openRightPanel = vi.fn();
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(390);
+    render(
+      <>
+        <button type="button" onClick={openSidebar}>
+          Меню
+        </button>
+        <div data-sidebar="inset">
+          <button type="button">Карточка</button>
+        </div>
+        <CompactSecondaryPanelShelf
+          open={false}
+          onClose={vi.fn()}
+          onOpen={openRightPanel}
+          srLabel="Панель"
+        >
+          Содержимое
+        </CompactSecondaryPanelShelf>
+      </>,
+    );
+    const menu = screen.getByRole("button", { name: "Меню" });
+    const card = screen.getByRole("button", { name: "Карточка" });
+    const swipe = () => {
+      fireTouch(card, "touchstart", createTouch(300, 160));
+      fireTouch(window, "touchmove", createTouch(264, 160));
+      fireTouch(window, "touchend", createTouch(264, 160));
+    };
+    swipe();
+    vi.advanceTimersByTime(299);
+    fireEvent.pointerDown(menu);
+    fireEvent.pointerUp(menu);
+    expect(fireEvent.click(menu, { detail: 1 })).toBe(true);
+    expect(openSidebar).toHaveBeenCalledOnce();
+    expect(openRightPanel).not.toHaveBeenCalled();
+
+    swipe();
+    expect(fireEvent.click(card, { detail: 0 })).toBe(true);
+    expect(fireEvent.click(menu, { detail: 1 })).toBe(true);
+    expect(fireEvent.click(card, { detail: 1 })).toBe(false);
+    swipe();
+    fireEvent.pointerDown(card);
+    fireEvent.pointerUp(card);
+    expect(fireEvent.click(card, { detail: 1 })).toBe(true);
+  });
+
+  it("без анимации завершает свайп и сообщает о готовности панели сразу", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(390);
+    const onSettled = vi.fn();
+    function Shelf() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <div data-sidebar="inset">Страница</div>
+          <CompactSecondaryPanelShelf
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            onContentAnimationEnd={onSettled}
+            srLabel="Панель"
+          >
+            Содержимое
+          </CompactSecondaryPanelShelf>
+        </>
+      );
+    }
+    render(<Shelf />);
+    const page = screen.getByText("Страница");
+    fireTouch(page, "touchstart", createTouch(300, 160));
+    fireTouch(window, "touchmove", createTouch(100, 160));
+    fireTouch(window, "touchend", createTouch(100, 160));
+    expect(screen.getByRole("dialog").hasAttribute("inert")).toBe(false);
+    expect(onSettled).toHaveBeenLastCalledWith(true);
+    expect(page.style.translate).toBe("");
+    expect(isCompactSecondaryPanelSwipeOpening()).toBe(false);
   });
 
   it("finishes an opening swipe whose touched node remounts mid-drag", () => {

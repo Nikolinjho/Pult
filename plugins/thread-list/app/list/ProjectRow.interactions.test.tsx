@@ -44,6 +44,7 @@ const {
   PinnedEnvironmentThreadGroupRow,
   ThreadTreeNodeRow,
 } = await import("./ProjectRow.js");
+const { PinnedThreadTree } = await import("./PinnedThreadTree.js");
 const { ThreadCreationPlacementScope } =
   await import("./ThreadCreationPlacement.js");
 const { useSidebarModeSectionOrder } =
@@ -342,6 +343,55 @@ describe("ProjectRow interactions", () => {
     cleanup();
     vi.clearAllMocks();
   });
+
+  it.each(["клавиатура", "мышь"])(
+    "меняет порядок закреплённых тредов вне общего списка разделов (%s)",
+    async (input) => {
+      const threads = [
+        makeThread({ id: "first", title: "North", pinnedAt: 2 }),
+        makeThread({ id: "second", title: "South", pinnedAt: 1 }),
+      ];
+      const onReorder = vi.fn();
+      renderTree(
+        <PinnedThreadTree
+          {...buildPinnedSidebarState({ threads })}
+          collapsedThreadIds={new Set()}
+          collapsedEnvironmentIds={new Set()}
+          onToggleThreadCollapsed={vi.fn()}
+          onToggleEnvironmentCollapsed={vi.fn()}
+          onReorderPinnedRoot={onReorder}
+        />,
+        { threads },
+      );
+      const links = screen.getAllByRole("link");
+      expect(links.map((link) => link.dataset.sidebarThreadId)).toEqual([
+        "first",
+        "second",
+      ]);
+      for (const [index, link] of links.entries()) {
+        const group = link.closest("[data-sidebar-sticky-group]");
+        if (!group) throw new Error("Нет группы закреплённого треда");
+        group.getBoundingClientRect = () => new DOMRect(0, 30 * index, 200, 28);
+      }
+      const handle = screen.getByRole("button", { name: "Move North" });
+      if (input === "клавиатура") {
+        handle.focus();
+        fireEvent.keyDown(handle, { key: " ", code: "Space" });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        fireEvent.keyDown(handle, { key: "ArrowDown", code: "ArrowDown" });
+        fireEvent.keyDown(handle, { key: "Enter", code: "Enter" });
+      } else {
+        fireEvent.mouseDown(handle, { button: 0, clientX: 70, clientY: 12 });
+        fireEvent.mouseMove(document, { buttons: 1, clientX: 70, clientY: 24 });
+        fireEvent.mouseMove(document, { buttons: 1, clientX: 70, clientY: 42 });
+        fireEvent.mouseUp(document);
+      }
+      expect(onReorder).toHaveBeenCalledWith(
+        { itemId: "first", previousItemId: "second", nextItemId: null },
+        expect.anything(),
+      );
+    },
+  );
 
   it("previews the dragged thread as a child of a valid nest target", () => {
     const container = renderPinnedParentWithChild({
@@ -1220,9 +1270,16 @@ describe("environment creation placement", () => {
         </ThreadCreationPlacementScope>,
         { threads },
       );
-      fireEvent.click(
-        screen.getByRole("button", { name: "New thread in environment" }),
-      );
+      const create = screen.getByRole("button", {
+        name: "New thread in environment",
+      });
+      expect(
+        create.closest('[aria-disabled="true"], [role="button"]'),
+      ).toBeNull();
+      expect(
+        screen.getByRole("heading", { name: "Feature workspace", level: 3 }),
+      ).toBeTruthy();
+      fireEvent.click(create);
       expect(navigateCalls).toEqual([
         {
           method: "toCompose",

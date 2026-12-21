@@ -6,6 +6,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Provider } from "jotai";
@@ -168,8 +169,11 @@ function setup(language: "en" | "ru" = "en", viewport?: HTMLElement) {
     move(164);
     move(154);
   };
-  const key = (code: string) => fireEvent.keyDown(source, { key: code, code });
-  return { update, pin, reorder, drag, move, key, source };
+  const handle = within(source).getByRole("button", {
+    name: language === "ru" ? "Переместить «Oak»" : "Move Oak",
+  });
+  const key = (code: string) => fireEvent.keyDown(handle, { key: code, code });
+  return { update, pin, reorder, drag, move, key, source, handle };
 }
 
 afterEach(() => {
@@ -282,8 +286,8 @@ describe("Закрепление дочернего треда", () => {
   });
 
   it("после возврата стрелкой вниз Enter оставляет тред в исходной ветке", async () => {
-    const { key, source, pin, update } = setup();
-    source.focus();
+    const { key, handle, pin, update } = setup();
+    handle.focus();
     key("Space");
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -300,8 +304,8 @@ describe("Закрепление дочернего треда", () => {
   });
 
   it("стрелки меняют позицию до Enter, Escape отменяет перенос", async () => {
-    const { key, source, pin, update, reorder } = setup("ru");
-    source.focus();
+    const { key, handle, pin, update, reorder } = setup("ru");
+    handle.focus();
     key("Space");
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));

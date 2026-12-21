@@ -369,7 +369,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "Edit" as const,
-            label: "Edit message",
+            label: t("Edit message"),
             onSelect: onEdit,
           },
         ]
@@ -387,7 +387,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "MessageSquarePlus" as const,
-            label: "Add to chat",
+            label: t("Add to chat"),
             onSelect: handleAddToChat,
           },
         ]
@@ -396,7 +396,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "Fork" as const,
-            label: "Fork into new thread",
+            label: t("Fork into new thread"),
             onSelect: onFork,
             disabled,
           },
@@ -484,7 +484,7 @@ export function MessageActionBar({
                     inlineCount > 0 && OVERFLOW_TRIGGER_TIGHTEN_CLASS,
                     "data-[state=open]:text-foreground data-[state=open]:opacity-100",
                   )}
-                  aria-label="Message actions"
+                  aria-label={t("Message actions")}
                   data-no-sidebar-swipe=""
                 >
                   <Icon name="MoreHorizontal" className="size-3" />
@@ -492,7 +492,7 @@ export function MessageActionBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align={alignment === "end" ? "end" : "start"}
-                mobileTitle="Message actions"
+                mobileTitle={t("Message actions")}
                 className={MENU_CONTENT_WIDTH_CLASS}
               >
                 <MessageActionMenuItems actions={menuActions} />

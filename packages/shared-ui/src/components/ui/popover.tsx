@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { Slot } from "@radix-ui/react-slot";
 
 import { cn } from "../../lib/utils";
 import { usePortalScopeProps } from "../../lib/portal-scope";
@@ -14,6 +15,7 @@ import {
 import {
   blurActiveKeyboardInputBeforeOverlayOpen,
   getOverlayTriggerClassName,
+  isLastInputKeyboard,
   preventOverlayTriggerSelection,
 } from "./overlay-trigger.js";
 import { useCloseWhenAnchorDetaches } from "./overlay-anchor.js";
@@ -140,6 +142,36 @@ const PopoverContent = React.forwardRef<
     const { isCompactViewport, open, onOpenChange } = useResponsivePopover();
     const isPointerCoarse = usePointerCoarse();
     const scopeProps = usePortalScopeProps();
+    const [retained, setRetained] = React.useState(false);
+    const panelRef = React.useRef<HTMLElement | null>(null);
+    const trackPanel = React.useCallback((panel: HTMLElement | null) => {
+      panelRef.current = panel;
+      setRetained(panel !== null);
+    }, []);
+
+    React.useLayoutEffect(() => {
+      if (open || !panelRef.current) return;
+      const transition = panelRef.current
+        .getAnimations?.()
+        .find(
+          (animation) =>
+            "transitionProperty" in animation &&
+            animation.transitionProperty === "opacity",
+        );
+      setRetained(transition !== undefined);
+      if (!transition) return;
+      const controller = new AbortController();
+      const finish = () => {
+        if (!controller.signal.aborted) setRetained(false);
+      };
+      void transition.finished.then(finish, finish);
+      return () => controller.abort();
+    }, [open]);
+
+    const keyboardOpen = React.useMemo(
+      () => open && isLastInputKeyboard(),
+      [open],
+    );
 
     React.useEffect(() => {
       if (!open || isCompactViewport || isPointerCoarse || !autoFocusRef)
@@ -169,10 +201,7 @@ const PopoverContent = React.forwardRef<
         >
           <div
             ref={ref}
-            className={cn(
-              "overflow-y-auto px-4 pt-2 pb-4",
-              className,
-            )}
+            className={cn("overflow-y-auto px-4 pt-2 pb-4", className)}
             {...domProps}
             style={{ ...style, ...COMPACT_SHEET_CONTENT_STYLE }}
           >
@@ -183,28 +212,37 @@ const PopoverContent = React.forwardRef<
     }
 
     return (
-      <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content
-          ref={ref}
-          {...scopeProps}
-          align={align}
-          sideOffset={sideOffset}
-          onOpenAutoFocus={(event) => {
-            if (isPointerCoarse || autoFocusRef) event.preventDefault();
-            if (!isPointerCoarse) onOpenAutoFocus?.(event);
-          }}
-          className={cn(
-            "z-50 w-96 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-            className,
-          )}
-          {...props}
-          onInteractOutside={(event) => {
-            if (!dismissOnOutsideInteraction) event.preventDefault();
-            onInteractOutside?.(event);
-          }}
-        >
-          {children}
-        </PopoverPrimitive.Content>
+      <PopoverPrimitive.Portal forceMount={retained || undefined}>
+        <Slot ref={trackPanel}>
+          <PopoverPrimitive.Content
+            ref={ref}
+            {...scopeProps}
+            align={align}
+            sideOffset={sideOffset}
+            onOpenAutoFocus={(event) => {
+              if (isPointerCoarse || autoFocusRef) event.preventDefault();
+              if (!isPointerCoarse) onOpenAutoFocus?.(event);
+            }}
+            className={cn(
+              "z-50 w-96 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none",
+              !keyboardOpen &&
+                "motion-safe:transition-[opacity,scale] motion-safe:duration-150 motion-safe:starting:opacity-0 motion-safe:starting:scale-95 motion-safe:data-[state=closed]:opacity-0 motion-safe:data-[state=closed]:scale-95",
+              "data-[state=closed]:pointer-events-none",
+              className,
+            )}
+            {...props}
+            aria-label={
+              props["aria-label"] ??
+              (props["aria-labelledby"] ? undefined : mobileTitle)
+            }
+            onInteractOutside={(event) => {
+              if (!dismissOnOutsideInteraction) event.preventDefault();
+              onInteractOutside?.(event);
+            }}
+          >
+            {children}
+          </PopoverPrimitive.Content>
+        </Slot>
       </PopoverPrimitive.Portal>
     );
   },

@@ -1,6 +1,13 @@
 import type { KeyboardEvent } from "react";
+import type { Translate } from "@/lib/i18n";
 
 export const MODEL_PICKER_MENU_WIDTH_CLASS_NAME = "w-max min-w-64 max-w-80";
+
+export function serviceTierModeLabel(label: string, t: Translate): string {
+  if (label === "Fast") return t("Fast mode");
+  if (label === "Ultrafast") return t("Ultrafast mode");
+  return t("{tier} mode").replace("{tier}", label);
+}
 
 interface ModelLabelParts {
   base: string;

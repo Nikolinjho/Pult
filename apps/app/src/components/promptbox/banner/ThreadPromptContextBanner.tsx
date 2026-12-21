@@ -12,6 +12,7 @@ import {
   type ThreadContextSegmentEntry,
   type ThreadContextSegmentPart,
 } from "@/components/plugin/PluginThreadContextSegments";
+import { useTranslate } from "@/lib/i18n";
 import { definePluginApp } from "@/lib/plugin-app-definition";
 import { collectCoreContributionSlots } from "@/lib/core-contributions";
 import {
@@ -333,15 +334,14 @@ function ParentThreadSectionBody({
   );
 }
 
-function continuationVerb(section: ThreadPromptContinuationSection): string {
-  return `Continued in ${section.providerName}`;
-}
-
-function useContinuationAriaLabel(
-  section: ThreadPromptContinuationSection,
-): string {
+function useContinuationLabel(section: ThreadPromptContinuationSection) {
+  const t = useTranslate();
   const threadTitle = useThreadTitleDisplayText(section.threadTitle);
-  return `${continuationVerb(section)}: ${threadTitle}`;
+  const label = t("Continued in {provider}").replace(
+    "{provider}",
+    () => section.providerName,
+  );
+  return { label, ariaLabel: `${label}: ${threadTitle}` };
 }
 
 function ContinuationLink({
@@ -365,7 +365,7 @@ function ContinuationInlineSegment({
 }: {
   section: ThreadPromptContinuationSection;
 }) {
-  const ariaLabel = useContinuationAriaLabel(section);
+  const { label, ariaLabel } = useContinuationLabel(section);
   return (
     <div
       className={cn(
@@ -380,7 +380,7 @@ function ContinuationInlineSegment({
         aria-hidden="true"
       />
       <span className="min-w-0 truncate">
-        {continuationVerb(section)} <ContinuationLink section={section} />
+        {label} <ContinuationLink section={section} />
       </span>
     </div>
   );
@@ -397,7 +397,7 @@ function ContinuationSectionToggle({
   isExpanded: boolean;
   onToggle: () => void;
 }) {
-  const ariaLabel = useContinuationAriaLabel(section);
+  const { ariaLabel } = useContinuationLabel(section);
   return (
     <SectionToggleButton
       buttonRef={buttonRef}
@@ -430,21 +430,29 @@ function ContinuationSectionBody({
   collapseRef: RefObject<HTMLButtonElement | null>;
   onCollapse: () => void;
 }) {
-  const others = section.count - 1;
+  const t = useTranslate();
   return (
     <AnimatedDisclosureBody
       collapsedBorder="reserve"
       id={SECTION_IDS.continuation.body}
       labelledBy={SECTION_IDS.continuation.toggle}
       isExpanded={isExpanded}
-      collapseLabel="Collapse continuation"
+      collapseLabel={t("Collapse continuation")}
       collapseRef={collapseRef}
       onCollapse={onCollapse}
     >
       <div className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
-        This thread continues in {section.providerName} as{" "}
+        {t("This thread continues in {provider} as").replace(
+          "{provider}",
+          () => section.providerName,
+        )}{" "}
         <ContinuationLink section={section} />
-        {others > 0 ? `, the latest of ${section.count} continuations.` : "."}
+        {section.count > 1
+          ? t(", the latest of {count} continuations.").replace(
+              "{count}",
+              String(section.count),
+            )
+          : "."}
       </div>
     </AnimatedDisclosureBody>
   );

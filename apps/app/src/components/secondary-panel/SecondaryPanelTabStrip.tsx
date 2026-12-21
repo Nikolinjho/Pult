@@ -29,6 +29,14 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@pult/shared-ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@pult/shared-ui/dialog";
 import { Icon } from "@pult/shared-ui/icon";
 import {
   ContextMenu,
@@ -43,6 +51,7 @@ import {
   type OverflowFadeTone,
 } from "@pult/shared-ui/overflow-fade";
 import { TabPill } from "@/components/ui/tab-pill";
+import { useTranslate } from "@/lib/i18n";
 import { useDragClickSuppression } from "@pult/shared-ui/use-drag-click-suppression";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -114,6 +123,12 @@ export function secondaryPanelTabsToClose(
         ? tabs.slice(index + 1)
         : tabs.filter((tab) => tab.tab.id !== tabId);
   return candidates.filter((tab) => !tab.isPinned);
+}
+
+interface PendingGroupClose {
+  tabId: string;
+  scope: "others" | "right";
+  ids: ReadonlySet<string>;
 }
 
 interface SortablePanelTabProps {
@@ -363,21 +378,58 @@ export function SecondaryPanelTabStrip({
   );
 
   const isCompactViewport = useIsCompactViewport();
-  const handleCloseTabs = useCallback(
-    (tabId: string, scope: SecondaryPanelTabCloseScope) => {
-      const tabsToClose = secondaryPanelTabsToClose(tabs, tabId, scope);
-      const closesActiveTab = tabsToClose.some(
-        (tab) => tab.tab.id === activeTabId,
-      );
-      if (scope !== "self" && closesActiveTab) {
+  const t = useTranslate();
+  const [pendingClose, setPendingClose] = useState<PendingGroupClose | null>(
+    null,
+  );
+  const closeTabs = useCallback(
+    (tabId: string, targets: SecondaryPanelRenderableTab[]) => {
+      if (
+        tabId !== activeTabId &&
+        targets.some((tab) => tab.tab.id === activeTabId)
+      ) {
         tabs.find((tab) => tab.tab.id === tabId)?.onSelect();
       }
-      for (const tab of tabsToClose) {
-        tab.onClose();
-      }
+      for (const tab of targets) tab.onClose();
     },
     [activeTabId, tabs],
   );
+  const handleCloseTabs = useCallback(
+    (tabId: string, scope: SecondaryPanelTabCloseScope) => {
+      const targets = secondaryPanelTabsToClose(tabs, tabId, scope);
+      if (
+        scope !== "self" &&
+        targets.some((tab) => tab.tab.kind === "terminal")
+      ) {
+        setPendingClose({
+          tabId,
+          scope,
+          ids: new Set(targets.map((tab) => tab.tab.id)),
+        });
+        return;
+      }
+      closeTabs(tabId, targets);
+    },
+    [closeTabs, tabs],
+  );
+  const pendingTabs =
+    pendingClose === null
+      ? []
+      : secondaryPanelTabsToClose(
+          tabs,
+          pendingClose.tabId,
+          pendingClose.scope,
+        ).filter((tab) => pendingClose.ids.has(tab.tab.id));
+  const otherTabs = pendingTabs.filter((tab) => tab.tab.kind !== "terminal");
+  const terminalCount = pendingTabs.length - otherTabs.length;
+  if (pendingClose !== null && (!isPanelOpen || terminalCount === 0)) {
+    setPendingClose(null);
+  }
+  function confirmClose(targets: SecondaryPanelRenderableTab[]) {
+    if (pendingClose === null) return;
+    setPendingClose(null);
+    closeTabs(pendingClose.tabId, targets);
+  }
 
   const noDragClass = usesDesktopChrome ? MACOS_WINDOW_NO_DRAG_CLASS : null;
   const chevronNoDragClass = usesDesktopChrome
@@ -495,6 +547,61 @@ export function SecondaryPanelTabStrip({
         className={chevronNoDragClass}
         onClick={() => scrollByStep(1)}
       />
+      <Dialog
+        open={pendingClose !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingClose(null);
+        }}
+      >
+        <DialogContent
+          hideCloseButton
+          onAfterCloseAutoFocus={() => {
+            activeTabRef.current
+              ?.querySelector("button")
+              ?.focus({ preventScroll: true });
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t("End terminal sessions ({count})?").replace(
+                "{count}",
+                String(terminalCount),
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {t("Ending these sessions will stop any running processes.")}
+              {otherTabs.length > 0 &&
+                " " +
+                  t("Keep the terminals open to close only the other tabs.")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:flex-wrap">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setPendingClose(null)}
+            >
+              {t("Cancel")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => confirmClose(otherTabs)}
+            >
+              {t("Keep terminals open")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={() => confirmClose(pendingTabs)}
+            >
+              {t("End terminals")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -534,6 +641,7 @@ function SortablePanelTab({
     [transform, transition],
   );
 
+  const t = useTranslate();
   const tabId = tab.tab.id;
   const canCloseSelf =
     secondaryPanelTabsToClose(tabs, tabId, "self").length > 0;
@@ -568,25 +676,27 @@ function SortablePanelTab({
           />
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent aria-label={`${tab.label} tab actions`}>
+      <ContextMenuContent
+        aria-label={t("{label} tab actions").replace("{label}", tab.label)}
+      >
         <ContextMenuItem
           disabled={!canCloseSelf}
           onSelect={() => onCloseTabs(tabId, "self")}
         >
-          Close tab
+          {t("Close tab")}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
           disabled={!canCloseOthers}
           onSelect={() => onCloseTabs(tabId, "others")}
         >
-          Close other tabs
+          {t("Close other tabs")}
         </ContextMenuItem>
         <ContextMenuItem
           disabled={!canCloseRight}
           onSelect={() => onCloseTabs(tabId, "right")}
         >
-          Close tabs to the right
+          {t("Close tabs to the right")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

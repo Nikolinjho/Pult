@@ -17,6 +17,7 @@ import type {
 import type { ComposerView } from "@pult/plugin-sdk";
 import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
 import type { ComposerTextEffectSource } from "@/lib/composer-text-effects";
+import { NewThreadOptions } from "./composer-max-height";
 import { ComposerBannersSlot } from "@/components/plugin/PluginComposerBanners";
 import { PROMPT_STACK_TRACK_CLASS } from "@/components/promptbox/banner/PromptStackCard";
 import {
@@ -295,23 +296,25 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
       data-promptbox-shell=""
       className="w-full"
     >
-      <div
-        className={`mb-2 hidden gap-2 has-[>:not(:empty)]:grid ${PROMPT_STACK_TRACK_CLASS}`}
-      >
-        <ComposerBannersSlot ownerPlacement="before">
-          {modeConfig.banner}
-        </ComposerBannersSlot>
-      </div>
-      <div className="mb-2 flex flex-wrap items-center justify-center gap-2 empty:hidden">
-        <ExecutionControls
-          {...execution}
-          prominent
-          disabled={execution.disabled || isSubmitting}
-        />
-      </div>
-      {modeConfig.suggestions && (
-        <div className="mb-2">{modeConfig.suggestions}</div>
-      )}
+      <NewThreadOptions>
+        <div
+          className={`mb-2 hidden gap-2 has-[>:not(:empty)]:grid ${PROMPT_STACK_TRACK_CLASS}`}
+        >
+          <ComposerBannersSlot ownerPlacement="before">
+            {modeConfig.banner}
+          </ComposerBannersSlot>
+        </div>
+        <div className="mb-2 flex flex-wrap items-center justify-center gap-2 empty:hidden">
+          <ExecutionControls
+            {...execution}
+            prominent
+            disabled={execution.disabled || isSubmitting}
+          />
+        </div>
+        {modeConfig.suggestions && (
+          <div className="mb-2">{modeConfig.suggestions}</div>
+        )}
+      </NewThreadOptions>
       <ComposerBox
         id={id}
         promptBoxRef={promptBoxRef}

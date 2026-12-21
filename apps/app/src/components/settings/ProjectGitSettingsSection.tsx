@@ -28,6 +28,7 @@ import {
 import { formatRelativeTime } from "@/lib/relative-time";
 import { ChoiceDropdownSetting } from "./ChoiceDropdownSetting";
 import { settingDescriptions } from "./setting-descriptions";
+import { useSettingsTranslate } from "./settings-i18n";
 
 const COMMIT_POLICY_OPTIONS = [
   {
@@ -168,6 +169,7 @@ function BranchPatternInput({
   disabled: boolean;
   onSave: (pattern: string) => void;
 }) {
+  const t = useSettingsTranslate();
   const [draft, setDraft] = useState(value);
   const parsed = guardBranchPatternSchema.safeParse(draft);
   const commit = () => {
@@ -177,7 +179,7 @@ function BranchPatternInput({
   return (
     <div className="w-full space-y-1 @min-[36rem]/settings:w-56">
       <Input
-        aria-label="Branch name pattern"
+        aria-label={t("Branch name pattern")}
         aria-invalid={!parsed.success}
         className="h-8 font-mono text-xs"
         value={draft}
@@ -199,6 +201,7 @@ function BranchPatternInput({
 }
 
 export function ProjectGitSettingsSection({ projectId }: { projectId: string }) {
+  const t = useSettingsTranslate();
   const settingsQuery = useProjectGitSettings(projectId);
   const statusQuery = useProjectDefaultBranchStatus(projectId);
   const update = useUpdateProjectGitSettings(projectId);
@@ -260,7 +263,7 @@ export function ProjectGitSettingsSection({ projectId }: { projectId: string }) 
             description={settingDescriptions["Keep the default branch fresh"]}
           >
             <Switch
-              aria-label="Keep the default branch fresh"
+              aria-label={t("Keep the default branch fresh")}
               checked={settings?.keepDefaultBranchFresh ?? false}
               disabled={disabled}
               onCheckedChange={(checked) =>

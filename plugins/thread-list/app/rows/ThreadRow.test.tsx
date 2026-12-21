@@ -2057,9 +2057,7 @@ describe("ThreadRow", () => {
     });
     fireEvent.touchStart(link, { touches: [{ clientX: 10, clientY: 10 }] });
     await act(async () => new Promise((resolve) => setTimeout(resolve, 550)));
-    expect(
-      slot.container.querySelector("[data-sidebar-touch-armed=true]"),
-    ).not.toBeNull();
+    expect(link.closest("[data-sidebar-touch-armed=true]")).not.toBeNull();
     fireEvent.contextMenu(link);
     expect(await screen.findByRole("menu")).not.toBeNull();
     expect(
@@ -2076,32 +2074,79 @@ describe("ThreadRow", () => {
     fireEvent.touchEnd(link, { touches: [] });
   });
 
-  it("starts touch reordering from the thread row", () => {
-    const onTouchStart = vi.fn();
-    renderThreadRow({
-      options: {
-        ...DEFAULT_OPTIONS,
-        dragBindings: {
-          attributes: {
-            role: "button",
-            tabIndex: 0,
-            "aria-disabled": false,
-            "aria-pressed": undefined,
-            "aria-roledescription": "sortable",
-            "aria-describedby": "thread-sortable",
+  it.each([false, true])(
+    "разделяет ссылку, выделение, действия и перетаскивание при disabled=%s",
+    (disabled) => {
+      const onTouchStart = vi.fn();
+      const onMouseDown = vi.fn();
+      const onKeyDown = vi.fn();
+      const setActivatorNodeRef = vi.fn();
+      const thread = createThread();
+      const { inspection } = renderThreadRow({
+        thread,
+        options: {
+          ...DEFAULT_OPTIONS,
+          dragBindings: {
+            attributes: {
+              role: "button",
+              tabIndex: 0,
+              "aria-disabled": disabled,
+              "aria-pressed": undefined,
+              "aria-roledescription": "sortable",
+              "aria-describedby": "thread-sortable",
+            },
+            disabled,
+            isDragging: false,
+            listeners: { onTouchStart, onMouseDown, onKeyDown },
+            setActivatorNodeRef,
           },
-          disabled: false,
-          isDragging: false,
-          listeners: { onTouchStart },
-          setActivatorNodeRef: vi.fn(),
         },
-      },
-    });
+      });
+      const link = screen.getByRole("link", { name: "Open Thread" });
+      const row = link.closest("[data-sidebar-rename-row]");
+      const menu = screen.getByRole("button", { name: "Thread actions" });
+      const archive = screen.getByRole("button", { name: "Archive" });
+      expect(row?.hasAttribute("tabindex")).toBe(false);
+      expect(
+        row?.querySelector(':is(button, [role="button"]) :is(a, button)'),
+      ).toBeNull();
+      for (const element of [link, menu, archive]) {
+        expect(element.closest('[aria-disabled="true"]')).toBeNull();
+        expect(element.tabIndex).toBe(0);
+        fireEvent.keyDown(element, { key: "Enter", code: "Enter" });
+      }
+      expect(onKeyDown).not.toHaveBeenCalled();
+      expect(link.getAttribute("href")).toBe(thread.href);
+      expect(fireEvent.click(link)).toBe(true);
+      fireEvent.touchStart(menu);
+      fireEvent.mouseDown(archive);
+      expect(onMouseDown).not.toHaveBeenCalled();
+      expect(onTouchStart).not.toHaveBeenCalled();
+      fireEvent.touchStart(link);
+      fireEvent.mouseDown(link);
+      expect(onTouchStart).toHaveBeenCalledTimes(disabled ? 0 : 1);
+      expect(onMouseDown).toHaveBeenCalledTimes(disabled ? 0 : 1);
 
-    fireEvent.touchStart(screen.getByRole("link", { name: "Open Thread" }));
-    expect(onTouchStart).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: "Reorder Thread" })).toBeNull();
-  });
+      fireEvent.click(link, { metaKey: true, shiftKey: true });
+      expect(row?.hasAttribute("data-sidebar-thread-selected")).toBe(true);
+      if (disabled) {
+        expect(
+          screen.queryByRole("button", { name: "Move Thread" }),
+        ).toBeNull();
+      } else {
+        const handle = screen.getByRole("button", { name: "Move Thread" });
+        expect(setActivatorNodeRef).toHaveBeenCalledWith(handle);
+        expect(handle.tabIndex).toBe(0);
+        fireEvent.keyDown(handle, { key: " ", code: "Space" });
+        fireEvent.mouseDown(handle);
+        fireEvent.click(handle);
+        expect(onKeyDown).toHaveBeenCalledOnce();
+        expect(onMouseDown).toHaveBeenCalledTimes(2);
+        expect(row?.hasAttribute("data-sidebar-thread-selected")).toBe(true);
+      }
+      expect(inspection.navigateCalls).toEqual([]);
+    },
+  );
 
   it("suppresses the click that follows a drag and drops the suppression afterwards", () => {
     const consumeClickSuppression = vi

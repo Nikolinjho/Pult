@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  isInaccessible,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -246,6 +253,30 @@ describe("ThreadTimelineSurface working indicator", () => {
         wrapper.style.transitionDuration !== "0s",
     );
   }
+
+  it("скрывает индикатор от скринридера в простое и возвращает его при возобновлении работы", () => {
+    const { surface, view } = renderSurface();
+    const update = (showOngoingIndicator: boolean) =>
+      view.rerender(
+        surface({
+          isThreadTimelinePending: false,
+          showOngoingIndicator,
+          timelineRows: loadedRows,
+        }),
+      );
+
+    update(false);
+    const label = screen.getByText("Working...");
+    expect(isInaccessible(label)).toBe(true);
+    expect(label.closest("[inert]")).toBeTruthy();
+
+    update(true);
+    expect(isInaccessible(label)).toBe(false);
+    expect(label.closest("[inert]")).toBeNull();
+
+    update(false);
+    expect(isInaccessible(label)).toBe(true);
+  });
 
   it("appears at full height when it arrives with the thread's timeline", () => {
     const { styleChanges, surface, view } = renderSurface();

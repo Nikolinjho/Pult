@@ -23,7 +23,8 @@ export function hasHistorySearchableQuery(query: string): boolean {
 export function useHistorySearch(filters: HistorySearchQueryFilters) {
   const debounced = useDebouncedValue(filters, HISTORY_SEARCH_DEBOUNCE_MS);
   const debouncedQuery = debounced.query.trim();
-  const enabled = hasHistorySearchableQuery(debouncedQuery);
+  const searchable = hasHistorySearchableQuery(filters.query);
+  const enabled = searchable && filters === debounced;
   const search = useQuery<ThreadSemanticSearchResponse>({
     queryKey: historySearchQueryKey({ ...debounced, query: debouncedQuery }),
     queryFn: ({ signal }) =>
@@ -38,15 +39,14 @@ export function useHistorySearch(filters: HistorySearchQueryFilters) {
       }),
     enabled,
     staleTime: HISTORY_SEARCH_STALE_TIME_MS,
-    placeholderData: (previous) => previous,
   });
+  const isPending =
+    searchable && (!enabled || search.isPending || search.fetchStatus !== "idle");
   return {
-    data: enabled ? search.data : undefined,
+    data: enabled && !isPending && search.isSuccess ? search.data : undefined,
     debouncedQuery,
-    isPending:
-      hasHistorySearchableQuery(filters.query) &&
-      (filters !== debounced || search.isFetching),
-    isError: search.isError,
+    isPending,
+    isError: enabled && search.isError,
   };
 }
 

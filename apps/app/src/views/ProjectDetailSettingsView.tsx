@@ -36,6 +36,7 @@ import {
 } from "@/components/settings/ProjectsSettingsSection";
 import { PageShell } from "@/components/ui/page-shell.js";
 import { ProjectGitSettingsSection } from "@/components/settings/ProjectGitSettingsSection";
+import { useRevealSettingsSearchTarget } from "@/components/settings/useRevealSettingsSearchTarget";
 import {
   SettingsBadge,
   SettingsDetailRow,
@@ -192,6 +193,7 @@ function LoadingShell({ children }: { children: ReactNode }) {
 export function ProjectDetailSettingsView() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
+  useRevealSettingsSearchTarget();
   const sidebarNavigationQuery = useSidebarNavigation();
   const hostsQuery = useHosts();
   const systemConfig = useSystemConfig();

@@ -1,6 +1,7 @@
 import { ExpandableText } from "@pult/shared-ui/expandable-text";
 import type { ReactNode } from "react";
 import type { SystemExecutionOptionsModelLoadError } from "@pult/server-contract";
+import { english, useTranslate, type Translate } from "@/lib/i18n";
 import { useUrlAnchorClickHandler } from "@/lib/url-open-routing";
 
 interface ModelLoadErrorMessageProps {
@@ -10,28 +11,34 @@ interface ModelLoadErrorMessageProps {
 }
 
 interface FormatModelLoadErrorTextArgs {
+  t?: Translate;
   error: SystemExecutionOptionsModelLoadError;
   providerLabel: string;
 }
 
 export function formatModelLoadErrorSummary({
   providerLabel,
-}: Pick<FormatModelLoadErrorTextArgs, "providerLabel">): string {
-  return `Could not load models for ${providerLabel}.`;
+  t = english,
+}: Pick<FormatModelLoadErrorTextArgs, "providerLabel" | "t">): string {
+  return t("Could not load models for {provider}.").replace(
+    "{provider}",
+    providerLabel,
+  );
 }
 
 export function formatModelLoadErrorReason({
   error,
-}: Pick<FormatModelLoadErrorTextArgs, "error">): string | null {
+  t = english,
+}: Pick<FormatModelLoadErrorTextArgs, "error" | "t">): string | null {
   switch (error.code) {
     case "provider_unavailable":
-      return "Provider plugin failed to load";
+      return t("Provider plugin failed to load");
     case "missing_executable":
-      return "CLI not found";
+      return t("CLI not found");
     case "auth_required":
-      return "Not signed in";
+      return t("Not signed in");
     case "timeout":
-      return "Timed out";
+      return t("Timed out");
     case "failed":
       return error.detail;
   }
@@ -58,21 +65,27 @@ export function ModelLoadErrorMessage({
   providerLabel,
   installUrl,
 }: ModelLoadErrorMessageProps): ReactNode {
+  const t = useTranslate();
   const helpUrl = error.code === "missing_executable" ? installUrl : undefined;
   const handleHelpLinkClick = useUrlAnchorClickHandler(helpUrl);
-  const reason = formatModelLoadErrorReason({ error });
+  const reason = formatModelLoadErrorReason({ error, t });
   const signInGuidance =
-    error.code === "auth_required" && error.detail !== reason
+    error.code === "auth_required" &&
+    error.detail !== reason &&
+    error.detail !== formatModelLoadErrorReason({ error })
       ? error.detail
       : null;
 
   return (
     <>
       <span className="block">
-        {formatModelLoadErrorSummary({ providerLabel })}
+        {formatModelLoadErrorSummary({ providerLabel, t })}
       </span>
       {reason === null ? null : (
-        <ExpandableText expandLabel="Show details" className="mt-1 opacity-80">
+        <ExpandableText
+          expandLabel={t("Show details")}
+          className="mt-1 opacity-80"
+        >
           {helpUrl === undefined ? (
             reason
           ) : (
@@ -89,7 +102,10 @@ export function ModelLoadErrorMessage({
         </ExpandableText>
       )}
       {signInGuidance === null ? null : (
-        <ExpandableText expandLabel="Show details" className="mt-1 opacity-80">
+        <ExpandableText
+          expandLabel={t("Show details")}
+          className="mt-1 opacity-80"
+        >
           {signInGuidance}
         </ExpandableText>
       )}

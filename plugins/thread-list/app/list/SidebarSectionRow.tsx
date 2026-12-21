@@ -35,6 +35,10 @@ import {
 } from "@/components/ui/sidebar-row-classes";
 import { SidebarChildToggleChevron } from "../rows/SidebarChildToggleChevron.js";
 import { experimental_ThreadStatusGlyph as ThreadStatusGlyph } from "@pult/plugin-sdk/app";
+import {
+  SidebarDragHandle,
+  sidebarDragListeners,
+} from "../dnd/SidebarDragHandle.js";
 import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motion";
 import type { ConsumeDragClickSuppression } from "@/components/ui/use-drag-click-suppression";
 import {
@@ -129,7 +133,7 @@ function SidebarSectionRowComponent({
     LIST_HOVER_TRANSITION,
     SIDEBAR_GROUP_TEXT_CLASS,
     COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
-    dragBindings && !dragBindings.disabled && "select-none",
+    dragBindings && !dragBindings.disabled && "group/sidebar-drag select-none",
     isDropTargetActive && "bg-sidebar-accent text-sidebar-accent-foreground",
   );
   const style: CSSProperties = {
@@ -158,6 +162,8 @@ function SidebarSectionRowComponent({
       <span className="relative z-10 flex min-w-0 flex-1 items-center gap-1 text-left">
         {labelEditor ?? (
           <span
+            role="heading"
+            aria-level={2 + depth}
             className="min-w-0 truncate"
             onDoubleClick={
               onRename
@@ -186,6 +192,7 @@ function SidebarSectionRowComponent({
           )}
           onToggle={onToggleCollapsed}
         />
+        <SidebarDragHandle bindings={dragBindings} label={label} />
       </span>
       {showRollupIndicator ? (
         <span
@@ -252,14 +259,12 @@ function SidebarSectionRowComponent({
   if (stickyLevel !== undefined) {
     return (
       <SidebarStickyTier
-        ref={dragBindings?.setActivatorNodeRef}
         data-sidebar-rename-row=""
         tier="parent"
         level={stickyLevel}
         className={className}
         style={style}
-        {...dragBindings?.attributes}
-        {...(dragBindings?.listeners ?? {})}
+        {...sidebarDragListeners(dragBindings)}
         onClickCapture={
           consumeClickSuppression ? handleClickCapture : undefined
         }
@@ -271,12 +276,10 @@ function SidebarSectionRowComponent({
 
   return (
     <div
-      ref={dragBindings?.setActivatorNodeRef}
       data-sidebar-rename-row=""
       className={className}
       style={style}
-      {...dragBindings?.attributes}
-      {...(dragBindings?.listeners ?? {})}
+      {...sidebarDragListeners(dragBindings)}
       onClickCapture={consumeClickSuppression ? handleClickCapture : undefined}
     >
       {content}

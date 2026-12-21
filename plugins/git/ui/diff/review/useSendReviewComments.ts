@@ -5,8 +5,6 @@ import { formatReviewMessage } from "./review-comments-format.js";
 import {
   beginReviewSend,
   finishReviewSend,
-  removeReviewComments,
-  updateReviewCommentBody,
   usePendingReviewSend,
   type DiffReviewComment,
 } from "./review-comments-store.js";
@@ -26,13 +24,11 @@ export function useSendReviewComments(threadId: string) {
   const sdk = useSdk();
   const pending = usePendingReviewSend(threadId);
 
-  const send = async (comments: readonly DiffReviewComment[]) => {
-    const ids = reviewCommentIds(comments);
-    if (!beginReviewSend(threadId, ids)) return;
+  const send = async (selection: readonly DiffReviewComment[]) => {
+    const comments = beginReviewSend(threadId, reviewCommentIds(selection));
+    if (comments.length === 0) return;
+    let delivered = false;
     try {
-      for (const { id, body } of comments) {
-        updateReviewCommentBody(threadId, id, body);
-      }
       const { delivery } = await sdk.threads.send({
         threadId,
         mode: "queue-if-active",
@@ -40,7 +36,7 @@ export function useSendReviewComments(threadId: string) {
           { type: "text", text: formatReviewMessage(comments), mentions: [] },
         ],
       });
-      removeReviewComments(threadId, ids);
+      delivered = true;
       toast.success(
         ru
           ? `${delivery === "queued" ? "В очереди" : "Отправлено"} — ${comments.length} комм.`
@@ -56,7 +52,7 @@ export function useSendReviewComments(threadId: string) {
         },
       );
     } finally {
-      finishReviewSend(threadId);
+      finishReviewSend(threadId, delivered ? comments : []);
     }
   };
 

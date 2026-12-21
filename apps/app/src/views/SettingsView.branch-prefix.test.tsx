@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -8,11 +9,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultToolTimelineDetail, type TerminalRenderer } from "@pult/domain";
+import { createDeferredPromise } from "@pult/test-helpers";
+import { LanguageContext } from "@/lib/i18n";
 import { GeneralSettingsSection } from "./SettingsView";
 
 afterEach(cleanup);
 
-function renderSection(overrides?: {
+function section(overrides?: {
   terminalRenderer?: TerminalRenderer;
   onTerminalRendererChange?: (renderer: TerminalRenderer) => void;
   terminalCopyOnSelect?: boolean;
@@ -21,7 +24,7 @@ function renderSection(overrides?: {
   managedBranchPrefix?: string;
   onManagedBranchPrefixChange?: (prefix: string) => Promise<void> | void;
 }) {
-  return render(
+  return (
     <GeneralSettingsSection
       resumeThreadsAfterRestart={false}
       onResumeThreadsAfterRestartChange={vi.fn()}
@@ -52,8 +55,12 @@ function renderSection(overrides?: {
       openLinksInAppBrowser={false}
       rewriteLocalhostLinks={false}
       followUpBehavior="queue"
-    />,
+    />
   );
+}
+
+function renderSection(overrides?: Parameters<typeof section>[0]) {
+  return render(section(overrides));
 }
 
 function branchPrefixInput() {
@@ -133,15 +140,81 @@ describe("new branch prefix setting", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("restores the saved value when saving fails", async () => {
-    const failedSave = Promise.reject(new Error("write failed"));
-    void failedSave.catch(() => undefined);
-    const onChange = vi.fn(() => failedSave);
-    renderSection({ onManagedBranchPrefixChange: onChange });
+  it("не теряет новый префикс при откате кэша и повторяет сохранение с текущим текстом", async () => {
+    const first = createDeferredPromise<void>();
+    const onChange = vi.fn().mockReturnValueOnce(first.promise);
+    const renderPrefix = (managedBranchPrefix: string) =>
+      section({ managedBranchPrefix, onManagedBranchPrefixChange: onChange });
+    const { rerender } = render(renderPrefix("start/"));
+    const input = branchPrefixInput();
+    fireEvent.change(input, { target: { value: "feat/" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("feat/");
+    rerender(renderPrefix("feat/"));
+    fireEvent.change(input, { target: { value: "fix/new/" } });
+    rerender(renderPrefix("start/"));
+    expect(input.value).toBe("fix/new/");
+
+    first.reject(new Error("503"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Could not save this setting.");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(input.value).toBe("fix/new/");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onChange).toHaveBeenNthCalledWith(2, "fix/new/");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    rerender(renderPrefix("fix/new/"));
+    rerender(renderPrefix("next/"));
+    expect(input.value).toBe("next/");
+  });
+
+  it("даёт перейти к кнопке повтора с клавиатуры без повторной отправки при потере фокуса", async () => {
+    const onChange = vi.fn().mockRejectedValueOnce(new Error("503"));
+    render(
+      <LanguageContext.Provider value="ru">
+        {section({ onManagedBranchPrefixChange: onChange })}
+      </LanguageContext.Provider>,
+    );
+    const input = screen.getByRole("textbox", { name: "Префикс новых веток" });
+    fireEvent.change(input, { target: { value: "next/" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    const retry = await screen.findByRole("button", { name: "Повторить" });
+    fireEvent.blur(input, { relatedTarget: retry });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.click(retry);
+    expect(onChange).toHaveBeenNthCalledWith(2, "next/");
+  });
+
+  it("сохраняет черновик префикса после ошибки до отмены по Escape", async () => {
+    const onChange = vi.fn().mockRejectedValue(new Error("503"));
+    renderSection({
+      managedBranchPrefix: "start/",
+      onManagedBranchPrefixChange: onChange,
+    });
     const input = branchPrefixInput();
     fireEvent.change(input, { target: { value: "team/" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(input.value).toBe("pult/"));
+    fireEvent.blur(input);
+    await screen.findByRole("alert");
+    expect(input.value).toBe("team/");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input.value).toBe("start/");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("игнорирует ошибку первого запроса после успешного сохранения следующего префикса", async () => {
+    const first = createDeferredPromise<void>();
+    const onChange = vi.fn().mockReturnValueOnce(first.promise);
+    renderSection({ onManagedBranchPrefixChange: onChange });
+    const input = branchPrefixInput();
+    for (const value of ["feat/", "fix/"]) {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    }
+    await act(async () => first.reject(new Error("503")));
+    expect(onChange).toHaveBeenNthCalledWith(2, "fix/");
+    expect(input.value).toBe("fix/");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("refuses an invalid prefix and restores the saved value", () => {

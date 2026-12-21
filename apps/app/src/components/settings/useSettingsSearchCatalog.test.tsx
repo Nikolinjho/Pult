@@ -28,6 +28,7 @@ import {
   SETTINGS_NAV_SECTIONS,
   PHONE_ACCESS_PLUGIN_ID,
 } from "./settings-sections";
+import { translateRussianSetting } from "./settings-i18n";
 import { useSettingsSearchCatalog } from "./useSettingsSearchCatalog";
 
 afterEach(() => {
@@ -102,13 +103,14 @@ it("находит настройки по установленным плаги
   const { result } = renderHook(() => useSettingsSearchCatalog(true), {
     wrapper,
   });
-  const items = buildSettingsSearchItems({
+  const catalog = {
     ...result.current,
     sections: SETTINGS_NAV_SECTIONS,
-    conditions: new Set(["sourceCodeRenderers"]),
+    conditions: new Set(["sourceCodeRenderers"] as const),
     pluginEntries: [],
     pluginSettings: [],
-  });
+  };
+  const items = buildSettingsSearchItems(catalog);
   const first = (query: string) => searchSettings(query, items)[0];
   expect(first("night moss")?.anchor).toBe("Palette");
   expect(first("F8")?.anchor).toBe("thread.rename");
@@ -118,6 +120,24 @@ it("находит настройки по установленным плаги
   expect(first("timber shade")?.anchor).toBe("Source code");
   expect(first("fen room")?.to).toBe("/settings/machines/fen");
   expect(first("birch grove")?.to).toBe("/settings/projects/grove");
+  const projectItems = items.filter(
+    (item) => item.to === "/settings/projects/grove",
+  );
+  expect(new Set(projectItems.map((item) => item.id)).size).toBe(
+    projectItems.length,
+  );
+  const target = {
+    anchor: "Branch name pattern",
+    to: "/settings/projects/grove",
+  };
+  expect(first("Branch name pattern")).toMatchObject(target);
+  const translated = buildSettingsSearchItems({
+    ...catalog,
+    translate: translateRussianSetting,
+  });
+  expect(searchSettings("Шаблон имени ветки", translated)[0]).toMatchObject(
+    target,
+  );
   expect(first("interactive flutes")?.to).toBe(
     "/settings/plugins/sprig?view=installed",
   );

@@ -599,7 +599,7 @@ function SliderSetting({
         reset={
           value !== defaultValue ? (
             <SettingResetButton
-              label={`Reset ${label.toLowerCase()} to default`}
+              label={t(`Reset ${label.toLowerCase()} to default`)}
               onReset={() => onChange(defaultValue)}
             />
           ) : null
@@ -611,6 +611,7 @@ function SliderSetting({
         </output>
         <Slider
           aria-label={t(label)}
+          aria-valuetext={format(draft)}
           className="w-36"
           min={limits.min}
           max={limits.max}

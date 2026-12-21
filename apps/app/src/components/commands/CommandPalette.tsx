@@ -1,7 +1,9 @@
 import { useTranslate } from "@/lib/i18n";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import { isImeComposing, isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { defineSplit } from "@/lib/define-split";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { pluginCommandId, type KeyboardCommandId } from "@pult/domain";
 import { Dialog, DialogContent, DialogTitle } from "@pult/shared-ui/dialog";
 import {
@@ -111,11 +113,15 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
     return true;
   });
   const openTargetRef = useRef<EventTarget | null>(null);
-  const pendingRunRef = useRef<(() => void) | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const prepareOpen = useCallback(
     (target: EventTarget | null) => {
-      if (!open) openTargetRef.current = target;
+      const insidePalette =
+        target instanceof Node && contentRef.current?.contains(target);
+      if (!open && !insidePalette) {
+        openTargetRef.current = target;
+      }
       setActions(buildActions(openTargetRef.current));
       setQuery("");
       setOpenCount((count) => count + 1);
@@ -172,41 +178,40 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
     return byCommand;
   }, [actions, pluginCommandIds]);
 
-  const chooseAction = useCallback((action: PaletteAction) => {
-    setRecents((current) => recordPaletteRecent(current, action.id));
-    if (
-      action.id === THREAD_SEARCH_ACTION_ID ||
-      action.id === HISTORY_SEARCH_ACTION_ID
-    ) {
-      action.run();
-      return;
-    }
-    pendingRunRef.current = action.run;
-    setOpen(false);
-  }, []);
-
-  const runAfterClose = useCallback((run: () => void) => {
-    pendingRunRef.current = run;
-    setOpen(false);
-  }, []);
-
-  const handleAfterCloseAutoFocus = useCallback(() => {
-    const pending = pendingRunRef.current;
-    pendingRunRef.current = null;
+  const closePalette = useCallback(() => {
+    flushSync(() => {
+      setOpen(false);
+      setMode("commands");
+      setQuery("");
+    });
     const target = openTargetRef.current;
     if (target instanceof HTMLElement && target.isConnected) {
       target.focus({ preventScroll: true });
     }
-    pending?.();
   }, []);
 
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      setMode("commands");
-      setQuery("");
-    }
-  }, []);
+  const runAfterClose = useCallback(
+    (run: () => void) => {
+      closePalette();
+      run();
+    },
+    [closePalette],
+  );
+
+  const chooseAction = useCallback(
+    (action: PaletteAction) => {
+      setRecents((current) => recordPaletteRecent(current, action.id));
+      if (
+        action.id === THREAD_SEARCH_ACTION_ID ||
+        action.id === HISTORY_SEARCH_ACTION_ID
+      ) {
+        action.run();
+        return;
+      }
+      runAfterClose(action.run);
+    },
+    [runAfterClose],
+  );
 
   const exitMode = () => {
     setMode("commands");
@@ -214,16 +219,25 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) setOpen(true);
+        else closePalette();
+      }}
+    >
       <DialogContent
+        ref={contentRef}
+        inert={!open}
         hideCloseButton
         aria-describedby={undefined}
         compactContentClassName="h-[min(32rem,80dvh)]"
         className={`top-[12%] max-w-[640px] translate-y-0 gap-0 p-0 shadow-lg sm:rounded-xl ${isCompact ? "min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)]" : ""}`}
-        onAfterCloseAutoFocus={handleAfterCloseAutoFocus}
         onKeyDownCapture={(event) => {
           if (
             !open ||
+            isImeComposing(event) ||
+            isNonImeKey(event, "Escape") ||
             !(event.target instanceof Node) ||
             !event.currentTarget.contains(event.target)
           ) {
@@ -264,6 +278,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
           />
         ) : mode === "threads" ? (
           <ThreadSearchPaletteMode
+            key={openCount}
             query={query}
             onQueryChange={setQuery}
             onExit={exitMode}
@@ -271,6 +286,7 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
           />
         ) : (
           <HistorySearchPaletteMode
+            key={openCount}
             query={query}
             onQueryChange={setQuery}
             onExit={exitMode}

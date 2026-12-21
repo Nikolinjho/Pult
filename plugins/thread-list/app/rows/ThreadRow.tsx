@@ -13,7 +13,10 @@ import {
   type PointerEventHandler,
   type ReactNode,
 } from "react";
-import { useComposedRefs } from "@radix-ui/react-compose-refs";
+import {
+  SidebarDragHandle,
+  sidebarDragListeners,
+} from "../dnd/SidebarDragHandle.js";
 import { useAtomValue } from "jotai";
 import { Icon } from "@/components/ui/icon";
 import { useIsCompactViewport } from "@/components/ui/hooks/use-compact-viewport";
@@ -185,7 +188,7 @@ type ThreadRowClickCaptureHandler = MouseEventHandler<HTMLDivElement>;
 interface ThreadRowContainerArgs {
   children: ReactNode;
   className: string;
-  containerRef: (element: HTMLDivElement | null) => void;
+  containerRef?: ThreadRowNestDrop["setNodeRef"];
   dragBindings?: SidebarSortableDragBindings;
   nestTargetState: SidebarNestTargetState | null;
   reorderPlacement: SidebarReorderPlacement | null;
@@ -245,8 +248,7 @@ function renderThreadRowContainer({
     "data-sidebar-nest-target": nestTargetState ?? undefined,
     "data-sidebar-reorder-placement": reorderPlacement ?? undefined,
     "data-sidebar-thread-selected": selected ? "" : undefined,
-    ...dragBindings?.attributes,
-    ...(dragBindings?.listeners ?? {}),
+    ...sidebarDragListeners(dragBindings),
     onClick,
     onClickCapture,
     onPointerDown: onSplitDragPointerDown,
@@ -501,10 +503,6 @@ function ThreadRowComponent({
     isEditing || isCustomizingActions ? undefined : options.dragBindings;
   const nestTargetState = options.nestDrop?.state ?? null;
   const reorderPlacement = options.nestDrop?.reorderPlacement ?? null;
-  const containerRef = useComposedRefs<HTMLDivElement>(
-    rowDragBindings?.setActivatorNodeRef,
-    options.nestDrop?.setNodeRef,
-  );
   const isActionsOpen = isDropdownActionsOpen || isContextActionsOpen;
   const rowClassName = cn(
     SIDEBAR_HOVER_ACTIONS_ROW_CLASS,
@@ -524,7 +522,9 @@ function ThreadRowComponent({
       : SIDEBAR_ROW_INTERACTIVE_STATE_CLASS,
     !showActive && isOpenInSplit && SIDEBAR_ROW_OPEN_IN_SPLIT_STATE_CLASS,
     !showActive && SIDEBAR_ROW_ACCENT_STATE_CLASS,
-    rowDragBindings && !rowDragBindings.disabled && "select-none",
+    rowDragBindings &&
+      !rowDragBindings.disabled &&
+      "group/sidebar-drag select-none",
     !isActionsOpen && "data-[sidebar-touch-armed=true]:!bg-transparent",
     nestTargetState && NEST_TARGET_STATE_CLASS[nestTargetState],
     reorderPlacement && REORDER_PLACEMENT_CLASS[reorderPlacement],
@@ -656,7 +656,7 @@ function ThreadRowComponent({
           }
           aria-description={isArchived ? t("Archived thread") : queueContext}
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
-          className="absolute inset-0 rounded-md outline-none"
+          className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring"
         />
         <span
           className={
@@ -804,6 +804,7 @@ function ThreadRowComponent({
               revealOnHover={!isParentCollapsed}
             />
           ) : null}
+          <SidebarDragHandle bindings={rowDragBindings} label={labelTitle} />
         </span>
         {!detailsBelow || isEditing || isCustomizingActions ? null : (
           <span
@@ -987,6 +988,7 @@ function ThreadRowComponent({
     </>
   );
 
+  const containerRef = options.nestDrop?.setNodeRef;
   const row = renderThreadRowContainer({
     children: rowContent,
     className: rowClassName,

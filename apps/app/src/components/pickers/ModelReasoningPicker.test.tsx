@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import type {
   AvailableModel,
+  InterfaceLanguage,
   ProviderInfo,
   ProviderOptionDescriptor,
   ReasoningLevel,
@@ -27,6 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveModelCatalogSelection } from "@/hooks/thread-creation-options/model-catalog-selection";
 import { reasoningEffortsForLevels } from "@pult/domain";
 import { systemExecutionOptionsQueryKey } from "@/hooks/queries/query-keys";
+import { LanguageContext } from "@/lib/i18n";
 import { sdk } from "@/lib/sdk";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { registerActiveComposerCandidate } from "@/lib/active-composer";
@@ -187,6 +189,7 @@ function ComposerShell({ children }: { children: ReactNode }) {
 }
 
 function renderPicker({
+  language = "en",
   onSelectedProviderChange = vi.fn(),
   onModelChange = vi.fn(),
   onReasoningChange = vi.fn(),
@@ -214,6 +217,7 @@ function renderPicker({
   agentSections,
   onAgentOptionChange = vi.fn(),
 }: {
+  language?: InterfaceLanguage;
   onSelectedProviderChange?: ((value: string) => void) | null;
   onModelChange?: (value: string) => void;
   onReasoningChange?: (value: ReasoningLevel) => void;
@@ -298,13 +302,15 @@ function renderPicker({
     picker
   );
   render(
-    compact ? (
-      <CompactViewportOverrideProvider isCompactViewport>
-        {pickerWithPane}
-      </CompactViewportOverrideProvider>
-    ) : (
-      pickerWithPane
-    ),
+    <LanguageContext.Provider value={language}>
+      {compact ? (
+        <CompactViewportOverrideProvider isCompactViewport>
+          {pickerWithPane}
+        </CompactViewportOverrideProvider>
+      ) : (
+        pickerWithPane
+      )}
+    </LanguageContext.Provider>,
     { wrapper },
   );
 
@@ -326,6 +332,234 @@ afterEach(() => {
 });
 
 await ModelReasoningMenu.preload();
+
+describe("Доступность и язык выбора модели", () => {
+  const providers = [
+    { value: "vale", label: "Vale" },
+    { value: "ridge", label: "Ridge" },
+  ];
+  const models = Array.from({ length: 6 }, (_, index) => ({
+    value: String(index),
+    label: "Peak " + index,
+  }));
+
+  it.each([
+    {
+      language: "en",
+      trigger: "Provider, model and reasoning",
+      dialog: "Model",
+      fast: "Fast mode",
+      handoff: "Hand off to new thread",
+      header: "Handoff to new thread",
+      source: "Vale (current thread)",
+      exit: "Exit handoff",
+    },
+    {
+      language: "ru",
+      trigger: "Провайдер, модель и рассуждение",
+      dialog: "Модель",
+      fast: "Быстрый режим",
+      handoff: "Продолжить в новом треде",
+      header: "Передача в новый тред",
+      source: "Vale (текущий тред)",
+      exit: "Отменить передачу",
+    },
+  ] as const)(
+    "называет диалог, режим и действия на языке $language",
+    ({ language, trigger, dialog, fast, handoff, header, source, exit }) => {
+      renderPicker({
+        language,
+        pickerProviderOptions: providers,
+        selectedProviderId: "vale",
+        modelOptions: models.slice(0, 2),
+        serviceTierOptions: [{ id: "fast", label: "Fast" }],
+        serviceTierValue: "fast",
+        handoff: {
+          sourceProviderId: "vale",
+          active: false,
+          onStart: vi.fn(),
+          onExit: vi.fn(),
+          onSelect: vi.fn(),
+        },
+      });
+      const opener = screen.getByRole("button", { name: trigger });
+      expect(opener.querySelector("[title]")?.getAttribute("title")).toContain(
+        fast,
+      );
+      fireEvent.click(opener);
+      expect(screen.getByRole("dialog", { name: dialog })).toBeTruthy();
+      expect(screen.getByText(dialog)).toBeTruthy();
+      expect(
+        screen.getByRole("switch", { name: fast, checked: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Peak 0", pressed: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Peak 1", pressed: false }),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: handoff }));
+      expect(screen.getByRole("dialog", { name: header })).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: source, pressed: true }),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: exit }));
+      expect(screen.getByRole("dialog", { name: dialog })).toBeTruthy();
+    },
+  );
+
+  it("отделяет клавиатурный фокус от выбранного провайдера", () => {
+    renderPicker({
+      pickerProviderOptions: providers,
+      selectedProviderId: "vale",
+      modelOptions: models.slice(0, 2),
+    });
+    const opener = screen.getByRole("button", {
+      name: "Provider, model and reasoning",
+    });
+    fireEvent.keyDown(opener, { key: "Enter" });
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).not.toContain("starting:");
+    const selected = screen.getByRole("button", {
+      name: "Vale",
+      pressed: true,
+    });
+    const next = screen.getByRole("button", { name: "Ridge", pressed: false });
+    act(() => next.focus());
+    expect(document.activeElement).toBe(next);
+    expect(screen.getByRole("tooltip").textContent).toBe("Ridge");
+    expect(next.classList.contains("focus-visible:ring-inset")).toBe(true);
+    expect(next.classList.contains("focus-visible:ring-2")).toBe(true);
+    expect(selected.classList.contains("border-foreground")).toBe(true);
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(next);
+    expect(screen.getByRole("button", { name: "Ridge", pressed: true })).toBe(
+      next,
+    );
+    expect(selected.getAttribute("aria-pressed")).toBe("false");
+    act(() => selected.focus());
+    expect(screen.getByRole("tooltip").textContent).toBe("Vale");
+    fireEvent.keyDown(selected, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([false, true])(
+    "сохраняет aria-selected у вариантов поиска, компактный режим – %s",
+    async (compact) => {
+      renderPicker({
+        language: "ru",
+        compact,
+        pickerProviderOptions: providers,
+        selectedProviderId: "vale",
+        modelOptions: models,
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Провайдер, модель и рассуждение" }),
+      );
+      expect(
+        await screen.findByRole("dialog", { name: "Модель" }),
+      ).toBeTruthy();
+      const search = await screen.findByRole("combobox", {
+        name: "Поиск моделей",
+      });
+      expect(search.getAttribute("aria-controls")).toBe(
+        screen.getByRole("listbox", { name: "Модели" }).id,
+      );
+      const option = screen.getByRole("option", {
+        name: "Peak 0",
+        selected: true,
+      });
+      expect(option.hasAttribute("aria-pressed")).toBe(false);
+      expect(
+        screen.getByRole("option", { name: "Peak 1", selected: false }),
+      ).toBeTruthy();
+      fireEvent.change(search, { target: { value: "nothing" } });
+      expect(screen.getByText("Модели не найдены")).toBeTruthy();
+    },
+  );
+
+  it("локализует вложенный диалог и сохраняет имя модели провайдера", () => {
+    renderPicker({
+      language: "ru",
+      moreModelOptions: [{ value: "legacy", label: "Model" }],
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Провайдер, модель и рассуждение" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ещё модели" }));
+    const submenu = screen.getByRole("dialog", { name: "Ещё модели" });
+    expect(
+      submenu.contains(
+        screen.getByRole("button", { name: "Model", pressed: false }),
+      ),
+    ).toBe(true);
+  });
+
+  it("показывает причину ошибки загрузки в меню и в подсказке", () => {
+    renderPicker({
+      language: "ru",
+      pickerProviderOptions: providers,
+      selectedProviderId: "vale",
+      modelOptions: [],
+      modelLoadError: {
+        providerId: "vale",
+        code: "missing_executable",
+        detail: null,
+      },
+    });
+    const opener = screen.getByRole("button", {
+      name: "Провайдер, модель и рассуждение",
+    });
+    expect(opener.textContent).toContain("Выбрать модель");
+    expect(opener.querySelector("[title]")?.getAttribute("title")).toContain(
+      "Не удалось загрузить модели Vale. CLI не найден.",
+    );
+    fireEvent.click(opener);
+    expect(screen.getByText("CLI не найден")).toBeTruthy();
+  });
+
+  it("при Escape дожидается перехода из текущего состояния без новой анимации", async () => {
+    renderPicker();
+    const trigger = screen.getByRole("button", {
+      name: "Provider, model and reasoning",
+    });
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.classList.contains("motion-safe:starting:opacity-0")).toBe(
+      true,
+    );
+    expect(
+      dialog.classList.contains("motion-safe:transition-[opacity,scale]"),
+    ).toBe(true);
+    expect(dialog.classList).toContain("motion-safe:starting:scale-95");
+    expect(dialog.classList).toContain(
+      "motion-safe:data-[state=closed]:scale-95",
+    );
+    expect(dialog.classList).toContain(
+      "motion-safe:data-[state=closed]:opacity-0",
+    );
+    for (const name of dialog.classList) {
+      if (name.includes("scale-95"))
+        expect(name.startsWith("motion-safe:")).toBe(true);
+    }
+    expect(dialog.className).not.toMatch(/animate-(in|out)|zoom-/);
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    Object.defineProperty(dialog, "getAnimations", {
+      value: () => [{ transitionProperty: "opacity", finished }],
+    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog").getAttribute("data-state")).toBe(
+      "closed",
+    );
+    await act(async () => finish());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("Подсказка при смене модели", () => {
   const full = {
@@ -369,7 +603,9 @@ describe("Подсказка при смене модели", () => {
       renderPicker(defaults);
     open();
     const peak = screen.getByRole("button", { name: "Peak" });
-    const provider = screen.getByTitle(providerOptions[0].label);
+    const provider = screen.getByRole("button", {
+      name: providerOptions[0].label,
+    });
     act(() => provider.focus());
     fireEvent.keyDown(provider, { key: "ArrowDown" });
     expect(document.activeElement).toBe(peak);
@@ -769,7 +1005,7 @@ describe("ModelReasoningPicker", () => {
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
 
-    expect(screen.getByTitle("Codex")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Codex" })).not.toBeNull();
     expect(screen.getByText("Could not load models for Codex.")).not.toBeNull();
     expect(screen.getByText("Provider plugin failed to load")).not.toBeNull();
   });
@@ -1022,7 +1258,7 @@ describe("ModelReasoningPicker", () => {
     fireEvent.change(search, { target: { value: "o4" } });
     fireEvent.keyDown(search, { key: "ArrowDown" });
 
-    const claudeTab = screen.getByTitle("Claude Code");
+    const claudeTab = screen.getByRole("button", { name: "Claude Code" });
     if (fireEvent.mouseDown(claudeTab)) claudeTab.focus();
     fireEvent.click(claudeTab);
 
@@ -1136,7 +1372,7 @@ describe("ModelReasoningPicker", () => {
     );
     expect(screen.getAllByText("5.5")).toHaveLength(2);
 
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
 
     expect(onSelectedProviderChange).toHaveBeenCalledWith("claude-code");
     expect(await screen.findByText("Opus 4.7")).not.toBeNull();
@@ -1167,7 +1403,7 @@ describe("ModelReasoningPicker", () => {
       name: "Provider, model and reasoning",
     });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     expect(await screen.findByText("Opus 4.7")).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
 
@@ -1200,7 +1436,7 @@ describe("ModelReasoningPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     fireEvent.click(await screen.findByText("Opus 4.7"));
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith({
@@ -1271,7 +1507,7 @@ describe("ModelReasoningPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Hand off to new thread" }),
     );
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
 
     expect(screen.queryByText("Fallback model")).toBeNull();
     act(() => {
@@ -1321,7 +1557,7 @@ describe("ModelReasoningPicker", () => {
       fireEvent.click(
         screen.getByRole("button", { name: "Hand off to new thread" }),
       );
-      fireEvent.click(screen.getByTitle("Claude Code"));
+      fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
       await screen.findByText("Opus 4.7");
       act(() => {
         commandHandlers.get(command)?.({ target: document.body });
@@ -1370,12 +1606,14 @@ describe("ModelReasoningPicker", () => {
       fireEvent.click(
         screen.getByRole("button", { name: "Hand off to new thread" }),
       );
-      fireEvent.click(screen.getByTitle("Claude Code"));
+      fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
       await screen.findByText("Opus 4.7");
       act(() => {
         commandHandlers.get(command)?.({ target: document.body });
       });
-      expect(screen.getByTitle("Codex (current thread)")).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Codex (current thread)" }),
+      ).not.toBeNull();
       fireEvent.click(screen.getByText("Opus 4.7"));
       expect(onSelect).toHaveBeenCalledExactlyOnceWith({
         providerId: "claude-code",
@@ -1404,7 +1642,9 @@ describe("ModelReasoningPicker", () => {
       name: "Provider, model and reasoning",
     });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByTitle("Codex (current thread)"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Codex (current thread)" }),
+    );
     expect(onExit).not.toHaveBeenCalled();
     expect(onSelectedProviderChange).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Exit handoff" })).not.toBeNull();
@@ -1433,14 +1673,14 @@ describe("ModelReasoningPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
-    fireEvent.pointerEnter(screen.getByTitle("Codex"));
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "Codex" }));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(screen.getByRole("dialog")).not.toBeNull();
     expect(requested()).toEqual([]);
 
-    fireEvent.pointerEnter(screen.getByTitle("Pi"));
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "Pi" }));
     await vi.waitFor(() => expect(requested()).toEqual(["h1/pi"]));
   });
 
@@ -1452,7 +1692,7 @@ describe("ModelReasoningPicker", () => {
         name: "Provider, model and reasoning",
       }),
     );
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
 
     expect(await screen.findByText("Opus 4.7")).not.toBeNull();
   });
@@ -2010,7 +2250,7 @@ describe("ModelReasoningPicker service tiers", () => {
     openPicker();
     expect(screen.getByRole("radiogroup", { name: "Speed" })).toBeTruthy();
 
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
 
     expect(
       await screen.findByRole("switch", { name: "Turbo mode" }),

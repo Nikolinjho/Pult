@@ -89,6 +89,7 @@ import {
   useSidebarKeepsCollapsedRail,
 } from "@/components/ui/sidebar.js";
 import { IframeDragGuardOverlay } from "@/lib/iframe-drag-guard";
+import { useTranslate } from "@/lib/i18n";
 import { useRememberSurfaceProvider } from "@/lib/plugin-surface-providers";
 import {
   createGitDiffFixedPanelTab,
@@ -1133,7 +1134,7 @@ function ThreadSecondaryPanelContent({
   return (
     <>
       <SecondaryPanelResizeHandle
-        isOpen={isOpen}
+        isOpen={isOpen && isLayoutOpen}
         isConversationCollapsed={isConversationCollapsed}
         matchesSplitDividers={hostLayout !== null}
         hitTargetRef={resizeHitTargetRef}
@@ -1279,17 +1280,20 @@ function SecondaryPanelResizeHandle({
   matchesSplitDividers,
   hitTargetRef,
 }: SecondaryPanelResizeHandleProps) {
+  const t = useTranslate();
+  const enabled = isOpen && !isConversationCollapsed;
   const isResizing = useAtomValue(threadSecondaryPanelResizingAtom);
   const dividerClass = useIsSidebarFramed() ? "bg-border" : "bg-border-seam";
   return (
     <PanelResizeHandle
       id="thread-detail-secondary-panel-handle"
-      disabled={!isOpen || isConversationCollapsed}
+      disabled={!enabled}
       data-panel-resize-snap-handle=""
       hitAreaMargins={{ coarse: 0, fine: 0 }}
-      tabIndex={-1}
+      tabIndex={enabled ? 0 : -1}
+      aria-orientation="vertical"
       className={cn(
-        "group relative shrink-0 overflow-visible transition-[width,opacity,background-color]",
+        "group relative shrink-0 overflow-visible transition-[width,opacity,background-color] focus-visible:outline-2 focus-visible:outline-ring",
         PANEL_RESIZE_HANDLE_LAYER_CLASS,
         PANEL_COLLAPSE_TRANSITION_CLASS,
         isConversationCollapsed ? "cursor-default" : "cursor-col-resize",
@@ -1297,20 +1301,18 @@ function SecondaryPanelResizeHandle({
           ? [
               dividerClass,
               "hover:bg-ring/40",
-              isOpen && !isConversationCollapsed
+              enabled
                 ? "w-px opacity-100"
                 : "pointer-events-none w-0 opacity-0",
               isResizing && "bg-ring/40",
             ]
           : [
               "bg-transparent",
-              isOpen && !isConversationCollapsed
-                ? "w-0 opacity-100"
-                : "pointer-events-none w-0 opacity-0",
+              enabled ? "w-0 opacity-100" : "pointer-events-none w-0 opacity-0",
               isResizing && "bg-accent/20",
             ],
       )}
-      aria-label="Resize thread and right panel"
+      aria-label={t("Resize thread and right panel")}
     >
       <span
         aria-hidden

@@ -1,4 +1,8 @@
 import * as React from "react";
+import {
+  getMediaQuerySnapshot,
+  REDUCED_MOTION_QUERY,
+} from "@pult/shared-ui/hooks/use-media-query";
 
 import { useLatestRef } from "@/hooks/useLatestRef";
 import {
@@ -7,11 +11,11 @@ import {
   hasTextSelectionWithin,
   isHorizontallyScrollableElement,
   listenToGesture,
+  suppressGestureClick,
 } from "./gesture-dom";
 
 const DRAG_INTENT_PX = 12;
 const DRAG_SETTLE_MS = 220;
-const DRAG_CLICK_SUPPRESSION_MS = 400;
 const IGNORED_TARGET_SELECTOR =
   'input, textarea, select, [contenteditable="true"], [role="slider"], [data-vaul-no-drag], [data-no-sidebar-swipe], [data-no-secondary-panel-swipe]';
 
@@ -88,24 +92,11 @@ function startsInHorizontalScroller(session: DragSession): boolean {
   return false;
 }
 
-function suppressNextClick() {
-  const cleanup = () => {
-    window.removeEventListener("click", suppress, { capture: true });
-    window.clearTimeout(timeout);
-  };
-  const suppress = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    cleanup();
-  };
-  const timeout = window.setTimeout(cleanup, DRAG_CLICK_SUPPRESSION_MS);
-  window.addEventListener("click", suppress, { capture: true, once: true });
-}
-
 export function useHorizontalDismissDrag(options: Options) {
   const optionsRef = useLatestRef(options);
   const sessionRef = React.useRef<DragSession | null>(null);
   const removeListenersRef = React.useRef<(() => void) | null>(null);
+  const clearClickGuardRef = React.useRef<(() => void) | null>(null);
   const settleTimeoutRef = React.useRef<number | null>(null);
 
   const clearSession = React.useCallback(() => {
@@ -124,6 +115,11 @@ export function useHorizontalDismissDrag(options: Options) {
     (progress: number, session: DragSession, dismiss: boolean) => {
       clearSettle();
       const current = optionsRef.current;
+      if (getMediaQuerySnapshot(REDUCED_MOTION_QUERY)) {
+        if (dismiss) current.onDismiss();
+        current.onClear();
+        return;
+      }
       current.onProgress({ progress, settling: true, width: session.width });
       if (dismiss && current.dismissTiming === "immediate") {
         current.onDismiss();
@@ -206,7 +202,13 @@ export function useHorizontalDismissDrag(options: Options) {
       clearSession();
       if (!session.dragging) return;
       if (event.cancelable) event.preventDefault();
-      if (optionsRef.current.suppressClick) suppressNextClick();
+      if (optionsRef.current.suppressClick) {
+        clearClickGuardRef.current?.();
+        clearClickGuardRef.current = suppressGestureClick(
+          session.target,
+          session.input === "pointer" ? session.id : null,
+        );
+      }
       const direction = optionsRef.current.direction === "left" ? -1 : 1;
       const dismiss =
         session.progress <= 0.75 ||
@@ -357,15 +359,12 @@ export function useHorizontalDismissDrag(options: Options) {
   );
 
   React.useLayoutEffect(() => {
-    if (options.enabled || options.dismissTiming === "settled") {
-      clearSession();
-      clearSettle();
-      optionsRef.current.onClear();
-    }
+    clearSession();
+    clearSettle();
+    optionsRef.current.onClear();
   }, [
     clearSession,
     clearSettle,
-    options.dismissTiming,
     options.enabled,
     options.resetKey,
     optionsRef,
@@ -373,6 +372,7 @@ export function useHorizontalDismissDrag(options: Options) {
 
   React.useEffect(
     () => () => {
+      clearClickGuardRef.current?.();
       clearSession();
       clearSettle();
       optionsRef.current.onClear();

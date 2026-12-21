@@ -28,6 +28,11 @@ import { appToast } from "@/components/ui/app-toast";
 import { useSystemAiServices } from "@/hooks/queries/system-queries";
 import { writeCachedAiServices } from "@/hooks/cache-owners/system-config-cache-owner";
 import { sdk } from "@/lib/sdk";
+import { useSettingsTranslate } from "./settings-i18n";
+import {
+  useTextSettingDraft,
+  type TextSettingProps,
+} from "./useTextSettingDraft";
 import {
   ChoiceDropdownSetting,
   type ChoiceDropdownOption,
@@ -149,31 +154,11 @@ const THREAD_TITLE_INSTRUCTIONS_LABEL = "Thread title rules";
 const THREAD_TITLE_INSTRUCTIONS_PLACEHOLDER =
   "<project> · <task in 2–5 words>, in Russian. Use the topic instead of the project outside a repository.";
 
-interface ThreadTitleInstructionsSettingProps {
-  disabled: boolean;
-  onChange: (instructions: string) => Promise<void> | void;
-  value: string;
-}
-
-function ThreadTitleInstructionsSetting({
-  disabled,
-  onChange,
-  value,
-}: ThreadTitleInstructionsSettingProps) {
-  const [draft, setDraft] = useState(value);
-  const [committedValue, setCommittedValue] = useState(value);
-  if (value !== committedValue) {
-    setCommittedValue(value);
-    setDraft(value);
-  }
-
+function ThreadTitleInstructionsSetting(props: TextSettingProps) {
+  const t = useSettingsTranslate();
+  const { draft, setDraft, reset, onBlur, error, errorId } =
+    useTextSettingDraft(props);
   const valid = threadTitleInstructionsSchema.safeParse(draft).success;
-  const commit = () => {
-    if (!valid) return;
-    if (draft !== value) {
-      void Promise.resolve(onChange(draft)).catch(() => setDraft(value));
-    }
-  };
 
   return (
     <SettingsWithControl
@@ -183,7 +168,7 @@ function ThreadTitleInstructionsSetting({
           settingDescriptions["Thread title rules"]
         ) : (
           <span className="text-destructive" role="alert">
-            Keep the rules under 2000 characters.
+            {t("Use at most 2000 characters.")}
           </span>
         )
       }
@@ -191,21 +176,23 @@ function ThreadTitleInstructionsSetting({
     >
       <Textarea
         value={draft}
-        aria-label={THREAD_TITLE_INSTRUCTIONS_LABEL}
+        aria-label={t(THREAD_TITLE_INSTRUCTIONS_LABEL)}
+        aria-describedby={valid ? errorId : undefined}
         aria-invalid={!valid}
-        disabled={disabled}
-        placeholder={THREAD_TITLE_INSTRUCTIONS_PLACEHOLDER}
+        disabled={props.disabled}
+        placeholder={t(THREAD_TITLE_INSTRUCTIONS_PLACEHOLDER)}
         rows={3}
         className="text-xs"
         onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
+        onBlur={valid ? onBlur : undefined}
         onKeyDown={(event) => {
           if (isNonImeKey(event, "Escape")) {
             event.preventDefault();
-            setDraft(value);
+            reset();
           }
         }}
       />
+      {valid && error}
     </SettingsWithControl>
   );
 }

@@ -281,6 +281,19 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
+it.each(["/", APP_ROUTE])(
+  "оставляет одну главную область для содержимого страницы %s",
+  (route) => {
+    renderLayout(route);
+    const main = screen.getByRole("main");
+    expect(main.parentElement).toBe(
+      screen.getByTestId("app-layout-content-shell"),
+    );
+    expect(main.contains(screen.getByTestId("location"))).toBe(true);
+    expect(main.closest('[data-sidebar="inset"]')?.tagName).toBe("DIV");
+  },
+);
+
 describe("canonical thread routes", () => {
   it.each([
     [

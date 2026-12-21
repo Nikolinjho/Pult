@@ -69,7 +69,7 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
   agent: {
     title: "Connect a coding agent",
     description:
-      "Choose your agents. Install and sign in to at least one on your Mac.",
+      "Choose an agent now or run the setup guide later in Settings > General.",
     primaryLabel: "Continue",
   },
   projects: {
@@ -104,6 +104,7 @@ export function skippedStepIds(
 }
 
 export type AgentSetupState =
+  | { status: "checking" }
   | { status: "ready"; detail: string | null }
   | {
       status: "signIn";
@@ -344,7 +345,7 @@ export function resolveAgentRows({
   names: ReadonlyMap<string, string>;
 }): AgentRowSoFar[] | undefined {
   if (states !== undefined) {
-    return states.flatMap((state) => {
+    const rows = states.flatMap((state) => {
       const check = checks.find(
         (candidate) => candidate.providerId === state.providerId,
       );
@@ -359,6 +360,16 @@ export function resolveAgentRows({
       }
       return [stateRow(state, check?.kind === "pending")];
     });
+    for (const check of checks) {
+      if (
+        check.kind === "answered" &&
+        check.settledAt > statesSettledAt &&
+        !states.some((state) => state.providerId === check.providerId)
+      ) {
+        rows.push(stateRow(check.state, false));
+      }
+    }
+    return rows;
   }
   let lastShown = -1;
   checks.forEach((check, index) => {

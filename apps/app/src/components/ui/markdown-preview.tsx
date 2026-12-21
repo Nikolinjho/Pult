@@ -56,6 +56,7 @@ import {
 import { CopyButton } from "./copy-button.js";
 import { Icon } from "@pult/shared-ui/icon";
 import { LINE_WRAP_LABEL } from "@/lib/code-overflow-mode";
+import { useTranslate } from "@/lib/i18n";
 import {
   Tooltip,
   TooltipContent,
@@ -752,6 +753,8 @@ function MarkdownCodeBlock({
   language: string | null;
   preferredTheme: Theme;
 }) {
+  const t = useTranslate();
+  const wrapLabel = t(LINE_WRAP_LABEL);
   const wrapCodeDefault = useAtomValue(wrapCodeAtom);
   const [chosenSoftWrap, setSoftWrap] = useState<boolean | null>(null);
   const softWrap = chosenSoftWrap ?? wrapCodeDefault;
@@ -781,29 +784,33 @@ function MarkdownCodeBlock({
         data-clipboard-ignore
         className="flex items-center justify-between pl-3 pr-1.5 pt-1.5"
       >
-        <span className="font-mono text-xs uppercase text-muted-foreground">
+        <span className="truncate font-mono text-xs uppercase text-muted-foreground">
           {language ?? ""}
         </span>
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   aria-pressed={softWrap}
-                  aria-label={LINE_WRAP_LABEL}
+                  aria-label={wrapLabel}
                   onClick={() => {
                     setSoftWrap(!softWrap);
                   }}
-                  className="inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground"
+                  className="inline-flex size-6 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground"
                 >
                   <Icon name="TextWrap" className="size-3" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">{LINE_WRAP_LABEL}</TooltipContent>
+              <TooltipContent side="bottom">{wrapLabel}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <CopyButton text={codeText} label="Copy code" />
+          <CopyButton
+            text={codeText}
+            label={t("Copy code")}
+            className="size-6"
+          />
         </div>
       </div>
       <pre

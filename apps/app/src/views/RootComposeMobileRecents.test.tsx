@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import type { SystemEnvironmentProvider } from "@pult/server-contract";
 import { systemEnvironmentProvidersQueryKey } from "@/hooks/queries/environment-provider-queries";
+import { LanguageContext } from "@/lib/i18n";
 import { RootComposeMobileRecents } from "./RootComposeMobileRecents";
 import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import { CORE_THREAD_ACTIONS } from "@/lib/thread-actions/core-thread-actions";
@@ -495,6 +496,27 @@ describe("mobile recent thread rows", () => {
 });
 
 describe("RootComposeMobileRecents", () => {
+  it("обновляет заголовок и доступное имя списка при смене языка", () => {
+    const recents = (language: "en" | "ru") => (
+      <LanguageContext.Provider value={language}>
+        <TestProviders>
+          <RootComposeMobileRecents
+            highlightedThreadId={null}
+            projectNamesById={new Map()}
+            providersById={new Map()}
+            showCreatingRow={false}
+            threads={[makeThread()]}
+          />
+        </TestProviders>
+      </LanguageContext.Provider>
+    );
+    const view = render(recents("en"));
+    const region = screen.getByRole("region", { name: "Recent" });
+    view.rerender(recents("ru"));
+    expect(screen.getByRole("region", { name: "Недавние" })).toBe(region);
+    expect(screen.queryByText("Recent")).toBeNull();
+  });
+
   it("opens thread actions on a long press without following the thread link", async () => {
     vi.useFakeTimers();
     const thread = makeThread();

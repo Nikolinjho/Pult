@@ -1,13 +1,63 @@
 import { useMemo, useSyncExternalStore } from "react";
 
-type Submission = { pending: boolean; listeners: Set<() => void> };
+import type { ComposerSubmitExtras } from "@pult/plugin-sdk/internal/composer-handle";
+import {
+  getMutationErrorMessage,
+  isAbortLikeError,
+  reportMutationError,
+} from "@/lib/mutation-errors";
+
+type DraftAction = "send" | "queue" | "steer" | "interrupt";
+
+class DraftSendError extends Error {
+  readonly action: DraftAction;
+
+  constructor(message: string, action: DraftAction) {
+    super(message);
+    this.action = action;
+  }
+}
+
+export function draftSendError(
+  error: unknown,
+  action: DraftAction,
+  { sendAt, pluginSubmission }: ComposerSubmitExtras,
+): Error {
+  const queued = action === "queue";
+  const options = {
+    error,
+    fallbackMessage: queued
+      ? "Failed to queue message"
+      : action === "interrupt"
+        ? "Failed to interrupt and send"
+        : "Failed to send message",
+    lifecycleOperation: queued ? "queue_message" : "send_message",
+  } as const;
+  if (
+    sendAt !== undefined ||
+    pluginSubmission !== undefined ||
+    isAbortLikeError(error)
+  ) {
+    return reportMutationError(options);
+  }
+  return new DraftSendError(getMutationErrorMessage(options), action);
+}
+
+interface SubmissionState {
+  isSubmitting: boolean;
+  failedAction: DraftAction | null;
+}
+
+const idle: SubmissionState = { isSubmitting: false, failedAction: null };
+
+type Submission = { state: SubmissionState; listeners: Set<() => void> };
 
 const submissions = new Map<string, Submission>();
 
 function getSubmission(key: string): Submission {
   let submission = submissions.get(key);
   if (!submission) {
-    submission = { pending: false, listeners: new Set() };
+    submission = { state: idle, listeners: new Set() };
     submissions.set(key, submission);
   }
   return submission;
@@ -15,7 +65,7 @@ function getSubmission(key: string): Submission {
 
 function discardUnusedSubmission(key: string, submission: Submission) {
   if (
-    !submission.pending &&
+    !submission.state.isSubmitting &&
     submission.listeners.size === 0 &&
     submissions.get(key) === submission
   ) {
@@ -32,15 +82,22 @@ async function submitDraftForKey(
   action: () => Promise<void>,
 ): Promise<void> {
   const submission = getSubmission(storageKey);
-  if (submission.pending) {
+  if (submission.state.isSubmitting) {
     throw new Error("A message is already being submitted.");
   }
-  submission.pending = true;
+  const previous = submission.state;
+  submission.state = { ...previous, isSubmitting: true };
   try {
     notify(submission);
     await action();
+    submission.state = idle;
+  } catch (error) {
+    submission.state =
+      error instanceof DraftSendError
+        ? { isSubmitting: false, failedAction: error.action }
+        : previous;
+    throw error;
   } finally {
-    submission.pending = false;
     notify(submission);
     discardUnusedSubmission(storageKey, submission);
   }
@@ -49,7 +106,7 @@ async function submitDraftForKey(
 export function useDraftSubmission(storageKey: string) {
   const store = useMemo(
     () => ({
-      getSnapshot: () => submissions.get(storageKey)?.pending ?? false,
+      getSnapshot: () => submissions.get(storageKey)?.state ?? idle,
       subscribe: (listener: () => void) => {
         const submission = getSubmission(storageKey);
         submission.listeners.add(listener);
@@ -65,11 +122,7 @@ export function useDraftSubmission(storageKey: string) {
   );
 
   return {
-    isSubmitting: useSyncExternalStore(
-      store.subscribe,
-      store.getSnapshot,
-      () => false,
-    ),
+    ...useSyncExternalStore(store.subscribe, store.getSnapshot, () => idle),
     submitDraft: store.submitDraft,
   };
 }

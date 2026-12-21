@@ -2,6 +2,7 @@
 
 import { ApplicationUrlDialog } from "@/components/ApplicationUrlDialog";
 import { resolveApplicationUrlConfirmation } from "@/lib/application-url";
+import { LanguageContext } from "@/lib/i18n";
 import { LazyMarkdownHtml } from "./lazy-markdown-html";
 import { AppNavigationHostProvider } from "@/lib/app-navigation-host";
 import {
@@ -313,6 +314,32 @@ describe("MarkdownPreview", () => {
 
     expect(container.querySelector("ol")?.getAttribute("start")).toBe("2");
   });
+
+  it.each([
+    ["ru", "Переносить строки", "Скопировать код"],
+    ["en", "Wrap lines", "Copy code"],
+  ] as const)(
+    "показывает подписи кнопок кода на языке интерфейса и сохраняет размер кнопок (%s)",
+    (language, wrapLabel, copyLabel) => {
+      const { container } = render(
+        <LanguageContext.Provider value={language}>
+          <MarkdownPreview content={"```ts\nconst n = 1;\n```"} />
+        </LanguageContext.Provider>,
+      );
+      const wrap = screen.getByRole("button", { name: wrapLabel });
+      const copy = screen.getByRole("button", { name: copyLabel });
+      for (const button of [wrap, copy]) {
+        expect(button.classList.contains("size-6")).toBe(true);
+        expect(button.classList.contains("size-5")).toBe(false);
+      }
+
+      const wasPressed = wrap.getAttribute("aria-pressed") === "true";
+      fireEvent.click(wrap);
+      expect(wrap.getAttribute("aria-pressed")).toBe(String(!wasPressed));
+      const pre = requireElement(container, "pre");
+      expect(pre.classList.contains("whitespace-pre-wrap")).toBe(!wasPressed);
+    },
+  );
 
   it("HTML-escapes fenced code so it cannot inject markup", () => {
     const { container } = render(

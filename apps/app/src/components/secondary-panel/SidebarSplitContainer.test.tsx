@@ -11,6 +11,7 @@ import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { LanguageContext } from "@/lib/i18n";
 import {
   SidebarSplitContainer,
   type SidebarSplitPaneRenderArgs,
@@ -79,6 +80,7 @@ function persistState(state: SidebarSplitState): void {
 function renderContainer({
   activeTabId = "tab-a",
   isFullScreen = false,
+  language = "en",
   onActivateTab = vi.fn(),
   onToggleFullScreen = vi.fn(),
   renderPane,
@@ -86,6 +88,7 @@ function renderContainer({
 }: {
   activeTabId?: string;
   isFullScreen?: boolean;
+  language?: "en" | "ru";
   onActivateTab?: (tabId: string) => void;
   onToggleFullScreen?: () => void;
   renderPane: (args: SidebarSplitPaneRenderArgs) => ReactNode;
@@ -107,6 +110,13 @@ function renderContainer({
         />
       </TooltipProvider>
     </SidebarProvider>,
+    {
+      wrapper: ({ children }) => (
+        <LanguageContext.Provider value={language}>
+          {children}
+        </LanguageContext.Provider>
+      ),
+    },
   );
 }
 
@@ -1061,17 +1071,72 @@ describe("SidebarSplitContainer", () => {
     expect(screen.queryByTestId("iframe-drag-guard-overlay")).toBeNull();
   });
 
-  it("keeps right-panel separators out of the tab order", () => {
+  it.each([
+    [
+      createTwoPaneState,
+      "Изменить ширину областей правой панели",
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowDown",
+    ],
+    [
+      createStackedPaneState,
+      "Изменить высоту областей правой панели",
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowRight",
+    ],
+  ] as const)(
+    "меняет размер стрелками по оси разделителя и сохраняет его (%s)",
+    (createState, name, forward, backward, across) => {
+      persistState(createState());
+      renderContainer({
+        language: "ru",
+        renderPane: ({ paneId }) => <div>{paneId}</div>,
+      });
+      const separator = screen.getByRole("separator", { name });
+      expect(separator.tabIndex).toBe(0);
+      expect(separator.classList).toContain("focus-visible:outline-ring");
+      separator.focus();
+      expect(separator.getAttribute("aria-valuemin")).toBe("15");
+      expect(separator.getAttribute("aria-valuemax")).toBe("85");
+      expect(fireEvent.keyDown(separator, { key: across })).toBe(true);
+      expect(separator.getAttribute("aria-valuenow")).toBe("50");
+      expect(fireEvent.keyDown(separator, { key: forward })).toBe(false);
+      expect(separator.getAttribute("aria-valuenow")).toBe("60");
+      expect(separator.getAttribute("aria-valuetext")).toBe("60%");
+      expect(document.activeElement).toBe(separator);
+      const persisted = parseSidebarSplitState(
+        window.localStorage.getItem(sidebarSplitStorageKey(PANEL_STATE_ID)),
+        TABS.map((tab) => tab.id),
+        "tab-a",
+      );
+      expect(persisted.layout.root).toMatchObject({ sizes: [0.6, 0.4] });
+      fireEvent.keyDown(separator, { key: backward });
+      expect(separator.getAttribute("aria-valuenow")).toBe("50");
+      for (let i = 0; i < 5; i++)
+        fireEvent.keyDown(separator, { key: backward });
+      expect(separator.getAttribute("aria-valuenow")).toBe("15");
+      expect(
+        document.querySelector("[data-split-resize-snap-guide]"),
+      ).toBeNull();
+      expect(screen.queryByTestId("iframe-drag-guard-overlay")).toBeNull();
+    },
+  );
+
+  it("исключает скрытый разделитель из навигации и игнорирует стрелки", () => {
     persistState(createTwoPaneState());
-    renderContainer({
-      renderPane: ({ paneId }) => <div>{paneId}</div>,
+    const { container } = renderContainer({
+      isFullScreen: true,
+      renderPane: () => null,
     });
-
-    const separator = screen.getByRole("separator");
-    fireEvent.keyDown(separator, { key: "ArrowRight" });
-
+    const separator =
+      container.querySelector<HTMLElement>('[role="separator"]');
+    if (!separator) throw new Error("Разделитель не найден");
     expect(separator.tabIndex).toBe(-1);
-    expect(document.querySelector("[data-split-resize-snap-guide]")).toBeNull();
+    expect(separator.getAttribute("aria-hidden")).toBe("true");
+    fireEvent.keyDown(separator, { key: "ArrowLeft" });
+    expect(separator.getAttribute("aria-valuenow")).toBe("50");
   });
 
   it("does not resize or persist when the divider is pressed and released in place", () => {

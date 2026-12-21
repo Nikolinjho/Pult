@@ -173,7 +173,7 @@ describe("PluginProviderModelPicker", () => {
     }
     render(<Picker />, { wrapper });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: "Провайдер, модель и рассуждение",
     });
     fireEvent.click(trigger);
     const target = screen.getByRole("button", { name: "Ridge" });
@@ -267,7 +267,7 @@ describe("PluginProviderModelPicker", () => {
     expect(trigger.classList.contains("plugin-picker")).toBe(true);
     expect(trigger.getAttribute("aria-keyshortcuts")).toBeNull();
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByTitle("Cursor"));
+    fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
 
     await waitFor(() => {
       expect(onChange).toHaveBeenCalledTimes(1);
@@ -329,7 +329,7 @@ describe("PluginProviderModelPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
-    fireEvent.click(screen.getByTitle("Cursor"));
+    fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith({
         providerId: "cursor",
@@ -402,7 +402,7 @@ describe("PluginProviderModelPicker", () => {
       }),
     );
 
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     await waitFor(() =>
       expect(onChange).toHaveBeenLastCalledWith({
         providerId: "claude-code",
@@ -534,7 +534,7 @@ describe("PluginProviderModelPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
-    fireEvent.click(screen.getByTitle("Claude Code"));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     await waitFor(() =>
       expect(sdk.system.executionOptions).toHaveBeenCalledWith(
         expect.objectContaining({ providerId: "claude-code" }),
@@ -615,7 +615,7 @@ describe("PluginProviderModelPicker", () => {
     });
     const rehydrate = screen.getByRole("button", { name: "Rehydrate" });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByTitle("Cursor"));
+    fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
     await waitFor(() => {
       expect(onChange).toHaveBeenLastCalledWith({
         providerId: "cursor",
@@ -670,7 +670,7 @@ describe("PluginProviderModelPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Provider, model and reasoning" }),
     );
-    expect(screen.queryByTitle("Cursor")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cursor" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "GPT Light" }));
 
     expect(onChange).toHaveBeenCalledWith({

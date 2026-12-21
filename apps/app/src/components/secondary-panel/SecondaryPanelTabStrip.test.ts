@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { createElement } from "react";
+import { LanguageContext } from "@/lib/i18n";
 import { afterEach, vi } from "vitest";
 import { describe, expect, it } from "vitest";
 import {
@@ -245,6 +246,7 @@ describe("secondary panel tab-strip edge fades", () => {
 
 function makeCloseMenuTabs(
   pinnedIndexes: readonly number[] = [],
+  terminalIndexes: readonly number[] = [],
 ): SecondaryPanelTabStripProps["tabs"] {
   return Array.from({ length: 4 }, (_, index) => ({
     label: `file-${index}.ts`,
@@ -254,7 +256,13 @@ function makeCloseMenuTabs(
     onSelect: vi.fn(),
     onClose: vi.fn(),
     renderContent: () => null,
-    tab: { id: `tab-${index}`, kind: "new-tab" as const },
+    tab: terminalIndexes.includes(index)
+      ? {
+          id: `tab-${index}`,
+          kind: "terminal" as const,
+          terminalId: `session-${index}`,
+        }
+      : { id: `tab-${index}`, kind: "new-tab" as const },
   }));
 }
 
@@ -262,7 +270,10 @@ function closeCounts(tabs: SecondaryPanelTabStripProps["tabs"]) {
   return tabs.map((tab) => vi.mocked(tab.onClose).mock.calls.length);
 }
 
-function renderCloseMenuStrip(tabs: SecondaryPanelTabStripProps["tabs"]) {
+function renderCloseMenuStrip(
+  tabs: SecondaryPanelTabStripProps["tabs"],
+  language: "en" | "ru" = "en",
+) {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -270,16 +281,125 @@ function renderCloseMenuStrip(tabs: SecondaryPanelTabStripProps["tabs"]) {
       disconnect() {}
     },
   );
-  render(
-    createElement(SecondaryPanelTabStrip, {
-      activeTabId: "tab-3",
-      tabs,
-      onReorderTab: vi.fn(),
-      usesDesktopChrome: false,
-      isPanelOpen: true,
-    }),
-  );
+  const strip = (items: SecondaryPanelTabStripProps["tabs"]) =>
+    createElement(
+      LanguageContext.Provider,
+      { value: language },
+      createElement(SecondaryPanelTabStrip, {
+        activeTabId: "tab-3",
+        tabs: items,
+        onReorderTab: vi.fn(),
+        usesDesktopChrome: false,
+        isPanelOpen: true,
+      }),
+    );
+  const view = render(strip(tabs));
+  return (items: SecondaryPanelTabStripProps["tabs"]) =>
+    view.rerender(strip(items));
 }
+
+describe("Групповое закрытие вкладок с терминалами", () => {
+  function chooseAction(name: string) {
+    fireEvent.contextMenu(screen.getByRole("button", { name: "file-1.ts" }));
+    fireEvent.click(screen.getByRole("menuitem", { name }));
+  }
+
+  it.each(["Отмена", "Escape"])(
+    "отменяет закрытие без смены вкладки по %s",
+    (action) => {
+      const tabs = makeCloseMenuTabs([0], [0, 3]);
+      renderCloseMenuStrip(tabs, "ru");
+      chooseAction("Закрыть другие вкладки");
+
+      const dialog = screen.getByRole("dialog", {
+        name: "Завершить сеансы терминалов (1)?",
+      });
+      const cancel = screen.getByRole("button", { name: "Отмена" });
+      expect(document.activeElement).toBe(cancel);
+      expect(dialog.textContent).toContain(
+        "запущенные в терминалах процессы остановятся",
+      );
+      expect(
+        screen.getByRole("button", { name: "Завершить терминалы" }),
+      ).toBeTruthy();
+      expect(closeCounts(tabs)).toEqual([0, 0, 0, 0]);
+      if (action === "Escape") fireEvent.keyDown(cancel, { key: action });
+      else fireEvent.click(cancel);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(closeCounts(tabs)).toEqual([0, 0, 0, 0]);
+      expect(tabs[1]?.onSelect).not.toHaveBeenCalled();
+    },
+  );
+
+  it("оставляет активный терминал открытым и закрывает только остальные вкладки справа", () => {
+    const tabs = makeCloseMenuTabs([], [0, 3]);
+    renderCloseMenuStrip(tabs, "ru");
+    chooseAction("Закрыть вкладки справа");
+    expect(
+      screen.getByRole("dialog", { name: "Завершить сеансы терминалов (1)?" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Оставить терминалы" }));
+    expect(closeCounts(tabs)).toEqual([0, 0, 1, 0]);
+    expect(tabs[1]?.onSelect).not.toHaveBeenCalled();
+  });
+
+  it("завершает оба терминала только после явного подтверждения", () => {
+    const tabs = makeCloseMenuTabs([], [0, 3]);
+    renderCloseMenuStrip(tabs);
+    chooseAction("Close other tabs");
+    expect(
+      screen.getByRole("dialog", { name: "End terminal sessions (2)?" }),
+    ).toBeTruthy();
+    expect(closeCounts(tabs)).toEqual([0, 0, 0, 0]);
+    expect(tabs[1]?.onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "End terminals" }));
+    expect(closeCounts(tabs)).toEqual([1, 0, 1, 1]);
+    expect(tabs[1]?.onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("при подтверждении пропускает новые и закреплённые за время диалога вкладки", () => {
+    const tabs = makeCloseMenuTabs([], [0, 2]);
+    const updateTabs = renderCloseMenuStrip(tabs);
+    chooseAction("Close other tabs");
+    const updated = tabs.map((tab, index) =>
+      index === 0
+        ? { ...tab, isPinned: true }
+        : index === 3
+          ? {
+              ...tab,
+              tab: {
+                id: "another",
+                kind: "terminal" as const,
+                terminalId: "another",
+              },
+            }
+          : tab,
+    );
+    updateTabs(updated);
+    expect(
+      screen.getByRole("dialog", { name: "End terminal sessions (1)?" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "End terminals" }));
+    expect(closeCounts(updated)).toEqual([0, 0, 1, 0]);
+  });
+
+  it("закрывает вкладки без запроса, если все затронутые терминалы закреплены", () => {
+    const tabs = makeCloseMenuTabs([2], [0, 2]);
+    renderCloseMenuStrip(tabs);
+    chooseAction("Close tabs to the right");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(closeCounts(tabs)).toEqual([0, 0, 0, 1]);
+    expect(tabs[1]?.onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("закрывает один терминал из его собственного меню без группового запроса", () => {
+    const tabs = makeCloseMenuTabs([], [1, 3]);
+    renderCloseMenuStrip(tabs);
+    chooseAction("Close tab");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(closeCounts(tabs)).toEqual([0, 1, 0, 0]);
+  });
+});
 
 describe("secondary panel tab close menu", () => {
   it("selects other tabs and tabs to the right, skipping pinned tabs", () => {

@@ -31,6 +31,8 @@ interface ChevronProps {
   className?: string;
 }
 
+export const DISCLOSURE_FOCUS_CLASS =
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export const COLLAPSIBLE_HEADER_COLLAPSED_TONE_CLASS = `text-muted-foreground ${CONTROL_HOVER_TRANSITION} hover:text-foreground focus-visible:text-foreground`;
 const COLLAPSIBLE_HEADER_EXPANDED_TONE_CLASS = "text-foreground";
 export const COLLAPSIBLE_HEADER_STATIC_TONE_CLASS = "text-muted-foreground";
@@ -83,7 +85,8 @@ export function CollapsibleHeader({
   const rootClassName = cn(
     COLLAPSIBLE_HEADER_BUTTON_BASE_CLASS,
     toneClassName,
-    onToggle ? "group/toggle cursor-pointer" : null,
+    onToggle && "group/toggle cursor-pointer",
+    onToggle && DISCLOSURE_FOCUS_CLASS,
     className,
   );
   const summaryClass = summaryClassName ?? COLLAPSIBLE_HEADER_TEXT_CLASS;
@@ -106,7 +109,7 @@ export function CollapsibleHeader({
       <span className={summaryClass}>{summaryContent}</span>
       <Chevron
         className={cn(
-          "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground/60 transition-[opacity,rotate] duration-200 ease-out motion-reduce:transition-none",
+          "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground transition-[opacity,rotate] duration-200 ease-out motion-reduce:transition-none",
           isExpanded
             ? "rotate-90"
             : forceChevronVisible
