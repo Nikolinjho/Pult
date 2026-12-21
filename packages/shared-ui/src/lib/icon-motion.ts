@@ -1,3 +1,4 @@
+const ICON_TIME_SCALE = 2.5;
 const iconSelector =
   "[data-icon-root], svg[viewBox='0 0 24 24'], svg[viewBox='0 0 16 16'], svg[viewBox='0 0 20 20']";
 const controlSelector = [
@@ -88,7 +89,7 @@ function animateDetails(icon: Element, play: Play) {
         ? part.getTotalLength()
         : 0;
     if (!length) {
-      nudge("scale(1.22)", part);
+      move(part, ["none", "scale(1.22)", "none"], 380, i * 110);
       return;
     }
     const strokeDasharray = String(length);
@@ -420,7 +421,9 @@ export function installIconMotion(doc: Document) {
     )
       return;
     if (event.timeStamp < (recent.get(icon) ?? -Infinity)) return;
-    animateDetails(icon, (part, frames, duration, delay) => {
+    animateDetails(icon, (part, frames, baseDuration, baseDelay) => {
+      const duration = baseDuration * ICON_TIME_SCALE;
+      const delay = baseDelay * ICON_TIME_SCALE;
       recent.set(
         icon,
         Math.max(recent.get(icon) ?? 0, event.timeStamp + delay + duration),
@@ -428,6 +431,7 @@ export function installIconMotion(doc: Document) {
       const animation = part.animate(frames, {
         duration,
         delay,
+        fill: "backwards",
         easing: "cubic-bezier(.23,.75,.32,1)",
       });
       animations.add(animation);

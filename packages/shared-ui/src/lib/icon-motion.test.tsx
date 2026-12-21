@@ -63,7 +63,8 @@ describe("Движение деталей значков", () => {
       for (const call of animate.mock.results) {
         expect(call.value.element).not.toBe(button);
         expect(button.contains(call.value.element)).toBe(true);
-        expect(call.value.opts.duration).toBeLessThan(800);
+        expect(call.value.opts.duration).toBeGreaterThanOrEqual(750);
+        expect(call.value.opts.duration).toBeLessThanOrEqual(1625);
       }
       expect(button.innerHTML).toBe(initial);
     }
@@ -92,6 +93,7 @@ describe("Движение деталей значков", () => {
     expect(animate).toHaveBeenCalledTimes(3);
     fireEvent.pointerOver(tasks!);
     expect(animate).toHaveBeenCalledTimes(5);
+    expect(animate.mock.calls.at(-1)?.[1].delay).toBe(275);
     expect(animate.mock.results.slice(-2).map((c) => c.value.element)).toEqual(
       [...tasks!.querySelectorAll("path")].slice(-2),
     );
@@ -111,6 +113,7 @@ describe("Движение деталей значков", () => {
     );
     const [settings, plugin] = view.getAllByRole("button");
     settings.focus();
+    expect(animate.mock.calls[0]?.[1].duration).toBe(1175);
     expect(animate.mock.calls[0]?.[0][0]?.transform).toBe("rotate(-45deg)");
     fireEvent.pointerOver(settings.querySelector("span")!, {
       relatedTarget: settings,
@@ -159,6 +162,7 @@ describe("Движение деталей значков", () => {
     ).getByRole("button");
     fireEvent.pointerOver(button);
     expect(animate.mock.calls[0]?.[0].at(-1)?.transform).toBe("rotate(180deg)");
+    expect(animate.mock.calls[0]?.[1].duration).toBe(1525);
     media.matches = true;
     media.dispatchEvent(new Event("change"));
     expect(animate.mock.results[0]?.value.cancel).toHaveBeenCalledOnce();

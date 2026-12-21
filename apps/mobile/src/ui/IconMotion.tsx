@@ -17,6 +17,7 @@ import Animated, {
 import type { IconName } from "./icon-map";
 import { iconImpulse } from "./icon-impulse";
 
+const ICON_TIME_SCALE = 2.5;
 const PressContext = createContext<number | null>(null);
 
 export function IconPressable({
@@ -68,9 +69,9 @@ export function IconMotion({
     if (reduced || name === "Loading") return;
     value.set(
       withSequence(
-        withTiming(1, { duration: 125 }),
-        withTiming(-0.18, { duration: 125 }),
-        withTiming(0, { duration: 145 }),
+        withTiming(1, { duration: 125 * ICON_TIME_SCALE }),
+        withTiming(-0.18, { duration: 125 * ICON_TIME_SCALE }),
+        withTiming(0, { duration: 145 * ICON_TIME_SCALE }),
       ),
     );
   }, [name, reduced, value]);
