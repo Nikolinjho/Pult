@@ -1,6 +1,6 @@
 {
   "name": "pult-app",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "license": "MIT",
   "description": "Pult app launcher for npx",
   "keywords": [
