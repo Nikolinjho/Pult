@@ -17,6 +17,8 @@ import {
   makeThreadTimelineResponse,
 } from "@/test/fixtures/thread-responses";
 import {
+  projectPromptHistoryQueryKey,
+  threadPromptHistoryQueryKey,
   threadQueryKey,
   threadQueuedMessagesQueryKey,
   threadTimelineQueryKey,
@@ -165,6 +167,39 @@ afterEach(() => {
 });
 
 describe("thread runtime mutations", () => {
+  it("сразу сохраняет первый вопрос без скрытого контекста в истории треда и проекта", async () => {
+    const queryClient = createTestQueryClient();
+    const mutation = new MutationObserver(
+      queryClient,
+      createThreadMutationOptions(queryClient),
+    );
+    const question = {
+      type: "text" as const,
+      text: "Первый вопрос",
+      mentions: [],
+    };
+    vi.mocked(sdk.threads.spawn).mockResolvedValueOnce(
+      makeThreadResponse({ status: "starting", queuedMessageCount: 0 }),
+    );
+
+    const thread = await mutation.mutate({
+      projectId: "project-1",
+      environment: { type: "project-default" },
+      input: [
+        { ...question, text: "Контекст", visibility: "agent-only" },
+        question,
+      ],
+    });
+
+    const history = [expect.objectContaining({ input: [question] })];
+    expect(
+      queryClient.getQueryData(threadPromptHistoryQueryKey(thread.id)),
+    ).toEqual(history);
+    expect(
+      queryClient.getQueryData(projectPromptHistoryQueryKey(thread.projectId)),
+    ).toEqual(history);
+  });
+
   it("prefetches queued message detail as soon as a queued thread is created", async () => {
     const queryClient = createTestQueryClient();
     const mutation = new MutationObserver(

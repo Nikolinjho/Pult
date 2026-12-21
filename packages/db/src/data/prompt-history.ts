@@ -1,6 +1,7 @@
 import { acquireProjectAttachmentOwnership } from "./project-attachments.js";
 import { projectAttachmentPaths } from "@pult/domain";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/sqlite-core";
 import {
   PROMPT_HISTORY_ENTRY_LIMIT,
   type PromptHistoryScope,
@@ -132,16 +133,19 @@ export function listStoredThreadPromptHistoryRows(
   db: DbQueryConnection,
   args: ListStoredThreadPromptHistoryArgs,
 ): StoredPromptHistoryEntryRow[] {
-  return db
-    .select(storedPromptHistoryEntryColumns)
-    .from(promptHistoryEntries)
-    .where(
-      and(
-        eq(promptHistoryEntries.threadId, args.threadId),
-        eq(promptHistoryEntries.scope, "thread"),
-        promptHistoryEntryWithinSizeLimit,
-      ),
-    )
+  const rowsForScope = (scope: PromptHistoryScope) =>
+    db
+      .select(storedPromptHistoryEntryColumns)
+      .from(promptHistoryEntries)
+      .where(
+        and(
+          eq(promptHistoryEntries.threadId, args.threadId),
+          eq(promptHistoryEntries.scope, scope),
+          promptHistoryEntryWithinSizeLimit,
+        ),
+      );
+
+  return unionAll(rowsForScope("thread"), rowsForScope("project"))
     .orderBy(
       desc(promptHistoryEntries.createdAt),
       desc(promptHistoryEntries.requestSequence),

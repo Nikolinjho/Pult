@@ -353,7 +353,38 @@ describe("prompt history service", () => {
     ]);
   });
 
-  it("returns thread follow-up history with queued messages merged in", () => {
+  it("возвращает первый вопрос до ответа и не берёт вопросы из соседнего треда", () => {
+    const { db, firstProject } = setup();
+    const [thread, otherThread] = ["Первый вопрос", "Другой вопрос"].map(
+      (text) => {
+        const thread = createThread(db, noopNotifier, {
+          projectId: firstProject.id,
+          providerId: "codex",
+          status: "starting",
+        });
+        recordAcceptedPromptHistoryEntry(
+          { db },
+          {
+            thread,
+            input: textInput(text),
+            initiator: "user",
+            target: { kind: "thread-start" },
+            requestSequence: 1,
+          },
+        );
+        return thread;
+      },
+    );
+
+    expect(
+      listThreadPromptHistory({ db }, { threadId: thread.id, limit: 50 }),
+    ).toEqual([expect.objectContaining({ input: textInput("Первый вопрос") })]);
+    expect(
+      listThreadPromptHistory({ db }, { threadId: otherThread.id, limit: 50 }),
+    ).toEqual([expect.objectContaining({ input: textInput("Другой вопрос") })]);
+  });
+
+  it("возвращает очередь, последующие вопросы и первый вопрос без повторов", () => {
     const { db, firstProject } = setup();
     const thread = createThread(db, noopNotifier, {
       projectId: firstProject.id,
@@ -418,6 +449,11 @@ describe("prompt history service", () => {
         id: expect.stringMatching(/^phist_/u),
         createdAt: 30,
         input: textInput("Fix the flaky test"),
+      },
+      {
+        id: expect.stringMatching(/^phist_/u),
+        createdAt: 10,
+        input: textInput("Start thread"),
       },
     ]);
   });

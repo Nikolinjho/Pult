@@ -203,7 +203,7 @@ describe("prompt history recall bounds", () => {
         threadId: fixture.firstThread.id,
         limit: 10,
       }).map((row) => row.id),
-    ).toEqual([keptInThread.id]);
+    ).toEqual([keptInThread.id, kept.id]);
     expect(
       listPromptHistoryPage(fixture.db, { before: null, limit: 10 }).map(
         (row) => row.id,

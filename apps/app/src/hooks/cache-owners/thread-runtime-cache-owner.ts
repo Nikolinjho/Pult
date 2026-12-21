@@ -821,15 +821,16 @@ export function applyCreateThreadResult({
     thread,
     cachedHostId ?? selectedHostId,
   );
-  if (request.input.length > 0) {
-    prependProjectPromptHistory(
-      queryClient,
-      request.projectId,
-      buildAcceptedPromptHistoryEntry({
-        createdAt: thread.createdAt,
-        input: request.input,
-      }),
-    );
+  const input = request.input.filter(
+    (item) => item.visibility !== "agent-only",
+  );
+  if (input.length > 0) {
+    const entry = buildAcceptedPromptHistoryEntry({
+      createdAt: thread.createdAt,
+      input,
+    });
+    prependProjectPromptHistory(queryClient, request.projectId, entry);
+    prependThreadPromptHistory(queryClient, thread.id, entry);
   }
   invalidateProjectPromptHistoryQueries({
     queryClient,

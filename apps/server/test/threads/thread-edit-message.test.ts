@@ -635,8 +635,8 @@ describe("editThreadMessage", () => {
           listStoredThreadPromptHistoryRows(harness.db, {
             threadId: thread.id,
             limit: 10,
-          }),
-        ).toEqual([]);
+          }).map((entry) => entry.requestSequence),
+        ).toEqual([8]);
       });
     },
   );
@@ -749,7 +749,7 @@ describe("editThreadMessage", () => {
           threadId: thread.id,
           limit: 10,
         }).map((entry) => entry.requestSequence),
-      ).toEqual([13]);
+      ).toEqual([13, 2]);
     });
   });
 
