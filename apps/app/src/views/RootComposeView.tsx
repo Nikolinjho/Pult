@@ -1399,6 +1399,12 @@ function RootComposeSurface({
     autoFocus: !isProviderCliBlocked,
     mentionMenuPlacement: isCompactViewport ? "top" : "bottom",
     banner: promptBanner,
+    suggestions: (
+      <NewThreadSuggestions
+        composer={composer}
+        environment={rootPanelEnvironment}
+      />
+    ),
     blocker:
       blockingProviderCliStatus === null
         ? undefined
@@ -1488,13 +1494,7 @@ function RootComposeSurface({
                   onPanelFocus: touchFixedPanelTabsState,
                 }}
               >
-                <div className="flex flex-col gap-3">
-                  <NewThreadSuggestions
-                    composer={composer}
-                    environment={rootPanelEnvironment}
-                  />
-                  {promptBox}
-                </div>
+                {promptBox}
               </RootComposeSecondaryContent>
             </AppNavigationSurfaceProvider>
           </UrlOpenRoutingProvider>

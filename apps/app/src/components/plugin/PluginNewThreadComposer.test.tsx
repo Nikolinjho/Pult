@@ -200,6 +200,7 @@ vi.mock("@/components/promptbox/NewThreadPromptBox", () => ({
         {mocks.visiblePickerProviderCount !== undefined && (
           <ExecutionControls {...props.execution} prominent />
         )}
+        {props.modeConfig?.suggestions ?? null}
         {props.modeConfig?.banner ?? null}
         {props.modeConfig?.environmentProviderInputsSlot ?? null}
       </div>
@@ -1881,7 +1882,7 @@ describe("PluginNewThreadComposer seeding", () => {
     expect(getFocusedAppPanelController()).toBeNull();
   });
 
-  it("после тура сохраняет подсказку при смене треда и убирает примеры только после успешной отправки", async () => {
+  it("показывает шаблоны независимо от тура и снова включает их после успешной отправки", async () => {
     mocks.setupCompleted = true;
     window.localStorage.setItem("pult.root-compose.project-id", PROJECT.id);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
@@ -1933,10 +1934,10 @@ describe("PluginNewThreadComposer seeding", () => {
     const tour = screen.getByRole("button", {
       name: "Take the interface tour",
     });
-    expect(screen.queryByText(example)).toBeNull();
+    expect(screen.getByRole("button", { name: example })).toBeTruthy();
     fireEvent.click(tour);
     fireEvent.click(await screen.findByRole("button", { name: "Close tour" }));
-    expect(screen.queryByText(example)).toBeNull();
+    expect(screen.getByRole("button", { name: example })).toBeTruthy();
     fireEvent.click(tour);
     fireEvent.click(await screen.findByRole("button", { name: "Finish" }));
     expect(promptBoxText()).toBe("");
@@ -1954,10 +1955,13 @@ describe("PluginNewThreadComposer seeding", () => {
     await submit();
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(promptBoxText()).toBe(example);
-    expect(screen.getByText(example)).toBeTruthy();
+    expect(screen.getByText(example).hasAttribute("disabled")).toBe(true);
     await submit();
     expect(spawn).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(example)).toBeNull();
+    expect(promptBoxText()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: example }));
+    expect(promptBoxText()).toBe(example);
+    expect(spawn).toHaveBeenCalledTimes(2);
     expect(other.getCurrent().text).toBe("Другой текст");
   });
 

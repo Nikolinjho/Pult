@@ -99,8 +99,13 @@ vi.mock("@/components/promptbox/NewThreadPromptBox", async () => {
   const { ContractPanelProbe, CONTRACT_PLUGIN_ID } =
     await import("@/test/panel-controller-contract");
   return {
-    NewThreadPromptBox: () => (
+    NewThreadPromptBox: ({
+      modeConfig,
+    }: {
+      modeConfig: { suggestions?: ReactNode };
+    }) => (
       <div data-testid="new-thread-prompt-box">
+        {modeConfig.suggestions}
         <PluginContext.Provider value={CONTRACT_PLUGIN_ID}>
           <ContractPanelProbe probe={probe} />
         </PluginContext.Provider>
@@ -322,6 +327,7 @@ it("показывает подсказки без тура и снова пре
     name: "Review my task description",
   });
 
+  expect(screen.getByTestId("new-thread-prompt-box").contains(plan)).toBe(true);
   fireEvent.click(plan);
   expect(draft.getCurrent().text).toBe("Help me make a plan");
   expect(review.hasAttribute("disabled")).toBe(true);

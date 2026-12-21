@@ -119,6 +119,7 @@ export interface NewThreadModeConfig {
   environmentProviderInputsSlot?: ReactNode;
   machineProviderInputsSlot?: ReactNode;
   banner?: ReactNode;
+  suggestions?: ReactNode;
 }
 
 interface NewThreadPromptBoxUIProps {
@@ -308,6 +309,9 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
           disabled={execution.disabled || isSubmitting}
         />
       </div>
+      {modeConfig.suggestions && (
+        <div className="mb-2">{modeConfig.suggestions}</div>
+      )}
       <ComposerBox
         id={id}
         promptBoxRef={promptBoxRef}

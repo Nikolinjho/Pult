@@ -336,6 +336,7 @@ const SURFACES: readonly Surface[] = [
         attachments={{}}
         mentionMenuPlacement="bottom"
         modeConfig={{
+          suggestions: <button type="button">Шаблон вопроса</button>,
           environment: {
             value: "host:host_contract:local",
             sources: [],
@@ -557,15 +558,21 @@ describe.each(COMPOSERS)("$name", (composer) => {
     await composer.register();
   });
 
-  it("размещает выбор модели перед редактором нового треда", async () => {
+  it("размещает шаблон между выбором модели и редактором нового треда", async () => {
     const surface = SURFACES.find((item) => item.scope.kind === "new-thread")!;
     renderSurface(surface);
     const editor = composer.editorElement(await composerBox());
     const picker = screen.getByRole("button", {
       name: /Provider, model and reasoning/,
     });
+    const suggestion = screen.getByRole("button", { name: "Шаблон вопроса" });
     expect(
-      picker.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
+      picker.compareDocumentPosition(suggestion) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      suggestion.compareDocumentPosition(editor) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

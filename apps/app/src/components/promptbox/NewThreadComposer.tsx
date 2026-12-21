@@ -209,6 +209,7 @@ interface NewThreadComposerPromptOptions {
   placeholder?: string;
   autoFocus?: boolean;
   banner?: ReactNode;
+  suggestions?: ReactNode;
   blocker?: NewThreadBlocker;
   resolveMentionLink?: PromptMentionLinkResolver;
   pluginComposerHost?: PluginComposerHost;
@@ -2118,6 +2119,7 @@ export function NewThreadComposer({
               ),
             environmentProviderInputsSlot,
             machineProviderInputsSlot: machineProviderInputs.control,
+            suggestions: options.suggestions,
             banner:
               options.banner ??
               (machineServerAccessReason !== null ? (
