@@ -8,6 +8,7 @@ import {
   readFile,
   rename,
   rm,
+  writeFile,
 } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -368,6 +369,7 @@ export async function reinstallPult({
   system,
   signal,
   activeThreads = "refuse",
+  keepBackup = true,
   onWaitForThreads,
 }) {
   signal?.throwIfAborted();
@@ -429,8 +431,8 @@ export async function reinstallPult({
     signal?.throwIfAborted();
     await system.open(destination);
     const pid = await verifyPult(system, destination, previousLaunch, signal);
-    keepWorkDir = backedUp;
-    return { status: "installed", pid, backup: backedUp ? backup : null };
+    keepWorkDir = backedUp && keepBackup;
+    return { status: "installed", pid, backup: keepWorkDir ? backup : null };
   } catch (error) {
     try {
       if (swapped) {
@@ -459,28 +461,78 @@ export async function reinstallPult({
 
 export function assertOutsidePultThread(env) {
   if (env.PULT_THREAD_ID)
-    throw new Error("Run the Pult installer from a terminal outside Pult.");
+    throw new Error(
+      "Run the installer outside Pult. For a local build, use scripts/reinstall-pult.mjs --background.",
+    );
 }
 
-const USAGE = `Usage: node scripts/reinstall-pult.mjs [--wait-for-threads | --ignore-active-threads] [/path/to/Pult.app]
-Installs into ~/Applications/Pult.app. Run from a terminal outside Pult.
-Refuses while any Pult thread is active, because quitting Pult interrupts it.
-  --wait-for-threads       Wait until every thread is idle, then reinstall.
-  --ignore-active-threads  Reinstall now and interrupt active threads. Use only when the owner asks.
+const USAGE = `Usage: node scripts/reinstall-pult.mjs [--background | --wait-for-threads | --ignore-active-threads] [--discard-backup] [/path/to/Pult.app]
+Install Pult in ~/Applications/Pult.app. The default mode stops if a thread is active.
+  --background             Start a macOS job without Terminal. Wait for idle threads. Discard the backup after verification.
+  --wait-for-threads       Wait until all threads are idle.
+  --ignore-active-threads  Interrupt active threads. Use this option only at the owner's request.
+  --discard-backup         Delete the backup after 30 seconds of successful health checks.
 `;
 
 export function parseInstallArgs(args) {
   let activeThreads = "refuse";
+  let background = false;
+  let discardBackup = false;
   const paths = [];
   for (const arg of args) {
-    if (arg === "--wait-for-threads" && activeThreads === "refuse")
+    if (arg === "--background" && activeThreads === "refuse") {
+      background = true;
+      activeThreads = "wait";
+    } else if (arg === "--wait-for-threads" && activeThreads === "refuse")
       activeThreads = "wait";
     else if (arg === "--ignore-active-threads" && activeThreads === "refuse")
       activeThreads = "ignore";
+    else if (arg === "--discard-backup" && !discardBackup) discardBackup = true;
     else if (!arg.startsWith("-") && paths.length === 0) paths.push(arg);
     else throw new Error(USAGE.trimEnd());
   }
-  return { activeThreads, source: paths[0] ?? null };
+  return { activeThreads, source: paths[0] ?? null, background, discardBackup };
+}
+
+export async function startBackgroundInstall(source, execute = run) {
+  const dir = await mkdtemp(join(tmpdir(), "pult-install-"));
+  const label = `dev.pult.install.${basename(dir)}`;
+  const output = join(dir, "output");
+  const errors = join(dir, "errors");
+  try {
+    await writeFile(output, "");
+    await writeFile(errors, "");
+    await execute("/bin/launchctl", [
+      "submit",
+      "-l",
+      label,
+      "-o",
+      output,
+      "-e",
+      errors,
+      "--",
+      "/bin/sh",
+      "-c",
+      '"$@"; exec /bin/launchctl remove "$0"',
+      label,
+      process.execPath,
+      fileURLToPath(import.meta.url),
+      "--wait-for-threads",
+      "--discard-backup",
+      source,
+    ]);
+    const deadline = performance.now() + 120_000;
+    do {
+      const status = await readFile(output, "utf8");
+      if (status.includes("\n")) return status.split("\n")[0];
+      const error = await readFile(errors, "utf8");
+      if (error.trim()) throw new Error(error.trim());
+      await sleep(200);
+    } while (performance.now() < deadline);
+    throw new Error(`No response from the installer. Check job ${label}.`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
 async function main(args) {
@@ -491,13 +543,17 @@ async function main(args) {
   const options = parseInstallArgs(args);
   if (process.platform !== "darwin")
     throw new Error("Pult installation requires macOS.");
+  const source =
+    options.source === null ? DEFAULT_BUILD : resolve(options.source);
+  if (options.background) {
+    process.stdout.write((await startBackgroundInstall(source)) + "\n");
+    return;
+  }
   assertOutsidePultThread(process.env);
 
   const apps = join(homedir(), "Applications");
   await mkdir(apps, { recursive: true });
   const destination = join(await realpath(apps), "Pult.app");
-  const source =
-    options.source === null ? DEFAULT_BUILD : resolve(options.source);
   const controller = new AbortController();
   const interrupt = () =>
     controller.abort(new Error("Pult installation interrupted."));
@@ -511,6 +567,7 @@ async function main(args) {
         system: createMacInstallSystem(),
         signal: controller.signal,
         activeThreads: options.activeThreads,
+        keepBackup: !options.discardBackup,
         onWaitForThreads: (busy) =>
           process.stdout.write(
             `Waiting for active Pult threads to finish:\n${describeBusyThreads(busy)}\n`,

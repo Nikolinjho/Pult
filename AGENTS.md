@@ -55,8 +55,11 @@
 
 ## Build And Test
 
-- Reinstall the local macOS Pult app using the [documented installer](docs/pult.md#переустановка-на-mac).
-- Never reinstall Pult while any thread is active: quitting Pult interrupts every running thread. The installer refuses when threads are active. An agent that needs a reinstall launches it outside Pult (cmux or Terminal) with `--wait-for-threads`, then ends its turn so the install proceeds once every thread, including its own, is idle. Use `--ignore-active-threads` only when the owner explicitly asks.
+- Wait for all active threads before you restart Pult. Use `--ignore-active-threads` only if the owner explicitly requests this override.
+- For a local macOS build, follow the [installation procedure](docs/pult.md#переустановка-на-mac).
+  1. Run `node scripts/reinstall-pult.mjs --background` from the repository root. Append the bundle path for a custom build. Do not open Terminal.
+  2. Check the command output. If the command fails, report the error.
+  3. If the installer reports active threads, end your turn. The installer waits for all threads to finish before it restarts Pult.
 - Use Turbo for builds, typechecks, and tests so upstream dependencies run first: `pnpm exec turbo run <task> --filter=@pult/<pkg>`. Use the package's actual name for other scopes. Bypass orchestration only for deliberate investigation; do not invoke package scripts or raw `tsc` routinely.
 - Generated modules are gitignored: `packages/templates/src/generated/`, `packages/plugin-build/src/generated/`, `packages/plugin-sdk/bundled-types/`, and the pult-plugin-authoring skill's `references/*-api-index.md` (the SDK export lists, from `packages/plugin-sdk/scripts/api-index.mjs`). Never commit them or add a `--check` mode. New generated modules need Turbo tasks with explicit inputs, outputs, and consumer dependencies.
 - If a plugin cannot resolve `@pult/plugin-sdk`, run `pnpm exec turbo run build:types --filter=@pult/plugin-sdk`.

@@ -145,6 +145,7 @@ async function update(expected) {
         destination,
         system,
         activeThreads: "wait",
+        keepBackup: false,
         onWaitForThreads: () => {
           if (process.connected) process.send("waiting");
           else process.stdout.write("Waiting for active threads.\n");

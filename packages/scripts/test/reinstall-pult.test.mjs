@@ -6,10 +6,12 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
@@ -19,6 +21,7 @@ import {
   reinstallPult,
   selectBusyThreads,
   selectPultInstance,
+  startBackgroundInstall,
   verifyPultStorage,
   withInstallLock,
 } from "../../../scripts/reinstall-pult.mjs";
@@ -455,10 +458,14 @@ test("считает занятыми работающие треды и тре�
 test("разбирает флаги ожидания тредов и отклоняет их сочетание", () => {
   assert.deepEqual(parseInstallArgs([]), {
     activeThreads: "refuse",
+    background: false,
+    discardBackup: false,
     source: null,
   });
   assert.deepEqual(parseInstallArgs(["--wait-for-threads", "Build/Pult.app"]), {
     activeThreads: "wait",
+    background: false,
+    discardBackup: false,
     source: "Build/Pult.app",
   });
   assert.equal(
@@ -470,4 +477,108 @@ test("разбирает флаги ожидания тредов и откло�
     /Usage/,
   );
   assert.throws(() => parseInstallArgs(["--force"]), /Usage/);
+});
+
+test("в фоне ждёт треды, сохраняет возможность отката и удаляет копию после проверки", async () => {
+  const { args, actions, readBundle } = await fixture();
+  const apps = dirname(args.destination);
+  let busy = true;
+  args.system.busyThreads = async () => (busy ? [busyThread] : []);
+  const result = await reinstallPult({
+    ...args,
+    activeThreads: "wait",
+    keepBackup: false,
+    onWaitForThreads: () => {
+      assert.deepEqual(actions, ["stage"]);
+      busy = false;
+    },
+  });
+  assert.equal(result.backup, null);
+  assert.equal(await readBundle(args.destination), "next");
+  assert.ok(args.system.now() >= 40_000);
+  assert.deepEqual(await readdir(apps), ["Pult.app"]);
+});
+
+test("при сбое фоновой проверки восстанавливает прежнее приложение до очистки", async () => {
+  const { args, readBundle } = await fixture();
+  const health = args.system.health;
+  args.system.health = async () =>
+    (await args.system.pid()) === 2 ? null : health();
+  await assert.rejects(
+    reinstallPult({ ...args, keepBackup: false }),
+    /did not start/,
+  );
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.deepEqual(await readdir(dirname(args.destination)), ["Pult.app"]);
+});
+
+test("из треда разрешает только фоновый запуск с ожиданием", () => {
+  assert.throws(
+    () => assertOutsidePultThread({ PULT_THREAD_ID: "thr_busy" }),
+    /outside Pult/,
+  );
+  const request = parseInstallArgs(["--background"]);
+  assert.equal(request.background, true);
+  assert.equal(request.activeThreads, "wait");
+  const worker = parseInstallArgs(["--wait-for-threads", "--discard-backup"]);
+  assert.equal(worker.background, false);
+  assert.equal(worker.discardBackup, true);
+  assert.equal(worker.activeThreads, "wait");
+  assert.throws(
+    () => parseInstallArgs(["--background", "--ignore-active-threads"]),
+    /Usage/,
+  );
+  assert.throws(
+    () => parseInstallArgs(["--ignore-active-threads", "--background"]),
+    /Usage/,
+  );
+  assert.throws(
+    () => parseInstallArgs(["--background", "--background"]),
+    /Usage/,
+  );
+});
+
+test("передаёт путь отдельным аргументом и убирает файлы при запуске и при отказе", async () => {
+  const { args } = await fixture();
+  const source = join(dirname(args.source), "Build '$(never)'", "Pult.app");
+  for (const failed of [false, true]) {
+    let dir;
+    const runJob = async (command, argv) => {
+      assert.equal(command, "/bin/launchctl");
+      assert.equal(argv[0], "submit");
+      const label = argv[argv.indexOf("-l") + 1];
+      const out = argv[argv.indexOf("-o") + 1];
+      const err = argv[argv.indexOf("-e") + 1];
+      dir = dirname(out);
+      assert.equal(dirname(err), dir);
+      assert.match(label, /^dev\.pult\.install\./);
+      assert.deepEqual(argv.slice(-6), [
+        label,
+        process.execPath,
+        fileURLToPath(
+          new URL("../../../scripts/reinstall-pult.mjs", import.meta.url),
+        ),
+        "--wait-for-threads",
+        "--discard-backup",
+        source,
+      ]);
+      await writeFile(
+        failed ? err : out,
+        failed
+          ? "Storage check failed\n"
+          : "Waiting for active Pult threads to finish:\n",
+      );
+    };
+    if (failed)
+      await assert.rejects(
+        startBackgroundInstall(source, runJob),
+        /Storage check failed/,
+      );
+    else
+      assert.match(
+        await startBackgroundInstall(source, runJob),
+        /Waiting for active Pult threads/,
+      );
+    await assert.rejects(readdir(dir), { code: "ENOENT" });
+  }
 });

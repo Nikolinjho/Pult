@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Обновление на Mac.** При установке локальной сборки из треда Pult больше не открывает окно Terminal. После успешного запуска и проверки приложения установщик удаляет временную копию.
 - **Подсказки для нового треда.** В каждом новом треде между выбором модели и полем ввода есть шаблоны вопросов, даже если вы пропустили тур. Нажмите на шаблон, чтобы вставить вопрос в пустое поле. Перед отправкой его можно отредактировать.
 - **История вопросов.** В пустом поле ввода стрелка вверх возвращает предыдущий вопрос из этого треда. Теперь так можно вернуть и первый вопрос, даже если агент ещё не ответил. Стрелка вниз листает историю к более новым вопросам.
 - **History search:** Search history in the quick palette, or `pult thread search --semantic "<query>"`, finds threads by meaning, with project, time, and agent filters; Enter opens the thread at the matching message. It needs an AI service that embeds text, chosen in Settings → AI services → History search; without one it shows keyword matches. `pult thread search-index` shows indexing progress.
