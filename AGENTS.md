@@ -3,7 +3,11 @@
 ## Task Completion
 
 - Carry the requested change through implementation, relevant verification, and fixes for failures it causes. Continue authorized, reversible local work without asking for approval at each step; ask when a missing user decision blocks progress.
-- Leave completed work local unless the user requested integration. Do not routinely ask whether to merge into the default branch, push, or open a pull or merge request.
+- When the user requests changes to Pult, follow these steps unless the user specifies otherwise.
+  1. For each change that affects users, add a Russian release note under `## Unreleased` in `CHANGELOG.md`.
+  2. After the checks pass, commit only the changes for this task.
+  3. Push the commits to `main` on `origin` without a force push.
+  4. Check that the remote `main` branch contains each commit.
 - Match verification to the change. Once relevant checks pass, broaden or repeat them only for new changes, failures, or unresolved concerns.
 - For every Pult bug fix or feature, show the user a mockup of the changed behavior before marking the work complete. Use an interactive preview when the change affects interaction.
 - Read the linked guidance when its topic applies to the task.
