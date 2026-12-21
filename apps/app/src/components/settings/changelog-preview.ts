@@ -13,7 +13,9 @@ const RELEASE_META_ENTRY_PATTERN =
 
 export type ReleaseMeta = (typeof RELEASE_META)[string];
 
-export const CHANGELOG_ENTRIES = parseChangelog(changelogSource);
+export const CHANGELOG_ENTRIES = parseChangelog(changelogSource).filter(
+  (entry) => entry.version !== "Unreleased",
+);
 
 export function parseReleaseMeta(source: string): Record<string, ReleaseMeta> {
   const meta: Record<string, ReleaseMeta> = {};
