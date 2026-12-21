@@ -41,9 +41,13 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
           ? "У треда пока нет рабочей папки."
           : "This thread has no workspace folder yet."
         : filtered.nodes.length === 0
-          ? ru
-            ? "Файлов не найдено"
-            : "No files found"
+          ? query.trim()
+            ? ru
+              ? "Совпадений нет. Измени или очисти запрос."
+              : "No matches. Change or clear the search."
+            : ru
+              ? "Файлов не найдено"
+              : "No files found"
           : null;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 text-sm">
@@ -76,7 +80,14 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
         </span>
       )}
       {status && (
-        <span role="status" className="p-2 text-muted-foreground">
+        <span
+          role={tree.error ? "alert" : "status"}
+          className={
+            tree.error
+              ? "p-2 text-destructive-text"
+              : "p-2 text-muted-foreground"
+          }
+        >
           {status}
         </span>
       )}
@@ -87,7 +98,7 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
             : "Only the first 10,000 entries are shown."}
         </span>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <FileTree
           nodes={filtered.nodes}
           searching={query.trim() !== ""}

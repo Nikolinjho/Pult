@@ -310,7 +310,7 @@ export function RemotePathBrowser({
   }
 
   return (
-    <div className="flex flex-col rounded-md border">
+    <div className="flex min-w-0 flex-col rounded-md bg-surface-recessed">
       <div className="flex items-center gap-1 border-b px-1.5 py-1">
         {isEditing ? (
           <>
@@ -517,7 +517,7 @@ export function RemotePathBrowser({
               </div>
             </div>
             {newFolderError ? (
-              <p role="alert" className="px-2 text-xs text-destructive">
+              <p role="alert" className="px-2 text-xs text-destructive-text">
                 {newFolderError}
               </p>
             ) : null}

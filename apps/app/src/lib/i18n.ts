@@ -1,16 +1,9 @@
-import { createContext, useContext } from "react";
-import { getUiPreferenceDefault, type InterfaceLanguage } from "@pult/domain";
-
-export const LanguageContext = createContext<InterfaceLanguage>(
-  getUiPreferenceDefault("appearance.language"),
-);
-
-export function useLanguage() {
-  return useContext(LanguageContext);
-}
+import { useLanguage } from "@pult/shared-ui/lib/language";
+export { LanguageContext, useLanguage } from "@pult/shared-ui/lib/language";
 
 const russian: Readonly<Record<string, string>> = {
   Comment: "Комментировать",
+  Task: "Задача",
   "Add to chat": "Добавить в чат",
   Image: "Изображение",
   "Choose a subagent reply": "Выбрать ответ субагента",
@@ -75,6 +68,12 @@ const russian: Readonly<Record<string, string>> = {
   Agent: "Агент",
   skipped: "пропущено",
   Back: "Назад",
+  "Back to files": "Назад к файлам",
+  "CSV view mode": "Режим просмотра CSV",
+  "Markdown view mode": "Режим просмотра Markdown",
+  "HTML view mode": "Режим просмотра HTML",
+  Preview: "Просмотр",
+  Raw: "Текст",
   Continue: "Продолжить",
   "Connect a coding agent": "Подключи ИИ-агента",
   "Choose an agent now or run the setup guide later in Settings > General.":
@@ -92,7 +91,8 @@ const russian: Readonly<Record<string, string>> = {
   "Cancel sign-in and continue": "Отменить вход и продолжить",
   "No computer connected": "Компьютер не подключён",
   "Checking for a computer…": "Проверяем подключение компьютера…",
-  "Couldn't check for a computer": "Не удалось проверить подключение компьютера",
+  "Couldn't check for a computer":
+    "Не удалось проверить подключение компьютера",
   "Check again": "Проверить снова",
   "Skip import": "Пропустить импорт",
   "Choose your agents. Install and sign in to at least one on your Mac.":
@@ -138,6 +138,15 @@ const russian: Readonly<Record<string, string>> = {
   "Browser tools": "Инструменты браузера",
   "Agent questions": "Вопросы агента",
   "Prompt library": "Библиотека промптов",
+  "Search prompts": "Поиск промптов",
+  Memory: "Память",
+  "Review and manage provider-independent global and project memories.":
+    "Просматривай и редактируй общую память и память проектов для всех провайдеров.",
+  "Reply in side chat": "Ответить в боковом чате",
+  "Start side chat": "Начать боковой чат",
+  "Notifications on this device": "Уведомления на этом устройстве",
+  "Allow notifications or send a test notification to this browser or desktop app.":
+    "Разреши уведомления или отправь тестовое уведомление в этот браузер или приложение.",
   "Agent annotations": "Аннотации агента",
   "Concurrent thread limit": "Лимит одновременных тредов",
   "Mac notification sound": "Звук уведомлений на Mac",
@@ -792,6 +801,12 @@ const russian: Readonly<Record<string, string>> = {
   Diff: "Изменения",
   "MR dashboard": "Панель MR",
   Docs: "Документы",
+  Document: "Документ",
+  "Workflow run": "Запуск процесса",
+  "PDF viewer": "Просмотр PDF",
+  "File Editor": "Редактор файлов",
+  "Storage & retention": "Хранилище и очистка",
+  "Local servers": "Локальные серверы",
   Tasks: "Задачи",
   "Merge request": "Мерж-реквест",
   "Changed files": "Изменённые файлы",

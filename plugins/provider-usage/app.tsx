@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   formatUsageReset,
+  formatUsagePercent,
   formatUsdCents,
   formatResetCountdown,
   usageLabel,
@@ -52,6 +53,7 @@ import {
   hasReportedUsage,
   offlineUsageMessage,
   usageFeedbackMessages,
+  usageErrorMessage,
 } from "./usage-feedback.js";
 
 import { StaleUsage, UsageMeter } from "./usage-meter.js";
@@ -229,8 +231,8 @@ function shortWindowLabel(label: string): string {
 }
 
 function usageToneTextClass(usedPercent: number): string {
-  if (usedPercent >= 95) return "text-destructive";
-  if (usedPercent >= 80) return "text-warning";
+  if (usedPercent >= 95) return "text-destructive-text";
+  if (usedPercent >= 80) return "text-warning-text";
   return "text-sidebar-foreground";
 }
 
@@ -278,7 +280,7 @@ function UsageNotice({
     <div
       role="status"
       className={cn(
-        "flex min-w-0 items-start gap-1.5 text-2xs text-subtle-foreground",
+        "flex min-w-0 items-start gap-1.5 text-xs text-subtle-foreground",
         className,
       )}
     >
@@ -290,7 +292,7 @@ function UsageNotice({
           notice.icon === "AlertTriangle" && "text-warning",
         )}
       />
-      <span className="min-w-0 flex-1">{notice.message}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{notice.message}</span>
       {notice.retry ? (
         <button
           type="button"
@@ -321,14 +323,15 @@ function UsageWindow({
   const [showReset, setShowReset] = useState(false);
   const reset = formatUsageReset(window.resetsAt, ru);
   const countdown = formatResetCountdown(window.resetsAt, ru);
+  const percent = formatUsagePercent(window.usedPercent, ru);
   const value =
     window.cost === null
       ? ru
-        ? `Использовано ${Math.round(window.usedPercent)}%`
-        : Math.round(window.usedPercent) + "% used"
-      : formatUsdCents(window.cost.usedUsdCents, true) +
+        ? `Использовано ${percent}`
+        : percent + " used"
+      : formatUsdCents(window.cost.usedUsdCents, true, ru) +
         " / " +
-        formatUsdCents(window.cost.limitUsdCents, false);
+        formatUsdCents(window.cost.limitUsdCents, false, ru);
   return (
     <button
       type="button"
@@ -354,7 +357,7 @@ function UsageWindow({
             usageToneTextClass(window.usedPercent),
           )}
         >
-          {Math.round(window.usedPercent)}%
+          {percent}
         </span>
         <span
           aria-hidden="true"
@@ -364,8 +367,9 @@ function UsageWindow({
         </span>
       </span>
       {showReset ? (
-        <span className="col-span-full pb-1 text-2xs text-subtle-foreground">
-          {reset ?? missing + "."}
+        <span className="col-span-full pb-1 text-xs text-subtle-foreground">
+          <span className="block wrap-anywhere">{label}</span>
+          <span>{reset ?? missing + "."}</span>
           {window.cost === null ? "" : ` · ${value}`}
         </span>
       ) : null}
@@ -388,13 +392,15 @@ function accountStatusMessage(
           : "No usage limits reported for this plan."
         : null;
     case "not_installed":
-      return "Not installed on this machine.";
+      return ru
+        ? "Не установлен на этой машине."
+        : "Not installed on this machine.";
     case "unauthenticated":
       return ru ? "Войди в аккаунт." : account.signInHint;
     case "expired":
       return ru ? "Сессия истекла. Войди снова." : account.expiredHint;
     case "error":
-      return usage.message;
+      return usageErrorMessage(usage.message, ru);
   }
 }
 
@@ -426,7 +432,7 @@ function AccountUsage({
       aria-label={showProvider ? `${account.displayName} ${title}` : title}
       className="col-span-full grid grid-cols-subgrid"
     >
-      <div className="col-span-full flex h-5 min-w-0 items-center gap-1.5">
+      <div className="col-span-full flex min-h-5 min-w-0 flex-wrap items-center gap-1.5">
         {showProvider ? (
           <ProviderIcon
             providerKind="agent"
@@ -437,12 +443,12 @@ function AccountUsage({
         ) : null}
         <h3
           title={title}
-          className="min-w-0 flex-1 truncate text-2xs font-medium text-sidebar-foreground"
+          className="min-w-0 flex-1 wrap-anywhere text-xs font-medium text-sidebar-foreground"
         >
           {title}
         </h3>
         {plan === null ? null : (
-          <span className="shrink-0 rounded-sm bg-sidebar-border/60 px-1 py-0.5 text-2xs leading-none text-subtle-foreground">
+          <span className="max-w-full wrap-anywhere rounded-sm bg-sidebar-border/60 px-1 py-0.5 text-2xs leading-none text-subtle-foreground">
             {plan}
           </span>
         )}
@@ -450,7 +456,7 @@ function AccountUsage({
       {email !== null && email !== title ? (
         <p
           title={email}
-          className="col-span-full truncate text-2xs text-subtle-foreground"
+          className="col-span-full wrap-anywhere text-xs text-subtle-foreground"
         >
           {email}
         </p>
@@ -464,7 +470,7 @@ function AccountUsage({
         </div>
       ) : null}
       {message !== null ? (
-        <p className="col-span-full text-2xs text-subtle-foreground">
+        <p className="col-span-full wrap-anywhere text-xs text-subtle-foreground">
           {message}
         </p>
       ) : usage?.status === "ok" ? (
@@ -556,7 +562,7 @@ function MachineSelector({
                 name={machine.id.startsWith("source:") ? "Layers" : "Laptop"}
                 className="size-3.5 shrink-0"
               />
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-0 flex-1 wrap-anywhere whitespace-normal">
                 {machine.displayName}
               </span>
               <Icon
@@ -809,7 +815,7 @@ export function ProviderUsageStatusContent({
           <div
             role="tablist"
             aria-label={ru ? "Провайдер" : "Usage provider"}
-            className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto"
+            className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto p-0.5"
           >
             {showAllTab ? (
               <button
@@ -886,7 +892,7 @@ export function ProviderUsageStatusContent({
                       aria-hidden="true"
                       data-provider-usage-tone={tone}
                       className={cn(
-                        "absolute right-0.5 top-0.5 size-1.5 rounded-full ring-2 ring-sidebar",
+                        "absolute right-0.5 top-0.5 size-1.5 rounded-full",
                         tone === "critical" ? "bg-destructive" : "bg-warning",
                       )}
                     />
@@ -931,7 +937,8 @@ export function ProviderUsageStatusContent({
       </div>
       <div
         id={panelId}
-        role="tabpanel"
+        role={showAllTab ? "tabpanel" : "region"}
+        tabIndex={0}
         aria-label={
           activeMachine === null
             ? ru
@@ -954,7 +961,7 @@ export function ProviderUsageStatusContent({
                     activeProvider.displayName +
                     " usage"
         }
-        className="min-h-0 overflow-y-auto p-2.5"
+        className="min-h-0 overflow-y-auto overscroll-contain p-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring"
       >
         {notice !== null && notice.kind !== "loading" ? (
           <UsageNotice
@@ -964,7 +971,8 @@ export function ProviderUsageStatusContent({
             className={notice.kind === "stale" ? "mb-2" : undefined}
           />
         ) : null}
-        {notice?.kind === "empty" ? null : notice?.kind === "loading" ? (
+        {notice?.kind === "empty" &&
+        !activeAccounts.length ? null : notice?.kind === "loading" ? (
           <UsageSkeleton rows={3} />
         ) : isAllTab ? (
           <div className={cn(USAGE_GRID_CLASS_NAME, "gap-y-2.5")}>
@@ -1036,25 +1044,27 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
       (provider) => provider.providerId === limit.providerId,
     )?.displayName;
     return (
-      <LimitNotificationCard
-        key={limit.id}
-        limit={limit}
-        providerName={displayName}
-        onDismiss={() => {
-          setLimitNotice(null);
-          props.dismiss();
-        }}
-        onViewUsage={() => {
-          if (limitMachine) {
-            lastMachineId = limitMachine.id;
-            lastProviderIdByMachine = new Map(lastProviderIdByMachine).set(
-              limitMachine.id,
-              limit.providerId,
-            );
-          }
-          setLimitNotice(null);
-        }}
-      />
+      <UsageLanguage>
+        <LimitNotificationCard
+          key={limit.id}
+          limit={limit}
+          providerName={displayName}
+          onDismiss={() => {
+            setLimitNotice(null);
+            props.dismiss();
+          }}
+          onViewUsage={() => {
+            if (limitMachine) {
+              lastMachineId = limitMachine.id;
+              lastProviderIdByMachine = new Map(lastProviderIdByMachine).set(
+                limitMachine.id,
+                limit.providerId,
+              );
+            }
+            setLimitNotice(null);
+          }}
+        />
+      </UsageLanguage>
     );
   }
   return (

@@ -87,9 +87,40 @@ it("отключает жест на время поиска и не сохра�
   expect(screen.getByText("leaf.txt")).toBeTruthy();
   fireEvent.keyDown(root, { key: "ArrowLeft", shiftKey: true });
   expect(screen.queryByRole("status")).toBeNull();
+  expect(root.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByText("leaf.txt")).toBeNull();
+  fireEvent.change(search, { target: { value: "leaf.txt" } });
+  expect(screen.getByText("leaf.txt")).toBeTruthy();
   fireEvent.change(search, { target: { value: "" } });
   expect(root.getAttribute("aria-expanded")).toBe("true");
   expect(screen.queryByText("leaf.txt")).toBeNull();
   expect(root.querySelector("[data-depth-handle]")).toBeTruthy();
   expect(view.navigateCalls).toHaveLength(0);
+});
+
+it("не оставляет пустое дерево в порядке Tab и сохраняет раскрытые папки после поиска", async () => {
+  const view = renderSlot(
+    { component: FilesTab },
+    { threadId: "thr-d", environment: { id: "env-d" } },
+    {
+      pluginId: "pult--files",
+      experimental_rpcContract: filesContract,
+      uiPreferences: { "appearance.language": "en" },
+      rpc: {
+        tree: () => ({
+          root: "/work/sample",
+          truncated: false,
+          entries: [{ path: "ink/leaf.txt", kind: "file" as const }],
+        }),
+      },
+    },
+  );
+  expect(view.queryByRole("tree")).toBeNull();
+  fireEvent.click(await view.findByText("ink"));
+  const search = view.getByRole("searchbox", { name: "Search files" });
+  fireEvent.change(search, { target: { value: "absent" } });
+  expect(view.getByRole("status").textContent).toContain("clear the search");
+  expect(view.queryByRole("tree")).toBeNull();
+  fireEvent.change(search, { target: { value: "" } });
+  expect(view.getByText("leaf.txt")).toBeTruthy();
 });

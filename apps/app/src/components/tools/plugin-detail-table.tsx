@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 
 export const PLUGIN_DETAIL_PRIMARY_COLUMN_CLASS =
   "w-40 @min-[40rem]/plugin-detail:w-48";
@@ -70,6 +71,7 @@ export function PluginDetailRow({
   mono?: boolean;
   detail: ReactNode;
 }) {
+  const ru = useLanguage() === "ru";
   const hasDetail = detail !== null && detail !== undefined && detail !== "";
   const detailId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -103,15 +105,15 @@ export function PluginDetailRow({
       </th>
       {hasDetail ? (
         <td
-          id={detailId}
           className={cn(
             CELL,
             "px-4 text-xs leading-normal text-muted-foreground @min-[28rem]/plugin-detail:pl-2",
           )}
         >
           <div
+            id={detailId}
             className={cn(
-              "space-y-2 break-words leading-relaxed",
+              "space-y-2 [overflow-wrap:anywhere] leading-relaxed",
               isLongDescription && !expanded && "line-clamp-3",
             )}
           >
@@ -122,10 +124,16 @@ export function PluginDetailRow({
               type="button"
               aria-expanded={expanded}
               aria-controls={detailId}
-              className="mt-2 rounded-sm text-xs font-medium text-subtle-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="mt-1 min-h-6 cursor-pointer rounded-sm text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               onClick={() => setExpanded((current) => !current)}
             >
-              {expanded ? "Show less" : "Show full description"}
+              {ru
+                ? expanded
+                  ? "Свернуть"
+                  : "Показать описание целиком"
+                : expanded
+                  ? "Show less"
+                  : "Show full description"}
             </button>
           ) : null}
         </td>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export type SaveIndicator = "clean" | "dirty" | "saving" | "error";
 
 export interface FileToolbarProps {
+  ru: boolean;
   path: string;
   indicator: SaveIndicator;
   saveDisabled: boolean;
@@ -18,6 +19,7 @@ export interface FileToolbarProps {
 }
 
 export function FileToolbar({
+  ru,
   path,
   indicator,
   saveDisabled,
@@ -35,28 +37,58 @@ export function FileToolbar({
           path={path}
           className="size-3.5 shrink-0 text-subtle-foreground"
         />
-        <CopyablePath path={path} />
+        <CopyablePath key={path} ru={ru} path={path} />
         <ToolbarButton
-          label={isRefreshing ? "Reloading file" : "Reload from disk"}
+          label={
+            isRefreshing
+              ? ru
+                ? "Загрузка файла"
+                : "Reloading file"
+              : ru
+                ? "Загрузить с диска"
+                : "Reload from disk"
+          }
           onClick={onRefresh}
-          disabled={isRefreshing}
+          disabled={isRefreshing || indicator === "saving"}
         >
-          <RotateIcon className={cn(isRefreshing && "animate-spin")} />
+          <RotateIcon
+            className={cn(isRefreshing && "motion-safe:animate-spin")}
+          />
         </ToolbarButton>
       </div>
-      <SaveDot indicator={indicator} />
+      <SaveDot indicator={indicator} ru={ru} />
       <ToolbarButton
-        label={indicator === "saving" ? "Saving…" : "Save"}
+        label={
+          indicator === "saving"
+            ? ru
+              ? "Сохранение…"
+              : "Saving…"
+            : ru
+              ? "Сохранить"
+              : "Save"
+        }
         onClick={onSave}
         disabled={saveDisabled}
         unavailableReason={
-          saveConflict ? "Resolve the file conflict below" : undefined
+          saveConflict
+            ? ru
+              ? "Выбери версию файла ниже"
+              : "Resolve the file conflict below"
+            : undefined
         }
       >
         <SaveIcon />
       </ToolbarButton>
       <ToolbarButton
-        label={isFilesOpen ? "Hide files" : "Show in files"}
+        label={
+          isFilesOpen
+            ? ru
+              ? "Скрыть файлы"
+              : "Hide files"
+            : ru
+              ? "Показать в дереве файлов"
+              : "Show in files"
+        }
         onClick={onToggleFiles}
         pressed={isFilesOpen}
       >
@@ -66,16 +98,22 @@ export function FileToolbar({
   );
 }
 
-function SaveDot({ indicator }: { indicator: SaveIndicator }) {
+function SaveDot({ indicator, ru }: { indicator: SaveIndicator; ru: boolean }) {
   if (indicator === "clean") {
     return <span className="size-4 shrink-0" aria-hidden />;
   }
   const label =
     indicator === "saving"
-      ? "Saving…"
+      ? ru
+        ? "Сохранение…"
+        : "Saving…"
       : indicator === "error"
-        ? "Could not save — unsaved changes"
-        : "Unsaved changes";
+        ? ru
+          ? "Не удалось сохранить изменения"
+          : "Could not save — unsaved changes"
+        : ru
+          ? "Есть несохранённые изменения"
+          : "Unsaved changes";
   return (
     <span
       className="flex size-4 shrink-0 items-center justify-center"
@@ -83,19 +121,20 @@ function SaveDot({ indicator }: { indicator: SaveIndicator }) {
       role="status"
       aria-label={label}
     >
-      <span
-        className={cn(
-          "size-2 rounded-full transition-colors",
-          indicator === "saving" && "animate-pulse bg-foreground",
-          indicator === "dirty" && "bg-foreground",
-          indicator === "error" && "bg-destructive",
-        )}
-      />
+      {indicator === "saving" ? (
+        <RotateIcon className="motion-safe:animate-spin" />
+      ) : indicator === "error" ? (
+        <span aria-hidden className="font-bold text-destructive-text">
+          !
+        </span>
+      ) : (
+        <span className="size-2 rounded-full bg-foreground" />
+      )}
     </span>
   );
 }
 
-function CopyablePath({ path }: { path: string }) {
+function CopyablePath({ path, ru }: { path: string; ru: boolean }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -109,22 +148,28 @@ function CopyablePath({ path }: { path: string }) {
   const copy = useCallback(() => {
     void experimental_copyToClipboard({ text: path }).then((copiedPath) => {
       if (!copiedPath) {
-        toast.error("Failed to copy file path");
+        toast.error(
+          ru
+            ? "Не удалось скопировать путь. Попробуй ещё раз."
+            : "Failed to copy file path. Try again.",
+        );
         return;
       }
       setCopied(true);
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCopied(false), 1500);
-      toast.success("File path copied");
+      toast.success(ru ? "Путь к файлу скопирован" : "File path copied");
     });
-  }, [path]);
+  }, [path, ru]);
 
   return (
     <button
       type="button"
       onClick={copy}
-      title={copied ? "Copied" : "Copy file path"}
-      aria-label="Copy file path"
+      title={copied ? (ru ? "Скопировано" : "Copied") : path}
+      aria-label={
+        ru ? `Скопировать путь к файлу ${path}` : `Copy file path ${path}`
+      }
       className={cn(
         "min-w-0 cursor-pointer truncate rounded-sm text-left font-mono text-sm",
         "font-medium leading-5 text-file-accent underline-offset-2",

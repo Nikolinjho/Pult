@@ -490,7 +490,7 @@ function QuickMachineCommand({
   const expired = remaining <= 0;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-start gap-2 rounded-md border border-border bg-background py-2 pl-3 pr-1.5">
+      <div className="flex items-start gap-2 rounded-md bg-surface-recessed py-2 pl-3 pr-1.5">
         <code className="min-w-0 flex-1 whitespace-pre-wrap break-all py-0.5 font-mono text-xs text-foreground">
           {command}
         </code>
@@ -653,11 +653,11 @@ export function MachineLaunchCommand({
   const remaining = useCountdown(expiresAt);
   const expired = remaining <= 0;
   return (
-    <div className="overflow-hidden rounded-md border border-border bg-muted/30">
+    <div className="overflow-hidden rounded-md bg-surface-recessed">
       <div
         role="group"
         aria-label="Machine operating system"
-        className="flex items-center gap-1 border-b border-border px-2 py-1.5"
+        className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1.5"
       >
         {MACHINE_LAUNCH_PLATFORMS.map((option) => (
           <Button

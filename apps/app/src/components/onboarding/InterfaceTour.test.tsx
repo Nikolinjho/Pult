@@ -309,7 +309,7 @@ describe("Тур по интерфейсу", () => {
         <InterfaceTour onClose={close} />
       </MemoryRouter>,
     );
-    act(() => vi.advanceTimersByTime(3000));
+    await act(() => vi.advanceTimersByTime(3000));
     expect(screen.getByText("No controls are visible here")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Finish" })).toBeTruthy();
     const button = document.createElement("button");

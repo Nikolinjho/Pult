@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 export interface ContextMenuItem {
@@ -12,12 +11,13 @@ export interface ContextMenuState {
   x: number;
   y: number;
   items: ContextMenuItem[];
+  trigger: HTMLElement;
 }
 
 const VIEWPORT_MARGIN_PX = 8;
 
 const MENU_CLASS =
-  "fixed z-50 w-auto rounded-md border bg-popover p-0.5 text-popover-foreground shadow-md outline-none animate-in fade-in-0 zoom-in-95";
+  "fixed z-50 w-auto max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-md border bg-popover p-0.5 text-popover-foreground shadow-md outline-none";
 const ITEM_CLASS =
   "flex w-full cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-left text-xs text-foreground transition-colors select-none hover:bg-surface-recessed focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none max-md:pointer-coarse:min-h-7 max-md:pointer-coarse:px-2 max-md:pointer-coarse:py-1";
 
@@ -55,8 +55,9 @@ export function ContextMenu({
       if (!menuRef.current?.contains(event.target as Node)) onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isNonImeKey(event, "Escape")) {
+      if (isNonImeKey(event, "Escape") || event.key === "Tab") {
         event.stopPropagation();
+        state.trigger.focus();
         onClose();
         return;
       }
@@ -75,12 +76,21 @@ export function ContextMenu({
     };
     window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKeyDown, true);
-    window.addEventListener("scroll", onClose, true);
+    const onScroll = (event: Event) => {
+      if (
+        !(
+          event.target instanceof Node &&
+          menuRef.current?.contains(event.target)
+        )
+      )
+        onClose();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onClose);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onClose);
     };
   }, [state, onClose]);
@@ -91,6 +101,7 @@ export function ContextMenu({
     <div
       ref={menuRef}
       role="menu"
+      aria-label={state.trigger.getAttribute("aria-label") ?? undefined}
       style={{ left: position.x, top: position.y }}
       className={MENU_CLASS}
     >
@@ -100,10 +111,11 @@ export function ContextMenu({
           type="button"
           role="menuitem"
           onClick={() => {
+            state.trigger.focus();
             item.onSelect();
             onClose();
           }}
-          className={cn(ITEM_CLASS, "whitespace-nowrap")}
+          className={ITEM_CLASS}
         >
           {item.label}
         </button>

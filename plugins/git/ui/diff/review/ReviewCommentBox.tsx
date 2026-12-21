@@ -20,7 +20,7 @@ import {
 import { useSendReviewComments } from "./useSendReviewComments.js";
 
 const COMMENT_BOX_CLASS =
-  "mx-2 my-1.5 flex max-w-2xl flex-col gap-2 rounded-md border border-border bg-background p-2 font-sans text-xs text-foreground";
+  "mx-2 my-1.5 flex max-w-2xl flex-col gap-2 rounded-md bg-surface-recessed p-2 font-sans text-xs text-foreground";
 
 export function ReviewCommentBox({
   threadId,
@@ -105,10 +105,10 @@ function ReviewCommentEditor({
         }
         enterKeyHint={isPointerCoarse ? "enter" : "send"}
         rows={3}
-        className="min-h-16 resize-y bg-background text-xs"
+        className="min-h-16 resize-y bg-background text-xs max-md:pointer-coarse:text-base"
       />
       <div className="flex flex-wrap items-center justify-end gap-1.5">
-        <span className="mr-auto truncate text-2xs text-muted-foreground">
+        <span className="mr-auto min-w-0 wrap-anywhere text-xs text-muted-foreground">
           {formatReviewCommentLocation(comment)}
         </span>
         <Button

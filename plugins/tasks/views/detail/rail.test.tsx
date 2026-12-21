@@ -93,6 +93,47 @@ function railProps(
   };
 }
 
+describe("Метки в деталях задачи", () => {
+  it("показывает ошибку создания, сохраняет запрос и позволяет повторить Enter", async () => {
+    const added = "01HZZZZZZZZZZZZZZZZZZZZZL1";
+    const updates: unknown[] = [];
+    let attempts = 0;
+    const slot = renderSlot(
+      { component: RailHarness },
+      {
+        ...railProps(null),
+        onUpdate: (patch) => updates.push(patch),
+      },
+      {
+        rpc: {
+          listPultProjects: () => ({ pultProjects: [] }),
+          createLabel: () => {
+            if (++attempts === 1) throw new Error("offline");
+            return {
+              label: {
+                id: added,
+                projectId: PROJECT_ID,
+                name: "Form",
+                color: "blue",
+              },
+            };
+          },
+        },
+      },
+    );
+    fireEvent.click(slot.getByRole("button", { name: "Edit labels" }));
+    const search = await slot.findByRole("combobox", { name: "Add labels" });
+    fireEvent.change(search, { target: { value: "Form" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect((await slot.findByRole("alert")).textContent).toContain("offline");
+    expect(search).toHaveProperty("value", "Form");
+    expect(updates).toEqual([]);
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(updates).toEqual([{ labelIds: [added] }]));
+    expect(slot.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("project rail control", () => {
   it("moves the task only when a different project is picked", async () => {
     const moves: string[] = [];

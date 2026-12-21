@@ -1,14 +1,67 @@
 import { toString as cronstrueToString } from "cronstrue";
+import "cronstrue/locales/ru.js";
 import type { AutomationTrigger } from "../src/rpc-types";
 
 export const PERSONAL_PROJECT_ID = "proj_personal";
 
-const SCHEDULE_RUN_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
+type Language = "en" | "ru";
+
+export const scheduleLabels = {
+  en: {
+    schedule: "Schedule",
+    nextRun: "Next run",
+    next: "Next",
+    once: "One time",
+    custom: "Custom schedule",
+    running: "Running",
+    failed: "Failed",
+    skipped: "Skipped",
+    completed: "Completed",
+    expired: "Expired — edit to reschedule",
+    paused: "Paused",
+    unscheduled: "Not scheduled",
+    missed: "Missed its run time. Edit to reschedule.",
+    alreadyRan: "Already ran. Edit to reschedule.",
+    missingPrompt: "Add a prompt before changing this automation.",
+    pause: "Pause automation",
+    resume: "Resume automation",
+    enable: "Enable",
+    disable: "Disable",
+  },
+  ru: {
+    schedule: "Расписание",
+    nextRun: "Следующий запуск",
+    next: "Далее",
+    once: "Однократно",
+    custom: "Своё расписание",
+    running: "Выполняется",
+    failed: "Ошибка",
+    skipped: "Пропущено",
+    completed: "Завершено",
+    expired: "Время прошло. Измени расписание.",
+    paused: "Приостановлено",
+    unscheduled: "Запуск не запланирован",
+    missed: "Время запуска прошло. Измени расписание.",
+    alreadyRan: "Автоматизация уже запускалась. Измени расписание.",
+    missingPrompt: "Добавь промпт, чтобы изменить автоматизацию.",
+    pause: "Приостановить автоматизацию",
+    resume: "Возобновить автоматизацию",
+    enable: "Включить",
+    disable: "Выключить",
+  },
+};
+
+function runFormatter(language: Language) {
+  return new Intl.DateTimeFormat(language, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+const runFormatters = { en: runFormatter("en"), ru: runFormatter("ru") };
 
 interface FormatScheduleStatusLabelArgs {
   enabled: boolean;
@@ -19,7 +72,7 @@ interface FormatScheduleStatusLabelArgs {
   now?: number;
 }
 
-interface OverviewScheduleMetadata {
+interface ScheduleMetadata {
   isNextRun: boolean;
   text: string;
 }
@@ -53,13 +106,14 @@ const DAY_ABBREVIATION: Record<string, string> = {
   Saturday: "Sat",
 };
 
-function formatCronCadence(cron: string): string {
+function formatCronCadence(cron: string, language: Language): string {
   let text: string;
   try {
-    text = cronstrueToString(cron, { verbose: false });
+    text = cronstrueToString(cron, { verbose: false, locale: language });
   } catch {
-    return "Custom schedule";
+    return scheduleLabels[language].custom;
   }
+  if (language === "ru") return text;
   return text
     .replace(/^At /, "")
     .replace(
@@ -84,11 +138,27 @@ function formatCronCadence(cron: string): string {
     .trim();
 }
 
-export function formatAutomationTrigger(trigger: AutomationTrigger): string {
+export function formatAutomationTrigger(
+  trigger: AutomationTrigger,
+  language: Language = "en",
+): string {
   if (trigger.triggerType === "once") {
-    return "One time";
+    return scheduleLabels[language].once;
   }
-  return formatCronCadence(trigger.cron);
+  return formatCronCadence(trigger.cron, language);
+}
+
+export function formatSchedule(
+  automation: Pick<OneShotLifecycleArgs, "enabled" | "trigger">,
+  language: Language,
+) {
+  const { trigger } = automation;
+  const cadence = formatAutomationTrigger(trigger, language);
+  if (trigger.triggerType === "schedule")
+    return `${cadence} ${trigger.timezone}`;
+  if (automation.enabled || !Number.isFinite(new Date(trigger.runAt).getTime()))
+    return cadence;
+  return `${cadence} · ${runFormatters[language].format(trigger.runAt)}`;
 }
 
 export function getOneShotLifecycle({
@@ -117,64 +187,54 @@ export function oneShotLifecycleAllowsToggle(
   );
 }
 
-export function formatScheduleRunTime(timestamp: number): string {
-  return SCHEDULE_RUN_FORMATTER.format(new Date(timestamp));
-}
-
-export function formatScheduleStatusLabel({
+function scheduleStatus({
   enabled,
   nextRunAt,
   trigger,
   runCount = 0,
   lastRunStatus = null,
   now = Date.now(),
-}: FormatScheduleStatusLabelArgs): string {
+}: FormatScheduleStatusLabelArgs) {
   if (trigger !== undefined) {
-    const oneShotLifecycle = getOneShotLifecycle({
+    const lifecycle = getOneShotLifecycle({
       enabled,
       trigger,
       runCount,
       lastRunStatus,
       now,
     });
-    if (oneShotLifecycle === "running") return "Running";
-    if (oneShotLifecycle === "failed") return "Failed";
-    if (oneShotLifecycle === "skipped") return "Skipped";
-    if (oneShotLifecycle === "completed") return "Completed";
-    if (oneShotLifecycle === "expired") return "Expired — edit to reschedule";
+    if (lifecycle !== null && lifecycle !== "scheduled") return lifecycle;
   }
-  if (!enabled) {
-    return "Paused";
+  if (!enabled) return "paused";
+  if (nextRunAt === null || !Number.isFinite(new Date(nextRunAt).getTime())) {
+    return "unscheduled";
   }
-  if (nextRunAt === null) {
-    return "Not scheduled";
-  }
-  return `Next ${formatScheduleRunTime(nextRunAt)}`;
+  return nextRunAt;
 }
 
-export function formatOverviewScheduleMetadata(
+export function formatScheduleStatusLabel(
   args: FormatScheduleStatusLabelArgs,
-): OverviewScheduleMetadata | null {
-  const label = formatScheduleStatusLabel(args);
-  if (
-    label === "Failed" ||
-    label === "Paused" ||
-    label === "Completed" ||
-    label === "Expired — edit to reschedule"
-  ) {
+  language: Language = "en",
+): string {
+  const status = scheduleStatus(args);
+  const labels = scheduleLabels[language];
+  return typeof status === "number"
+    ? `${labels.next} ${runFormatters[language].format(status)}`
+    : labels[status];
+}
+
+export function formatScheduleMetadata(
+  args: FormatScheduleStatusLabelArgs,
+  surface: "overview" | "detail",
+  language: Language = "en",
+): ScheduleMetadata | null {
+  const status = scheduleStatus(args);
+  if (status === "paused" || status === "completed") return null;
+  if (surface === "overview" && (status === "failed" || status === "expired"))
     return null;
-  }
-  if (label.startsWith("Next ")) {
-    return { isNextRun: true, text: label.slice("Next ".length) };
-  }
-  return { isNextRun: false, text: label };
-}
-
-export function formatDetailScheduleStatusLabel(
-  args: FormatScheduleStatusLabelArgs,
-): string | null {
-  const label = formatScheduleStatusLabel(args);
-  return label === "Paused" || label === "Completed" ? null : label;
+  return typeof status === "number"
+    ? { isNextRun: true, text: runFormatters[language].format(status) }
+    : { isNextRun: false, text: scheduleLabels[language][status] };
 }
 
 export function matchesAutomationStatusFilters(

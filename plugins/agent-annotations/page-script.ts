@@ -11,7 +11,7 @@ interface AnnotationController {
   activate(): AnnotationPageState;
   deactivate(): AnnotationPageState;
   state(): AnnotationPageState;
-  setTheme(theme: Record<string, string>): void;
+  setTheme(theme: Record<string, string>, ru: boolean): void;
   clear(): AnnotationPageState;
 }
 
@@ -36,7 +36,7 @@ export const THEME_TOKENS = [
   "muted-foreground",
   "border",
   "ring",
-  "destructive",
+  "destructive-text",
   "state-hover",
   "font-sans",
   "font-mono",
@@ -46,13 +46,14 @@ export const THEME_TOKENS = [
 function installAgentAnnotations(
   pult: PageBridge | null,
   theme: Record<string, string>,
+  ru: boolean,
 ): AnnotationPageState {
   const existing: AnnotationController | undefined = Reflect.get(
     globalThis,
     "__pultAgentAnnotations",
   );
   if (existing !== undefined) {
-    existing.setTheme(theme);
+    existing.setTheme(theme, ru);
     return existing.state();
   }
 
@@ -102,27 +103,29 @@ function installAgentAnnotations(
     .hover, .outline, .label, .pin, .editor { position: fixed; box-sizing: border-box; }
     .hover { display: none; pointer-events: none; border: 1.5px solid var(--pult-primary); border-radius: 4px; background: color-mix(in oklab, var(--pult-primary) 10%, transparent); }
     .outline { pointer-events: none; border: 1.5px dashed color-mix(in oklab, var(--pult-primary) 70%, transparent); border-radius: 4px; }
-    .label { display: none; pointer-events: none; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 500 11px/16px var(--pult-font-mono, ui-monospace, monospace); }
-    .pin { pointer-events: auto; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 999px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 600 11px/20px var(--pult-font-sans, system-ui, sans-serif); text-align: center; box-shadow: 0 0 0 2px var(--pult-canvas), 0 1px 4px rgb(0 0 0 / 0.3); cursor: pointer; padding: 0; border: 0; }
+    .label { display: none; pointer-events: none; max-width: min(320px, calc(100vw - 8px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 500 11px/16px var(--pult-font-mono, ui-monospace, monospace); }
+    .pin { pointer-events: auto; min-width: 24px; min-height: 24px; height: 24px; transform: translate(-50%, -50%); border-radius: 999px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 600 12px/1 var(--pult-font-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; padding: 0 4px; border: 0; }
     .pin:focus-visible { outline: 2px solid var(--pult-ring); outline-offset: 2px; }
-    .editor { pointer-events: auto; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; border: 1px solid var(--pult-border); border-radius: calc(var(--pult-radius, 0.5rem) + 4px); background: var(--pult-popover); color: var(--pult-popover-foreground); box-shadow: 0 12px 32px color-mix(in oklab, var(--pult-ink) 22%, transparent); font: 400 13px/1.4 var(--pult-font-sans, system-ui, sans-serif); }
+    .editor { pointer-events: auto; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--pult-border); border-radius: calc(var(--pult-radius, 0.5rem) + 4px); background: var(--pult-popover); color: var(--pult-popover-foreground); box-shadow: 0 12px 32px color-mix(in oklab, var(--pult-ink) 22%, transparent); font: 400 13px/1.4 var(--pult-font-sans, system-ui, sans-serif); }
     .editor-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; min-width: 0; }
     .editor-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--pult-muted-foreground); font: 500 11px/18px var(--pult-font-mono, ui-monospace, monospace); }
-    .target-tag { flex-shrink: 0; color: var(--pult-popover-foreground); background: var(--pult-state-hover); padding: 0 6px; border-radius: 5px; white-space: nowrap; }
-    .target-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .editor-number { flex-shrink: 0; width: 18px; height: 18px; border-radius: 999px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 600 10px/18px var(--pult-font-sans, system-ui, sans-serif); text-align: center; }
+    .target-tag { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; color: var(--pult-popover-foreground); background: var(--pult-state-hover); padding: 0 6px; border-radius: 5px; }
+    .target-text { min-width: 0; overflow-wrap: anywhere; }
+    .editor-number { flex-shrink: 0; min-width: 18px; padding: 0 3px; box-sizing: border-box; height: 18px; border-radius: 999px; background: var(--pult-primary); color: var(--pult-primary-foreground); font: 600 10px/1.8 var(--pult-font-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums; text-align: center; }
     textarea { box-sizing: border-box; display: block; width: calc(100% - 20px); min-height: 68px; max-height: 240px; resize: vertical; margin: 8px 10px 0; padding: 7px 9px; border: 1px solid var(--pult-border); border-radius: 7px; background: var(--pult-canvas); color: inherit; font: inherit; outline: none; }
     textarea::placeholder { color: var(--pult-muted-foreground); }
     textarea:focus { border-color: var(--pult-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pult-ring) 12%, transparent); }
-    .actions { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
-    button { flex-shrink: 0; white-space: nowrap; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; font: 500 12px/16px var(--pult-font-sans, system-ui, sans-serif); cursor: pointer; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
+    button { max-width: 100%; overflow-wrap: anywhere; min-height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; font: 500 12px/16px var(--pult-font-sans, system-ui, sans-serif); cursor: pointer; }
     button:focus-visible { outline: 2px solid var(--pult-ring); outline-offset: 1px; }
-    .cancel { margin-left: auto; border-color: var(--pult-border); background: transparent; color: inherit; }
-    .delete { padding: 0 6px; margin-left: -6px; background: transparent; color: var(--pult-muted-foreground); }
-    .delete:hover { color: var(--pult-destructive, var(--pult-ink)); background: color-mix(in oklab, var(--pult-destructive, var(--pult-ink)) 8%, transparent); }
-    .cancel:hover { background: var(--pult-state-hover); }
+    .cancel { margin-inline-start: auto; border-color: var(--pult-border); background: transparent; color: inherit; }
+    .delete { padding: 0 6px; margin-inline-start: -6px; background: transparent; color: var(--pult-destructive-text); }
     .save { background: var(--pult-primary); color: var(--pult-primary-foreground); }
-    .save:hover { filter: brightness(1.08); }
+    @media (hover: hover) {
+      .delete:hover { background: color-mix(in oklab, var(--pult-destructive-text) 8%, transparent); }
+      .cancel:hover { background: var(--pult-state-hover); }
+      .save:hover { filter: brightness(1.08); }
+    }
     .save:disabled { opacity: 0.45; cursor: default; filter: none; }
 
   `;
@@ -147,6 +150,7 @@ function installAgentAnnotations(
   let active = false;
   let hovered: Element | null = null;
   let editor: HTMLElement | null = null;
+  let editorTrigger: HTMLElement | null = null;
   let nextNumber = 1;
   let frame = 0;
   const annotations: PinnedAnnotation[] = [];
@@ -157,7 +161,16 @@ function installAgentAnnotations(
     return node;
   }
 
-  function setTheme(next: Record<string, string>): void {
+  function editLabel(number: number): string {
+    return ru ? `Изменить аннотацию ${number}` : `Edit annotation ${number}`;
+  }
+
+  function setTheme(next: Record<string, string>, russian: boolean): void {
+    ru = russian;
+    host.lang = ru ? "ru" : "en";
+    for (const { pin, number } of annotations) {
+      pin.setAttribute("aria-label", editLabel(number));
+    }
     for (const [name, value] of Object.entries(next)) {
       host.style.setProperty(name, value);
     }
@@ -288,7 +301,7 @@ function installAgentAnnotations(
     hoverLabel.textContent = `${elementName(element)}  ${Math.round(rect.width)}×${Math.round(rect.height)}`;
     hoverLabel.style.display = "block";
     hoverLabel.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 324))}px`;
-    hoverLabel.style.top = `${rect.top > 26 ? rect.top - 24 : rect.bottom + 4}px`;
+    hoverLabel.style.top = `${Math.max(4, Math.min(rect.top > 26 ? rect.top - 24 : rect.bottom + 4, innerHeight - 24))}px`;
   }
 
   function targetAt(x: number, y: number): Element | null {
@@ -313,7 +326,8 @@ function installAgentAnnotations(
       annotation.pin.style.display = visible ? "block" : "none";
       annotation.pin.style.left = `${rect.left}px`;
       annotation.pin.style.top = `${rect.top}px`;
-      annotation.outline.style.display = visible && active ? "block" : "none";
+      annotation.outline.style.display =
+        visible && active && annotation.element !== hovered ? "block" : "none";
       place(annotation.outline, rect);
     }
     if (hovered !== null && editor === null) {
@@ -338,8 +352,12 @@ function installAgentAnnotations(
   }
 
   function closeEditor(): void {
-    editor?.remove();
+    if (!editor) return;
+    editor.remove();
     editor = null;
+    showHover(null);
+    editorTrigger?.focus({ preventScroll: true });
+    editorTrigger = null;
   }
 
   function commit(element: Element, comment: string): void {
@@ -355,7 +373,7 @@ function installAgentAnnotations(
     nextNumber += 1;
     const pin = part("button", "pin");
     pin.setAttribute("type", "button");
-    pin.setAttribute("aria-label", `Edit annotation ${number}`);
+    pin.setAttribute("aria-label", editLabel(number));
     pin.textContent = String(number);
     pin.title = trimmed;
     const outline = part("div", "outline");
@@ -371,7 +389,6 @@ function installAgentAnnotations(
     annotations.push(annotation);
     pin.addEventListener("click", () => openEditor(element, annotation));
     closeEditor();
-    showHover(null);
     reposition();
     syncLoop();
     post({
@@ -397,7 +414,6 @@ function installAgentAnnotations(
     annotation.outline.remove();
     annotations.splice(index, 1);
     closeEditor();
-    showHover(null);
     syncLoop();
     post({ type: "annotation-delete", id: annotation.id });
     post({ type: "state", ...state() });
@@ -411,7 +427,6 @@ function installAgentAnnotations(
     annotation.comment = trimmed;
     annotation.pin.title = trimmed;
     closeEditor();
-    showHover(null);
     post({ type: "annotation-update", id: annotation.id, comment: trimmed });
   }
 
@@ -420,6 +435,11 @@ function installAgentAnnotations(
     annotation: PinnedAnnotation | null = null,
   ): void {
     closeEditor();
+    editorTrigger =
+      annotation?.pin ??
+      (element instanceof HTMLElement && document.activeElement === element
+        ? element
+        : null);
     showHover(element);
     const rect = element.getBoundingClientRect();
     const panel = part("div", "editor");
@@ -427,8 +447,10 @@ function installAgentAnnotations(
     panel.setAttribute(
       "aria-label",
       annotation === null
-        ? "New annotation"
-        : `Edit annotation ${annotation.number}`,
+        ? ru
+          ? "Новая аннотация"
+          : "New annotation"
+        : editLabel(annotation.number),
     );
     const header = part("div", "editor-head");
     if (annotation !== null) {
@@ -447,26 +469,36 @@ function installAgentAnnotations(
     title.append(tag, targetText);
     header.append(title);
     const textarea = document.createElement("textarea");
-    textarea.placeholder = "What should change?";
+    textarea.placeholder = ru ? "Что изменить?" : "What should change?";
     textarea.rows = 3;
     textarea.maxLength = 4000;
     textarea.value = annotation?.comment ?? "";
-    textarea.setAttribute("aria-label", "Annotation comment");
+    textarea.setAttribute(
+      "aria-label",
+      ru ? "Текст аннотации" : "Annotation comment",
+    );
     const submit = () =>
       annotation === null
         ? commit(element, textarea.value)
         : update(annotation, textarea.value);
     const actions = part("div", "actions");
     const cancel = part("button", "cancel");
-    cancel.textContent = "Cancel";
+    cancel.textContent = ru ? "Отмена" : "Cancel";
     cancel.title = "Escape";
     const save = part("button", "save");
-    save.textContent = annotation === null ? "Add to prompt" : "Save";
+    save.textContent =
+      annotation === null
+        ? ru
+          ? "Добавить в промпт"
+          : "Add to prompt"
+        : ru
+          ? "Сохранить"
+          : "Save";
     save.title = /Mac/.test(navigator.platform) ? "⌘+Enter" : "Ctrl+Enter";
     save.toggleAttribute("disabled", textarea.value.trim().length === 0);
     if (annotation !== null) {
       const deleteButton = part("button", "delete");
-      deleteButton.textContent = "Delete";
+      deleteButton.textContent = ru ? "Удалить" : "Delete";
       deleteButton.addEventListener("click", () => remove(annotation));
       actions.append(deleteButton);
     }
@@ -536,7 +568,13 @@ function installAgentAnnotations(
       closeEditor();
       return;
     }
-    const target = targetAt(event.clientX, event.clientY);
+    const target =
+      event.detail === 0 &&
+      event.target instanceof Element &&
+      event.target !== document.body &&
+      event.target !== document.documentElement
+        ? event.target
+        : targetAt(event.clientX, event.clientY);
     if (target !== null) {
       openEditor(target);
     }
@@ -613,7 +651,7 @@ function installAgentAnnotations(
     clear,
   };
   Reflect.set(globalThis, "__pultAgentAnnotations", controller);
-  setTheme(theme);
+  setTheme(theme, ru);
   return state();
 }
 
@@ -696,8 +734,11 @@ function probeReactComponents(annotationId: string) {
   }
 }
 
-export function buildActivateExpression(theme: Record<string, string>): string {
-  return `((install) => { install(pult, ${JSON.stringify(theme)}); return globalThis.${ANNOTATION_CONTROLLER_KEY}.activate(); })(${installAgentAnnotations.toString()})`;
+export function buildActivateExpression(
+  theme: Record<string, string>,
+  ru = false,
+): string {
+  return `((install) => { install(pult, ${JSON.stringify(theme)}, ${ru}); return globalThis.${ANNOTATION_CONTROLLER_KEY}.activate(); })(${installAgentAnnotations.toString()})`;
 }
 
 export function buildControllerExpression(

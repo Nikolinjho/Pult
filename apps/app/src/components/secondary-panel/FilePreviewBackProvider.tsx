@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import { useTranslate } from "@/lib/i18n";
 import { BrowserChromeIconButton } from "./BrowserFindBar";
 
 interface NavigationTab {
@@ -45,6 +46,7 @@ export function FilePreviewBackProvider({
   preferredHistoryTabId?: string;
   children: ReactNode;
 }) {
+  const t = useTranslate();
   const [navigation, setNavigation] = useState<{
     activeTabId: string | null;
     history: string[];
@@ -73,10 +75,10 @@ export function FilePreviewBackProvider({
     onShowFiles !== undefined &&
     (previous === undefined || previous.tab.id !== preferredHistoryTabId)
   ) {
-    back = { label: "Back to files", run: onShowFiles };
+    back = { label: t("Back to files"), run: onShowFiles };
   } else if (previous !== undefined) {
     back = {
-      label: "Back",
+      label: t("Back"),
       run: () => {
         setNavigation({
           activeTabId,

@@ -134,14 +134,23 @@ export function JobLogView({
         ) : (
           <div className="overflow-hidden rounded-lg border border-border">
             <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
-              <span className="truncate">
+              <span className="min-w-0 wrap-anywhere">
                 {trace.data.job.name} · {t(jobHeadline(trace.data, ru))}
               </span>
-              <span className="ml-auto shrink-0 font-sans">
+              <span className="ml-auto min-w-0 font-sans wrap-anywhere">
                 {trace.data.job.stage}
               </span>
             </div>
-            <div className="overflow-x-auto font-mono text-xs leading-5">
+            <div
+              role="region"
+              aria-label={
+                ru
+                  ? `Лог задания ${trace.data.job.name}`
+                  : `Job log: ${trace.data.job.name}`
+              }
+              tabIndex={0}
+              className="overflow-x-auto font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            >
               {trace.data.truncated ? (
                 <div className="px-3 text-subtle-foreground">
                   {t("… earlier output omitted")}

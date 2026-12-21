@@ -90,6 +90,11 @@ function ServerRow({
 }) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1200);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const selected = selection?.server.identity === server.identity;
@@ -127,11 +132,11 @@ function ServerRow({
     trigger.current?.focus({ preventScroll: true });
   }
   async function copy() {
+    setCopied(false);
     setCopyError(false);
     try {
       await navigator.clipboard.writeText(serverUrl(server));
       setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
     } catch {
       setCopyError(true);
     }
@@ -161,13 +166,16 @@ function ServerRow({
           <StatusDot pending={pending} />
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-mono text-xs text-foreground">
+          <span
+            className="block truncate font-mono text-xs text-foreground"
+            title={serverUrl(server)}
+          >
             localhost:{server.port}
           </span>
           {selected && !confirming ? (
             <span
               role="status"
-              className="block truncate text-2xs text-timeline-accent"
+              className="block break-words text-xs tabular-nums text-timeline-accent"
             >
               {ports.length === 1
                 ? ru
@@ -180,7 +188,7 @@ function ServerRow({
             </span>
           ) : (
             <span
-              className="block truncate text-2xs text-muted-foreground"
+              className="block truncate text-xs text-muted-foreground"
               title={meta}
             >
               {meta}
@@ -263,6 +271,7 @@ function ServerRow({
           <div className="flex gap-2">
             <PromptBannerActionButton
               ref={cancelButton}
+              className="border-0 shadow-none"
               disabled={pending}
               onClick={cancel}
             >
@@ -271,7 +280,7 @@ function ServerRow({
             <PromptBannerActionButton
               disabled={pending}
               onClick={() => onStop(server, ports)}
-              className="text-destructive-text"
+              className="border-0 text-destructive-text shadow-none hover:text-destructive-text"
             >
               {pending
                 ? ru
@@ -284,9 +293,19 @@ function ServerRow({
           </div>
         </div>
       ) : null}
+      {copied && (
+        <span role="status" className="sr-only">
+          {ru ? "Адрес скопирован" : "Address copied"}
+        </span>
+      )}
       {copyError ? (
         <p role="alert" className="px-2 pt-1 text-xs text-destructive-text">
-          {ru ? "Не удалось скопировать адрес." : "Could not copy the address."}
+          {ru
+            ? "Не удалось скопировать адрес. Скопируй его вручную."
+            : "Could not copy the address. Copy it manually."}{" "}
+          <span className="select-all break-all font-mono">
+            {serverUrl(server)}
+          </span>
         </p>
       ) : null}
     </li>
@@ -295,7 +314,10 @@ function ServerRow({
 
 function stopError(error: unknown, ru: boolean) {
   const message = error instanceof Error ? error.message : "";
-  if (!ru) return message || "Could not stop the server.";
+  if (!ru)
+    return (
+      message || "Could not stop the server. Check the ports and try again."
+    );
   if (message.includes("listener changed"))
     return "Процесс или список портов изменился. Проверь порты ещё раз.";
   if (message.includes("different process"))
@@ -304,7 +326,7 @@ function stopError(error: unknown, ru: boolean) {
     return "После SIGTERM процесс по-прежнему слушает порт.";
   if (message.includes("Confirm stopping"))
     return "Подтверди остановку процесса, запущенного вне треда.";
-  return "Не удалось остановить сервер.";
+  return "Не удалось остановить сервер. Проверь порты и повтори попытку.";
 }
 
 export function ServerList({
@@ -417,13 +439,16 @@ export function ServerList({
         </section>
       ))}
       {error && (
-        <p role="alert" className="px-2 text-xs text-destructive-text">
+        <p
+          role="alert"
+          className="break-words px-2 text-xs text-destructive-text"
+        >
           {error}
         </p>
       )}
       {released.length > 0 &&
       servers.every((server) => !released.includes(server.port)) ? (
-        <p role="status" className="px-2 text-2xs text-muted-foreground">
+        <p role="status" className="px-2 text-xs text-muted-foreground">
           {ru
             ? `${released.length === 1 ? "Освободился порт" : "Освободились порты"} ${released.join(", ")}.`
             : `${released.length === 1 ? "Port" : "Ports"} ${released.join(", ")} released.`}

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
 import {
   experimental_useRpcKeyedQuery,
   type ExperimentalThreadRowMetadataDataInput,
@@ -87,13 +87,15 @@ export function PullRequestBadge({
       onPointerEnter={hovered ? undefined : () => setHovered(true)}
     >
       <span
-        className={
+        className={cn(
+          "inline-flex items-center gap-1",
           pullRequest.state === "draft"
             ? "text-subtle-foreground"
-            : state.className
-        }
+            : state.className,
+        )}
       >
-        #{pullRequest.number}
+        <Icon name={state.icon} className="size-3" aria-hidden />#
+        {pullRequest.number}
       </span>
       {glyph === null ? null : <AttentionGlyph kind={glyph} />}
     </span>
@@ -103,7 +105,7 @@ export function PullRequestBadge({
     <Tooltip>
       <TooltipTrigger asChild>{badge}</TooltipTrigger>
       <TooltipContent side="top" className="max-w-72">
-        <div className="truncate">
+        <div className="wrap-anywhere">
           #{pullRequest.number} {pullRequest.title}
         </div>
         <div className="text-primary-foreground/75">

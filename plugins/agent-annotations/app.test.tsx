@@ -80,6 +80,40 @@ function registration() {
 }
 
 describe("AnnotateAction", () => {
+  it("сообщает об ошибке подключения и убирает её после повторного включения", async () => {
+    const fake = createFakePage();
+    const view = renderSlot(
+      registration(),
+      {
+        threadId: "thr_a",
+        tabId: "tab_a",
+        url: "https://panel.example.test/",
+        isCompactViewport: false,
+        experimental_page: fake.page,
+      },
+      { uiPreferences: { "appearance.language": "ru" } },
+    );
+    fake.evaluate.mockRejectedValueOnce(new Error("offline"));
+    const action = view.getByRole("button", { name: "Добавить аннотацию" });
+    fireEvent.click(action);
+    await waitFor(() =>
+      expect(view.getByRole("alert").textContent).toContain(
+        "Проверь подключение",
+      ),
+    );
+    expect(action.title).toContain("offline");
+    expect(action.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(action);
+    await view.findByRole("button", { name: "Завершить аннотирование" });
+    expect(view.getByRole("alert").textContent).toBe("");
+    expect(action.getAttribute("aria-pressed")).toBe("true");
+    act(() => fake.emit({ type: "state", active: true, count: 2 }));
+    expect(
+      document.getElementById(action.getAttribute("aria-describedby")!)
+        ?.textContent,
+    ).toContain("Аннотаций – 2");
+  });
+
   it("activates from the toolbar and adds saved annotations to the prompt", async () => {
     const fake = createFakePage();
     const slot = renderSlot(

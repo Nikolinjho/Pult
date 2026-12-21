@@ -9,8 +9,9 @@ import { experimental_matchesShortcutKey as matchesShortcutKey } from "@pult/plu
 import { Icon } from "@/components/ui/icon";
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import { cn } from "@/lib/utils";
+import { useTaskLanguage } from "../language.js";
 import type { TaskRowMeta } from "./data.js";
-import { activeWorkLabel, formatDueDate, partitionLabels } from "./lib.js";
+import { activeWorkLabel, partitionLabels } from "./lib.js";
 import type { EditFn } from "./property-menus.js";
 import {
   isBareKey,
@@ -20,24 +21,35 @@ import {
 } from "./property-menus.js";
 
 const RAIL_CHIP_CLASS =
-  "flex items-center gap-1 rounded-md border border-border px-1.5 py-px text-xs text-muted-foreground";
+  "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-secondary px-1.5 py-px text-xs text-muted-foreground";
 
 function ActiveChip({ threads }: { threads: readonly TaskThread[] }) {
+  const { russian } = useTaskLanguage();
   if (threads.length === 0) return null;
   return (
-    <span title={activeWorkLabel(threads)} className={RAIL_CHIP_CLASS}>
+    <span
+      title={
+        russian
+          ? `Активные агенты · ${threads.length}`
+          : activeWorkLabel(threads)
+      }
+      className={RAIL_CHIP_CLASS}
+    >
       <span
         aria-hidden
-        className="size-1.5 shrink-0 animate-pulse rounded-full bg-success"
+        className="size-1.5 shrink-0 motion-safe:animate-pulse rounded-full bg-success"
       />
-      Active
+      {russian ? "В работе" : "Active"}
     </span>
   );
 }
 
 function LabelChip({ label }: { label: Label }) {
   return (
-    <span className={`${RAIL_CHIP_CLASS} max-w-32`}>
+    <span
+      title={label.name}
+      className={cn(RAIL_CHIP_CLASS, "min-w-0 max-w-32 shrink")}
+    >
       <span
         aria-hidden
         className="size-1.5 shrink-0 rounded-full"
@@ -81,10 +93,10 @@ function LabelChips({
   if (labels.length === 0) return null;
   return (
     <>
-      <span className="hidden items-center gap-1.5 @xl:flex">
+      <span className="hidden min-w-0 items-center gap-1.5 @xl:flex">
         <LabelChipRow labels={labels} maxVisible={2} />
       </span>
-      <span className="flex items-center gap-1.5 @xl:hidden">
+      <span className="flex min-w-0 items-center gap-1.5 @xl:hidden">
         <LabelChipRow labels={labels} maxVisible={1} />
       </span>
     </>
@@ -165,6 +177,7 @@ export const TaskRow = memo(function TaskRow({
   onOpen,
   pending,
 }: TaskRowProps) {
+  const language = useTaskLanguage();
   const [openMenu, setOpenMenu] = useState<"status" | "priority" | null>(null);
 
   return (
@@ -186,7 +199,8 @@ export const TaskRow = memo(function TaskRow({
       >
         <button
           type="button"
-          aria-label={`Open ${task.key}: ${task.title}`}
+          aria-label={language.openTask(task)}
+          aria-description={showProject ? project?.name : undefined}
           onClick={() => onOpen(task.key)}
           onKeyDown={(event) => {
             if (!isBareKey(event)) return;
@@ -226,13 +240,13 @@ export const TaskRow = memo(function TaskRow({
         <span className="col-start-2 col-span-2 row-start-1 min-w-0 truncate text-sm @md:flex-1">
           {task.title}
         </span>
-        <span className="col-start-3 row-start-2 flex min-w-0 items-center gap-1.5 justify-self-end text-xs text-subtle-foreground @max-md:overflow-hidden @md:shrink-0">
+        <span className="col-start-3 row-start-2 flex min-w-0 items-center gap-1.5 justify-self-end text-xs text-subtle-foreground overflow-hidden @md:max-w-1/2 @md:shrink-0">
           {meta ? <ActiveChip threads={meta.activeThreads} /> : null}
           <LabelChips task={task} labelsById={labelsById} />
           {task.dueDate !== null ? (
             <span className={`${RAIL_CHIP_CLASS} shrink-0 tabular-nums`}>
               <Icon name="Clock" className="size-3 shrink-0" />
-              {formatDueDate(task.dueDate)}
+              {language.formatDate(task.dueDate)}
             </span>
           ) : null}
           {showProject && project !== undefined ? (

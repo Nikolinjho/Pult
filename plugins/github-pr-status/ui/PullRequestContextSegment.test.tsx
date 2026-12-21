@@ -17,6 +17,7 @@ import {
 } from "./PullRequestContextSegment";
 
 const sdk = vi.hoisted(() => ({
+  language: "en",
   rows: {} as Record<string, EnvironmentPullRequest>,
   settings: { showPullRequest: true } as Record<string, boolean> | undefined,
   mutate: vi.fn(async () => ({ message: "Merged" })),
@@ -38,6 +39,7 @@ vi.mock("@pult/plugin-sdk/app", async () => {
       isPending: sdk.isPending,
     }),
     usePultNavigate: () => ({ openUrl: () => false }),
+    experimental_useUiPreference: () => sdk.language,
     useSettings: () => ({ values: sdk.settings, isLoading: false }),
     experimental_useThreadContextKind: function useThreadContextKind() {
       return useContext(threadContext).threadContextKind;
@@ -112,6 +114,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   sdk.rows = {};
+  sdk.language = "en";
   sdk.settings = { showPullRequest: true };
   sdk.isPending = false;
   sdk.threadContextKind = "banner";
@@ -328,6 +331,21 @@ describe("pull request context segment", () => {
     expect(sdk.mutate).toHaveBeenCalledWith({ environmentId: "env_1" });
   });
 
+  it("в русской версии называет действие слияния и сохраняет выбранный способ", () => {
+    sdk.language = "ru";
+    window.localStorage.setItem("pult.pullRequest.mergeMethod", "squash");
+    show(PULL_REQUEST);
+    renderPart("action");
+    screen.getByRole("button", { name: "Другие действия с PR" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Слить одним коммитом" }),
+    );
+    expect(sdk.mutate).toHaveBeenCalledWith({
+      environmentId: "env_1",
+      method: "squash",
+    });
+  });
+
   it("merges with the remembered method and remembers a new one", () => {
     window.localStorage.setItem("pult.pullRequest.mergeMethod", "squash");
     show(PULL_REQUEST);
@@ -344,9 +362,7 @@ describe("pull request context segment", () => {
     show({ ...PULL_REQUEST, state: "draft", attention: "draft" });
     renderPart("action");
     expect(
-      screen
-        .getByRole("button", { name: "Marking..." })
-        .hasAttribute("disabled"),
+      screen.getByRole("button", { name: "Marking…" }).hasAttribute("disabled"),
     ).toBe(true);
   });
 

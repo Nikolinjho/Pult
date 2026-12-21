@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@/components/ui/chrome-style-tokens";
 import { COARSE_POINTER_HEADER_ICON_BUTTON_CLASS } from "@/components/ui/coarse-pointer-sizing";
 import { Icon } from "@/components/ui/icon";
+import { CONTROL_HOVER_TRANSITION } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import {
   definePluginApp,
   useComposer,
   experimental_usePluginId,
+  experimental_useUiPreference,
   type ComposerDraftSnapshot,
   useRpc,
   type ExperimentalPluginBrowserPage,
@@ -105,11 +107,14 @@ export function AnnotateAction({
   url,
   experimental_page: page,
 }: ExperimentalPluginBrowserToolbarActionProps) {
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const descriptionId = useId();
   const composer = useComposer();
   const pluginId = experimental_usePluginId();
   const rpc = useRpc<typeof agentAnnotationsRpcContract>();
   const pendingSaves = useRef(Promise.resolve());
-  const [state, setState] = useState<PageState>(INACTIVE_STATE);
+  const [pageState, setState] = useState<PageState>(INACTIVE_STATE);
+  const state = page === null ? INACTIVE_STATE : pageState;
   const [error, setError] = useState<string | null>(null);
 
   const applyState = useCallback((value: JsonValue) => {
@@ -178,12 +183,21 @@ export function AnnotateAction({
   }, [addToPrompt, composer, page, pluginId, rpc]);
 
   useEffect(() => {
-    if (page === null) {
-      return;
-    }
-    page
-      .evaluate(buildControllerExpression("state"))
-      .then(applyState, () => setState(INACTIVE_STATE));
+    if (page === null) return;
+    let current = true;
+    page.evaluate(buildControllerExpression("state")).then(
+      (value) => {
+        if (!current) return;
+        setError(null);
+        applyState(value);
+      },
+      () => {
+        if (current) setState(INACTIVE_STATE);
+      },
+    );
+    return () => {
+      current = false;
+    };
   }, [applyState, page, url]);
 
   useEffect(
@@ -217,45 +231,73 @@ export function AnnotateAction({
     setError(null);
     const expression = state.active
       ? buildControllerExpression("deactivate")
-      : buildActivateExpression(readTheme());
+      : buildActivateExpression(readTheme(), ru);
     page.evaluate(expression).then(applyState, (cause: unknown) => {
       setError(errorMessage(cause));
     });
-  }, [applyState, page, state.active]);
+  }, [applyState, page, ru, state.active]);
 
   const label =
     page === null
-      ? "Annotate elements is available in the desktop app"
+      ? ru
+        ? "Аннотации доступны в приложении для компьютера"
+        : "Annotate elements is available in the desktop app"
       : state.active
-        ? "Stop annotating"
-        : "Annotate elements";
+        ? ru
+          ? "Завершить аннотирование"
+          : "Stop annotating"
+        : ru
+          ? "Добавить аннотацию"
+          : "Annotate elements";
+  const failure =
+    page === null || error === null
+      ? null
+      : ru
+        ? `Не удалось выполнить действие с аннотацией. Проверь подключение и повтори попытку. ${error}`
+        : `Annotation failed. Check your connection and try again. ${error}`;
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={state.active}
-      disabled={page === null}
-      onClick={toggle}
-      title={error ?? label}
-      className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-md transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
-        COARSE_POINTER_HEADER_ICON_BUTTON_CLASS,
-        state.active
-          ? "bg-state-active text-foreground"
-          : CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
-        error !== null && "text-destructive",
-      )}
-    >
-      <Icon name="MessageSquarePlus" aria-hidden />
-      {state.count > 0 ? (
-        <span
-          data-testid="agent-annotations-count"
-          className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none text-primary-foreground"
-        >
-          {state.count}
-        </span>
-      ) : null}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={state.active}
+        disabled={page === null}
+        onClick={toggle}
+        aria-describedby={failure || state.count ? descriptionId : undefined}
+        title={failure ?? label}
+        className={cn(
+          "relative flex shrink-0 items-center justify-center rounded-md hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+          COARSE_POINTER_HEADER_ICON_BUTTON_CLASS,
+          CONTROL_HOVER_TRANSITION,
+          state.active
+            ? "bg-state-active text-foreground"
+            : CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
+          failure && "text-destructive",
+        )}
+      >
+        <Icon
+          name={failure ? "AlertTriangle" : "MessageSquarePlus"}
+          aria-hidden
+        />
+        {state.count > 0 ? (
+          <span
+            data-testid="agent-annotations-count"
+            aria-hidden
+            className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs tabular-nums leading-none text-primary-foreground"
+          >
+            {state.count}
+          </span>
+        ) : null}
+      </button>
+      <span id={descriptionId} className="sr-only">
+        {state.count > 0
+          ? ru
+            ? `Аннотаций – ${state.count}`
+            : `Annotations – ${state.count}`
+          : null}
+        <span role="alert">{failure}</span>
+      </span>
+    </>
   );
 }
 

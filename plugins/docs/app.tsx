@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import {
   experimental_useAppPanel,
+  experimental_useUiPreference,
   definePluginApp,
   experimental_FileLink as FileLink,
   experimental_copyToClipboard,
@@ -113,10 +115,11 @@ import {
 import { cn } from "@/lib/utils";
 import { usePortalScopeProps } from "@/lib/portal-scope";
 import { isNonImeKey } from "@/lib/ime-keyboard";
-import {
-  handleEditorLinkClick,
-  isAllowedEditorLink,
-} from "./editor-links.js";
+import { handleEditorLinkClick, isAllowedEditorLink } from "./editor-links.js";
+
+function useRussian() {
+  return experimental_useUiPreference("appearance.language") === "ru";
+}
 
 interface Vault {
   id: string;
@@ -358,10 +361,11 @@ const MarkdownTaskInput = Extension.create({
 const STYLE_MARKER = "data-pult-simple-notes-styles";
 const EDITOR_CSS = `
 .pult-simple-notes-editor .tiptap {
-  outline: none; width: 100%; max-width: 48em; margin: 0 auto; padding: 3rem 1.5rem 40vh;
-  font-size: 15px; line-height: 1.75; color: var(--foreground); caret-color: var(--foreground);
-  overflow-wrap: break-word; -webkit-font-smoothing: antialiased;
+  width: 100%; max-width: 48em; margin: 0 auto; padding: 3rem 1.5rem 40vh;
+  font-size: var(--text-base); line-height: 1.75; color: var(--foreground); caret-color: var(--foreground);
+  overflow-wrap: break-word;
 }
+.pult-simple-notes-editor .tiptap:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .pult-simple-notes-editor[data-inline="true"] .tiptap { padding: 1.25rem 1.5rem; max-width: none; min-height: 8rem; font-size: inherit; }
 .pult-simple-notes-editor .tiptap > :first-child,
 .pult-simple-notes-editor .tiptap li > :first-child,
@@ -397,7 +401,7 @@ const EDITOR_CSS = `
 .pult-simple-notes-editor .tiptap blockquote { border-left: 2px solid var(--border); padding-left: 1em; margin: 1.25em 0 0; }
 .pult-simple-notes-editor .tiptap hr { border: none; border-top: 1px solid var(--border); margin: 3em 0 0; }
 .pult-simple-notes-editor .tiptap hr + :is(h1, h2, h3, h4) { margin-top: 1.25em; }
-.pult-simple-notes-editor .tiptap img { display: block; max-width: 100%; max-height: 38rem; margin: 1.5em auto 0; border-radius: var(--radius); border: 1px solid var(--border); }
+.pult-simple-notes-editor .tiptap img { display: block; max-width: 100%; max-height: 38rem; margin: 1.5em auto 0; border-radius: var(--radius); }
 .pult-simple-notes-editor .tiptap .tableWrapper { margin: 1.5em 0 0; overflow-x: auto; }
 .pult-simple-notes-editor .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .pult-simple-notes-editor .tiptap th,
@@ -419,8 +423,8 @@ const EDITOR_CSS = `
 .pult-simple-notes-editor .tiptap ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted-foreground); text-decoration: line-through; }
 .pult-simple-notes-editor .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--muted-foreground); }
 .pult-simple-notes-editor .tiptap ::selection { background: color-mix(in oklab, var(--primary) 22%, transparent); }
-.simple-html-embed { margin:1.5em 0 0; overflow:hidden; border:1px solid var(--border); border-radius:var(--radius); background:var(--background); }
-.simple-html-embed-header { border-bottom:1px solid var(--border); background:var(--muted); padding:.45rem .7rem; color:var(--muted-foreground); font:11px var(--font-mono,monospace); }
+.simple-html-embed { margin:1.5em 0 0; overflow:hidden; border-radius:var(--radius); background:var(--background); }
+.simple-html-embed-header { border-bottom:1px solid var(--border); background:var(--muted); padding:.45rem .7rem; color:var(--muted-foreground); font:var(--text-xs)/1.5 var(--font-mono,monospace); overflow-wrap:anywhere; }
 .simple-html-embed iframe { display:block; width:100%; border:0; background:white; }
 .pult-docs-panel .tiptap { max-width: none; padding: 1rem 0 3rem; font-size: 14px; }
 @media (max-width: 47.999rem) { .pult-simple-notes-editor .tiptap { padding-inline: 1.25rem; font-size: 16.875px; } }
@@ -466,6 +470,8 @@ function TiptapEditor(props: {
   active?: boolean;
 }) {
   const navigate = usePultNavigate();
+  const ru = useRussian();
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
   const {
@@ -486,8 +492,8 @@ function TiptapEditor(props: {
     baseUrl: previewBaseUrl,
     notePath,
   });
-  const latest = useRef(props);
-  latest.current = props;
+  const latest = useRef({ ...props, ru });
+  latest.current = { ...props, ru };
   const serializeRef = useRef<() => string>(() => "");
   const serializeBlockRef = useRef<(nodes: ProseMirrorNode[]) => string>(
     () => "",
@@ -523,7 +529,15 @@ function TiptapEditor(props: {
     let editor: Editor;
     const upload = async (file: File) => {
       if (!file.type.startsWith("image/")) return false;
-      const result = await latest.current.onUpload(file);
+      setUploadError(null);
+      let result: { markdownPath: string };
+      try {
+        result = await latest.current.onUpload(file);
+      } catch (error) {
+        if (!editor.isDestroyed) setUploadError(errorMessage(error));
+        return false;
+      }
+      if (editor.isDestroyed || !editor.isEditable) return false;
       editor
         .chain()
         .focus()
@@ -563,7 +577,10 @@ function TiptapEditor(props: {
         HtmlBlock,
         HtmlSource,
         HtmlEmbed.configure({ preview: previewRef.current }),
-        Placeholder.configure({ placeholder: "Start writing…" }),
+        Placeholder.configure({
+          placeholder: () =>
+            latest.current.ru ? "Начни писать…" : "Start writing…",
+        }),
         Markdown.configure({
           html: true,
           tightLists: true,
@@ -574,11 +591,13 @@ function TiptapEditor(props: {
       content: "",
       editable: !latest.current.disabled,
       editorProps: {
-        attributes: {
+        attributes: () => ({
           role: "textbox",
-          "aria-label": "Document content",
+          "aria-label": latest.current.ru
+            ? "Содержимое документа"
+            : "Document content",
           "aria-multiline": "true",
-        },
+        }),
         handleDOMEvents: {
           click: (_view, event) =>
             handleEditorLinkClick(event, {
@@ -644,6 +663,10 @@ function TiptapEditor(props: {
     };
     // oxlint-disable-next-line react/exhaustive-deps
   }, [inline]);
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (editor) editor.view.updateState(editor.state);
+  }, [ru]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -705,12 +728,34 @@ function TiptapEditor(props: {
   };
 
   return (
-    <div
-      ref={rootRef}
-      data-inline={inline}
-      className="pult-simple-notes-editor min-h-0 flex-1 overflow-y-auto text-sm"
-      onMouseDown={focusFromWhitespace}
-    />
+    <>
+      {uploadError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 px-4 py-2 text-xs text-destructive-text"
+        >
+          <span className="min-w-0 flex-1 break-words">
+            {ru
+              ? "Не удалось добавить изображение. "
+              : "Could not add the image. "}
+            {uploadError}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setUploadError(null)}
+          >
+            {ru ? "Закрыть" : "Dismiss"}
+          </Button>
+        </div>
+      )}
+      <div
+        ref={rootRef}
+        data-inline={inline}
+        className="pult-simple-notes-editor min-h-0 flex-1 overflow-y-auto overscroll-contain text-sm"
+        onMouseDown={focusFromWhitespace}
+      />
+    </>
   );
 }
 
@@ -856,6 +901,7 @@ function DocumentNotices({
   session: DocumentSession;
   onSaveCopy?(): void;
 }) {
+  const ru = useRussian();
   if (state.conflict)
     return (
       <div
@@ -863,17 +909,19 @@ function DocumentNotices({
         role="alert"
       >
         <span className="min-w-0 flex-1">
-          This document changed elsewhere while you were editing.
+          {ru
+            ? "Пока ты редактировал документ, его изменили в другом месте."
+            : "This document changed elsewhere while you were editing."}
         </span>
         <Button
           size="sm"
           variant="ghost"
           onClick={() => void session.keepMine()}
         >
-          Keep mine
+          {ru ? "Оставить мою версию" : "Keep mine"}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => session.useTheirs()}>
-          Use theirs
+          {ru ? "Принять другую версию" : "Use theirs"}
         </Button>
       </div>
     );
@@ -885,13 +933,15 @@ function DocumentNotices({
       >
         <span className="min-w-0 flex-1">
           {state.error ??
-            (state.loaded
-              ? "This document was moved or deleted elsewhere."
-              : "This document was moved or deleted.")}
+            (ru
+              ? "Документ переместили или удалили."
+              : state.loaded
+                ? "This document was moved or deleted elsewhere."
+                : "This document was moved or deleted.")}
         </span>
         {onSaveCopy && state.loaded && state.error === null ? (
           <Button size="sm" variant="ghost" onClick={onSaveCopy}>
-            Save a copy
+            {ru ? "Сохранить копию" : "Save a copy"}
           </Button>
         ) : null}
       </div>
@@ -899,12 +949,12 @@ function DocumentNotices({
   if (state.error)
     return (
       <div
-        className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-destructive"
+        className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-destructive-text"
         role="alert"
       >
-        <span className="min-w-0 flex-1">{state.error}</span>
+        <span className="min-w-0 flex-1 break-words">{state.error}</span>
         <Button size="sm" variant="ghost" onClick={() => void session.retry()}>
-          Retry
+          {ru ? "Повторить" : "Retry"}
         </Button>
       </div>
     );
@@ -912,6 +962,7 @@ function DocumentNotices({
 }
 
 function useSaveCopy(vaultId: string, state: DocumentState) {
+  const ru = useRussian();
   const createNote = useRpcMutation({
     contract: docsRpcContract,
     method: "createNote",
@@ -925,10 +976,18 @@ function useSaveCopy(vaultId: string, state: DocumentState) {
         name: `${name} copy`,
         content: state.draft,
       });
-      toast.success(`Saved a copy as ${created.path}`);
+      toast.success(
+        ru
+          ? `Копия сохранена в ${created.path}`
+          : `Saved a copy as ${created.path}`,
+      );
       return created.path;
     } catch (error) {
-      toast.error(`Could not save a copy: ${errorMessage(error)}`);
+      toast.error(
+        ru
+          ? `Не удалось сохранить копию. ${errorMessage(error)}`
+          : `Could not save a copy: ${errorMessage(error)}`,
+      );
       return null;
     }
   };
@@ -1029,7 +1088,7 @@ function DocumentAction({
             aria-label={label}
             disabled={disabled}
             onClick={onClick}
-            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40"
+            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40"
           >
             <Icon name={icon} className="size-3" />
           </button>
@@ -1049,6 +1108,7 @@ function InlineDocument({
   openInTab?(title: string): void;
   panel?: boolean;
 }) {
+  const ru = useRussian();
   const { state, session } = useVaultDocument(document.vaultId, document.path, {
     showsProposals: true,
   });
@@ -1083,9 +1143,13 @@ function InlineDocument({
   const redo = proposal?.status === "undone" && proposal.baseSha256 === sha256;
   const copy = async () => {
     if (await experimental_copyToClipboard({ text: state.draft })) {
-      toast.success("Document copied");
+      toast.success(ru ? "Документ скопирован" : "Document copied");
     } else {
-      toast.error("Could not copy the document");
+      toast.error(
+        ru
+          ? "Не удалось скопировать документ. Попробуй ещё раз."
+          : "Could not copy the document. Try again.",
+      );
     }
   };
   const ask = async () => {
@@ -1131,32 +1195,39 @@ function InlineDocument({
         <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 font-semibold">Docs</span>
-            <span className="truncate opacity-70">{title}</span>
+            <span className="truncate" title={title}>
+              {title}
+            </span>
           </div>
           {(state.busy || state.saving || asking) && (
             <span
               role="status"
               className="inline-flex size-5 shrink-0 items-center justify-center"
             >
-              <Icon name="Loading" className="size-3 animate-spin" />
-              <span className="sr-only">Updating document…</span>
+              <Icon
+                name="Loading"
+                className="size-3 motion-safe:animate-spin"
+              />
+              <span className="sr-only">
+                {ru ? "Обновление документа…" : "Updating document…"}
+              </span>
             </span>
           )}
           <div
             className="flex shrink-0 items-center gap-0.5"
             role="group"
-            aria-label="Document actions"
+            aria-label={ru ? "Действия с документом" : "Document actions"}
           >
             {pending && (
               <>
                 <DocumentAction
-                  label="Accept"
+                  label={ru ? "Принять" : "Accept"}
                   icon="Check"
                   disabled={state.busy || state.saving || stale}
                   onClick={() => void session.resolve("accept")}
                 />
                 <DocumentAction
-                  label="Reject"
+                  label={ru ? "Отклонить" : "Reject"}
                   icon="X"
                   disabled={state.busy}
                   onClick={() => void session.resolve("reject")}
@@ -1165,7 +1236,7 @@ function InlineDocument({
             )}
             {undo && !state.dirty && (
               <DocumentAction
-                label="Undo"
+                label={ru ? "Отменить" : "Undo"}
                 icon="ArrowTurnBackward"
                 disabled={state.busy}
                 onClick={() => void session.resolve("undo")}
@@ -1173,27 +1244,27 @@ function InlineDocument({
             )}
             {redo && !state.dirty && (
               <DocumentAction
-                label="Redo"
+                label={ru ? "Повторить" : "Redo"}
                 icon="ArrowTurnForward"
                 disabled={state.busy}
                 onClick={() => void session.resolve("redo")}
               />
             )}
             <DocumentAction
-              label="Ask for changes"
+              label={ru ? "Запросить правки" : "Ask for changes"}
               icon="MessageSquare"
               disabled={!state.loaded || state.busy || asking}
               onClick={() => void ask()}
             />
             <DocumentAction
-              label="Copy"
+              label={ru ? "Скопировать" : "Copy"}
               icon="Copy"
               disabled={!state.loaded}
               onClick={() => void copy()}
             />
             {panel && (
               <DocumentAction
-                label="Open in Docs"
+                label={ru ? "Открыть в Docs" : "Open in Docs"}
                 icon="ExternalLink"
                 onClick={() =>
                   navigate.toPluginPanel("docs", {
@@ -1206,7 +1277,7 @@ function InlineDocument({
               <>
                 <span className="mx-1 h-4 border-l border-border" />
                 <DocumentAction
-                  label="Open in tab"
+                  label={ru ? "Открыть во вкладке" : "Open in tab"}
                   icon="ExternalLink"
                   onClick={() => openInTab(title)}
                 />
@@ -1221,7 +1292,7 @@ function InlineDocument({
         />
         {askError && (
           <div
-            className="flex items-center gap-2 px-4 py-2 text-xs text-destructive"
+            className="flex items-center gap-2 px-4 py-2 text-xs text-destructive-text"
             role="alert"
           >
             <span>{askError}</span>
@@ -1229,7 +1300,9 @@ function InlineDocument({
         )}
         {stale && (
           <p className="px-4 py-2 text-xs text-muted-foreground">
-            This document changed. Ask for an updated proposal before accepting.
+            {ru
+              ? "Документ изменился. Запроси обновлённые правки перед принятием."
+              : "This document changed. Ask for an updated proposal before accepting."}
           </p>
         )}
         <div
@@ -1252,7 +1325,9 @@ function InlineDocument({
               >
                 {pending && baseMetadata !== candidateMetadata && (
                   <div className="px-6 pt-4 text-xs">
-                    <p className="mb-2 font-medium">Document metadata</p>
+                    <p className="mb-2 font-medium">
+                      {ru ? "Метаданные документа" : "Document metadata"}
+                    </p>
                     {baseMetadata && (
                       <pre className="whitespace-pre-wrap bg-diff-removed/10 text-diff-removed">
                         <del>{baseMetadata}</del>
@@ -1292,7 +1367,11 @@ function InlineDocument({
               {truncated && openInTab && (
                 <button
                   type="button"
-                  aria-label={`Open ${title} in tab`}
+                  aria-label={
+                    ru
+                      ? `Открыть «${title}» во вкладке`
+                      : `Open ${title} in tab`
+                  }
                   className="absolute inset-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                   onClick={() => openInTab(title)}
                 >
@@ -1308,13 +1387,19 @@ function InlineDocument({
 }
 
 function DocsDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   const document = parseDocumentRef(attributes);
   if (!document) {
     return (
-      <div className="my-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-        Invalid Docs link. Expected a vault and a Markdown or HTML path.
+      <div
+        role="alert"
+        className="my-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive-text"
+      >
+        {ru
+          ? "Проверь ссылку Docs. Укажи хранилище и путь к файлу Markdown или HTML."
+          : "Invalid Docs link. Expected a vault and a Markdown or HTML path."}
       </div>
     );
   }
@@ -1341,10 +1426,11 @@ function DocsDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
   if (!/\.html?$/i.test(document.path))
     return <InlineDocument document={document} openInTab={openPreview} />;
   return (
-    <div className="relative my-3 flex h-11 select-none items-center gap-1 rounded-lg border border-border bg-card px-2 shadow-sm transition-colors hover:bg-state-hover">
+    <div className="relative my-3 flex h-11 select-none items-center gap-1 rounded-lg bg-card px-2 transition-colors hover:bg-state-hover">
       <button
         type="button"
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-left after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        title={document.title}
         onClick={() => openPreview()}
       >
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
@@ -1358,7 +1444,7 @@ function DocsDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
         className="relative size-8 shrink-0"
         size="icon"
         variant="ghost"
-        aria-label="Open in Docs"
+        aria-label={ru ? "Открыть в Docs" : "Open in Docs"}
         onClick={openInDocs}
       >
         <HugeiconsIcon icon={ArrowUpRight01Icon} />
@@ -1373,6 +1459,7 @@ function HtmlPreview({
   title,
   panel = false,
 }: DocumentRef & { panel?: boolean }) {
+  const ru = useRussian();
   const lease = useRpcQuery({
     contract: docsRpcContract,
     method: "preparePreview",
@@ -1382,9 +1469,24 @@ function HtmlPreview({
     if (!lease.error) return <DocumentSkeleton />;
     return (
       <div
-        className={`text-sm text-destructive ${panel ? "" : "min-w-0 flex-1 p-6"}`}
+        role="alert"
+        className={cn(
+          "min-w-0 flex-1 space-y-2 overflow-y-auto break-words text-sm text-destructive-text",
+          panel ? "p-3" : "p-6",
+        )}
       >
-        {lease.error.message}
+        <p>
+          {ru ? "Не удалось открыть страницу. " : "Could not open the page. "}
+          {lease.error.message}
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={lease.isFetching}
+          onClick={() => void lease.refetch()}
+        >
+          {ru ? "Повторить" : "Retry"}
+        </Button>
       </div>
     );
   }
@@ -1399,13 +1501,14 @@ function HtmlPreview({
 }
 
 function DocumentPicker() {
+  const ru = useRussian();
   const [subPath, setSubPath] = useState("");
   const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4">
       <p className="text-sm text-muted-foreground">
-        Choose a document to open.
+        {ru ? "Выбери документ." : "Choose a document to open."}
       </p>
       <NotesWorkspace
         subPath={subPath}
@@ -1435,6 +1538,7 @@ function DocumentPicker() {
 }
 
 function DocumentPanel({ params }: ExperimentalThreadActionTabProps) {
+  const ru = useRussian();
   const document = parseDocumentRef(params);
   const navigate = usePultNavigate();
   if (!document) return <DocumentPicker />;
@@ -1446,10 +1550,12 @@ function DocumentPanel({ params }: ExperimentalThreadActionTabProps) {
         <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 font-semibold">Docs</span>
-            <span className="truncate opacity-70">{document.title}</span>
+            <span className="truncate" title={document.title}>
+              {document.title}
+            </span>
           </div>
           <DocumentAction
-            label="Open in Docs"
+            label={ru ? "Открыть в Docs" : "Open in Docs"}
             icon="ExternalLink"
             onClick={() =>
               navigate.toPluginPanel("docs", {
@@ -1481,15 +1587,27 @@ function SavedDocumentEditor({
   errorHint?: string;
   active?: boolean;
 }) {
+  const ru = useRussian();
   if (!state.loaded)
     return state.missing ? (
       <div className="min-w-0 flex-1">
         <DocumentNotices state={state} session={session} />
       </div>
     ) : state.error ? (
-      <div className="min-w-0 flex-1 p-6 text-sm text-destructive">
-        {state.error}
-        {errorHint}
+      <div
+        role="alert"
+        className="min-w-0 flex-1 space-y-2 overflow-y-auto break-words p-6 text-sm text-destructive-text"
+      >
+        <p>
+          {ru
+            ? "Не удалось открыть документ. "
+            : "Could not open the document. "}
+          {state.error}
+          {errorHint}
+        </p>
+        <Button size="sm" variant="ghost" onClick={() => void session.retry()}>
+          {ru ? "Повторить" : "Retry"}
+        </Button>
       </div>
     ) : (
       <DocumentSkeleton />
@@ -1632,6 +1750,7 @@ function NoteSwitcher({
 
 function DocsFileOpener({ path: filePath, source }: PluginFileOpenerProps) {
   const navigate = usePultNavigate();
+  const ru = useRussian();
   const liveFileTarget = useMemo<ExperimentalLiveFileTarget | null>(() => {
     switch (source.kind) {
       case "workspace":
@@ -1730,7 +1849,9 @@ function DocsFileOpener({ path: filePath, source }: PluginFileOpenerProps) {
             size="icon"
             variant="ghost"
             className="size-7 shrink-0"
-            aria-label="Open file externally"
+            aria-label={
+              ru ? "Открыть во внешнем приложении" : "Open file externally"
+            }
             onClick={() =>
               navigate.experimental_openFileExternally({
                 target: liveFileTarget,
@@ -1745,10 +1866,16 @@ function DocsFileOpener({ path: filePath, source }: PluginFileOpenerProps) {
       <SavedDocumentEditor
         state={state}
         session={session}
-        errorHint=" — use the tab's Open with menu to choose another viewer."
+        errorHint={
+          ru
+            ? " Выбери другое приложение в меню «Открыть с помощью»."
+            : " — use the tab's Open with menu to choose another viewer."
+        }
         onUpload={async () => {
           throw new Error(
-            "Add this file to a Docs vault before uploading images",
+            ru
+              ? "Сначала добавь файл в хранилище Docs."
+              : "Add this file to a Docs vault before uploading images",
           );
         }}
       />
@@ -1811,10 +1938,18 @@ interface NotesSidebarNavigationProps {
 }
 
 function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
+  const ru = useRussian();
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const wasSearching = useRef(false);
+  useEffect(() => {
+    if (wasSearching.current && !props.searchOpen)
+      searchTrigger.current?.focus();
+    wasSearching.current = props.searchOpen;
+  }, [props.searchOpen]);
   return (
     <div
       role="toolbar"
-      aria-label="Notes sidebar actions"
+      aria-label={ru ? "Действия с заметками" : "Notes sidebar actions"}
       className="flex min-w-0 flex-1 items-center gap-1"
     >
       {props.searchOpen ? (
@@ -1831,17 +1966,20 @@ function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
               onChange={(event) => props.onQueryChange(event.target.value)}
               onKeyDown={(event) => {
                 if (!isNonImeKey(event, "Escape")) return;
+                event.preventDefault();
+                event.stopPropagation();
                 props.onQueryChange("");
                 props.onSearchOpenChange(false);
               }}
-              placeholder="Search this vault"
+              aria-label={ru ? "Поиск в хранилище" : "Search this vault"}
+              placeholder={ru ? "Поиск в хранилище" : "Search this vault"}
             />
           </div>
           <Button
             className="size-8"
             size="icon"
             variant="ghost"
-            aria-label="Close search"
+            aria-label={ru ? "Закрыть поиск" : "Close search"}
             onClick={() => {
               props.onQueryChange("");
               props.onSearchOpenChange(false);
@@ -1857,7 +1995,8 @@ function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
             className="size-8"
             size="icon"
             variant="ghost"
-            aria-label="Search notes"
+            ref={searchTrigger}
+            aria-label={ru ? "Искать заметки" : "Search notes"}
             onClick={() => props.onSearchOpenChange(true)}
           >
             <HugeiconsIcon icon={Search01Icon} className="size-4" />
@@ -1866,7 +2005,7 @@ function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
             className="size-8"
             size="icon"
             variant="ghost"
-            aria-label="New note"
+            aria-label={ru ? "Новая заметка" : "New note"}
             onClick={props.onNewNote}
           >
             <HugeiconsIcon icon={FileAddIcon} className="size-4" />
@@ -1875,7 +2014,7 @@ function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
             className="size-8"
             size="icon"
             variant="ghost"
-            aria-label="New folder"
+            aria-label={ru ? "Новая папка" : "New folder"}
             onClick={props.onNewFolder}
           >
             <HugeiconsIcon icon={FolderAddIcon} className="size-4" />
@@ -1884,6 +2023,61 @@ function NotesSidebarNavigation(props: NotesSidebarNavigationProps) {
         </>
       ) : null}
     </div>
+  );
+}
+
+function FilePositionActions({
+  ru,
+  entry,
+  entries,
+  onMove,
+  onReorder,
+}: {
+  ru: boolean;
+  entry: VaultEntry;
+  entries: VaultEntry[];
+  onMove(): void;
+  onReorder(parent: string, paths: string[]): void;
+}) {
+  const parent = dirname(entry.path);
+  const siblings = entries
+    .filter((item) => item.kind === "file" && dirname(item.path) === parent)
+    .map((item) => item.path);
+  const index = siblings.indexOf(entry.path);
+  const itemClass =
+    "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-xs outline-none focus:bg-state-hover";
+  return (
+    <>
+      {[-1, 1].map((step) => {
+        const target = index + step;
+        if (target < 0 || target >= siblings.length) return null;
+        return (
+          <ContextMenuPrimitive.Item
+            key={step}
+            className={itemClass}
+            onSelect={() => {
+              const next = [...siblings];
+              next.splice(index, 1);
+              next.splice(target, 0, entry.path);
+              onReorder(parent, next);
+            }}
+          >
+            {step < 0
+              ? ru
+                ? "Поднять"
+                : "Move up"
+              : ru
+                ? "Опустить"
+                : "Move down"}
+          </ContextMenuPrimitive.Item>
+        );
+      })}
+      {(parent || entries.some((item) => item.kind === "directory")) && (
+        <ContextMenuPrimitive.Item className={itemClass} onSelect={onMove}>
+          {ru ? "Переместить…" : "Move to…"}
+        </ContextMenuPrimitive.Item>
+      )}
+    </>
   );
 }
 
@@ -1918,7 +2112,12 @@ function Tree({
   onVaultChange(vaultId: string): void;
   onAddVault(): void;
 }) {
+  const ru = useRussian();
   const portalScopeProps = usePortalScopeProps();
+  const [moving, setMoving] = useState<string | null>(null);
+  const [searchCollapsed, setSearchCollapsed] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -1939,9 +2138,13 @@ function Tree({
   const hostUnavailable = Boolean(
     data.vault.hostId && selectedHost?.status !== "connected",
   );
+  const ordered = useMemo(
+    () => orderEntries(data.entries, data.entryOrder),
+    [data.entries, data.entryOrder],
+  );
+  const hiddenFolders = query.trim() ? searchCollapsed : collapsed;
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const ordered = orderEntries(data.entries, data.entryOrder);
     const included = new Set<string>();
     if (needle) {
       for (const entry of ordered) {
@@ -1962,15 +2165,13 @@ function Tree({
       }
     }
     return ordered.filter((entry) => {
-      if (needle) return included.has(entry.path);
-      const parents = entry.path.split("/").slice(0, -1);
-      let current = "";
-      return !parents.some((part) => {
-        current = current ? `${current}/${part}` : part;
-        return collapsed.has(current);
-      });
+      if (needle && !included.has(entry.path)) return false;
+      for (let folder = dirname(entry.path); folder; folder = dirname(folder)) {
+        if (hiddenFolders.has(folder)) return false;
+      }
+      return true;
     });
-  }, [collapsed, data.entries, data.entryOrder, notesByPath, query]);
+  }, [hiddenFolders, ordered, notesByPath, query]);
 
   const acceptsFileDrag = (event: ReactDragEvent<HTMLButtonElement>) =>
     draggingPathRef.current !== null ||
@@ -2016,7 +2217,7 @@ function Tree({
     }
     const parent = dirname(targetPath);
     const edge = dropEdge(event);
-    const siblings = orderEntries(data.entries, data.entryOrder)
+    const siblings = ordered
       .filter(
         (entry) => entry.kind === "file" && dirname(entry.path) === parent,
       )
@@ -2057,7 +2258,10 @@ function Tree({
         <NotesSidebarNavigation
           query={query}
           searchOpen={searchOpen}
-          onQueryChange={setQuery}
+          onQueryChange={(next) => {
+            setQuery(next);
+            setSearchCollapsed(new Set());
+          }}
           onSearchOpenChange={(open) => {
             setSearchOpen(open);
             if (open) onRefresh();
@@ -2069,9 +2273,9 @@ function Tree({
           <button
             type="button"
             className={cn(
-              "absolute inset-1 z-20 flex items-center gap-1.5 rounded-md border border-dashed border-border bg-popover px-2 text-left text-xs text-muted-foreground shadow-sm transition-colors",
+              "absolute inset-1 z-20 flex items-center gap-1.5 rounded-md bg-popover px-2 text-left text-xs text-muted-foreground transition-colors",
               folderDropTarget === "" &&
-                "border-primary/60 bg-state-active text-foreground",
+                "bg-state-active text-foreground ring-1 ring-inset ring-primary/60",
             )}
             onDragOver={(event) => {
               if (!acceptsFileDrag(event)) return;
@@ -2083,25 +2287,38 @@ function Tree({
             onDrop={(event) => moveIntoFolder(event, "")}
           >
             <HugeiconsIcon icon={Folder01Icon} className="size-4 shrink-0" />
-            Move to top level
+            {ru ? "Переместить в корень" : "Move to top level"}
           </button>
         ) : null}
       </div>
       <nav
-        aria-label="Notes"
-        className="relative min-h-0 flex-1 overflow-y-auto p-1.5"
+        aria-label={ru ? "Заметки" : "Notes"}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
       >
         {data.error || refreshError ? (
           <div
-            className="flex items-center gap-2 p-3 text-xs text-destructive"
+            className="flex items-center gap-2 p-3 text-xs text-destructive-text"
             role="alert"
           >
-            <span className="min-w-0 flex-1">{data.error ?? refreshError}</span>
+            <span className="min-w-0 flex-1 break-words">
+              {data.error ?? refreshError}
+            </span>
             <Button size="sm" variant="ghost" onClick={onRefresh}>
-              Retry
+              {ru ? "Повторить" : "Retry"}
             </Button>
           </div>
         ) : null}
+        {!data.error && !refreshError && visible.length === 0 && (
+          <p role="status" className="p-2 text-xs text-muted-foreground">
+            {query.trim()
+              ? ru
+                ? "Совпадений нет. Измени или очисти запрос."
+                : "No matches. Change or clear the search."
+              : ru
+                ? "Заметок нет. Создай первую заметку."
+                : "No notes yet. Create a note to get started."}
+          </p>
+        )}
         {visible.map((entry) => {
           const depth = entry.path.split("/").length - 1;
           const label =
@@ -2112,6 +2329,34 @@ function Tree({
           const row = (
             <button
               type="button"
+              title={label === entry.path ? label : `${label} · ${entry.path}`}
+              aria-expanded={
+                isFolder ? !hiddenFolders.has(entry.path) : undefined
+              }
+              aria-current={selectedPath === entry.path ? "page" : undefined}
+              aria-haspopup={isFolder ? undefined : "menu"}
+              onKeyDown={(event) => {
+                if (
+                  isFolder ||
+                  !(
+                    event.key === "ContextMenu" ||
+                    (event.shiftKey && event.key === "F10")
+                  )
+                )
+                  return;
+                event.preventDefault();
+                event.stopPropagation();
+                const row = event.currentTarget;
+                const rect = row.getBoundingClientRect();
+                row.dispatchEvent(
+                  new MouseEvent("contextmenu", {
+                    bubbles: true,
+                    cancelable: true,
+                    clientX: rect.left + 8,
+                    clientY: rect.bottom,
+                  }),
+                );
+              }}
               draggable={!isFolder}
               onDragStart={(event) => {
                 if (isFolder) return;
@@ -2139,16 +2384,18 @@ function Tree({
               onDragEnd={clearDrag}
               onClick={() => {
                 if (isFolder)
-                  setCollapsed((current) => {
-                    const next = new Set(current);
-                    if (next.has(entry.path)) next.delete(entry.path);
-                    else next.add(entry.path);
-                    return next;
-                  });
+                  (query.trim() ? setSearchCollapsed : setCollapsed)(
+                    (current) => {
+                      const next = new Set(current);
+                      if (next.has(entry.path)) next.delete(entry.path);
+                      else next.add(entry.path);
+                      return next;
+                    },
+                  );
                 else onOpen(entry.path);
               }}
               className={cn(
-                "flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm text-foreground transition-colors hover:bg-state-hover",
+                "flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm text-foreground transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
                 selectedPath === entry.path && "bg-state-active font-medium",
                 draggingPath === entry.path && "opacity-50",
                 folderDropTarget === entry.path &&
@@ -2165,7 +2412,7 @@ function Tree({
               {isFolder ? (
                 <HugeiconsIcon
                   icon={
-                    collapsed.has(entry.path)
+                    hiddenFolders.has(entry.path)
                       ? ArrowRight01Icon
                       : ArrowDown01Icon
                   }
@@ -2200,14 +2447,21 @@ function Tree({
               <ContextMenuPrimitive.Portal>
                 <ContextMenuPrimitive.Content
                   {...portalScopeProps}
-                  className="z-50 min-w-32 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                  className="z-50 max-h-[var(--radix-context-menu-content-available-height)] min-w-32 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
                 >
+                  <FilePositionActions
+                    ru={ru}
+                    entry={entry}
+                    entries={ordered}
+                    onMove={() => setMoving(entry.path)}
+                    onReorder={onReorderFiles}
+                  />
                   <ContextMenuPrimitive.Item
-                    className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-destructive outline-none focus:bg-destructive/15 focus:text-destructive"
+                    className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-destructive-text outline-none focus:bg-destructive/15 focus:text-destructive-text"
                     onSelect={() => onDeleteFile(entry.path)}
                   >
                     <HugeiconsIcon icon={Delete02Icon} className="size-4" />
-                    Delete
+                    {ru ? "Удалить" : "Delete"}
                   </ContextMenuPrimitive.Item>
                 </ContextMenuPrimitive.Content>
               </ContextMenuPrimitive.Portal>
@@ -2216,16 +2470,63 @@ function Tree({
         })}
         {data.truncated ? (
           <div className="p-2 text-xs text-muted-foreground">
-            Tree truncated at 5,000 entries.
+            {ru
+              ? "Показаны первые 5 000 объектов."
+              : "Tree truncated at 5,000 entries."}
           </div>
         ) : null}
       </nav>
+      {moving && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setMoving(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{ru ? "Переместить файл" : "Move file"}</DialogTitle>
+              <DialogDescription className="break-all">
+                {moving}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="max-h-64 overflow-y-auto overscroll-contain">
+              {[
+                "",
+                ...ordered
+                  .filter((entry) => entry.kind === "directory")
+                  .map((entry) => entry.path),
+              ]
+                .filter((folder) => folder !== dirname(moving))
+                .map((folder) => (
+                  <Button
+                    key={folder}
+                    type="button"
+                    variant="ghost"
+                    className="h-auto w-full justify-start whitespace-normal break-all text-left"
+                    onClick={() => {
+                      onMoveFile(moving, folder);
+                      setMoving(null);
+                    }}
+                  >
+                    {folder || (ru ? "Корень хранилища" : "Vault root")}
+                  </Button>
+                ))}
+            </div>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setMoving(null)}>
+                {ru ? "Отмена" : "Cancel"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
       <div className="grid gap-1.5 border-t border-border p-2">
         <div className="flex items-center gap-1">
           <Select value={data.vault.id} onValueChange={onVaultChange}>
             <SelectTrigger
               className="min-w-0 flex-1 border-transparent px-2 shadow-none hover:bg-state-hover"
-              aria-label="Vault"
+              aria-label={ru ? "Хранилище" : "Vault"}
             >
               <SelectValue />
             </SelectTrigger>
@@ -2241,7 +2542,7 @@ function Tree({
             className="size-8 shrink-0"
             size="icon"
             variant="ghost"
-            aria-label="Add vault"
+            aria-label={ru ? "Добавить хранилище" : "Add vault"}
             onClick={onAddVault}
           >
             <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
@@ -2249,11 +2550,11 @@ function Tree({
         </div>
         {hostUnavailable ? (
           <div
-            className="flex items-center gap-1.5 px-1 text-xs text-destructive"
+            className="flex items-center gap-1.5 px-1 text-xs text-destructive-text"
             role="status"
           >
             <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0" />
-            <span className="truncate">Host unavailable</span>
+            <span>{ru ? "Хост недоступен" : "Host unavailable"}</span>
           </div>
         ) : null}
       </div>
@@ -2285,6 +2586,9 @@ function NotesWorkspace({
   onNavigate?(subPath: string, replace?: boolean): void;
 }) {
   const navigate = usePultNavigate();
+  const ru = useRussian();
+  const folderErrorId = useId();
+  const vaultErrorId = useId();
   const createNoteMutation = useRpcMutation({
     contract: docsRpcContract,
     method: "createNote",
@@ -2370,9 +2674,17 @@ function NotesWorkspace({
     if (error)
       return (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm">
-          <p className="text-destructive">Could not load vaults: {error}</p>
+          <p
+            role="alert"
+            className="max-w-full break-words text-destructive-text"
+          >
+            {ru
+              ? "Не удалось загрузить хранилища. "
+              : "Could not load vaults: "}
+            {error}
+          </p>
           <Button size="sm" variant="outline" onClick={refresh}>
-            Retry
+            {ru ? "Повторить" : "Retry"}
           </Button>
         </div>
       );
@@ -2382,7 +2694,7 @@ function NotesWorkspace({
           className="flex min-h-0 flex-1 items-center justify-center p-6 text-sm text-muted-foreground"
           role="status"
         >
-          Loading vaults…
+          {ru ? "Загрузка хранилищ…" : "Loading vaults…"}
         </div>
       </DelayedLoading>
     );
@@ -2400,11 +2712,15 @@ function NotesWorkspace({
         if (isCurrentVault(activeVaultId)) open(value.path);
       })
       .catch((error: unknown) => {
-        toast.error(`Could not create a note: ${errorMessage(error)}`);
+        toast.error(
+          ru
+            ? `Не удалось создать заметку. ${errorMessage(error)}`
+            : `Could not create a note: ${errorMessage(error)}`,
+        );
       });
   const createFolder = async () => {
     const name = folderName.trim();
-    if (!name) return;
+    if (!name || createFolderMutation.isPending) return;
     setFolderError(null);
     const target = selectedFolder ? `${selectedFolder}/${name}` : name;
     try {
@@ -2423,7 +2739,7 @@ function NotesWorkspace({
   const createVault = async () => {
     const name = vaultName.trim();
     const rootPath = vaultRootPath.trim();
-    if (!name || !rootPath) return;
+    if (!name || !rootPath || createVaultMutation.isPending) return;
     setVaultError(null);
     try {
       const value = await createVaultMutation.mutate({
@@ -2452,9 +2768,13 @@ function NotesWorkspace({
       if (filePath === path) {
         navigateTo(activeVaultId, true);
       }
-      toast.success(`Deleted ${path}`);
+      toast.success(ru ? `Файл ${path} удалён` : `Deleted ${path}`);
     } catch (error) {
-      toast.error(`Could not delete ${path}: ${errorMessage(error)}`);
+      toast.error(
+        ru
+          ? `Не удалось удалить ${path}. ${errorMessage(error)}`
+          : `Could not delete ${path}: ${errorMessage(error)}`,
+      );
     }
   };
 
@@ -2466,7 +2786,11 @@ function NotesWorkspace({
         paths,
       });
     } catch (error) {
-      toast.error(`Could not reorder files: ${errorMessage(error)}`);
+      toast.error(
+        ru
+          ? `Не удалось изменить порядок файлов. ${errorMessage(error)}`
+          : `Could not reorder files: ${errorMessage(error)}`,
+      );
     }
   };
 
@@ -2498,7 +2822,9 @@ function NotesWorkspace({
         } catch (error) {
           orderPreserved = false;
           toast.error(
-            `Moved ${fileName}, but could not preserve its drop position: ${errorMessage(error)}`,
+            ru
+              ? `Файл ${fileName} перемещён. Не удалось сохранить его позицию в списке. ${errorMessage(error)}`
+              : `Moved ${fileName}, but could not preserve its drop position: ${errorMessage(error)}`,
           );
         }
       }
@@ -2507,12 +2833,20 @@ function NotesWorkspace({
       if (orderPreserved) {
         toast.success(
           targetFolder
-            ? `Moved ${fileName} to ${targetFolder}`
-            : `Moved ${fileName} to the top level`,
+            ? ru
+              ? `Файл ${fileName} перемещён в ${targetFolder}`
+              : `Moved ${fileName} to ${targetFolder}`
+            : ru
+              ? `Файл ${fileName} перемещён в корень хранилища`
+              : `Moved ${fileName} to the top level`,
         );
       }
     } catch (error) {
-      toast.error(`Could not move ${fileName}: ${errorMessage(error)}`);
+      toast.error(
+        ru
+          ? `Не удалось переместить ${fileName}. ${errorMessage(error)}`
+          : `Could not move ${fileName}: ${errorMessage(error)}`,
+      );
     }
   };
 
@@ -2521,20 +2855,27 @@ function NotesWorkspace({
       <div className="flex min-h-0 flex-1">
         {navigationOnly ? (
           <Tree
+            key={activeVaultId}
             data={data}
             refreshError={error}
             onRefresh={refresh}
             selectedPath={filePath}
             onOpen={open}
             onNewNote={newNote}
-            onNewFolder={() => setFolderDialogOpen(true)}
+            onNewFolder={() => {
+              setFolderError(null);
+              setFolderDialogOpen(true);
+            }}
             onDeleteFile={(path) => void deleteFile(path)}
             onReorderFiles={(parent, paths) => void reorderFiles(parent, paths)}
             onMoveFile={(sourcePath, targetFolder, targetOrder) =>
               void moveFile(sourcePath, targetFolder, targetOrder)
             }
             onVaultChange={(value) => navigateTo(value)}
-            onAddVault={() => setVaultDialogOpen(true)}
+            onAddVault={() => {
+              setVaultError(null);
+              setVaultDialogOpen(true);
+            }}
           />
         ) : pane ? (
           pane
@@ -2547,9 +2888,13 @@ function NotesWorkspace({
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
-            <p>Select a note or HTML page.</p>
+            <p>
+              {ru
+                ? "Выбери заметку или HTML-страницу."
+                : "Select a note or HTML page."}
+            </p>
             <Button size="sm" variant="outline" onClick={newNote}>
-              New note
+              {ru ? "Новая заметка" : "New note"}
             </Button>
           </div>
         )}
@@ -2565,26 +2910,42 @@ function NotesWorkspace({
               }}
             >
               <DialogHeader>
-                <DialogTitle>New folder</DialogTitle>
+                <DialogTitle>{ru ? "Новая папка" : "New folder"}</DialogTitle>
                 <DialogDescription>
-                  Create it{" "}
                   {selectedFolder
-                    ? `inside ${selectedFolder}`
-                    : "at the vault root"}
-                  .
+                    ? ru
+                      ? `Папка появится в ${selectedFolder}.`
+                      : `Create it inside ${selectedFolder}.`
+                    : ru
+                      ? "Папка появится в корне хранилища."
+                      : "Create it at the vault root."}
                 </DialogDescription>
               </DialogHeader>
               <label className="grid gap-1.5 text-sm font-medium">
-                Folder name
+                {ru ? "Имя папки" : "Folder name"}
                 <Input
                   autoFocus
                   value={folderName}
-                  onChange={(event) => setFolderName(event.target.value)}
-                  placeholder="Projects"
+                  aria-invalid={Boolean(folderError)}
+                  aria-describedby={folderError ? folderErrorId : undefined}
+                  onChange={(event) => {
+                    setFolderName(event.target.value);
+                    setFolderError(null);
+                  }}
+                  placeholder={ru ? "Проекты" : "Projects"}
                 />
               </label>
               {folderError ? (
-                <p className="text-xs text-destructive">{folderError}</p>
+                <p
+                  role="alert"
+                  id={folderErrorId}
+                  className="break-words text-xs text-destructive-text"
+                >
+                  {ru
+                    ? "Не удалось создать папку. "
+                    : "Could not create the folder. "}
+                  {folderError}
+                </p>
               ) : null}
               <DialogFooter>
                 <Button
@@ -2592,10 +2953,15 @@ function NotesWorkspace({
                   variant="ghost"
                   onClick={() => setFolderDialogOpen(false)}
                 >
-                  Cancel
+                  {ru ? "Отмена" : "Cancel"}
                 </Button>
-                <Button type="submit" disabled={!folderName.trim()}>
-                  Create folder
+                <Button
+                  type="submit"
+                  disabled={
+                    !folderName.trim() || createFolderMutation.isPending
+                  }
+                >
+                  {ru ? "Создать папку" : "Create folder"}
                 </Button>
               </DialogFooter>
             </form>
@@ -2613,46 +2979,82 @@ function NotesWorkspace({
               }}
             >
               <DialogHeader>
-                <DialogTitle>Add vault</DialogTitle>
+                <DialogTitle>
+                  {ru ? "Добавить хранилище" : "Add vault"}
+                </DialogTitle>
                 <DialogDescription>
-                  Open a notes folder from this machine or a connected host.
+                  {ru
+                    ? "Выбери папку с заметками на этом компьютере или подключённом хосте."
+                    : "Open a notes folder from this machine or a connected host."}
                 </DialogDescription>
               </DialogHeader>
               <label className="grid gap-1.5 text-sm font-medium">
-                Name
+                {ru ? "Название" : "Name"}
                 <Input
                   autoFocus
                   value={vaultName}
-                  onChange={(event) => setVaultName(event.target.value)}
-                  placeholder="Personal"
+                  aria-describedby={vaultError ? vaultErrorId : undefined}
+                  onChange={(event) => {
+                    setVaultName(event.target.value);
+                    setVaultError(null);
+                  }}
+                  placeholder={ru ? "Личное" : "Personal"}
                 />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Folder path
+                {ru ? "Путь к папке" : "Folder path"}
                 <Input
                   value={vaultRootPath}
-                  onChange={(event) => setVaultRootPath(event.target.value)}
+                  aria-describedby={vaultError ? vaultErrorId : undefined}
+                  onChange={(event) => {
+                    setVaultRootPath(event.target.value);
+                    setVaultError(null);
+                  }}
                   placeholder="/Users/me/Notes"
                 />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Host
-                <Select value={vaultHostId} onValueChange={setVaultHostId}>
-                  <SelectTrigger aria-label="Vault host">
+                {ru ? "Хост" : "Host"}
+                <Select
+                  value={vaultHostId}
+                  onValueChange={(host) => {
+                    setVaultHostId(host);
+                    setVaultError(null);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={ru ? "Хост хранилища" : "Vault host"}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="primary">Server machine</SelectItem>
+                    <SelectItem value="primary">
+                      {ru ? "Компьютер сервера" : "Server machine"}
+                    </SelectItem>
                     {data.hosts.map((host) => (
                       <SelectItem key={host.id} value={host.id}>
-                        {host.name} · {host.status}
+                        {host.name} ·{" "}
+                        {ru
+                          ? host.status === "connected"
+                            ? "подключён"
+                            : "отключён"
+                          : host.status}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </label>
               {vaultError ? (
-                <p className="text-xs text-destructive">{vaultError}</p>
+                <p
+                  role="alert"
+                  id={vaultErrorId}
+                  className="break-words text-xs text-destructive-text"
+                >
+                  {ru
+                    ? "Не удалось добавить хранилище. "
+                    : "Could not add the vault. "}
+                  {vaultError}
+                </p>
               ) : null}
               <DialogFooter>
                 <Button
@@ -2660,13 +3062,17 @@ function NotesWorkspace({
                   variant="ghost"
                   onClick={() => setVaultDialogOpen(false)}
                 >
-                  Cancel
+                  {ru ? "Отмена" : "Cancel"}
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!vaultName.trim() || !vaultRootPath.trim()}
+                  disabled={
+                    !vaultName.trim() ||
+                    !vaultRootPath.trim() ||
+                    createVaultMutation.isPending
+                  }
                 >
-                  Add vault
+                  {ru ? "Добавить хранилище" : "Add vault"}
                 </Button>
               </DialogFooter>
             </form>

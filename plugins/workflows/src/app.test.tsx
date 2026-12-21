@@ -9,6 +9,7 @@ const app = await loadPluginApp(() => import("./app"));
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const message = {
@@ -240,6 +241,7 @@ describe("workflow composer banner", () => {
     expect(body?.getAttribute("aria-labelledby")).toBe(toggle.id);
     expect(body?.getAttribute("aria-hidden")).toBe("true");
     expect(body?.className).toContain("grid-rows-[0fr]");
+    expect(body?.className).toContain("motion-reduce:transition-none");
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -340,11 +342,12 @@ describe("workflow composer banner", () => {
     failing = true;
     await slot.experimental_invalidateRpc(["runs:thr_idle"]);
     await waitFor(() => expect(slot.rpcCalls).toHaveLength(3));
+    expect((await slot.findByRole("status")).textContent).toContain("outage");
     expect(slot.getByText("Review the release")).toBeTruthy();
 
     failing = false;
     runs = [];
-    await slot.experimental_invalidateRpc(["runs:thr_idle"]);
+    fireEvent.click(slot.getByRole("button", { name: "Retry" }));
     await waitFor(() =>
       expect(slot.queryByText("Review the release")).toBeNull(),
     );
@@ -403,6 +406,145 @@ describe("workflow-preview directive", () => {
       /requires exactly one valid run attribute/i,
     );
     expect(slot.rpcCalls).toEqual([]);
+  });
+
+  it("обновляет подсказку о прокрутке при раскрытии шага без изменения высоты карточки", async () => {
+    const observed = new Set<Element>();
+    let notify: (target: Element) => void;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: { target: Element }[]) => void) {
+          notify = (target) => callback([{ target }]);
+        }
+        observe(target: Element) {
+          observed.add(target);
+        }
+        unobserve(target: Element) {
+          observed.delete(target);
+        }
+        disconnect() {
+          observed.clear();
+        }
+      },
+    );
+    const slot = renderSlot(
+      app.messageDirectives[0]!,
+      {
+        attributes: { run: run.id },
+        source: `::workflow-preview{run="${run.id}"}`,
+        message,
+        openWorkspaceFile: null,
+      },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: { workflowRunView: () => ({ run }) },
+      },
+    );
+    const area = await slot.findByRole("region", { name: "Этапы" });
+    const content = area.firstElementChild!;
+    expect(observed.has(area)).toBe(true);
+    expect(observed.has(content)).toBe(true);
+    const below = () =>
+      slot.container.querySelector('[data-detail-scroll-fade="below"]');
+    const toggle = slot.getByRole("button", { name: /Discover/ });
+    Object.defineProperties(area, {
+      clientHeight: { value: 288 },
+      scrollHeight: {
+        get: () =>
+          toggle.getAttribute("aria-expanded") === "true" ? 450 : 288,
+      },
+    });
+    area.scrollTop = 0;
+    act(() => notify(area));
+    expect(below()).toBeNull();
+    fireEvent.click(toggle);
+    act(() => notify(content));
+    expect(below()).toBeTruthy();
+    expect(area.tabIndex).toBe(0);
+    area.scrollTop = 162;
+    fireEvent.scroll(area);
+    expect(below()).toBeNull();
+    expect(
+      slot.container.querySelector('[data-detail-scroll-fade="above"]'),
+    ).toBeTruthy();
+    area.scrollTop = 0;
+    fireEvent.click(toggle);
+    act(() => notify(content));
+    expect(area.hasAttribute("tabindex")).toBe(false);
+    expect(
+      slot.container.querySelector("[data-detail-scroll-fade]"),
+    ).toBeNull();
+  });
+
+  it("сохраняет ошибку раскрытого шага и одну внешнюю рамку при сбое обновления", async () => {
+    const error = "error-" + "x".repeat(200);
+    const failed = {
+      ...run,
+      status: "failed" as const,
+      finishedAt: 4000,
+      phases: [
+        {
+          ...run.phases[1]!,
+          calls: [
+            {
+              ...run.phases[1]!.calls[0]!,
+              error,
+              status: "failed" as const,
+              finishedAt: 4000,
+            },
+          ],
+        },
+      ],
+    };
+    let offline = false;
+    const slot = renderSlot(
+      app.messageDirectives[0]!,
+      {
+        attributes: { run: run.id },
+        source: `::workflow-preview{run="${run.id}"}`,
+        message,
+        openWorkspaceFile: null,
+      },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: {
+          workflowRunView: () => {
+            if (offline) throw new Error("offline");
+            return { run: failed };
+          },
+        },
+      },
+    );
+    const toggle = await slot.findByRole("button", {
+      name: `Процесс «${run.name}»`,
+    });
+    const card = toggle.closest("section")!;
+    expect(card.classList.contains("border")).toBe(true);
+    expect(toggle.classList.contains("ring-1")).toBe(false);
+    expect(
+      slot
+        .getByRole("button", { name: /Review1\/1/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    const worker = slot.getByRole("button", { name: /Adversarial review/ });
+    expect(worker.textContent).toContain(error);
+    expect(worker.querySelector('[data-icon="X"]')).toBeTruthy();
+    expect(slot.getByText("Агенты 1/1")).toBeTruthy();
+    expect(slot.getByText("3 с")).toBeTruthy();
+    offline = true;
+    await slot.experimental_invalidateRpc(["runs:thr_origin"]);
+    expect((await slot.findByRole("status")).textContent).toContain(
+      "Не удалось обновить данные",
+    );
+    expect(card.querySelector(".border")).toBeNull();
+    offline = false;
+    fireEvent.click(slot.getByRole("button", { name: "Повторить" }));
+    await waitFor(() => expect(slot.queryByRole("status")).toBeNull());
+    expect(worker.isConnected).toBe(true);
+    expect(slot.rpcCalls.map(({ method }) => method)).toEqual(
+      Array(3).fill("workflowRunView"),
+    );
   });
 
   it("renders live phases and opens the matching shared thread panel", async () => {
@@ -588,11 +730,11 @@ describe("workflow-preview directive", () => {
 
     await slot.experimental_invalidateRpc(["runs:thr_origin"]);
     expect((await slot.findByRole("status")).textContent).toBe(
-      "Could not refresh: refresh outage.",
+      "Could not refresh: refresh outage",
     );
     expect(slot.getByText("Review the release")).toBeTruthy();
 
-    await slot.experimental_invalidateRpc(["runs:thr_origin"]);
+    fireEvent.click(slot.getByRole("button", { name: "Retry" }));
     expect(await slot.findByText("Complete")).toBeTruthy();
     expect(slot.queryByRole("status")).toBeNull();
     expect(attempt).toBe(4);
@@ -684,7 +826,9 @@ describe("workflow-preview directive", () => {
       { rpc: { workflowRunView: () => ({ run: succeededRun }) } },
     );
 
-    await slot.findByText("Complete");
+    expect((await slot.findByText("Complete")).className).toContain(
+      "text-success-foreground",
+    );
     expect(
       slot
         .getAllByText("Empty phase")
@@ -730,6 +874,44 @@ describe("workflow-preview directive", () => {
 });
 
 describe("workflow thread panel", () => {
+  it("повторяет чтение после ошибки и оставляет остановку доступной после отказа", async () => {
+    let offline = true;
+    const slot = renderSlot(
+      app.threadPanelActions[0]!,
+      { threadId: "thr_origin", environment: null, params: { runId: run.id } },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: {
+          workflowRunView: () => {
+            if (offline) throw new Error("offline");
+            return { run };
+          },
+          workflowStopRun: () => {
+            throw new Error("busy");
+          },
+        },
+      },
+    );
+    expect((await slot.findByRole("alert")).textContent).toContain("offline");
+    offline = false;
+    fireEvent.click(slot.getByRole("button", { name: "Повторить" }));
+    await slot.findByRole("heading", { name: "Этапы" });
+    expect(
+      slot.getByRole("heading", { name: "Сведения о запуске" }),
+    ).toBeTruthy();
+    const stop = slot.getByRole("button", { name: "Остановить процесс" });
+    fireEvent.click(stop);
+    expect((await slot.findByRole("alert")).textContent).toContain(
+      "Не удалось остановить процесс. busy",
+    );
+    expect(stop.hasAttribute("disabled")).toBe(false);
+    expect(slot.rpcCalls.map(({ method }) => method)).toEqual([
+      "workflowRunView",
+      "workflowRunView",
+      "workflowStopRun",
+    ]);
+  });
+
   it("opens worker threads and stops an active run through typed RPC", async () => {
     let stopped = false;
     const slot = renderSlot(
@@ -757,7 +939,9 @@ describe("workflow thread panel", () => {
       '[data-detail-scroll-area="workflow-panel"]',
     );
     expect(scrollArea?.className).toContain("p-4");
-    expect(scrollArea?.parentElement?.className).toContain("bg-border");
+    expect(scrollArea?.parentElement?.parentElement?.className).toContain(
+      "bg-background",
+    );
     expect(slot.queryByText("Inspect implementation")).toBeNull();
     expect(slot.getByText("Adversarial review")).toBeTruthy();
     fireEvent.click(slot.getByRole("button", { name: /Discover1\/1/ }));
@@ -792,7 +976,7 @@ describe("workflow thread panel", () => {
       const state =
         slot.container.querySelector('[aria-busy="true"]') ??
         slot.container.querySelector('[role="alert"]');
-      expect(state?.parentElement?.className).toContain("p-4");
+      expect(state?.closest(".p-4")).toBeTruthy();
       expect(state?.className).not.toMatch(
         /\b(?:bg-muted|border|p-3|px-3|rounded-lg|rounded-md)\b/,
       );

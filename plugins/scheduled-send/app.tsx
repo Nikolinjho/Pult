@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +11,7 @@ import {
 import { ScheduleTimeFields } from "@/components/ui/schedule-time-fields";
 import {
   definePluginApp,
+  experimental_useUiPreference,
   useComposer,
   type ComposerSendMenuItem,
   type PluginComposerApi,
@@ -29,6 +25,38 @@ import {
   type CustomScheduleFields,
   type ScheduleOptionId,
 } from "@/lib/schedule-time";
+
+const russian: Readonly<Record<string, string>> = {
+  When: "Когда",
+  "When to send": "Когда отправить",
+  "In 5 minutes": "Через 5 минут",
+  "In 10 minutes": "Через 10 минут",
+  "In 30 minutes": "Через 30 минут",
+  "In 1 hour": "Через час",
+  "In 2 hours": "Через 2 часа",
+  "This evening": "Сегодня вечером",
+  "Tomorrow morning": "Завтра утром",
+  "Custom date and time": "Указать дату и время",
+  Date: "Дата",
+  Time: "Время",
+  "Local time": "Местное время",
+  "Choose a date.": "Выбери дату.",
+  "Choose a time.": "Выбери время.",
+  "Choose a real date and time.": "Проверь дату и время.",
+  "Choose a future time.": "Выбери время в будущем.",
+  "Pick a time within the next year.": "Выбери время в пределах года.",
+  "That option has passed. Choose another time.":
+    "Это время уже прошло. Выбери другое.",
+};
+
+function russianConfirmation(at: number) {
+  const time = new Date(at).toLocaleString("ru", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    hourCycle: "h23",
+  });
+  return { at, label: `Отправка ${time}` };
+}
 
 const listeners = new Set<() => void>();
 let openScopeKey: string | null = null;
@@ -119,6 +147,9 @@ function rememberScheduleSelection(
 
 function SendLaterPicker() {
   const composer = useComposer();
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const t = (text: string) =>
+    ru && Object.hasOwn(russian, text) ? russian[text] : text;
   const isEmpty = composer.isEmpty;
   const isOpen = useSendLaterOpen(composer.key);
   const [selectedOption, setSelectedOption] = useState<ScheduleOptionId>(
@@ -147,34 +178,36 @@ function SendLaterPicker() {
     if (isOpen && isEmpty) closeSendLater();
   }, [isEmpty, isOpen]);
 
-  async function schedule(at: number): Promise<void> {
-    if (at <= Date.now()) {
-      setError("That time has just passed. Pick another.");
-      return;
-    }
-    setBusy(true);
+  async function submitSelection(): Promise<void> {
+    if (busy) return;
+    const confirmedAt = Date.now();
+    const resolved = resolveScheduleOption(selectedOption, custom, confirmedAt);
+    setNow(confirmedAt);
     setError(null);
+    if (!resolved.ok) return;
+    const { at } = resolved;
+    setBusy(true);
     try {
       await composer.submit({
         experimental_mode: "queue-if-active",
         sendAt: at,
       });
       closeSendLater();
-      toast.success(`Sending ${formatScheduleTime(at, Date.now())}`);
+      toast.success(
+        ru
+          ? russianConfirmation(at).label
+          : `Sending ${formatScheduleTime(at, Date.now())}`,
+      );
     } catch (scheduleError: unknown) {
-      setError(errorMessage(scheduleError));
+      const reason = errorMessage(scheduleError);
+      setError(
+        ru
+          ? `Не удалось запланировать отправку. Попробуй ещё раз. ${reason}`
+          : `Couldn’t schedule the message. Try again. ${reason}`,
+      );
     } finally {
       setBusy(false);
     }
-  }
-
-  function submitSelection(): void {
-    const resolved = resolveScheduleOption(selectedOption, custom, Date.now());
-    if (!resolved.ok) {
-      setError(resolved.message);
-      return;
-    }
-    void schedule(resolved.at);
   }
 
   const preview = resolveScheduleOption(selectedOption, custom, now);
@@ -186,23 +219,31 @@ function SendLaterPicker() {
       }}
       open={isOpen}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain">
         <DialogHeader>
-          <DialogTitle>Send later</DialogTitle>
+          <DialogTitle>{ru ? "Отправить позже" : "Send later"}</DialogTitle>
           <DialogDescription>
             {composer.scope.kind === "new-thread"
-              ? "Choose when this thread should start. It will use the model and environment selected in the composer."
-              : "Choose when this message should send."}
+              ? ru
+                ? "Выбери время запуска треда. Он запустится с моделью и окружением, которые ты выбрал для сообщения."
+                : "Choose when this thread should start. It will use the model and environment selected in the composer."
+              : ru
+                ? "Выбери время отправки сообщения."
+                : "Choose when this message should send."}
           </DialogDescription>
         </DialogHeader>
         <form
-          className="flex flex-col gap-4 text-sm"
+          className="flex min-w-0 flex-col gap-4 text-sm [&_[role=alert]]:wrap-anywhere [&_[role=alert]]:text-destructive-text"
           onSubmit={(event) => {
             event.preventDefault();
-            submitSelection();
+            void submitSelection();
           }}
         >
           <ScheduleTimeFields
+            translate={t}
+            confirmation={
+              ru && preview.ok ? russianConfirmation(preview.at) : undefined
+            }
             custom={custom}
             disabled={busy}
             error={error}
@@ -227,10 +268,16 @@ function SendLaterPicker() {
               type="button"
               variant="outline"
             >
-              Cancel
+              {ru ? "Отмена" : "Cancel"}
             </Button>
             <Button disabled={busy || !preview.ok} type="submit">
-              {busy ? "Scheduling…" : "Schedule send"}
+              {busy
+                ? ru
+                  ? "Планируем…"
+                  : "Scheduling…"
+                : ru
+                  ? "Запланировать"
+                  : "Schedule send"}
             </Button>
           </div>
         </form>
@@ -247,8 +294,13 @@ const sendLater: ComposerSendMenuItem = {
   disabled: (composer) => composer.isSubmittingBlocked,
   run: ({ composer }) => {
     if (!openSendLater(composer)) {
-      toast.error("Nothing to schedule", {
-        description: "Type a message first, then choose Send later.",
+      const ru =
+        typeof document !== "undefined" &&
+        document.documentElement.lang === "ru";
+      toast.error(ru ? "Нечего отправлять" : "Nothing to schedule", {
+        description: ru
+          ? "Сначала введи сообщение, затем выбери «Отправить позже»."
+          : "Type a message first, then choose Send later.",
       });
     }
   },

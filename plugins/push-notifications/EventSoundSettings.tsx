@@ -130,7 +130,7 @@ export function EventSoundSettings() {
         </p>
       ) : null}
       {sounds ? (
-        <div className="divide-y divide-border rounded-lg border border-border bg-card px-4 py-3.5">
+        <div className="divide-y divide-border">
           {pushNotificationKindSchema.options.map((kind) => {
             const row = rows[kind];
             const title = row[language];
@@ -156,7 +156,7 @@ export function EventSoundSettings() {
                         variant="outline"
                         size="sm"
                         className={`${COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS} w-32 justify-between`}
-                        aria-label={title}
+                        aria-label={`${title} – ${labels[sound][language]}`}
                         disabled={save.pendingInputs.some(
                           (input) => input.kind === kind,
                         )}
@@ -227,7 +227,7 @@ export function EventSoundSettings() {
       {query.error ? (
         <div
           role="alert"
-          className="flex items-center gap-2 text-xs text-destructive"
+          className="flex flex-wrap items-center gap-2 text-xs text-destructive-text"
         >
           {ru ? "Не удалось загрузить звуки." : "Could not load sounds."}
           <Button
@@ -241,17 +241,17 @@ export function EventSoundSettings() {
         </div>
       ) : null}
       {save.error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {ru
             ? "Не удалось сохранить звук. Выбери его ещё раз."
             : "Could not save the sound. Select it again."}
         </p>
       ) : null}
       {preview.failed ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {ru
-            ? "Не удалось воспроизвести звук на этом устройстве."
-            : "Could not play the sound on this device."}
+            ? "Не удалось воспроизвести звук. Проверь настройки звука на устройстве и повтори попытку."
+            : "Could not play the sound. Check your device’s audio settings and try again."}
         </p>
       ) : null}
     </div>

@@ -427,6 +427,19 @@ describe("provider usage footer disclosure", () => {
     expect(
       slot.container.querySelector("[data-provider-usage-tone]"),
     ).toBeNull();
+    poolCodexTab.focus();
+    fireEvent.keyDown(poolCodexTab, { key: "End" });
+    expect(document.activeElement).toBe(
+      slot.getByRole("tab", { name: "Claude Code" }),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(document.activeElement).toBe(
+      slot.getByRole("tab", { name: "All accounts" }),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(poolCodexTab);
+    expect(poolCodexTab.getAttribute("aria-selected")).toBe("true");
+    expect(slot.getByRole("tabpanel").tabIndex).toBe(0);
     fireEvent.click(poolCodexTab);
     expect(
       poolCodexTab.querySelector("[data-provider-logo*='/codex/']"),
@@ -735,4 +748,39 @@ it("показывает уведомление из фонового треда
     windowLabel: "Five-hour limit",
   });
   expect(panel.getByText("Five-hour limit reached")).toBeTruthy();
+});
+
+it("показывает лимит и доступные действия на языке интерфейса", async () => {
+  const app = await loadPluginApp(() => import("./app"));
+  const overlay = app.appOverlays.find(
+    ({ id }) => id === "limit-notifications",
+  )!;
+  const disclosure = app.experimentalSidebarFooterItems[0]!;
+  if (disclosure.kind !== "disclosure") throw new Error("Нет панели квот");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ok: true, result: { machines: [] } })),
+  );
+  const context = { uiPreferences: { "appearance.language": "ru" as const } };
+  const listener = renderSlot(overlay, {}, context);
+  const panel = renderSlot(disclosure, { dismiss: vi.fn() }, context);
+  await listener.behavior.emitRealtime("limit-reached", {
+    id: 25,
+    providerId: "agent",
+    windowLabel: "Weekly limit",
+    usedPercent: 100,
+    blocked: true,
+    resetsAt: Date.now() + 60_000,
+    retryAt: null,
+  });
+  expect(panel.getByText("Исчерпан лимит за неделю")).toBeTruthy();
+  expect(
+    panel
+      .getByRole("meter", { name: "Использовано квоты" })
+      .getAttribute("value"),
+  ).toBe("100");
+  expect(panel.getByRole("button", { name: "Посмотреть лимиты" })).toBeTruthy();
+  expect(
+    panel.getByRole("button", { name: "Закрыть уведомление о лимите" }),
+  ).toBeTruthy();
 });

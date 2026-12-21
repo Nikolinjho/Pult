@@ -206,7 +206,7 @@ function CodexMcpElicitation({
           {payload.kind === "computer_use" &&
           (payload.riskLevel === "high" || payload.warning !== null) ? (
             <div
-              className={`flex min-w-0 gap-2 rounded-md border px-2.5 py-2 text-xs ${payload.riskLevel === "high" ? "border-surface-destructive-border bg-surface-destructive text-destructive-text" : "border-border bg-surface-raised text-muted-foreground"}`}
+              className={`flex min-w-0 gap-2 rounded-md px-2.5 py-2 text-xs ${payload.riskLevel === "high" ? "border-l-2 border-destructive bg-surface-destructive text-destructive-text" : "bg-surface-raised text-muted-foreground"}`}
             >
               <Icon
                 name="AlertTriangle"
@@ -235,7 +235,7 @@ function CodexMcpElicitation({
                     className="size-9 object-contain"
                   />
                 ) : (
-                  <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-surface-raised text-muted-foreground">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-surface-raised text-muted-foreground">
                     <Icon name="AppWindow" aria-hidden className="size-4" />
                   </span>
                 )}
@@ -246,15 +246,17 @@ function CodexMcpElicitation({
                 />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="wrap-anywhere text-sm font-medium text-foreground">
                   {payload.app.name}
                 </p>
                 <p className="flex min-w-0 gap-1 text-xs text-muted-foreground">
                   <span className="shrink-0">Computer Use</span>
                   <span aria-hidden>·</span>
-                  <span className="truncate">{payload.app.id}</span>
+                  <span className="min-w-0 wrap-anywhere">
+                    {payload.app.id}
+                  </span>
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="wrap-anywhere text-xs text-muted-foreground">
                   Requested by MCP server{" "}
                   <span className="font-mono">{payload.serverName}</span>
                 </p>
@@ -262,11 +264,11 @@ function CodexMcpElicitation({
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised text-muted-foreground">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-raised text-muted-foreground">
                 <Icon name="Plug02" aria-hidden className="size-4" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="wrap-anywhere text-sm font-medium text-foreground">
                   {payload.serverName}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -319,7 +321,7 @@ function CodexMcpElicitation({
             </fieldset>
           ) : payload.kind === "url" ? (
             <div className="space-y-2">
-              <div className="flex min-w-0 items-start gap-2 rounded-md border border-border bg-surface-raised px-2.5 py-2">
+              <div className="flex min-w-0 items-start gap-2 rounded-md bg-surface-raised px-2.5 py-2">
                 <Icon
                   name="Globe"
                   className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
@@ -344,7 +346,7 @@ function CodexMcpElicitation({
               ) : null}
             </div>
           ) : payload.kind === "tool_approval" ? (
-            <div className="min-w-0 space-y-2 rounded-md border border-border bg-surface-raised px-2.5 py-2 text-xs">
+            <div className="min-w-0 space-y-2 rounded-md bg-surface-raised px-2.5 py-2 text-xs">
               {payload.toolName !== null ? (
                 <p className="break-words font-mono font-medium text-foreground">
                   {payload.toolName}

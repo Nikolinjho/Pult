@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { useTranslate } from "@/lib/i18n";
 import { ExpandableLine } from "@/components/ui/expandable-line.js";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
@@ -40,6 +41,7 @@ export function PendingInteractionShell({
   children,
   testId,
 }: PendingInteractionShellProps) {
+  const t = useTranslate();
   const inline = useContext(InlinePendingInteractionContext);
   const [isExpanded, setIsExpanded] = useState(expandedByDefault);
   const [previousExpandedByDefault, setPreviousExpandedByDefault] =
@@ -75,14 +77,14 @@ export function PendingInteractionShell({
       type="button"
       aria-controls={contentId}
       aria-expanded={isExpanded}
-      aria-label={isExpanded ? "Hide details" : "Show details"}
+      aria-label={t(isExpanded ? "Hide details" : "Show details")}
       onClick={handleToggle}
       className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       <Icon
         name="ChevronDown"
         className={cn(
-          "size-3.5 transition-transform duration-200",
+          "size-3.5 transition-transform duration-200 motion-reduce:transition-none",
           isExpanded ? "rotate-180" : undefined,
         )}
       />
@@ -95,7 +97,7 @@ export function PendingInteractionShell({
       className={
         inline || isExpanded
           ? cn(
-              "rounded-md border border-surface-destructive-border bg-surface-destructive px-2 py-1 text-xs text-destructive-text",
+              "rounded-md bg-surface-destructive px-2 py-1 text-xs text-destructive-text",
               inline ? "mt-1.5" : "mx-3 mb-3",
             )
           : "sr-only"
@@ -240,10 +242,8 @@ function AttentionDot({ hasError }: { hasError: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "size-2 shrink-0 rounded-full ring-[3px]",
-        hasError
-          ? "bg-destructive-text ring-surface-destructive"
-          : "bg-attention ring-surface-attention",
+        "size-2 shrink-0 rounded-full",
+        hasError ? "bg-destructive-text" : "bg-attention",
       )}
     />
   );

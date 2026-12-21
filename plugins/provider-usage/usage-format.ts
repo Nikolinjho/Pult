@@ -1,5 +1,11 @@
 import type { UsageWindow } from "./usage-schema.js";
 
+export function formatUsagePercent(value: number, ru: boolean) {
+  return (
+    value.toLocaleString(ru ? "ru" : "en", { maximumFractionDigits: 2 }) + "%"
+  );
+}
+
 export function formatMeasurementTime(time: number, ru: boolean) {
   return new Date(time).toLocaleString(ru ? "ru" : "en", {
     day: "numeric",
@@ -35,7 +41,7 @@ export function formatUsageReset(
   if (Number.isNaN(reset.getTime())) return null;
   const diffMs = reset.getTime() - Date.now();
   if (diffMs <= 0) return ru ? "Лимит сбрасывается" : "Resetting now";
-  const minutes = Math.round(diffMs / 60_000);
+  const minutes = Math.ceil(diffMs / 60_000);
   if (minutes < 60)
     return ru ? `Сброс через ${minutes} мин` : `Resets in ${minutes} min`;
   const hours = Math.floor(minutes / 60);
@@ -64,8 +70,9 @@ export function formatUsageReset(
 export function formatUsdCents(
   cents: number,
   alwaysShowCents: boolean,
+  ru = false,
 ): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(ru ? "ru" : "en", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: alwaysShowCents || cents % 100 !== 0 ? 2 : 0,

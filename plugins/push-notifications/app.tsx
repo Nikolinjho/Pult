@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   definePluginApp,
+  experimental_useUiPreference,
+  useRealtimeConnectionState,
   usePultNavigate,
   usePultContext,
   useRealtime,
@@ -20,6 +22,7 @@ import {
   createClientDelivery,
   notificationPermission,
 } from "./client.js";
+import { Button } from "@/components/ui/button";
 import { EventSoundSettings } from "./EventSoundSettings.js";
 import { notificationsThreadAction } from "./notificationsAction.js";
 
@@ -85,38 +88,72 @@ function NotificationDelivery() {
 
 function NotificationSettings() {
   const rpc = useRpc<typeof pushNotificationsRpcContract>();
-  const { values } = useSettings();
+  const { values, isLoading } = useSettings();
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const connection = useRealtimeConnectionState();
   const channel = clientChannel();
   const [permission, setPermission] = useState(notificationPermission);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [result, setResult] = useState<
+    "permission-error" | "test-error" | "sent" | null
+  >(null);
   useEffect(() => {
-    const refresh = () => setPermission(notificationPermission());
+    const refresh = () => {
+      const current = notificationPermission();
+      if (current !== permission) {
+        setPermission(current);
+        setResult(null);
+      }
+    };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [permission]);
   if (channel === null) return null;
-  const enabled = values?.[`${channel}Enabled`] === true;
-  const status =
-    permission === "unsupported"
-      ? "System notifications are unavailable here. Use a supported browser over HTTPS or localhost."
-      : permission === "denied"
-        ? "Notifications are blocked. Allow them in your browser or system notification settings, then return here."
-        : permission === "granted"
-          ? "Notifications allowed. Your system notification settings also apply."
-          : "Allow notifications on this device to receive thread updates.";
+  if (isLoading) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {ru
+          ? "Загрузка настроек уведомлений…"
+          : "Loading notification settings…"}
+      </p>
+    );
+  }
+  if (values === undefined) {
+    return (
+      <p role="alert" className="text-sm text-destructive-text">
+        {ru
+          ? "Настройки уведомлений недоступны. Проверь подключение и открой настройки снова."
+          : "Notification settings are unavailable. Check your connection and reopen settings."}
+      </p>
+    );
+  }
+  const enabled = values[`${channel}Enabled`] === true;
+  const status = {
+    unsupported: ru
+      ? "Системные уведомления недоступны. Открой Pult в браузере с поддержкой уведомлений через HTTPS или localhost."
+      : "System notifications are unavailable here. Use a supported browser over HTTPS or localhost.",
+    denied: ru
+      ? "Уведомления заблокированы. Разреши их в браузере или системных настройках и вернись сюда."
+      : "Notifications are blocked. Allow them in your browser or system notification settings, then return here.",
+    granted: ru
+      ? "Уведомления разрешены. Системные настройки тоже действуют."
+      : "Notifications allowed. Your system notification settings also apply.",
+    default: ru
+      ? "Разреши уведомления на этом устройстве, чтобы получать обновления тредов."
+      : "Allow notifications on this device to receive thread updates.",
+  }[permission];
 
   async function requestPermission() {
     setBusy(true);
-    setMessage(null);
+    setResult(null);
     try {
       setPermission(await Notification.requestPermission());
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+    } catch {
+      setResult("permission-error");
     } finally {
       setBusy(false);
     }
@@ -125,14 +162,12 @@ function NotificationSettings() {
   async function testNotification() {
     if (channel === null) return;
     setBusy(true);
-    setMessage(null);
+    setResult(null);
     try {
       await rpc.call("notifications.test", { channel });
-      setMessage(
-        `Test sent to connected ${channel} clients with notification permission.`,
-      );
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setResult("sent");
+    } catch {
+      setResult("test-error");
     } finally {
       setBusy(false);
     }
@@ -143,40 +178,71 @@ function NotificationSettings() {
       <p className="text-muted-foreground" role="status">
         {status}
       </p>
-      {permission === "default" ? (
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-2 disabled:opacity-50"
-          disabled={busy || !enabled}
-          onClick={() => void requestPermission()}
-        >
-          Allow notifications
-        </button>
+      {enabled && permission === "granted" && connection !== "connected" ? (
+        <p role="status" className="text-muted-foreground">
+          {ru
+            ? "Ждём подключения к серверу. Пока соединения нет, это устройство не получит уведомления."
+            : "Waiting for the server connection. This device cannot receive notifications until it connects."}
+        </p>
       ) : null}
-      {permission === "granted" ? (
-        <button
+      {permission === "default" || permission === "granted" ? (
+        <Button
           type="button"
-          className="rounded-md border border-border px-3 py-2 disabled:opacity-50"
+          variant="outline"
+          className="h-auto min-h-9 max-w-full whitespace-normal"
           disabled={busy || !enabled}
-          onClick={() => void testNotification()}
+          onClick={() =>
+            void (permission === "default"
+              ? requestPermission()
+              : testNotification())
+          }
         >
-          Send test notification
-        </button>
+          {permission === "default"
+            ? ru
+              ? "Разрешить уведомления"
+              : "Allow notifications"
+            : ru
+              ? "Отправить тестовое уведомление"
+              : "Send test notification"}
+        </Button>
       ) : null}
       {!enabled ? (
         <p className="text-muted-foreground">
-          Enable {channel} notifications above to receive updates.
+          {channel === "web"
+            ? ru
+              ? "Включи уведомления браузера в настройках выше."
+              : "Enable web notifications above to receive updates."
+            : ru
+              ? "Включи уведомления приложения в настройках выше."
+              : "Enable desktop notifications above to receive updates."}
         </p>
       ) : null}
-      {message ? (
+      {enabled && result === "sent" ? (
         <p role="status" className="text-muted-foreground">
-          {message}
+          {channel === "web"
+            ? ru
+              ? "Тест отправлен в подключённые браузеры, где разрешены уведомления."
+              : "Test sent to connected browsers with notification permission."
+            : ru
+              ? "Тест отправлен в подключённые приложения, где разрешены уведомления."
+              : "Test sent to connected desktop apps with notification permission."}
+        </p>
+      ) : null}
+      {enabled && (result === "permission-error" || result === "test-error") ? (
+        <p role="alert" className="text-destructive-text">
+          {result === "permission-error"
+            ? ru
+              ? "Не удалось запросить разрешение. Проверь настройки уведомлений на устройстве и повтори попытку."
+              : "Could not request permission. Check this device’s notification settings and try again."
+            : ru
+              ? "Не удалось отправить тестовое уведомление. Проверь подключение и повтори отправку."
+              : "Could not send the test notification. Check your connection and try again."}
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        Channel settings apply to this Pult server. Each browser needs
-        permission. Click a notification to open its thread. On a Mac, answer
-        approvals and single questions from the desktop notification.
+        {ru
+          ? "Настройки каналов действуют на этом сервере Pult. Каждому браузеру нужно отдельное разрешение. Нажми на уведомление, чтобы открыть тред. На Mac можно подтвердить действие или ответить на одиночный вопрос прямо в уведомлении."
+          : "Channel settings apply to this Pult server. Each browser needs permission. Select a notification to open its thread. On a Mac, answer approvals and single questions from the desktop notification."}
       </p>
     </div>
   );
@@ -190,7 +256,8 @@ export default definePluginApp((app) => {
   app.slots.settingsSection({
     id: "device",
     title: "Notifications on this device",
-    description: "Allow notifications or send a test notification to this browser or desktop app.",
+    description:
+      "Allow notifications or send a test notification to this browser or desktop app.",
     component: NotificationSettings,
   });
   app.slots.settingsSection({

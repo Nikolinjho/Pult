@@ -98,6 +98,8 @@ describe("История запусков", () => {
     const chart = within(
       await screen.findByRole("group", { name: "Время последних запусков" }),
     );
+    expect(screen.getByRole("img", { name: "Расписание" })).toBeTruthy();
+    expect(screen.getByText("В 09:00 UTC")).toBeTruthy();
     const [first, latest] = chart.getAllByRole("button");
     expect([first.textContent, latest.textContent]).toEqual(["14", "15"]);
     expect(latest.getAttribute("aria-pressed")).toBe("true");
@@ -148,6 +150,34 @@ describe("История запусков", () => {
     expect(active.getAttribute("aria-label")).not.toContain("Execution");
     fireEvent.click(active);
     expect(chart.getByText(/Running/)).toBeTruthy();
+  });
+
+  it("сохраняет статус запуска при неверном времени старта и показывает причину пропуска целиком", async () => {
+    const reason = "queue-" + "x".repeat(150);
+    history(() => ({
+      runs: [
+        run("live", { status: "running", startedAt: 1e17, finishedAt: null }),
+        run("skipped", {
+          status: "skipped",
+          skipReason: reason,
+          threadId: null,
+        }),
+        run("finished"),
+      ],
+      nextCursor: null,
+    }));
+    const chart = within(
+      await screen.findByRole("group", { name: "Recent run timings" }),
+    );
+    expect(
+      chart.getByRole("button", {
+        name: /#3, .*Running, Time unavailable/,
+        pressed: true,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(`Skipped · ${reason}`).classList.contains("truncate"),
+    ).toBe(false);
   });
 
   it("различает смену даты, нулевую задержку и доли секунды", async () => {
@@ -253,6 +283,9 @@ describe("История запусков", () => {
       projectId: automation.projectId,
     });
     const retry = await screen.findByRole("button", { name: "Retry" });
+    const warning = screen.getByRole("alert");
+    expect(warning.textContent).toBe("Couldn’t refresh runs.");
+    expect(warning.closest(".border")).toBe(chosen.closest(".border"));
     expect(chosen.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { current: true }).textContent).toContain(
       "2s",

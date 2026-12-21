@@ -10,7 +10,7 @@ export function ViewBar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-      <div className="min-w-0 flex-1">{breadcrumb}</div>
+      <div className="min-w-0 flex-1 basis-56">{breadcrumb}</div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
@@ -31,12 +31,12 @@ export function Breadcrumb({
   return (
     <nav
       aria-label={t("Breadcrumb")}
-      className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+      className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
     >
       <button
         type="button"
         onClick={onParent}
-        className="shrink-0 underline underline-offset-2 hover:text-foreground"
+        className="min-w-0 text-left wrap-anywhere underline underline-offset-2 hover:text-foreground"
       >
         {parent}
       </button>
@@ -45,7 +45,7 @@ export function Breadcrumb({
           › {entry}
         </span>
       ))}
-      <span className="min-w-0 truncate font-medium text-foreground">
+      <span className="min-w-0 font-medium wrap-anywhere text-foreground">
         › {current}
       </span>
     </nav>

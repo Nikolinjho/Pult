@@ -20,6 +20,7 @@ import {
 } from "@pult/shared-ui/tooltip";
 import { FilePreview } from "@/components/secondary-panel/FilePreview.js";
 import { ProvenancePill } from "@/components/tools/ProvenancePill";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import { useClipboardCopy } from "@/lib/clipboard";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing";
 
@@ -37,6 +38,7 @@ type SkillDetailContentState =
 interface SkillDetailViewProps {
   leading?: ReactNode;
   title: string;
+  description?: string | null;
   path: string;
   pathHref?: string;
   titleBadge?: SkillDetailTitleBadge;
@@ -51,9 +53,10 @@ interface SkillDetailViewProps {
 }
 
 function SkillPath({ path, href }: { path: string; href?: string }) {
+  const ru = useLanguage() === "ru";
   const { copied, copy } = useClipboardCopy({
     text: path,
-    errorMessage: "Failed to copy path.",
+    errorMessage: ru ? "Не удалось скопировать путь." : "Failed to copy path.",
   });
   const displayPath = formatHomePathForDisplay(path);
 
@@ -66,7 +69,11 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
               href={href}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Open ${path} in a new tab`}
+              aria-label={
+                ru
+                  ? `Открыть ${path} в новой вкладке`
+                  : `Open ${path} in a new tab`
+              }
               className="group -ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <span className="truncate font-mono">{displayPath}</span>
@@ -79,7 +86,11 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
           ) : (
             <button
               type="button"
-              aria-label={`Copy skill path: ${path}`}
+              aria-label={
+                ru
+                  ? `Скопировать путь к навыку: ${path}`
+                  : `Copy skill path: ${path}`
+              }
               onClick={() => void copy()}
               className="group -ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
@@ -95,8 +106,19 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
             </button>
           )}
         </TooltipTrigger>
-        <TooltipContent>
-          {href ? "Open on skills.sh" : copied ? "Copied" : "Copy path"}
+        <TooltipContent className="max-w-sm [overflow-wrap:anywhere]">
+          <span className="block font-mono">{path}</span>
+          {ru
+            ? href
+              ? "Открыть на skills.sh"
+              : copied
+                ? "Скопировано"
+                : "Скопировать путь"
+            : href
+              ? "Open on skills.sh"
+              : copied
+                ? "Copied"
+                : "Copy path"}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -117,18 +139,21 @@ function SkillFileList({
   onSelectFile: (path: string) => void;
 }) {
   return (
-    <ResourceDetailCollection className="max-h-48 overflow-auto">
+    <ResourceDetailCollection className="max-h-48 overflow-auto overscroll-contain">
       {files.map((path) => (
         <button
           key={path}
           type="button"
           aria-pressed={path === selectedPath}
           onClick={() => onSelectFile(path)}
-          className="flex w-full min-w-0 items-center px-3 py-2 text-left font-mono text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground aria-pressed:bg-surface-recessed/45 aria-pressed:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+          className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-start font-mono text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground aria-pressed:bg-surface-recessed/45 aria-pressed:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             {formatHomePathForDisplay(path)}
           </span>
+          {path === selectedPath ? (
+            <Icon name="Check" className="size-3.5 shrink-0" aria-hidden />
+          ) : null}
         </button>
       ))}
     </ResourceDetailCollection>
@@ -180,11 +205,14 @@ function ScrollingSkillContent({
   const [visibleChunkCount, setVisibleChunkCount] = useState(1);
   const shownChunks = chunks.slice(0, visibleChunkCount);
   return (
-    <ResourceDetailPanel surface="recessed" className="shadow-none">
+    <ResourceDetailPanel surface="flat">
       <div
+        role="region"
+        aria-label={formatHomePathForDisplay(path)}
+        tabIndex={0}
         data-skill-content-viewport
         data-infinite-scroll-root
-        className="max-h-[60dvh] overflow-y-auto overscroll-contain"
+        className="max-h-[60dvh] overflow-y-auto overscroll-contain rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {shownChunks.map((chunk, index) => (
           <FilePreview
@@ -220,6 +248,7 @@ function ScrollingSkillContent({
 export function SkillDetailView({
   leading,
   title,
+  description,
   path,
   pathHref,
   titleBadge,
@@ -232,6 +261,8 @@ export function SkillDetailView({
   footer,
   markdownLinkRouting,
 }: SkillDetailViewProps) {
+  const t = useTranslate();
+  const ru = useLanguage() === "ru";
   const directoryPath = getSkillDirectoryPath(path);
   const selectedDisplayPath = formatHomePathForDisplay(selectedPath);
   const selectedFileIsMarkdown = selectedPath.toLowerCase().endsWith(".md");
@@ -253,8 +284,16 @@ export function SkillDetailView({
       actions={headerActions}
     >
       <ResourceDetailStack>
+        {description ? (
+          <section
+            data-resource-detail-section="overview"
+            className="max-w-prose text-sm leading-normal text-muted-foreground [overflow-wrap:anywhere]"
+          >
+            {description}
+          </section>
+        ) : null}
         {files.length > 1 ? (
-          <ResourceDetailIncludesSection label="Files">
+          <ResourceDetailIncludesSection label={t("Files")}>
             <SkillFileList
               files={files}
               selectedPath={selectedPath}
@@ -263,13 +302,18 @@ export function SkillDetailView({
           </ResourceDetailIncludesSection>
         ) : null}
 
-        <ResourceDefinitionSection label={selectedDisplayPath}>
+        <ResourceDefinitionSection
+          label={selectedDisplayPath}
+          className="[overflow-wrap:anywhere]"
+        >
           {contentState.kind === "loading" ? (
             <ResourceDetailPanel
               surface="recessed"
               className="px-3 py-10 text-center text-sm text-muted-foreground"
             >
-              Loading {selectedDisplayPath}…
+              {ru
+                ? `Загрузка ${selectedDisplayPath}…`
+                : `Loading ${selectedDisplayPath}…`}
             </ResourceDetailPanel>
           ) : contentState.kind === "error" ? (
             <ResourceDetailPanel
@@ -294,7 +338,7 @@ export function SkillDetailView({
                 className="mt-3"
                 onClick={contentState.onRetry}
               >
-                Retry
+                {t("Retry")}
               </Button>
             </ResourceDetailPanel>
           ) : (

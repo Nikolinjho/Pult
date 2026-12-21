@@ -4,9 +4,10 @@ import { Toggle } from "@/components/ui/toggle";
 import { Icon } from "@/components/ui/icon";
 import { experimental_ProviderIcon as ProviderIcon } from "@pult/plugin-sdk/app";
 import { compareAccounts, type Comparison } from "./usage-comparison.js";
-import { formatResetCountdown } from "./usage-format.js";
+import { formatResetCountdown, formatUsagePercent } from "./usage-format.js";
 import { useRussian } from "./usage-language.js";
 import { UsageMeter, StaleUsage } from "./usage-meter.js";
+import { usageErrorMessage } from "./usage-feedback.js";
 import { HistoryContent } from "./UsageHistory.js";
 import type { UsageProvider } from "./usage-schema.js";
 
@@ -34,10 +35,16 @@ export function AccountComparison({
           (window) => window.kind === kind && window.model === null,
         ),
     );
-  if (accounts.length < 2 || (!has("five-hour") && !has("weekly")))
-    return children;
+  const fiveHour = has("five-hour");
+  const weekly = has("weekly");
+  if (accounts.length < 2 || (!fiveHour && !weekly)) return children;
   const provider = accounts[0]!;
-  const selected = period ?? (has("five-hour") ? "five-hour" : "weekly");
+  const selected =
+    period === "all" || (period === "weekly" && weekly)
+      ? period
+      : fiveHour
+        ? "five-hour"
+        : "weekly";
   const rows =
     selected === "all"
       ? []
@@ -45,7 +52,7 @@ export function AccountComparison({
   return (
     <div className="space-y-2 py-3.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-medium">
+        <h3 className="flex min-w-0 items-center gap-2 wrap-anywhere text-sm font-medium">
           <ProviderIcon
             providerKind="agent"
             provider={{ ...provider, id: provider.providerId }}
@@ -70,12 +77,16 @@ export function AccountComparison({
             }
           }}
         >
-          <ToggleGroupItem className="text-xs" value="five-hour">
-            {ru ? "5 часов" : "5 hours"}
-          </ToggleGroupItem>
-          <ToggleGroupItem className="text-xs" value="weekly">
-            {ru ? "Неделя" : "Week"}
-          </ToggleGroupItem>
+          {fiveHour && (
+            <ToggleGroupItem className="text-xs" value="five-hour">
+              {ru ? "5 часов" : "5 hours"}
+            </ToggleGroupItem>
+          )}
+          {weekly && (
+            <ToggleGroupItem className="text-xs" value="weekly">
+              {ru ? "Неделя" : "Week"}
+            </ToggleGroupItem>
+          )}
           <ToggleGroupItem className="text-xs" value="all">
             {ru ? "Все лимиты" : "All limits"}
           </ToggleGroupItem>
@@ -164,14 +175,12 @@ export function AccountComparison({
                               name={expanded ? "ChevronDown" : "ChevronRight"}
                               className="size-3.5 shrink-0"
                             />
-                            <span className="truncate" title={name}>
+                            <span className="min-w-0 wrap-anywhere">
                               {name}
                             </span>
                           </button>
                         ) : (
-                          <span className="block truncate" title={name}>
-                            {name}
-                          </span>
+                          <span className="block wrap-anywhere">{name}</span>
                         )}
                       </th>
                       <td>
@@ -181,7 +190,9 @@ export function AccountComparison({
                               usedPercent={quota.usedPercent}
                               stale={stale}
                             />
-                            <span>{quota.usedPercent}%</span>
+                            <span>
+                              {formatUsagePercent(quota.usedPercent, ru)}
+                            </span>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">
@@ -210,7 +221,7 @@ export function AccountComparison({
                         <tr>
                           <td
                             colSpan={3}
-                            className="pb-2 text-muted-foreground"
+                            className="wrap-anywhere pb-2 text-muted-foreground"
                           >
                             {usage.status === "expired"
                               ? ru
@@ -220,7 +231,7 @@ export function AccountComparison({
                                 ? ru
                                   ? "Войди в аккаунт."
                                   : account.signInHint
-                                : usage.message}
+                                : usageErrorMessage(usage.message, ru)}
                           </td>
                         </tr>
                       )}

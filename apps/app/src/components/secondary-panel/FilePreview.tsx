@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
 import {
@@ -247,7 +248,7 @@ const IFRAME_LOADING_INDICATOR_DELAY_MS = 160;
 const FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS =
   "h-5 w-5 rounded-sm p-0 [&_[data-icon-root]]:size-3 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9 max-md:pointer-coarse:[&_[data-icon-root]]:size-5";
 const FILE_PREVIEW_VIEW_MODE_BUTTON_CLASS =
-  "h-5 rounded-sm px-2 text-muted-foreground max-md:pointer-coarse:h-9";
+  "h-6 rounded-sm px-2 text-muted-foreground max-md:pointer-coarse:h-9";
 
 function getFilePreviewExternalUrl(state: FilePreviewState): string | null {
   if (state.kind === "html") {
@@ -836,6 +837,7 @@ function FilePreviewHeader({
   viewMode,
   onViewModeChange,
 }: FilePreviewHeaderProps) {
+  const t = useTranslate();
   const openShortcut = useAppCommandShortcut("workspace.openPreferred");
   const { ref: headerRef, width } = useElementWidth();
   const isCompactViewport = useIsCompactViewport();
@@ -993,8 +995,8 @@ function FilePreviewHeader({
           {toggleKind !== null ? (
             <div
               className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-border p-0.5"
-              role="tablist"
-              aria-label={getToggleAriaLabel(toggleKind)}
+              role="group"
+              aria-label={t(getToggleAriaLabel(toggleKind))}
             >
               <Button
                 type="button"
@@ -1007,7 +1009,7 @@ function FilePreviewHeader({
                 onClick={() => onViewModeChange("preview")}
                 aria-pressed={viewMode === "preview"}
               >
-                Preview
+                {t("Preview")}
               </Button>
               <Button
                 type="button"
@@ -1020,7 +1022,7 @@ function FilePreviewHeader({
                 onClick={() => onViewModeChange("source")}
                 aria-pressed={viewMode === "source"}
               >
-                Raw
+                {t("Raw")}
               </Button>
             </div>
           ) : null}

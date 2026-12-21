@@ -194,3 +194,63 @@ it("убирает штриховку и предупреждение тольк
   expect(stripes()).toHaveLength(0);
   expect(slot.queryByText("Устаревший замер")).toBeNull();
 });
+
+it("согласует проценты в сравнении и истории, оставляет одну рамку и реагирует на End", async () => {
+  const history = vi.fn(async () => ({
+    samples: [45, 81.5].map((usedPercent, i) => ({
+      usedPercent,
+      observedAt: now + i * 60_000,
+      resetsAt: null,
+      gapBefore: false,
+      resetBefore: false,
+    })),
+  }));
+  const slot = await settings(
+    [account("North", 81.5, 50, 5), account("West", 81, 50, 10)],
+    "ru",
+    history,
+  );
+  expect(slot.getByText("81,5%")).toBeTruthy();
+  fireEvent.click(
+    slot.getByRole("button", { name: "История расхода · North" }),
+  );
+  const chart = await slot.findByRole("slider");
+  chart.focus();
+  fireEvent.keyDown(chart, { key: "Home" });
+  expect(chart.getAttribute("aria-valuenow")).toBe("1");
+  fireEvent.keyDown(chart, { key: "End" });
+  expect(chart.getAttribute("aria-valuetext")).toContain("81,5%");
+  expect(document.activeElement).toBe(chart);
+  expect(
+    chart.closest(".border")?.parentElement?.closest(".border"),
+  ).toBeNull();
+});
+
+it("показывает только доступный период и все лимиты", async () => {
+  const slot = await settings(
+    [account("North", null, 37, 5), account("West", null, 15, 12)],
+    "en",
+  );
+  expect(slot.queryByText("5 hours")).toBeNull();
+  expect(slot.getByText("37%")).toBeTruthy();
+  expect(slot.getByText("All limits")).toBeTruthy();
+});
+
+it("показывает повторную загрузку после ошибки источника без вымышленных замеров", async () => {
+  const failed = account("North", null, 15, 12);
+  failed.usage = { status: "error", message: "Usage could not be refreshed." };
+  const providers = [failed];
+  const slot = await settings(providers, "ru");
+  expect(
+    slot.getByText("Не удалось получить данные. Обнови квоты."),
+  ).toBeTruthy();
+  expect(slot.queryByText("Устаревший замер")).toBeNull();
+  const refresh = slot.getByRole("button", { name: "Обновить квоты" });
+  expect(refresh.textContent).toContain("Обновить");
+  providers[0] = account("North", 14, 15, 12);
+  fireEvent.click(refresh);
+  expect(await slot.findByText("Использовано 14%")).toBeTruthy();
+  expect(
+    slot.queryByText("Не удалось получить данные. Обнови квоты."),
+  ).toBeNull();
+});

@@ -150,7 +150,7 @@ function QuestionOptionRow({
 function QuestionOptionPreview({ preview }: { preview: string }) {
   return (
     <pre
-      className="mx-2.5 mb-1 mt-1 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-surface-raised px-2.5 py-2 font-mono text-xs leading-relaxed text-foreground"
+      className="mx-2.5 mb-1 mt-1 overflow-auto overscroll-contain whitespace-pre-wrap wrap-anywhere rounded-md bg-surface-raised px-2.5 py-2 font-mono text-xs leading-relaxed text-foreground"
       style={{ maxHeight: `${PREVIEW_MAX_HEIGHT}px` }}
     >
       {preview}

@@ -529,6 +529,11 @@ describe("EnvironmentPickerUI", () => {
       button: 0,
     });
     const item = screen.getByRole("option", { name: /Reuse existing/u });
+    expect(
+      screen
+        .getByRole("listbox")
+        .querySelector('[role="separator"]:not([aria-hidden="true"])'),
+    ).toBeNull();
     expect(item.getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(item);
     expect(onSelectReuse).toHaveBeenCalledTimes(1);
@@ -611,7 +616,12 @@ describe("EnvironmentPickerUI multi-machine menu", () => {
 
   const machineSources: readonly ProjectSource[] = [
     { ...sources[0]!, id: "src_local", hostId: thisMachine.id, path: "~/pult" },
-    { ...sources[0]!, id: "src_studio", hostId: studio.id, path: "~/code/pult" },
+    {
+      ...sources[0]!,
+      id: "src_studio",
+      hostId: studio.id,
+      path: "~/code/pult",
+    },
   ];
 
   function renderMachineMenu(overrides?: {

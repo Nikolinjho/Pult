@@ -86,7 +86,7 @@ export function MergeRequestList({
                   <Icon
                     name="ChevronDown"
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform",
+                      "size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
                       !olderOpen && "-rotate-90",
                     )}
                   />
@@ -120,15 +120,21 @@ export function MergeRequestList({
               <Icon
                 name="ChevronDown"
                 className={cn(
-                  "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
                   isCollapsed && "-rotate-90",
                 )}
               />
-              <span className="shrink-0 truncate text-sm font-medium text-foreground">
+              <span
+                className="min-w-0 truncate text-sm font-medium text-foreground"
+                title={group.name}
+              >
                 {group.name}
               </span>
               {group.projectPath !== null ? (
-                <span className="min-w-0 truncate text-xs text-subtle-foreground">
+                <span
+                  className="min-w-0 truncate text-xs text-subtle-foreground"
+                  title={group.projectPath}
+                >
                   {group.projectPath}
                 </span>
               ) : null}
@@ -197,13 +203,14 @@ function MergeRequestRow({
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
         if (isNonImeKey(event, "Enter") || isNonImeKey(event, " ")) {
           event.preventDefault();
           onSelect();
         }
       }}
       className={cn(
-        "grid cursor-pointer grid-cols-[1fr_auto] gap-3 border-b border-border py-2 pr-3 outline-none focus-visible:bg-state-hover",
+        "grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border py-2 pr-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         application === null ? "pl-8" : "pl-4",
         selected ? "bg-state-active" : "hover:bg-state-hover",
       )}

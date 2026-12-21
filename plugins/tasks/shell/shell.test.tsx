@@ -525,6 +525,124 @@ describe("tasks app shell", () => {
     await slot.findByText("Recovered after failure");
   });
 
+  it.each([
+    [
+      "ru",
+      "Добавить подзадачу",
+      "Название подзадачи",
+      "Название задачи",
+      "Описание задачи",
+    ],
+    ["en", "Add sub-task", "Sub-task title", "Task title", "Task description"],
+  ] as const)(
+    "создаёт подзадачу кнопкой и возвращает фокус после отмены (%s)",
+    async (language, add, title, taskTitle, description) => {
+      const task = makeTask({ projectId: PROJECT_ID });
+      const createTask = vi.fn(() => ({ ok: true, task }));
+      const slot = renderSlot(
+        tasksRegistration,
+        { subPath: `task/${task.key}` },
+        {
+          uiPreferences: { "appearance.language": language },
+          rpc: seededRpc({
+            getTaskByKey: () => ({ task }),
+            listLabels: () => ({ labels: [] }),
+            createTask,
+          }),
+        },
+      );
+      const trigger = await slot.findByRole("button", { name: add });
+      expect(slot.getByRole("textbox", { name: taskTitle })).toBeDefined();
+      expect(
+        await slot.findByRole("textbox", { name: description }),
+      ).toBeDefined();
+      fireEvent.click(trigger);
+      const input = slot.getByRole("textbox", { name: title });
+      fireEvent.change(input, { target: { value: "  Форма  " } });
+      fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+      expect(createTask).not.toHaveBeenCalled();
+      fireEvent.click(trigger);
+      await waitFor(() => expect(input).toBe(document.activeElement));
+      expect(createTask).toHaveBeenCalledTimes(1);
+      expect(slot.inspection.rpcCalls).toContainEqual({
+        method: "createTask",
+        input: {
+          projectId: PROJECT_ID,
+          title: "Форма",
+          parentTaskId: task.id,
+          status: "todo",
+        },
+      });
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(document.activeElement).toBe(trigger);
+      expect(slot.inspection.navigateCalls).toEqual([]);
+    },
+  );
+
+  it("переводит фокус к подзадаче и учитывает настройку уменьшения движения", async () => {
+    const match = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...match(query),
+      matches: query === "(prefers-reduced-motion: reduce)",
+    }));
+    const task = makeTask({ projectId: PROJECT_ID });
+    const child = makeTask({
+      id: "01HZZZZZZZZZZZZZZZZZZZZZT2",
+      key: "TSK-2",
+      title: "Вкладка",
+      parentTaskId: task.id,
+    });
+    const slot = renderSlot(
+      tasksRegistration,
+      { subPath: `task/${task.key}` },
+      {
+        rpc: seededRpc({
+          getTaskByKey: () => ({ task }),
+          listLabels: () => ({ labels: [] }),
+          listAllTasks: () => ({ tasks: [child] }),
+        }),
+      },
+    );
+    const row = await slot.findByRole("button", {
+      name: "Open TSK-2: Вкладка",
+    });
+    const scroll = vi.fn();
+    Object.defineProperty(row.closest("section"), "scrollIntoView", {
+      value: scroll,
+    });
+    fireEvent.click(slot.getByRole("button", { name: "0/1 sub-tasks" }));
+    expect(document.activeElement).toBe(row);
+    expect(scroll).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "instant" }),
+    );
+    fireEvent.click(row);
+    expect(slot.navigateCalls).toContainEqual({
+      method: "toPluginPanel",
+      path: "tasks",
+      options: { subPath: "task/TSK-2" },
+    });
+  });
+
+  it("не предлагает создавать третий уровень вложенности", async () => {
+    const task = makeTask({
+      projectId: PROJECT_ID,
+      parentTaskId: "01HZZZZZZZZZZZZZZZZZZZZZT2",
+    });
+    const slot = renderSlot(
+      tasksRegistration,
+      { subPath: `task/${task.key}` },
+      {
+        rpc: seededRpc({
+          getTaskByKey: () => ({ task }),
+          getTask: () => ({ task: null }),
+          listLabels: () => ({ labels: [] }),
+        }),
+      },
+    );
+    await slot.findByRole("textbox", { name: "Task title" });
+    expect(slot.queryByRole("button", { name: "Add sub-task" })).toBeNull();
+  });
+
   it("resyncs an open task detail after reconnect", async () => {
     let title = "Stale detail title";
     const task = {

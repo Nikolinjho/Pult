@@ -61,6 +61,7 @@ export function MergeRequestBadge({
   others?: number;
 }) {
   const [hovered, setHovered] = useState(false);
+  const state = MERGE_REQUEST_STATE_DISPLAY[mergeRequest.state];
   const glyph = mergeRequestGlyph(mergeRequest);
   const counts = mergeRequestCounts(mergeRequest);
   const badge = (
@@ -75,10 +76,9 @@ export function MergeRequestBadge({
       className="flex shrink-0 items-center gap-1 text-xs leading-3.5 tabular-nums"
       onPointerEnter={hovered ? undefined : () => setHovered(true)}
     >
-      <span
-        className={MERGE_REQUEST_STATE_DISPLAY[mergeRequest.state].className}
-      >
-        !{mergeRequest.iid}
+      <span className={"inline-flex items-center gap-1 " + state.className}>
+        <Icon name={state.icon} className="size-3" aria-hidden />!
+        {mergeRequest.iid}
       </span>
       {glyph === null ? null : <MergeRequestGlyphMark glyph={glyph} />}
       {others === 0 ? null : (
@@ -91,7 +91,7 @@ export function MergeRequestBadge({
     <Tooltip>
       <TooltipTrigger asChild>{badge}</TooltipTrigger>
       <TooltipContent side="top" className="max-w-72">
-        <div className="truncate">
+        <div className="wrap-anywhere">
           !{mergeRequest.iid} {mergeRequest.title}
         </div>
         <div className="text-primary-foreground/75">
@@ -100,7 +100,9 @@ export function MergeRequestBadge({
         </div>
         {others === 0 ? null : (
           <div className="text-primary-foreground/75">
-            {others === 1 ? "1 more merge request" : `${others} more merge requests`}
+            {others === 1
+              ? "1 more merge request"
+              : `${others} more merge requests`}
           </div>
         )}
       </TooltipContent>
@@ -157,8 +159,7 @@ export function useMergeRequestRows({
   const environments = query.data;
   const threadRows = badges.data;
   return useMemo(
-    () =>
-      enabled ? { environments, threads: threadRows } : NO_ROWS,
+    () => (enabled ? { environments, threads: threadRows } : NO_ROWS),
     [enabled, environments, threadRows],
   );
 }

@@ -250,7 +250,7 @@ describe("Уход сообщений из очереди", () => {
     vi.useRealTimers();
   });
 
-  it("сворачивает отправленную группу вправо и сразу перенумеровывает остальные строки", () => {
+  it("сворачивает отправленную группу вправо и сразу перенумеровывает остальные строки", async () => {
     vi.useFakeTimers();
     const view = render(queue(messages));
     const first = screen.getByText("First queued message").closest("li")!;
@@ -283,14 +283,14 @@ describe("Уход сообщений из очереди", () => {
       screen.getByRole("button", { name: "Send queued message 1 now" }),
     ).toBe(last);
     expect(document.activeElement).toBe(last);
-    act(() => vi.advanceTimersByTime(169));
+    await act(() => vi.advanceTimersByTime(169));
     expect(first.isConnected).toBe(true);
-    act(() => vi.advanceTimersByTime(1));
+    await act(() => vi.advanceTimersByTime(1));
     expect(view.container.querySelectorAll("ul > li")).toHaveLength(1);
     expect(document.activeElement).toBe(last);
   });
 
-  it("сворачивает удалённую строку влево и отменяет эффект при откате", () => {
+  it("сворачивает удалённую строку влево и отменяет эффект при откате", async () => {
     vi.useFakeTimers();
     const view = render(queue(messages));
     const row = screen.getByText("Second queued message").closest("li")!;
@@ -315,7 +315,7 @@ describe("Уход сообщений из очереди", () => {
     expect(row.textContent).toContain("Deleting…");
     view.rerender(queue(messages));
     expect(cancel).toHaveBeenCalledOnce();
-    act(() => vi.advanceTimersByTime(200));
+    await act(() => vi.advanceTimersByTime(200));
     expect(row.hasAttribute("inert")).toBe(false);
     expect(screen.getByText("Second queued message").closest("li")).toBe(row);
     expect(

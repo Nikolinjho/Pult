@@ -35,6 +35,7 @@ import {
   type PresetDraft,
 } from "./preset-dialog.js";
 import { ColorSwatchPicker, DEFAULT_COLOR } from "./shared.js";
+import { useTaskLanguage } from "../language.js";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 function useActionError() {
@@ -65,19 +66,30 @@ function LabelEditorRow({
 }) {
   const [name, setName] = useState(initialName);
   const [color, setColor] = useState(initialColor);
+  const [saving, setSaving] = useState(false);
+  const { error, run } = useActionError();
+  const { russian } = useTaskLanguage();
+  const fieldLabel = russian ? "Название метки" : "Label name";
   const submit = () => {
-    void onSubmit(name.trim(), color).then(() => {
+    if (saving || !name.trim()) return;
+    setSaving(true);
+    void run(async () => {
+      await onSubmit(name.trim(), color);
       if (!onCancel) {
         setName("");
         setColor(DEFAULT_COLOR);
       }
-    });
+    }).finally(() => setSaving(false));
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <fieldset
+      disabled={saving}
+      className="flex min-w-0 flex-wrap items-center gap-2"
+    >
       <Input
         value={name}
-        placeholder="Label name"
+        aria-label={fieldLabel}
+        placeholder={fieldLabel}
         onChange={(event) => setName(event.target.value)}
         onKeyDown={(event) => {
           if (isNonImeKey(event, "Enter") && name.trim() !== "") {
@@ -90,7 +102,7 @@ function LabelEditorRow({
       <ColorSwatchPicker value={color} onChange={setColor} />
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         className="h-7"
         disabled={name.trim() === ""}
         onClick={submit}
@@ -99,14 +111,27 @@ function LabelEditorRow({
       </Button>
       {onCancel ? (
         <Button size="sm" variant="ghost" className="h-7" onClick={onCancel}>
-          Cancel
+          {russian ? "Отмена" : "Cancel"}
         </Button>
       ) : null}
-    </div>
+      {error && (
+        <p
+          role="alert"
+          className="w-full wrap-anywhere text-xs text-destructive"
+        >
+          {russian
+            ? "Не удалось сохранить метку. Попробуй ещё раз."
+            : "Couldn't save the label. Try again."}{" "}
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
 function LabelsSection() {
+  const language = useTaskLanguage();
+  const { russian } = language;
   const rpc = useTasksRpc();
   const projects = useProjects();
   const projectList = projects.data ?? [];
@@ -135,10 +160,20 @@ function LabelsSection() {
       setConfirmDelete({ label, usedBy: tasks.length });
     });
 
+  if (projects.data === undefined) {
+    return projects.error ? (
+      <p role="alert" className="text-sm text-destructive">
+        {projects.error}
+      </p>
+    ) : null;
+  }
+
   if (projectList.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Create a project first — labels are project-scoped.
+        {russian
+          ? "Сначала создай проект. У каждого проекта свои метки."
+          : "Create a project first — labels are project-scoped."}
       </p>
     );
   }
@@ -152,7 +187,7 @@ function LabelsSection() {
           setEditingId(null);
         }}
       >
-        <SelectTrigger aria-label="Project" className="h-8 w-56">
+        <SelectTrigger aria-label={language.project} className="h-8 w-56">
           <SelectValue placeholder="Project" />
         </SelectTrigger>
         <SelectContent>
@@ -177,18 +212,16 @@ function LabelsSection() {
               <LabelEditorRow
                 initialName={label.name}
                 initialColor={label.color}
-                submitLabel="Save"
+                submitLabel={russian ? "Сохранить" : "Save"}
                 onCancel={() => setEditingId(null)}
-                onSubmit={(name, color) =>
-                  run(async () => {
-                    await rpc.call("updateLabel", {
-                      labelId: label.id,
-                      name,
-                      color,
-                    });
-                    setEditingId(null);
-                  })
-                }
+                onSubmit={async (name, color) => {
+                  await rpc.call("updateLabel", {
+                    labelId: label.id,
+                    name,
+                    color,
+                  });
+                  setEditingId(null);
+                }}
               />
             ) : (
               <div className="group flex items-center gap-2">
@@ -197,15 +230,21 @@ function LabelsSection() {
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: label.color }}
                 />
-                <span className="flex-1 text-sm">{label.name}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere text-sm">
+                  {label.name}
+                </span>
                 <Button
                   size="icon"
                   variant="ghost"
                   className={cn(
-                    "size-6 text-muted-foreground opacity-0 group-hover:opacity-100",
+                    "size-6 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
                     HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
                   )}
-                  aria-label={`Edit label ${label.name}`}
+                  aria-label={
+                    russian
+                      ? `Изменить метку «${label.name}»`
+                      : `Edit label ${label.name}`
+                  }
                   onClick={() => setEditingId(label.id)}
                 >
                   <Icon name="Edit" className="size-3.5" />
@@ -214,10 +253,14 @@ function LabelsSection() {
                   size="icon"
                   variant="ghost"
                   className={cn(
-                    "size-6 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100",
+                    "size-6 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 group-focus-within:opacity-100",
                     HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
                   )}
-                  aria-label={`Delete label ${label.name}`}
+                  aria-label={
+                    russian
+                      ? `Удалить метку «${label.name}»`
+                      : `Delete label ${label.name}`
+                  }
                   onClick={() => void askDelete(label)}
                 >
                   <Icon name="Trash2" className="size-3.5" />
@@ -226,22 +269,32 @@ function LabelsSection() {
             )}
           </div>
         ))}
-        {(labels.data ?? []).length === 0 ? (
+        {labels.data?.length === 0 && !labels.error ? (
           <p className="px-3 py-2 text-sm text-muted-foreground">
-            No labels yet.
+            {russian ? "Пока нет меток." : "No labels yet."}
           </p>
         ) : null}
       </div>
+      {labels.error && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 text-xs text-destructive"
+        >
+          {labels.error}
+          <Button size="sm" variant="ghost" onClick={labels.refresh}>
+            {language.retry}
+          </Button>
+        </div>
+      )}
       <LabelEditorRow
+        key={projectId}
         initialName=""
         initialColor={DEFAULT_COLOR}
-        submitLabel="Add label"
-        onSubmit={(name, color) =>
-          run(async () => {
-            if (!projectId) return;
+        submitLabel={russian ? "Добавить метку" : "Add label"}
+        onSubmit={async (name, color) => {
+          if (projectId)
             await rpc.call("createLabel", { projectId, name, color });
-          })
-        }
+        }}
       />
       {error ? (
         <p role="alert" className="text-xs text-destructive">
@@ -257,13 +310,21 @@ function LabelsSection() {
       >
         {confirmDelete ? (
           <ConfirmDeleteDialogContent
-            title={`Delete label “${confirmDelete.label.name}”?`}
-            description={
-              confirmDelete.usedBy > 0
-                ? `Used by ${confirmDelete.usedBy} task${confirmDelete.usedBy > 1 ? "s" : ""} — removing it detaches them.`
-                : "This label isn't used by any tasks."
+            title={
+              russian
+                ? `Удалить метку «${confirmDelete.label.name}»?`
+                : `Delete label “${confirmDelete.label.name}”?`
             }
-            confirmLabel="Delete label"
+            description={
+              russian
+                ? confirmDelete.usedBy > 0
+                  ? `Метка исчезнет из задач. Всего задач с этой меткой – ${confirmDelete.usedBy}.`
+                  : "У задач нет этой метки."
+                : confirmDelete.usedBy > 0
+                  ? `Used by ${confirmDelete.usedBy} task${confirmDelete.usedBy > 1 ? "s" : ""} — removing it detaches them.`
+                  : "This label isn't used by any tasks."
+            }
+            confirmLabel={russian ? "Удалить метку" : "Delete label"}
             pending={false}
             size="sm"
             onCancel={() => setConfirmDelete(null)}
@@ -363,7 +424,7 @@ function PresetsSection() {
                 <td className="px-3 py-2">
                   <span
                     className={cn(
-                      "flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100",
+                      "flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
                       HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
                     )}
                   >
@@ -663,19 +724,28 @@ function FoldersSection() {
 }
 
 export function ManagePanel() {
+  const { russian, labels } = useTaskLanguage();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
       <header className="space-y-1">
-        <h2 className="text-base font-semibold">Manage</h2>
+        <h2 className="text-base font-semibold">
+          {russian ? "Управление" : "Manage"}
+        </h2>
         <p className="text-sm text-muted-foreground">
-          Labels, agent presets, and folders.
+          {russian
+            ? "Метки, пресеты агентов и папки."
+            : "Labels, agent presets, and folders."}
         </p>
       </header>
       <Tabs defaultValue="labels">
         <TabsList>
-          <TabsTrigger value="labels">Labels</TabsTrigger>
-          <TabsTrigger value="presets">Presets</TabsTrigger>
-          <TabsTrigger value="folders">Folders</TabsTrigger>
+          <TabsTrigger value="labels">{labels}</TabsTrigger>
+          <TabsTrigger value="presets">
+            {russian ? "Пресеты" : "Presets"}
+          </TabsTrigger>
+          <TabsTrigger value="folders">
+            {russian ? "Папки" : "Folders"}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="labels" className="pt-3">
           <LabelsSection />

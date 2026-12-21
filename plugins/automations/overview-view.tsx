@@ -42,15 +42,19 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   type AutomationStatusFilter,
-  formatAutomationTrigger,
-  formatOverviewScheduleMetadata,
+  formatSchedule,
+  scheduleLabels,
   formatScheduleStatusLabel,
   getOneShotLifecycle,
   matchesAutomationStatusFilters,
   oneShotLifecycleAllowsToggle,
   PERSONAL_PROJECT_ID,
 } from "./lib/format-schedule.js";
-import { AutomationMetadataItem, automationErrorMessage } from "./metadata.js";
+import {
+  AutomationMetadataItem,
+  automationErrorMessage,
+  automationScheduleItems,
+} from "./metadata.js";
 import { AutomationActionsMenu } from "./actions-menu.js";
 
 const AUTOMATION_STATUS_FILTER_OPTIONS = [
@@ -89,6 +93,7 @@ export const AUTOMATION_CREATE_TEMPLATES = [
   },
 ] as const;
 
+type Language = "en" | "ru";
 type OverviewEntry = AutomationsOverviewResponse["automations"][number];
 type AutomationProjectFilter = `project:${string}`;
 type AutomationSortMode = "project" | "alpha";
@@ -115,7 +120,9 @@ function routeOf(
 
 function AutomationRowLeading({
   automation,
+  language,
 }: {
+  language: Language;
   automation: AutomationResponse;
 }) {
   if (automationErrorMessage(automation) !== null) {
@@ -126,7 +133,7 @@ function AutomationRowLeading({
           "text-destructive",
           COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
         )}
-        aria-label="Failed"
+        aria-label={scheduleLabels[language].failed}
       />
     );
   }
@@ -135,10 +142,10 @@ function AutomationRowLeading({
       <Icon
         name="Loading"
         className={cn(
-          "animate-spin text-muted-foreground/50",
+          "animate-spin motion-reduce:animate-none text-muted-foreground",
           COARSE_POINTER_ICON_SIZE_SHRINK_CLASS,
         )}
-        aria-label="Running"
+        aria-label={scheduleLabels[language].running}
       />
     );
   }
@@ -201,23 +208,15 @@ function automationLifecycleSortRank(automation: AutomationResponse): number {
 
 function AutomationRowMetadata({
   automation,
+  language,
   project,
 }: {
+  language: Language;
   automation: ReadableOverviewAutomation | null;
   project: OverviewEntry["project"];
 }) {
   const projectLabel = automationProjectLabel(project);
   const personalProject = project.id === PERSONAL_PROJECT_ID;
-  const scheduleMetadata =
-    automation === null
-      ? null
-      : formatOverviewScheduleMetadata({
-          enabled: automation.enabled,
-          nextRunAt: automation.nextRunAt,
-          trigger: automation.trigger,
-          runCount: automation.runCount,
-          lastRunStatus: automation.lastRunStatus,
-        });
   const errorMessage =
     automation === null ? null : automationErrorMessage(automation);
   return (
@@ -230,23 +229,13 @@ function AutomationRowMetadata({
         >
           {projectLabel}
         </AutomationMetadataItem>,
-        automation !== null ? (
-          <AutomationMetadataItem icon="DateTime" iconLabel="Schedule">
-            {formatAutomationTrigger(automation.trigger)}
-          </AutomationMetadataItem>
-        ) : null,
-        automation !== null && scheduleMetadata !== null ? (
-          <AutomationMetadataItem
-            icon={scheduleMetadata.isNextRun ? "CalendarCheckOut02" : undefined}
-            iconLabel={scheduleMetadata.isNextRun ? "Next run" : undefined}
-          >
-            {scheduleMetadata.text}
-          </AutomationMetadataItem>
-        ) : null,
+        ...(automation === null
+          ? []
+          : automationScheduleItems(automation, "overview", language)),
         errorMessage !== null ? (
           <span
             data-automation-error=""
-            className="text-destructive"
+            className="text-destructive-text"
             title={errorMessage}
           >
             {errorMessage}
@@ -260,6 +249,7 @@ function AutomationRowMetadata({
 
 export function OverviewRow({
   automation,
+  language = "en",
   project,
   onNavigate,
   onEnabledChange,
@@ -267,6 +257,7 @@ export function OverviewRow({
   onDelete,
 }: {
   automation: AutomationResponse;
+  language?: Language;
   project: OverviewEntry["project"];
   onNavigate: (route: AutomationDetailRoute) => void;
   onEnabledChange: (
@@ -286,13 +277,20 @@ export function OverviewRow({
     lastRunStatus: automation.lastRunStatus,
   });
   const lifecycleLocked = !oneShotLifecycleAllowsToggle(oneShotLifecycle);
+  const labels = scheduleLabels[language];
 
   return (
     <ResourceRow
-      leading={<AutomationRowLeading automation={automation} />}
+      leading={
+        <AutomationRowLeading automation={automation} language={language} />
+      }
       title={automation.name}
       description={
-        <AutomationRowMetadata automation={automation} project={project} />
+        <AutomationRowMetadata
+          language={language}
+          automation={automation}
+          project={project}
+        />
       }
       muted={lifecycleLocked}
       onOpen={() => onNavigate(route)}
@@ -315,11 +313,11 @@ export function OverviewRow({
           disabledReason={
             lifecycleLocked
               ? oneShotLifecycle === "expired"
-                ? "Missed its run time. Edit to reschedule."
-                : "Already ran. Edit to reschedule."
+                ? labels.missed
+                : labels.alreadyRan
               : undefined
           }
-          label={`${automation.enabled ? "Disable" : "Enable"} ${automation.name}`}
+          label={`${automation.enabled ? labels.disable : labels.enable} ${automation.name}`}
           onCheckedChange={(enabled) => {
             setTogglePending(true);
             void onEnabledChange(enabled, route).finally(() =>
@@ -335,11 +333,13 @@ export function OverviewRow({
 
 function AutomationProblemRow({
   automation,
+  language,
   project,
   onNavigate,
   onDelete,
 }: {
   automation: AutomationReadProblem;
+  language: Language;
   project: OverviewEntry["project"];
   onNavigate: (
     route: AutomationDetailRoute,
@@ -377,7 +377,11 @@ function AutomationProblemRow({
         </span>
       }
       description={
-        <AutomationRowMetadata automation={repairTarget} project={project} />
+        <AutomationRowMetadata
+          language={language}
+          automation={repairTarget}
+          project={project}
+        />
       }
       className="items-start"
       onOpen={() =>
@@ -442,6 +446,7 @@ function matchesAutomationReadStatusFilters(
 function automationSearchValues(
   automation: OverviewEntry["automation"],
   projectName: string,
+  language: Language,
 ): string[] {
   const values = [automation.name, projectName];
   if ("problem" in automation) {
@@ -449,12 +454,19 @@ function automationSearchValues(
     if (automation.problem === "invalid-stored-data") return values;
   }
   values.push(formatScheduleStatusLabel(automation));
-  values.push(formatAutomationTrigger(automation.trigger));
+  values.push(formatSchedule(automation, "en"));
+  if (language === "ru") {
+    values.push(
+      formatScheduleStatusLabel(automation, language),
+      formatSchedule(automation, language),
+    );
+  }
   return values;
 }
 
 export function AutomationOverviewView({
   entries,
+  language = "en",
   error,
   onRetry,
   onOpenDetail,
@@ -466,6 +478,7 @@ export function AutomationOverviewView({
   onModeChange,
 }: {
   entries: OverviewEntry[] | null;
+  language?: Language;
   error: string | null;
   onRetry: () => void;
   onOpenDetail: (
@@ -539,12 +552,12 @@ export function AutomationOverviewView({
       }
       return (
         normalizedQuery.length === 0 ||
-        automationSearchValues(automation, project.name).some((value) =>
-          value.toLowerCase().includes(normalizedQuery),
+        automationSearchValues(automation, project.name, language).some(
+          (value) => value.toLowerCase().includes(normalizedQuery),
         )
       );
     });
-  }, [entries, normalizedQuery, projectFilters, statusFilters]);
+  }, [entries, normalizedQuery, projectFilters, statusFilters, language]);
   const visibleEntries = useMemo(() => {
     return [...filteredEntries].sort((left, right) => {
       if ("problem" in left.automation && "problem" in right.automation) {
@@ -639,6 +652,7 @@ export function AutomationOverviewView({
           return "problem" in automation ? (
             <AutomationProblemRow
               key={automation.id}
+              language={language}
               automation={automation}
               project={project}
               onNavigate={onOpenDetail}
@@ -647,6 +661,7 @@ export function AutomationOverviewView({
           ) : (
             <OverviewRow
               key={automation.id}
+              language={language}
               automation={automation}
               project={project}
               onNavigate={onOpenDetail}

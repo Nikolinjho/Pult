@@ -7,10 +7,12 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PERSONAL_PROJECT_ID } from "@pult/domain";
+import { REDUCED_MOTION_QUERY } from "@pult/shared-ui/hooks/use-media-query";
 import { ResourceDetailPage } from "@pult/shared-ui/resource-list";
 import type { SkillSummary } from "@pult/server-contract";
 import { type PluginListItem } from "@/hooks/queries/plugin-settings-queries";
@@ -19,6 +21,13 @@ import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,
 } from "@/lib/plugin-slots";
+import { LanguageContext } from "@/lib/i18n";
+import { PluginDetailRow, PluginDetailTable } from "./plugin-detail-table";
+import { SkillsOverview } from "./SkillsCollection";
+import {
+  RegistrySkillDetailView,
+  RegistrySkillsBrowsePage,
+} from "./SkillsBrowse";
 import { PluginDetail } from "./PluginDetail";
 import { SkillDetailView } from "./SkillDetailView";
 import { projectSkillsQueryKey } from "@/hooks/queries/query-keys";
@@ -33,6 +42,7 @@ afterEach(() => {
   cleanup();
   resetPluginSlotStoreForTest();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function renderedRecipe(container: HTMLElement): Array<[string, string]> {
@@ -88,6 +98,175 @@ function renderPlugin(
   );
   return { ...rendered, queryClient };
 }
+
+describe("Каталог и описания", () => {
+  it("связывает кнопку раскрытия с текстом и меняет подпись на русском", () => {
+    const detail = "Описание команды. ".repeat(20).trim();
+    render(
+      <LanguageContext.Provider value="ru">
+        <PluginDetailTable>
+          <PluginDetailRow name="Пример" glyph={null} detail={detail} />
+        </PluginDetailTable>
+      </LanguageContext.Provider>,
+    );
+    const control = screen.getByRole("button", {
+      name: "Показать описание целиком",
+    });
+    expect(control.getAttribute("aria-controls")).toBe(
+      screen.getByText(detail).id,
+    );
+    fireEvent.click(control);
+    expect(screen.getByRole("button", { name: "Свернуть" })).toBe(control);
+    expect(control.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(control);
+    expect(control.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("даёт метке источника собственный фокус вне кнопки навыка", () => {
+    const onSelectSkill = vi.fn();
+    const skill: SkillSummary = {
+      id: `skill_${"c".repeat(64)}`,
+      name: "paper-fold",
+      description: "Fold paper.",
+      providers: [],
+      scope: "plugin",
+      pluginId: "paper-workshop",
+      filePath: "/library/paper-fold/SKILL.md",
+      manageable: false,
+      registrySkillId: null,
+    };
+    render(
+      <SkillsOverview
+        providerRoster={new Map()}
+        skills={[skill]}
+        isLoading={false}
+        hasError={false}
+        onCreateSkill={vi.fn()}
+        onSelectSkill={onSelectSkill}
+      />,
+    );
+    const badge = screen.getByRole("note", { name: /paper-fold is included/ });
+    expect(badge.closest("button")).toBeNull();
+    expect(badge.tabIndex).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "paper-fold" }));
+    expect(onSelectSkill).toHaveBeenCalledWith(skill);
+  });
+
+  it("показывает описание из каталога целиком и сохраняет выбор файла и создание по образцу", () => {
+    const skill = {
+      id: "fold/paper/wings",
+      name: "Крылья",
+      source: "fold/paper",
+      skillId: "wings",
+      installs: 5,
+      stars: 2,
+      topic: null,
+      installUrl: null,
+      url: "https://example.test/wings",
+      summary: "Как собрать крылья из бумаги. ".repeat(20).trim(),
+    };
+    const onFork = vi.fn();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <LanguageContext.Provider value="ru">
+        <RegistrySkillDetailView
+          skill={skill}
+          detail={{
+            id: skill.id,
+            source: skill.source,
+            skillId: skill.skillId,
+            hash: null,
+            files: [
+              { path: "SKILL.md", contents: "# Схема" },
+              { path: "notes.md", contents: "# Материалы" },
+            ],
+          }}
+          localSkill={null}
+          localPath={null}
+          onRetry={vi.fn()}
+          onFork={onFork}
+          onEditLocalSkill={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+      { wrapper },
+    );
+    expect(screen.getByText(skill.summary).className).not.toContain(
+      "line-clamp",
+    );
+    expect(screen.getByRole("heading", { name: "Файлы" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "SKILL.md" }).tabIndex).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "notes.md" }));
+    expect(
+      screen.getByRole("button", { name: "notes.md", pressed: true }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "notes.md" }).textContent,
+    ).toContain("Материалы");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Создать по образцу «Крылья»" }),
+    );
+    expect(onFork).toHaveBeenCalledWith(skill);
+  });
+
+  it("различает загрузку, пустую выдачу и ошибку каталога на русском", () => {
+    const onRetry = vi.fn();
+    const page = (isLoading: boolean, hasError: boolean) => (
+      <LanguageContext.Provider value="ru">
+        <RegistrySkillsBrowsePage
+          skills={[]}
+          pendingSkillIds={new Set()}
+          unknownInstallSkillIds={new Set()}
+          isLoading={isLoading}
+          hasError={hasError}
+          hasMore={false}
+          loadingMore={false}
+          query="Крылья"
+          onRetry={onRetry}
+          onQueryChange={vi.fn()}
+          onLoadMore={vi.fn()}
+          onFork={vi.fn()}
+          onSelect={vi.fn()}
+        />
+      </LanguageContext.Provider>
+    );
+    const { rerender } = render(page(true, false));
+    expect(screen.getByRole("textbox", { name: "Поиск навыков" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain(
+      "Загрузка навыков",
+    );
+    rerender(page(false, false));
+    expect(screen.getByRole("status").textContent).toContain("«Крылья»");
+    rerender(page(false, true));
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Не удалось загрузить навыки");
+    fireEvent.click(within(alert).getByRole("button"));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it.each(["en", "ru"] as const)(
+    "описывает создание по образцу в каталоге, язык %s",
+    (language) => {
+      render(
+        <LanguageContext.Provider value={language}>
+          <SkillsOverview
+            providerRoster={new Map()}
+            skills={[]}
+            isLoading={false}
+            hasError={false}
+            onCreateSkill={vi.fn()}
+            onSelectSkill={vi.fn()}
+            activeMode="browse"
+          />
+        </LanguageContext.Provider>,
+      );
+      expect(
+        screen.getByText(
+          language === "ru" ? /по образцу из каталога/ : /Use Fork to draft/,
+        ),
+      ).toBeTruthy();
+    },
+  );
+});
 
 describe("Resource detail header", () => {
   it("keeps wrapped title metadata in the title column beside the leading icon", () => {
@@ -147,6 +326,32 @@ describe("Plugin detail recipe", () => {
       ["activity", "Background services"],
       ["activity", "Scheduled jobs"],
     ]);
+  });
+
+  it("различает запланированное и выполняющееся задания без анимации", () => {
+    vi.stubGlobal("matchMedia", (query: string) =>
+      Object.assign(new EventTarget(), {
+        matches: query === REDUCED_MOTION_QUERY,
+      }),
+    );
+    const job = {
+      cron: "0 2 * * *",
+      nextRunAt: 1_800_000_000_000,
+      lastRunAt: null,
+      lastError: null,
+    };
+    renderPlugin({
+      ...PLUGIN,
+      schedules: [
+        { ...job, name: "collect", lastStatus: null },
+        { ...job, name: "count", lastStatus: "running" },
+      ],
+    });
+    const scheduled = screen.getByRole("img", { name: "Scheduled" });
+    const running = screen.getByRole("img", { name: "Running" });
+    expect(scheduled.querySelector('[data-icon="Clock"]')).toBeTruthy();
+    expect(running.querySelector('[data-icon="Play"]')).toBeTruthy();
+    expect(running.querySelector(".animate-shine-icon")).toBeNull();
   });
 
   it("omits an activity section the plugin has no rows for", () => {

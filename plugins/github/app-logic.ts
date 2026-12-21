@@ -162,13 +162,17 @@ export interface Suggestion {
   icon?: SuggestionIcon;
 }
 
-const QUALIFIER_KEYS: Array<{ key: string; hint: string }> = [
-  { key: "is:", hint: "state — open, closed, merged" },
-  { key: "assignee:", hint: "assigned user, or @me" },
-  { key: "author:", hint: "opened by" },
-  { key: "label:", hint: "has label" },
-  { key: "repo:", hint: "in repository" },
-  { key: "no:", hint: "missing — assignee, label" },
+const QUALIFIER_KEYS = [
+  { key: "is:", hint: "state", ru: "статус" },
+  { key: "assignee:", hint: "assigned user or @me", ru: "исполнитель или @me" },
+  { key: "author:", hint: "opened by", ru: "автор" },
+  { key: "label:", hint: "has label", ru: "метка" },
+  { key: "repo:", hint: "in repository", ru: "репозиторий" },
+  {
+    key: "no:",
+    hint: "missing — assignee, label",
+    ru: "нет исполнителя или метки",
+  },
 ];
 
 function quoteValue(value: string): string {
@@ -180,6 +184,7 @@ export function buildSuggestions(
   vocab: { users: string[]; labels: string[]; repos: string[] },
   kind: "issue" | "pr",
   viewer: string | null,
+  ru = false,
 ): Suggestion[] {
   const idx = token.indexOf(":");
   if (idx <= 0) {
@@ -188,7 +193,7 @@ export function buildSuggestions(
       (entry) => ({
         insert: entry.key,
         label: entry.key,
-        hint: entry.hint,
+        hint: ru ? entry.ru : entry.hint,
       }),
     );
   }

@@ -178,7 +178,7 @@ describe("история установленного обновления", () 
       expect(mocks.check).not.toHaveBeenCalled();
       const toast = mocks.success.mock.calls[0]?.[1];
       expect(toast.action.label).toBe(action);
-      act(() => toast.action.onClick());
+      await act(() => toast.action.onClick());
       expect(await screen.findByRole("tree", { name: action })).toBeTruthy();
       expect(mocks.check).toHaveBeenCalledWith({
         changes: true,

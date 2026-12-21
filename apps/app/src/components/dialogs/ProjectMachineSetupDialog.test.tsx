@@ -12,6 +12,7 @@ import type { ProjectSource } from "@pult/domain";
 import { PultHttpError } from "@pult/sdk/browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sdk } from "@/lib/sdk";
+import { LanguageContext } from "@/lib/i18n";
 import {
   ProjectMachineSetupDialog,
   type ProjectMachineSetupDialogTarget,
@@ -49,7 +50,10 @@ const createdSource: ProjectSource = {
   updatedAt: 0,
 };
 
-function renderDialog(target: ProjectMachineSetupDialogTarget) {
+function renderDialog(
+  target: ProjectMachineSetupDialogTarget,
+  language: "en" | "ru" = "en",
+) {
   const onComplete = vi.fn();
   const onOpenChange = vi.fn();
   render(
@@ -58,11 +62,13 @@ function renderDialog(target: ProjectMachineSetupDialogTarget) {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ProjectMachineSetupDialog
-        target={target}
-        onOpenChange={onOpenChange}
-        onComplete={onComplete}
-      />
+      <LanguageContext.Provider value={language}>
+        <ProjectMachineSetupDialog
+          target={target}
+          onOpenChange={onOpenChange}
+          onComplete={onComplete}
+        />
+      </LanguageContext.Provider>
     </QueryClientProvider>,
   );
   return { onComplete, onOpenChange };
@@ -103,6 +109,37 @@ describe("ProjectMachineSetupDialog", () => {
       source: createdSource,
     });
   });
+
+  it.each([
+    ["ru", "Изменить", "Папка для клонирования", "Клонировать"],
+    ["en", "change", "Clone destination", "Clone & continue"],
+  ] as const)(
+    "отправляет введённый путь без нажатия Enter и отделяет поле от переключателя (%s)",
+    async (language, edit, input, submit) => {
+      vi.mocked(sdk.hosts.cloneDefaultPath).mockResolvedValue({
+        path: DEFAULT_CLONE_PATH,
+      });
+      vi.mocked(sdk.projects.sources.add).mockResolvedValue(createdSource);
+      renderDialog(gitTarget, language);
+      await screen.findByText(DEFAULT_CLONE_PATH);
+      const radios = screen.getAllByRole("radio");
+      expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(
+        ["true", "false"],
+      );
+      const change = screen.getByRole("button", { name: edit });
+      expect(change.closest('[role="radio"]')).toBeNull();
+      fireEvent.click(change);
+      const field = screen.getByRole("textbox", { name: input });
+      expect(field.closest('[role="radio"]')).toBeNull();
+      fireEvent.change(field, { target: { value: " /work/iris/ " } });
+      fireEvent.click(screen.getByRole("button", { name: submit }));
+      await waitFor(() =>
+        expect(sdk.projects.sources.add).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "clone", targetPath: "/work/iris" }),
+        ),
+      );
+    },
+  );
 
   it("sends the edited destination as targetPath", async () => {
     vi.mocked(sdk.hosts.cloneDefaultPath).mockResolvedValue({

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { AccountComparison } from "./AccountComparison.js";
 import {
   formatUsageReset,
+  formatUsagePercent,
   formatUsdCents,
   usageLabel,
 } from "./usage-format.js";
@@ -28,6 +29,7 @@ import {
   offlineUsageMessage,
   UsageFeedback,
   usageFeedbackMessages,
+  usageErrorMessage,
 } from "./usage-feedback.js";
 import {
   selectUsageMachine,
@@ -39,7 +41,7 @@ import {
 } from "./usage-schema.js";
 function SettingsBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
+    <span className="max-w-full rounded-sm bg-muted wrap-anywhere px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
       {children}
     </span>
   );
@@ -65,10 +67,10 @@ function UsageWindowRow({
   const ru = useRussian();
   const reset = formatUsageReset(window.resetsAt, ru);
   const value = window.cost
-    ? `${formatUsdCents(window.cost.usedUsdCents, true)} / ${formatUsdCents(window.cost.limitUsdCents, false)}`
+    ? `${formatUsdCents(window.cost.usedUsdCents, true, ru)} / ${formatUsdCents(window.cost.limitUsdCents, false, ru)}`
     : ru
-      ? `Использовано ${window.usedPercent}%`
-      : `${window.usedPercent}% used`;
+      ? `Использовано ${formatUsagePercent(window.usedPercent, ru)}`
+      : `${formatUsagePercent(window.usedPercent, ru)} used`;
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -126,7 +128,12 @@ function UsageLocationPicker({
           variant="outline"
           size="sm"
           className="max-w-48 gap-1.5"
-          aria-label={ru ? "Источник данных" : "Usage source"}
+          aria-label={[
+            ru ? "Источник данных" : "Usage source",
+            selectedLocation?.name,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         >
           <Icon
             name={selectedLocation?.kind === "source" ? "Layers" : "Laptop"}
@@ -147,6 +154,8 @@ function UsageLocationPicker({
           return (
             <DropdownMenuItem
               key={location.id}
+              role="menuitemradio"
+              aria-checked={location.id === selectedLocation?.id}
               disabled={!connected}
               onSelect={() => onSelectLocation(location.id)}
               className="flex items-center gap-2"
@@ -155,7 +164,9 @@ function UsageLocationPicker({
                 name={location.kind === "source" ? "Layers" : "Laptop"}
                 className="size-3.5 shrink-0"
               />
-              <span className="min-w-0 flex-1 truncate">{location.name}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere whitespace-normal">
+                {location.name}
+              </span>
               {location.id === selectedLocation?.id ? (
                 <Icon name="Check" className="size-3.5 shrink-0" />
               ) : null}
@@ -187,7 +198,7 @@ function ProviderUsageBlock({
       aria-labelledby={headingId}
       className="space-y-3.5 py-3.5 first:pt-0 last:pb-0"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <span aria-hidden="true" className="mt-0.5 shrink-0">
             <ProviderIcon
@@ -204,7 +215,7 @@ function ProviderUsageBlock({
               {config.name}
             </h3>
             {accountEmail && accountEmail !== config.name ? (
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="wrap-anywhere text-xs text-muted-foreground">
                 {accountEmail}
               </p>
             ) : null}
@@ -345,7 +356,11 @@ function ProviderUsageBody({
         </p>
       );
     case "error":
-      return <p className="text-xs text-muted-foreground">{usage.message}</p>;
+      return (
+        <p className="wrap-anywhere text-xs text-muted-foreground">
+          {usageErrorMessage(usage.message, ru)}
+        </p>
+      );
     default:
       return null;
   }
@@ -378,7 +393,9 @@ export function UsageSettingsContent({
   const retry =
     error ||
     !!selected?.error ||
-    selected?.providers.some((account) => account.refreshError);
+    selected?.providers.some(
+      (account) => account.refreshError || account.usage?.status === "error",
+    );
   const notice =
     selected?.status === "disconnected"
       ? offlineUsageMessage(selected, hasReportedUsage(selected.providers), ru)
@@ -408,7 +425,7 @@ export function UsageSettingsContent({
               {ru ? "Лимиты провайдеров" : "Usage limits"}
             </h2>
           </div>
-          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <p className="mt-0.5 text-xs leading-normal text-subtle-foreground">
             {ru
               ? "Расход квот по подпискам."
               : "Your provider subscription usage."}
@@ -443,8 +460,8 @@ export function UsageSettingsContent({
                     ? "Обновляем квоты"
                     : "Обновить квоты"
                   : loading
-                    ? "Reloading usage data"
-                    : "Reload usage data"
+                    ? "Refreshing usage data"
+                    : "Refresh usage data"
               }
             >
               <Icon

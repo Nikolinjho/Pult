@@ -87,7 +87,7 @@ export function AppUpdateToastHost() {
           ? {
               label: t("Open release"),
               onClick: () => {
-                void openUrlInExternalBrowser(releaseUrl);
+                openUrlInExternalBrowser(releaseUrl);
               },
             }
           : upgradeCommand === ""

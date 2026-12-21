@@ -23,7 +23,9 @@ import {
   type DescriptionSaver,
 } from "./description-save.js";
 import { StatusIcon } from "./meta.js";
-import { STATUS_LABELS } from "../list/lib.js";
+import { useTaskLanguage } from "../language.js";
+import { usePrefersReducedMotion } from "@/components/ui/hooks/use-media-query";
+import { Button } from "@/components/ui/button";
 import {
   InlineProperties,
   PropertiesRail,
@@ -57,15 +59,16 @@ function SubTaskDonut({
   subtasks: Task[];
   onClick: () => void;
 }) {
+  const { russian } = useTaskLanguage();
   if (subtasks.length === 0) return null;
   const done = subtasks.filter((subtask) => subtask.status === "done").length;
   const degrees = (done / subtasks.length) * 360;
   return (
     <button
       type="button"
-      title="Sub-tasks completed"
+      title={russian ? "Выполненные подзадачи" : "Sub-tasks completed"}
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground shadow-2xs hover:border-input hover:text-foreground"
+      className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground hover:bg-state-hover hover:text-foreground"
     >
       <span
         aria-hidden
@@ -74,7 +77,9 @@ function SubTaskDonut({
           background: `conic-gradient(var(--primary) ${degrees}deg, var(--muted) 0)`,
         }}
       />
-      {done}/{subtasks.length} sub-tasks
+      {russian
+        ? `Подзадачи · ${done}/${subtasks.length}`
+        : `${done}/${subtasks.length} sub-tasks`}
     </button>
   );
 }
@@ -86,14 +91,15 @@ function EditableTitle({
   task: Task;
   onSave: (title: string) => void;
 }) {
+  const language = useTaskLanguage();
   return (
     <h1
       key={`${task.id}:${task.title}`}
       contentEditable
       suppressContentEditableWarning
       role="textbox"
-      aria-label="Task title"
-      className="mb-2.5 mt-1 text-2xl font-semibold leading-tight outline-none"
+      aria-label={language.title}
+      className="mb-2.5 mt-1 wrap-anywhere rounded-sm text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       onKeyDown={(event) => {
         if (isNonImeKey(event, "Enter")) {
           event.preventDefault();
@@ -126,11 +132,15 @@ function SubTasksSection({
   onCreate: (title: string) => Promise<boolean>;
 }) {
   const navigation = useTasksNavigation();
+  const { russian, statuses, openTask } = useTaskLanguage();
+  const addButton = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
+    inputRef.current?.focus();
     const trimmed = title.trim();
     if (!trimmed || busy) return;
     setBusy(true);
@@ -146,7 +156,8 @@ function SubTasksSection({
           key={subtask.id}
           type="button"
           className="flex h-8 w-full items-center gap-2 border-b border-border-hairline px-0.5 text-left text-sm hover:bg-state-hover"
-          title={STATUS_LABELS[subtask.status]}
+          aria-label={openTask(subtask)}
+          title={statuses[subtask.status]}
           onClick={() => navigation.go({ kind: "task", taskKey: subtask.key })}
         >
           <StatusIcon status={subtask.status} />
@@ -160,20 +171,33 @@ function SubTasksSection({
         <div className="flex h-8 items-center gap-2 border-b border-border-hairline px-0.5">
           <StatusIcon status="todo" className="opacity-60" />
           <input
+            ref={inputRef}
             autoFocus
+            readOnly={busy}
+            aria-label={russian ? "Название подзадачи" : "Sub-task title"}
             value={title}
-            placeholder={`Sub-task of ${task.key}…`}
-            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            placeholder={
+              russian
+                ? `Подзадача для ${task.key}…`
+                : `Sub-task of ${task.key}…`
+            }
+            className="h-full min-w-0 flex-1 rounded-sm bg-transparent text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:pointer-coarse:text-base"
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
-              if (isNonImeKey(event, "Enter")) void submit();
+              if (isNonImeKey(event, "Enter")) {
+                event.preventDefault();
+                if (!event.repeat) void submit();
+              }
               if (isNonImeKey(event, "Escape")) {
+                event.preventDefault();
                 setAdding(false);
                 setTitle("");
+                addButton.current?.focus();
               }
             }}
-            onBlur={() => {
-              if (!title.trim()) setAdding(false);
+            onBlur={(event) => {
+              if (!title.trim() && event.relatedTarget !== addButton.current)
+                setAdding(false);
             }}
           />
         </div>
@@ -181,10 +205,15 @@ function SubTasksSection({
       <button
         type="button"
         className="flex items-center gap-1.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-        onClick={() => setAdding(true)}
+        ref={addButton}
+        disabled={busy}
+        onClick={() => {
+          if (adding) void submit();
+          else setAdding(true);
+        }}
       >
         <Icon name="Plus" className="size-3" />
-        Add sub-task
+        {russian ? "Добавить подзадачу" : "Add sub-task"}
       </button>
     </section>
   );
@@ -204,6 +233,8 @@ function DetailSkeleton() {
 }
 
 function TaskDetail({ task }: { task: Task }) {
+  const language = useTaskLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   const rpc = useTasksRpc();
   const delegationRpc = useRpc<DelegationRpcContract>();
   const navigation = useTasksNavigation();
@@ -244,6 +275,7 @@ function TaskDetail({ task }: { task: Task }) {
     "listAllTasks",
     { projectId: task.projectId, parentTaskId: task.id },
     selectTasks,
+    { enabled: task.parentTaskId === null },
   );
   const labels = useTasksQuery(
     "listLabels",
@@ -357,19 +389,19 @@ function TaskDetail({ task }: { task: Task }) {
 
   return (
     <div className="@container flex min-h-full flex-col bg-surface-recessed-solid p-3">
-      <div className="flex flex-1 items-stretch rounded-lg border border-border bg-card shadow-2xs">
-        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 px-7 pb-16 pt-8 @3xl:px-13 @3xl:pt-11">
+      <div className="flex flex-1 items-stretch rounded-lg border border-border bg-card">
+        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 px-3 pb-16 pt-8 @md:px-7 @3xl:px-13 @3xl:pt-11">
           {parentTask || subtasks.data?.length ? (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {parentTask ? (
                 <button
                   type="button"
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground shadow-2xs hover:border-input"
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground hover:bg-state-hover"
                   onClick={() =>
                     navigation.go({ kind: "task", taskKey: parentTask.key })
                   }
                 >
-                  Sub-task of
+                  {language.russian ? "Подзадача" : "Sub-task of"}
                   <StatusIcon status={parentTask.status} className="size-3" />
                   <span className="font-medium text-foreground">
                     {parentTask.key}
@@ -379,12 +411,16 @@ function TaskDetail({ task }: { task: Task }) {
               ) : null}
               <SubTaskDonut
                 subtasks={subtasks.data ?? []}
-                onClick={() =>
-                  subtasksRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                  })
-                }
+                onClick={() => {
+                  const section = subtasksRef.current;
+                  section
+                    ?.querySelector("button")
+                    ?.focus({ preventScroll: true });
+                  section?.scrollIntoView({
+                    behavior: reducedMotion ? "instant" : "smooth",
+                    block: "start",
+                  });
+                }}
               />
             </div>
           ) : null}
@@ -411,7 +447,12 @@ function TaskDetail({ task }: { task: Task }) {
             onChange={onDescriptionChange}
             variant="doc"
             className="min-h-24"
-            placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
+            ariaLabel={language.description}
+            placeholder={
+              language.russian
+                ? "Добавь описание… Заголовки, списки, код, флажки, @упоминания"
+                : "Add a description… rich text: headings, lists, code, checkboxes, @mentions"
+            }
             onUploadImage={uploadForTask}
             mentionItems={mentionItems}
             onOpenThread={(threadId) => navigate.toThread(threadId)}
@@ -429,8 +470,8 @@ function TaskDetail({ task }: { task: Task }) {
             </button>
             <button
               type="button"
-              title="Attach file"
-              aria-label="Attach file"
+              title={language.russian ? "Прикрепить файл" : "Attach file"}
+              aria-label={language.russian ? "Прикрепить файл" : "Attach file"}
               className="flex size-6.5 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
               onClick={() => fileInputRef.current?.click()}
             >
@@ -460,12 +501,14 @@ function TaskDetail({ task }: { task: Task }) {
             onError={(message) => push(message)}
           />
 
-          <SubTasksSection
-            ref={subtasksRef}
-            task={task}
-            subtasks={subtasks.data ?? []}
-            onCreate={createSubtask}
-          />
+          {task.parentTaskId === null && (
+            <SubTasksSection
+              ref={subtasksRef}
+              task={task}
+              subtasks={subtasks.data ?? []}
+              onCreate={createSubtask}
+            />
+          )}
 
           {(threads.data ?? []).length > 0 ? (
             <div className="mt-6">
@@ -510,6 +553,7 @@ function TaskDetail({ task }: { task: Task }) {
 }
 
 export function DetailView({ taskKey, onCanonicalKey }: DetailViewProps) {
+  const { russian, retry } = useTaskLanguage();
   const query = useTasksQuery("getTaskByKey", { taskKey }, selectTask);
   const canonicalKey = query.data?.key;
   useEffect(() => {
@@ -518,8 +562,13 @@ export function DetailView({ taskKey, onCanonicalKey }: DetailViewProps) {
 
   if (query.data === undefined) {
     return query.error ? (
-      <div className="flex h-full items-center justify-center p-6 text-sm text-destructive">
-        {query.error}
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-sm">
+        <p role="alert" className="text-destructive">
+          {query.error}
+        </p>
+        <Button size="sm" variant="outline" onClick={query.refresh}>
+          {retry}
+        </Button>
       </div>
     ) : (
       <DetailSkeleton />
@@ -529,7 +578,9 @@ export function DetailView({ taskKey, onCanonicalKey }: DetailViewProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
         <Icon name="FileQuestion" className="size-5" />
-        Task {taskKey} was not found.
+        {russian
+          ? `Задача ${taskKey} не найдена.`
+          : `Task ${taskKey} was not found.`}
       </div>
     );
   }

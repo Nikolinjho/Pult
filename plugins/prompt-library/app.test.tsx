@@ -99,6 +99,7 @@ function render(
   options: {
     scope?: PluginComposerScope;
     draft?: string;
+    language?: "en" | "ru";
     starred?: StarredPromptRow[];
     recent?: RecentPromptRow[];
   } = {},
@@ -127,6 +128,7 @@ function render(
     {},
     {
       pluginId: "prompt-library",
+      uiPreferences: { "appearance.language": options.language ?? "en" },
       context: { projectId: "proj_a", threadId: "thr_1" },
       composer: {
         scope: options.scope ?? { kind: "thread", threadId: "thr_1" },
@@ -155,6 +157,197 @@ afterEach(() => {
 });
 
 describe("prompt library popup", () => {
+  it.each(["en", "ru"] as const)(
+    "связывает поиск с выбранной строкой и даёт перейти к другим действиям (%s)",
+    async (language) => {
+      const { slot, search } = render({ language });
+      const ru = language === "ru";
+      const input = slot.getByRole("textbox", {
+        name: ru ? "Поиск промптов" : "Search prompts",
+      });
+      const selected = await slot.findByRole("option", { selected: true });
+      expect(input.getAttribute("aria-controls")).toBe(
+        slot.getByRole("listbox").id,
+      );
+      expect(input.getAttribute("aria-activedescendant")).toBe(selected.id);
+      fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true });
+      expect(input.getAttribute("aria-activedescendant")).toBe(selected.id);
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(input.getAttribute("aria-activedescendant")).toBe(
+        slot.getByRole("option", { name: /recent prompt/ }).id,
+      );
+      fireEvent.keyDown(input, { key: "Tab" });
+      const thread = slot.getByRole("radio", {
+        name: ru ? "Тред" : "Thread",
+        checked: true,
+      });
+      expect(document.activeElement).toBe(thread);
+      fireEvent.keyDown(thread, { key: "ArrowRight" });
+      const project = slot.getByRole("radio", {
+        name: ru ? "Проект" : "Project",
+        checked: true,
+      });
+      expect(document.activeElement).toBe(project);
+      expect(fireEvent.keyDown(project, { key: "Tab" })).toBe(true);
+      await waitFor(() =>
+        expect(search).toHaveBeenLastCalledWith(
+          expect.objectContaining({ scope: "project" }),
+        ),
+      );
+    },
+  );
+
+  it.each(["en", "ru"] as const)(
+    "сбрасывает пустую выдачу без закрытия поиска (%s)",
+    async (language) => {
+      const { slot, search } = render({ language });
+      const ru = language === "ru";
+      const input = slot.getByRole("textbox");
+      await slot.findByRole("option", { selected: true });
+      search.mockResolvedValueOnce({
+        loading: false,
+        historyError: null,
+        prompts: [],
+      });
+      fireEvent.change(input, { target: { value: "nothing" } });
+      expect((await slot.findByRole("status")).textContent).toContain(
+        ru ? "Промпты не найдены" : "No prompts found",
+      );
+      expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+      expect(fireEvent.keyDown(input, { key: "Tab" })).toBe(true);
+      expect(
+        slot.getByRole("radio", { name: ru ? "Все" : "All", checked: true }),
+      ).toBeTruthy();
+      fireEvent.click(
+        slot.getByRole("button", {
+          name: ru ? "Очистить поиск" : "Clear search",
+        }),
+      );
+      expect(document.activeElement).toBe(input);
+      expect(input).toHaveProperty("value", "");
+      expect(
+        await slot.findByRole("option", { name: /recent prompt/ }),
+      ).toBeTruthy();
+      expect(search).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: "" }),
+      );
+    },
+  );
+
+  it.each(["star", "unstar"])(
+    "повторяет действие с избранным при ошибке %s",
+    async (action) => {
+      const { slot, search, star, unstar } = render({ language: "ru" });
+      const operation = action === "star" ? star : unstar;
+      operation.mockImplementationOnce(() => {
+        throw new Error("offline");
+      });
+      fireEvent.click(
+        await slot.findByRole("button", {
+          name:
+            action === "star" ? "Добавить в избранное" : "Убрать из избранного",
+        }),
+      );
+      expect((await slot.findByRole("alert")).textContent).toContain(
+        "Не удалось обновить избранное",
+      );
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(fireEvent.keyDown(slot.getByRole("textbox"), { key: "Tab" })).toBe(
+        true,
+      );
+      fireEvent.click(slot.getByRole("button", { name: "Повторить" }));
+      await waitFor(() => expect(operation).toHaveBeenCalledTimes(2));
+      expect(operation.mock.calls[1]).toEqual(operation.mock.calls[0]);
+      await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
+      expect(slot.queryByRole("alert")).toBeNull();
+      expect(slot.composer.draft.text).toBe("");
+    },
+  );
+
+  it("в узком окне возвращает фокус в поиск по Escape и вставляет только открытый промпт", async () => {
+    pickerWidth = 320;
+    const { slot, markUsed } = render({ language: "ru" });
+    fireEvent.click(await slot.findByText("recent prompt"));
+    const preview = slot.getByRole("group", { name: "Текст промпта" });
+    expect(document.activeElement).toBe(preview);
+    expect(slot.queryByRole("textbox")).toBeNull();
+    expect(preview.textContent).toContain("recent prompt");
+    fireEvent.keyDown(preview, { key: "Escape" });
+    const search = slot.getByRole("textbox", { name: "Поиск промптов" });
+    expect(document.activeElement).toBe(search);
+    expect(slot.getByRole("option", { selected: true }).textContent).toContain(
+      "recent prompt",
+    );
+    fireEvent.click(slot.getByText("recent prompt"));
+    const content = slot.getByRole("group", { name: "Текст промпта" });
+    fireEvent.keyDown(content, { key: "Enter", keyCode: 229 });
+    expect(slot.composer.draft.text).toBe("");
+    fireEvent.keyDown(content, { key: "ArrowUp" });
+    fireEvent.keyDown(content, { key: "Enter" });
+    expect(slot.composer.draft.text).toBe("recent prompt");
+    expect(markUsed).not.toHaveBeenCalled();
+  });
+
+  it("возвращает список, когда открытый промпт исчез из избранного", async () => {
+    pickerWidth = 360;
+    const { slot, search } = render();
+    fireEvent.click(await slot.findByText("starred prompt"));
+    search.mockResolvedValueOnce({
+      loading: false,
+      historyError: null,
+      prompts: [recentRow("h1", "recent prompt")],
+    });
+    fireEvent.click(slot.getByRole("button", { name: "Starred" }));
+    expect(await slot.findByRole("listbox")).toBeTruthy();
+    expect(slot.queryByRole("region", { name: "Prompt preview" })).toBeNull();
+    expect(document.activeElement).toBe(searchBox(slot));
+    expect(slot.composer.draft.text).toBe("");
+  });
+
+  it("позволяет менять область поиска, если хранилище недоступно", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const { slot, search } = render();
+    await slot.findByRole("option", { selected: true });
+    expect(
+      slot.getByRole("radio", { name: "All", checked: true }),
+    ).toBeTruthy();
+    fireEvent.click(slot.getByRole("radio", { name: "Thread" }));
+    await waitFor(() =>
+      expect(search).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: "thread" }),
+      ),
+    );
+    expect(document.activeElement).toBe(searchBox(slot));
+  });
+
+  it("возвращает фокус в поле названия после ошибки и в предпросмотр после отмены", async () => {
+    pickerWidth = 360;
+    const { slot, setTitle } = render({ language: "ru" });
+    setTitle.mockImplementationOnce(() => {
+      throw new Error("offline");
+    });
+    fireEvent.click(await slot.findByText("starred prompt"));
+    fireEvent.click(slot.getByRole("button", { name: "Добавить название" }));
+    const input = slot.getByRole("textbox", { name: "Название промпта" });
+    fireEvent.change(input, { target: { value: "Набросок" } });
+    fireEvent.click(slot.getByRole("button", { name: "Сохранить название" }));
+    const alert = await slot.findByRole("alert");
+    expect(alert.textContent).toContain("Не удалось сохранить название");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveProperty("value", "Набросок");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.activeElement).toBe(
+      slot.getByRole("group", { name: "Текст промпта" }),
+    );
+    expect(slot.composer.draft.text).toBe("");
+  });
+
   it("shows saved prompts during indexing, updates automatically and stops polling when complete", async () => {
     vi.useFakeTimers();
     const { slot, search } = render();

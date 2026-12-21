@@ -124,6 +124,29 @@ function requireElement(container: ParentNode, selector: string): Element {
 }
 
 describe("MarkdownPreview", () => {
+  it("даёт отметке задачи имя из текста пункта без вложенного списка", () => {
+    render(
+      <MarkdownPreview
+        content={
+          "- [x] Сверить **сумму**\n  - [ ] Открыть отчёт\n- [ ] Сохранить"
+        }
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Сверить сумму", checked: true }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: "Открыть отчёт", checked: false }),
+    ).toBeTruthy();
+  });
+
+  it("связывает отметку с текстом задачи в списке с абзацами", () => {
+    render(
+      <MarkdownPreview content={"- [ ] Выбрать файл\n\n- [x] Проверить"} />,
+    );
+    expect(screen.getByRole("checkbox", { name: "Выбрать файл" })).toBeTruthy();
+  });
+
   it("shares one observer and observes content width only for table previews", () => {
     const { notifyResize, observed, observerCount } =
       mockResizeObserverDeliveries();

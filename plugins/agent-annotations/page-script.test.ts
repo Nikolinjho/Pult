@@ -43,13 +43,71 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  evaluate(buildControllerExpression("clear"), null);
   evaluate(buildControllerExpression("deactivate"), null);
   Reflect.deleteProperty(globalThis, "__pultAgentAnnotations");
   document.querySelector("pult-agent-annotations")?.remove();
   Reflect.deleteProperty(document, "elementsFromPoint");
+  vi.restoreAllMocks();
 });
 
 describe("agent annotations page script", () => {
+  it("выбирает активированную с клавиатуры кнопку, возвращает фокус и переводит редактор", () => {
+    const target = document.createElement("button");
+    target.textContent = "Sample";
+    document.body.append(target);
+    evaluate(buildActivateExpression({}, true), null);
+    target.focus();
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    const root = shadowRoot();
+    expect(root.querySelector(".target-text")?.textContent).toBe("Sample");
+    expect(root.querySelector(".editor")?.getAttribute("aria-label")).toBe(
+      "Новая аннотация",
+    );
+    const text = requireElement(root.querySelector("textarea"));
+    expect(text.getAttribute("aria-label")).toBe("Текст аннотации");
+    expect(root.activeElement).toBe(text);
+    expect(root.querySelector(".save")?.textContent).toBe("Добавить в промпт");
+    text.value = "Пример";
+    text.dispatchEvent(new Event("input"));
+    requireElement(root.querySelector<HTMLButtonElement>(".save")).click();
+    expect(document.activeElement).toBe(target);
+    const pin = requireElement(root.querySelector<HTMLButtonElement>(".pin"));
+    expect(pin.getAttribute("aria-label")).toBe("Изменить аннотацию 1");
+    pin.click();
+    expect(root.querySelector(".delete")?.textContent).toBe("Удалить");
+    expect(root.querySelector(".save")?.textContent).toBe("Сохранить");
+    requireElement(root.querySelector<HTMLButtonElement>(".cancel")).click();
+    expect(root.querySelector<HTMLElement>(".hover")?.style.display).toBe(
+      "none",
+    );
+    evaluate(buildActivateExpression({}, false), null);
+    expect(pin.getAttribute("aria-label")).toBe("Edit annotation 1");
+  });
+
+  it("возвращает фокус видимой метке после выхода из редактора по Escape", () => {
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(16, 16, 90, 30),
+    );
+    evaluate(buildActivateExpression({}), null);
+    button.click();
+    const root = shadowRoot();
+    const input = requireElement(root.querySelector("textarea"));
+    input.value = "Sample";
+    input.dispatchEvent(new Event("input"));
+    requireElement(root.querySelector<HTMLButtonElement>(".save")).click();
+    const pin = requireElement(root.querySelector<HTMLButtonElement>(".pin"));
+    pin.focus();
+    pin.click();
+    const edit = requireElement(root.querySelector("textarea"));
+    edit.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(root.activeElement).toBe(pin);
+    expect(root.querySelector(".editor")).toBeNull();
+    expect(root.querySelector<HTMLElement>(".hover")?.style.display).toBe(
+      "none",
+    );
+  });
+
   it("selects the clicked element, captures a comment, and posts its context", () => {
     const messages: unknown[] = [];
     const bridge: Bridge = { postMessage: (data) => messages.push(data) };

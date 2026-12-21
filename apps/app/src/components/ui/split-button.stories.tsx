@@ -1,4 +1,3 @@
-import cursorIcon from "@/assets/workspace-open-target-icons/cursor.png";
 import finderIcon from "@/assets/workspace-open-target-icons/finder.png";
 import terminalIcon from "@/assets/workspace-open-target-icons/terminal.png";
 import vscodeIcon from "@/assets/workspace-open-target-icons/vscode.png";
@@ -56,17 +55,6 @@ const editorSecondaries: SplitButtonMenuAction[] = [
       <>
         <EditorIcon src={vscodeIcon} alt="" />
         <span className="min-w-0 flex-1">VS Code</span>
-      </>
-    ),
-  },
-  {
-    id: "cursor",
-    label: "Cursor",
-    onSelect: noop,
-    content: (
-      <>
-        <EditorIcon src={cursorIcon} alt="" />
-        <span className="min-w-0 flex-1">Cursor</span>
       </>
     ),
   },

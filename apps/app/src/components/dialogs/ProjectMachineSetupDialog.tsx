@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   getProjectPathValidationMessage,
   normalizeProjectPathInput,
@@ -15,7 +21,8 @@ import {
 } from "@pult/shared-ui/dialog";
 import { Icon } from "@pult/shared-ui/icon";
 import { Input } from "@pult/shared-ui/input";
-import { cn } from "@pult/shared-ui/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@pult/shared-ui/radio-group";
+import { useLanguage } from "@/lib/i18n";
 import { LazyRemotePathBrowser } from "@/components/dialogs/LazyRemotePathBrowser";
 import { useAddProjectSource } from "@/hooks/mutations/project-mutations";
 import {
@@ -95,7 +102,10 @@ function ProjectMachineSetupDialogContent({
   onOpenChange,
   onComplete,
 }: ProjectMachineSetupDialogContentProps) {
-  const hasRemote = target.gitRemoteUrl !== null;
+  const ru = useLanguage() === "ru";
+  const methodId = useId();
+  const remote = target.gitRemoteUrl;
+  const hasRemote = remote !== null;
   const [option, setOption] = useState<SetupOption>(
     hasRemote ? "clone" : "folder",
   );
@@ -146,15 +156,18 @@ function ProjectMachineSetupDialogContent({
     });
   };
 
+  const destination = isEditingClonePath
+    ? normalizeProjectPathInput(clonePathDraft)
+    : customClonePath;
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
     setValidationMessage(null);
 
     if (option === "clone") {
-      if (customClonePath !== null) {
+      if (destination !== null) {
         const pathValidationMessage =
-          getProjectPathValidationMessage(customClonePath);
+          getProjectPathValidationMessage(destination);
         if (pathValidationMessage) {
           setValidationMessage(pathValidationMessage);
           return;
@@ -165,19 +178,21 @@ function ProjectMachineSetupDialogContent({
         request: {
           type: "clone",
           hostId: target.hostId,
-          ...(customClonePath !== null ? { targetPath: customClonePath } : {}),
+          ...(destination !== null ? { targetPath: destination } : {}),
         },
       });
       return;
     }
 
     if (folderPath === null) {
-      setValidationMessage("Choose a folder.");
+      setValidationMessage(ru ? "Выбери папку." : "Choose a folder.");
       return;
     }
     if (isHostPathMissing(folderExistence, folderPath)) {
       setValidationMessage(
-        `That folder no longer exists on ${target.hostName}.`,
+        ru
+          ? `На ${target.hostName} больше нет этой папки.`
+          : `That folder no longer exists on ${target.hostName}.`,
       );
       return;
     }
@@ -190,7 +205,9 @@ function ProjectMachineSetupDialogContent({
   const errorMessage = addSource.isError
     ? getMutationErrorMessage({
         error: addSource.error,
-        fallbackMessage: `Couldn't set up ${target.projectName} on ${target.hostName}.`,
+        fallbackMessage: ru
+          ? `Не удалось настроить ${target.projectName} на ${target.hostName}.`
+          : `Couldn't set up ${target.projectName} on ${target.hostName}.`,
       })
     : null;
   const isTargetNotEmptyError =
@@ -198,13 +215,14 @@ function ProjectMachineSetupDialogContent({
     addSource.error.code === "target_not_empty";
 
   const submitDisabled =
-    pending || (option === "clone" ? clonePath === null : folderPath === null);
+    pending ||
+    (option === "clone" ? !(destination ?? clonePath) : folderPath === null);
 
   const cloneDestination: ReactNode = isEditingClonePath ? (
     <div className="flex items-center gap-1">
       <Input
-        aria-label="Clone destination"
-        className="h-7 flex-1 text-xs"
+        aria-label={ru ? "Папка для клонирования" : "Clone destination"}
+        className="h-7 min-w-0 flex-1 text-xs max-md:pointer-coarse:text-base"
         value={clonePathDraft}
         disabled={pending}
         autoFocus
@@ -225,7 +243,7 @@ function ProjectMachineSetupDialogContent({
         variant="ghost"
         size="icon"
         className="size-7 shrink-0"
-        aria-label="Use this destination"
+        aria-label={ru ? "Выбрать эту папку" : "Use this destination"}
         disabled={pending}
         onClick={commitClonePathEdit}
       >
@@ -234,17 +252,18 @@ function ProjectMachineSetupDialogContent({
     </div>
   ) : (
     <p className="break-all text-xs text-muted-foreground">
-      into <span className="text-foreground">{clonePath ?? "…"}</span>{" "}
+      {ru ? "В папку" : "into"}{" "}
+      <span className="text-foreground">{clonePath ?? "…"}</span>{" "}
       <button
         type="button"
-        className="text-primary hover:underline disabled:opacity-50"
+        className="min-h-6 text-primary hover:underline focus-visible:underline disabled:opacity-50"
         disabled={pending}
         onClick={() => {
           setClonePathDraft(clonePath ?? "");
           setIsEditingClonePath(true);
         }}
       >
-        change
+        {ru ? "Изменить" : "change"}
       </button>
     </p>
   );
@@ -252,45 +271,60 @@ function ProjectMachineSetupDialogContent({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
-          Set up {target.projectName} on {target.hostName}
+        <DialogTitle className="wrap-anywhere">
+          {ru
+            ? `Настройка ${target.projectName} на ${target.hostName}`
+            : `Set up ${target.projectName} on ${target.hostName}`}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="wrap-anywhere">
           {hasRemote
-            ? `${target.hostName} doesn't have this project yet. Pick how to get it there — this happens once.`
-            : `${target.hostName} doesn't have this project yet. Point at the project folder on ${target.hostName} — this happens once.`}
+            ? ru
+              ? `На ${target.hostName} пока нет проекта. Выбери способ подключения.`
+              : `${target.hostName} doesn't have this project yet. Pick how to get it there — this happens once.`
+            : ru
+              ? `Выбери папку проекта на ${target.hostName}.`
+              : `${target.hostName} doesn't have this project yet. Point at the project folder on ${target.hostName} — this happens once.`}
         </DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={handleSubmit}>
         {hasRemote ? (
-          <div
-            role="radiogroup"
-            aria-label="Setup method"
-            className="flex flex-col gap-2"
+          <RadioGroup
+            value={option}
+            onValueChange={(next) => {
+              if (next === "clone" || next === "folder") selectOption(next);
+            }}
+            disabled={pending}
+            aria-label={ru ? "Способ подключения" : "Setup method"}
+            className="min-w-0 grid-cols-1 gap-3"
           >
-            <SetupOptionCard
-              selected={option === "clone"}
-              disabled={pending}
-              onSelect={() => selectOption("clone")}
-              title="Clone from the project remote"
-            >
-              <p className="break-all text-xs text-muted-foreground">
-                {target.gitRemoteUrl}
-              </p>
-              {option === "clone" ? cloneDestination : null}
-            </SetupOptionCard>
-            <SetupOptionCard
-              selected={option === "folder"}
-              disabled={pending}
-              onSelect={() => selectOption("folder")}
-              title={`Use an existing folder on ${target.hostName}`}
-            >
-              <p className="text-xs text-muted-foreground">
-                Browse {target.hostName}'s files and point at a checkout you
-                already have.
-              </p>
-            </SetupOptionCard>
-          </div>
+            <SetupOption
+              id={`${methodId}-clone`}
+              value="clone"
+              title={
+                ru
+                  ? "Клонировать из удалённого репозитория"
+                  : "Clone from the project remote"
+              }
+              detail={remote}
+            />
+            {option === "clone" ? (
+              <div className="min-w-0 pl-7">{cloneDestination}</div>
+            ) : null}
+            <SetupOption
+              id={`${methodId}-folder`}
+              value="folder"
+              title={
+                ru
+                  ? `Выбрать папку на ${target.hostName}`
+                  : `Use an existing folder on ${target.hostName}`
+              }
+              detail={
+                ru
+                  ? "Укажи папку с локальной копией проекта."
+                  : `Browse ${target.hostName}'s files and point at a checkout you already have.`
+              }
+            />
+          </RadioGroup>
         ) : null}
         {option === "folder" ? (
           <LazyRemotePathBrowser
@@ -304,23 +338,40 @@ function ProjectMachineSetupDialogContent({
           />
         ) : null}
         {pending && option === "clone" ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Icon name="Spinner" className="size-4 shrink-0 animate-spin" />
-            Cloning onto {target.hostName}… This can take a while.
+          <p
+            role="status"
+            className="flex items-center gap-2 wrap-anywhere text-sm text-muted-foreground"
+          >
+            <Icon
+              name="Spinner"
+              className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+            />
+            {ru
+              ? `Клонируем проект на ${target.hostName}… Это может занять время.`
+              : `Cloning onto ${target.hostName}… This can take a while.`}
           </p>
         ) : null}
         {validationMessage ? (
-          <p className="text-sm text-destructive">{validationMessage}</p>
+          <p
+            role="alert"
+            className="wrap-anywhere text-sm text-destructive-text"
+          >
+            {validationMessage}
+          </p>
         ) : null}
         {errorMessage ? (
           <div className="space-y-1">
-            <p className="whitespace-pre-wrap break-words text-sm text-destructive">
+            <p
+              role="alert"
+              className="whitespace-pre-wrap wrap-anywhere text-sm text-destructive-text"
+            >
               {errorMessage}
             </p>
             {isTargetNotEmptyError ? (
               <p className="text-sm text-muted-foreground">
-                Pick a different destination, or use the existing-folder option
-                to point at what's already there.
+                {ru
+                  ? "Выбери другую папку для клонирования или подключи локальную копию проекта."
+                  : "Pick a different destination, or use the existing-folder option to point at what's already there."}
               </p>
             ) : null}
           </div>
@@ -332,10 +383,16 @@ function ProjectMachineSetupDialogContent({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {ru ? "Отмена" : "Cancel"}
           </Button>
           <Button type="submit" disabled={submitDisabled}>
-            {option === "clone" ? "Clone & continue" : "Use folder & continue"}
+            {option === "clone"
+              ? ru
+                ? "Клонировать"
+                : "Clone & continue"
+              : ru
+                ? "Подключить папку"
+                : "Use folder & continue"}
           </Button>
         </DialogFooter>
       </form>
@@ -343,56 +400,40 @@ function ProjectMachineSetupDialogContent({
   );
 }
 
-interface SetupOptionCardProps {
-  selected: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-  title: string;
-  children: ReactNode;
-}
-
-function SetupOptionCard({
-  selected,
-  disabled,
-  onSelect,
+function SetupOption({
+  id,
+  value,
   title,
-  children,
-}: SetupOptionCardProps) {
+  detail,
+}: {
+  id: string;
+  value: SetupOption;
+  title: string;
+  detail: string;
+}) {
   return (
-    <div
-      role="radio"
-      aria-checked={selected}
-      aria-label={title}
-      tabIndex={disabled ? -1 : 0}
-      className={cn(
-        "flex items-start gap-3 rounded-md border p-3",
-        selected ? "border-primary" : "border-border",
-        !disabled && "cursor-pointer",
-      )}
-      onClick={() => {
-        if (!disabled) onSelect();
-      }}
-      onKeyDown={(event) => {
-        if (disabled) return;
-        if (event.key === " " || isNonImeKey(event, "Enter")) {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
+    <label
+      htmlFor={id}
+      className="flex min-w-0 cursor-pointer items-start gap-3"
     >
-      <span
-        aria-hidden
-        className={cn(
-          "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
-          selected ? "border-primary" : "border-muted-foreground",
-        )}
-      >
-        {selected ? <span className="size-2 rounded-full bg-primary" /> : null}
+      <RadioGroupItem
+        id={id}
+        value={value}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-detail`}
+        className="mt-0.5 shrink-0"
+      />
+      <span className="min-w-0 wrap-anywhere">
+        <span id={`${id}-title`} className="block text-sm font-medium">
+          {title}
+        </span>
+        <span
+          id={`${id}-detail`}
+          className="block text-xs text-muted-foreground"
+        >
+          {detail}
+        </span>
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-medium">{title}</p>
-        {children}
-      </div>
-    </div>
+    </label>
   );
 }

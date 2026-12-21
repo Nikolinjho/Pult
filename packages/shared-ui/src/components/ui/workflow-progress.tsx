@@ -8,6 +8,7 @@ import {
 } from "./activity-row-styles";
 import { Icon, type IconName } from "./icon";
 import { cn } from "../../lib/utils";
+import { useLanguage } from "../../lib/language";
 
 export type WorkflowProgressAgentState =
   | "queued"
@@ -85,7 +86,10 @@ const AGENT_STATE_ICON: Record<
   failed: { name: "X", className: "text-destructive/80" },
   skipped: { name: "X", className: "text-muted-foreground/45" },
   cancelled: { name: "Pause", className: "text-muted-foreground/45" },
-  running: { name: "Spinner", className: "animate-spin text-foreground" },
+  running: {
+    name: "Spinner",
+    className: "animate-spin text-foreground motion-reduce:animate-none",
+  },
   queued: { name: "Circle", className: "text-muted-foreground/45" },
   interrupted: { name: "Circle", className: "text-muted-foreground/45" },
 };
@@ -117,12 +121,13 @@ function formatCompactTokens(tokens: number): string {
   return `${tokens}`;
 }
 
-function formatCompactDuration(durationMs: number): string {
+function formatCompactDuration(durationMs: number, ru: boolean): string {
   const totalSeconds = Math.max(0, Math.round(durationMs / 1_000));
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  if (totalSeconds < 60) return `${totalSeconds}${ru ? " с" : "s"}`;
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  return `${minutes}m${seconds.toString().padStart(2, "0")}s`;
+  const rest = seconds.toString().padStart(2, "0");
+  return ru ? `${minutes} мин ${rest} с` : `${minutes}m${rest}s`;
 }
 
 function shortModelName(model: string): string {
@@ -138,6 +143,7 @@ interface WorkflowAgentStats {
 function buildAgentStats(
   agent: WorkflowProgressAgent,
   displayState: WorkflowAgentDisplayState,
+  ru: boolean,
 ): WorkflowAgentStats {
   const parts =
     agent.metadata === undefined
@@ -146,24 +152,33 @@ function buildAgentStats(
         )
       : [...agent.metadata];
   if (agent.tokens !== undefined && agent.tokens > 0) {
-    parts.push(`${formatCompactTokens(agent.tokens)} tok`);
+    const tokens = formatCompactTokens(agent.tokens);
+    parts.push(
+      ru
+        ? `${tokens.replace(".", ",").replace("k", " тыс.").replace("m", " млн")} ток.`
+        : `${tokens} tok`,
+    );
   }
   if (agent.toolCalls !== undefined && agent.toolCalls > 0) {
     parts.push(
-      `${agent.toolCalls} ${agent.toolCalls === 1 ? "tool" : "tools"}`,
+      ru
+        ? `Вызовы инструментов · ${agent.toolCalls}`
+        : `${agent.toolCalls} ${agent.toolCalls === 1 ? "tool" : "tools"}`,
     );
   }
-  if (agent.attempt > 1) parts.push(`attempt ${agent.attempt}`);
-  if (agent.cached) parts.push("cached");
-  if (displayState === "queued") parts.push("queued");
-  if (displayState === "interrupted") parts.push("stopped");
-  if (displayState === "cancelled") parts.push("cancelled");
+  if (agent.attempt > 1)
+    parts.push(ru ? `попытка ${agent.attempt}` : `attempt ${agent.attempt}`);
+  if (agent.cached) parts.push(ru ? "из кэша" : "cached");
+  if (displayState === "queued") parts.push(ru ? "в очереди" : "queued");
+  if (displayState === "interrupted")
+    parts.push(ru ? "остановлено" : "stopped");
+  if (displayState === "cancelled") parts.push(ru ? "отменено" : "cancelled");
   return {
     meta: parts.join(" · "),
     duration:
       agent.durationMs === undefined
         ? null
-        : formatCompactDuration(agent.durationMs),
+        : formatCompactDuration(agent.durationMs, ru),
   };
 }
 
@@ -230,7 +245,7 @@ function WorkflowAgentLine({
 }) {
   const displayState = deriveAgentDisplayState(agent, workflowSettled);
   const activityState = activityStateForAgent(displayState);
-  const stats = buildAgentStats(agent, displayState);
+  const stats = buildAgentStats(agent, displayState, useLanguage() === "ru");
   const content = (
     <>
       <WorkflowAgentStateIcon
@@ -248,10 +263,10 @@ function WorkflowAgentLine({
           promptStack
             ? promptStackActivityTextClass(
                 activityState,
-                "min-w-0 truncate text-xs no-underline",
+                "min-w-0 wrap-anywhere text-xs no-underline",
               )
             : cn(
-                "min-w-0 truncate text-xs",
+                "min-w-0 wrap-anywhere text-xs",
                 displayState === "running"
                   ? "text-foreground"
                   : "text-muted-foreground",
@@ -262,14 +277,14 @@ function WorkflowAgentLine({
         {agent.label}
       </span>
       {displayState === "failed" && agent.error ? (
-        <span className="min-w-0 truncate text-xs text-destructive/80">
+        <span className="min-w-0 wrap-anywhere text-xs text-destructive-text">
           — {agent.error}
         </span>
       ) : null}
-      <span className="ml-auto flex shrink-0 items-baseline gap-2">
+      <span className="ml-auto flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-1">
         {stats.meta === "" ? null : (
           <span
-            className="whitespace-nowrap font-mono text-2xs text-subtle-foreground/80"
+            className="min-w-0 wrap-anywhere font-mono text-xs text-muted-foreground"
             title={stats.meta}
           >
             {stats.meta}
@@ -287,12 +302,12 @@ function WorkflowAgentLine({
     ? promptStackActivityRowClass(
         activityState,
         cn(
-          "flex min-h-7 w-full min-w-0 items-center gap-2 text-left text-xs",
+          "flex min-h-7 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left text-xs",
           onActivate && "cursor-pointer hover:bg-state-hover",
         ),
       )
     : cn(
-        "flex min-w-0 items-center gap-2 px-2 py-0.5 text-left",
+        "flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-0.5 text-left",
         onActivate && "w-full cursor-pointer rounded hover:bg-state-hover",
       );
   return onActivate ? (
@@ -561,7 +576,7 @@ function CollapsiblePhaseSection({
         <Icon
           name="ChevronDown"
           className={cn(
-            "size-3 shrink-0 text-subtle-foreground transition-transform duration-200",
+            "size-3 shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none",
             !expanded && "-rotate-90",
             promptStackActivityIconClass(activityState),
           )}
@@ -689,7 +704,9 @@ export function WorkflowProgress({
         ))
       )}
       {error ? (
-        <div className="px-2 py-0.5 text-xs text-destructive/80">{error}</div>
+        <div className="wrap-anywhere px-2 py-0.5 text-xs text-destructive-text">
+          {error}
+        </div>
       ) : null}
     </div>
   );
@@ -703,25 +720,29 @@ export type WorkflowStatusPillState =
 
 const STATUS_PILL: Record<
   WorkflowStatusPillState,
-  { label: string; className: string; icon: IconName | null }
+  { label: string; ru: string; className: string; icon: IconName | null }
 > = {
   queued: {
     label: "Queued",
+    ru: "В очереди",
     className: "bg-surface-recessed text-muted-foreground",
     icon: null,
   },
   completed: {
     label: "Complete",
+    ru: "Готово",
     className: "bg-success/10 text-success",
     icon: "Check",
   },
   failed: {
     label: "Failed",
+    ru: "Ошибка",
     className: "bg-destructive/10 text-destructive-text",
     icon: "X",
   },
   cancelled: {
     label: "Cancelled",
+    ru: "Отменено",
     className: "bg-surface-recessed text-subtle-foreground",
     icon: "Pause",
   },
@@ -735,6 +756,7 @@ export function WorkflowStatusPill({
   className?: string;
 }) {
   const entry = STATUS_PILL[state];
+  const ru = useLanguage() === "ru";
   return (
     <span
       className={cn(
@@ -755,7 +777,7 @@ export function WorkflowStatusPill({
           aria-hidden="true"
         />
       )}
-      {entry.label}
+      {ru ? entry.ru : entry.label}
     </span>
   );
 }
@@ -788,7 +810,7 @@ function phaseStripSegmentState(
 
 const PHASE_STRIP_SEGMENT_CLASS: Record<PhaseStripSegmentState, string> = {
   done: "bg-success/60",
-  active: "animate-pulse bg-foreground",
+  active: "animate-pulse bg-foreground motion-reduce:animate-none",
   failed: "bg-destructive/70",
   upcoming: "bg-muted-foreground/20",
 };

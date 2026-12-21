@@ -16,8 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
-const REFRESH_TASKS_LABEL = "Refresh tasks";
+import { useTaskLanguage } from "../views/language.js";
 
 interface PagerPosition {
   index: number;
@@ -51,6 +50,7 @@ function TaskPager({
   projectId: string | null;
   onNavigate: (route: TasksRoute) => void;
 }) {
+  const { russian } = useTaskLanguage();
   const siblings = useTasksQuery(
     "listAllTasks",
     { ...(projectId === null ? {} : { projectId }), parentTaskId: null },
@@ -73,7 +73,7 @@ function TaskPager({
         variant="ghost"
         size="icon"
         className="size-6 max-md:pointer-coarse:size-9"
-        aria-label="Previous task"
+        aria-label={russian ? "Предыдущая задача" : "Previous task"}
         disabled={position.prevKey === null}
         onClick={() => step(position.prevKey)}
       >
@@ -83,7 +83,7 @@ function TaskPager({
         variant="ghost"
         size="icon"
         className="size-6 max-md:pointer-coarse:size-9"
-        aria-label="Next task"
+        aria-label={russian ? "Следующая задача" : "Next task"}
         disabled={position.nextKey === null}
         onClick={() => step(position.nextKey)}
       >
@@ -100,6 +100,7 @@ function ViewToggle({
   view: TaskViewMode;
   onChange: (view: TaskViewMode) => void;
 }) {
+  const { russian } = useTaskLanguage();
   const segment = (mode: TaskViewMode, label: string) => (
     <button
       type="button"
@@ -117,8 +118,8 @@ function ViewToggle({
   );
   return (
     <div className="flex items-center rounded-md bg-muted p-0.5">
-      {segment("list", "List")}
-      {segment("board", "Board")}
+      {segment("list", russian ? "Список" : "List")}
+      {segment("board", russian ? "Доска" : "Board")}
     </div>
   );
 }
@@ -151,6 +152,7 @@ function useTasksRefresh() {
 
 function RefreshTasksButton() {
   const { refresh, isRefreshing } = useTasksRefresh();
+  const label = useTaskLanguage().russian ? "Обновить задачи" : "Refresh tasks";
 
   const handleRefresh = useCallback(() => {
     if (isRefreshing) return;
@@ -166,7 +168,7 @@ function RefreshTasksButton() {
             variant="ghost"
             size="icon"
             className="size-7 shrink-0 text-muted-foreground hover:text-foreground active:bg-state-active active:text-foreground max-md:pointer-coarse:size-9"
-            aria-label={REFRESH_TASKS_LABEL}
+            aria-label={label}
             aria-busy={isRefreshing}
             disabled={isRefreshing}
             onClick={handleRefresh}
@@ -177,7 +179,7 @@ function RefreshTasksButton() {
             />
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom">{REFRESH_TASKS_LABEL}</TooltipContent>
+        <TooltipContent side="bottom">{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
@@ -200,6 +202,7 @@ export function TasksTopbar({
   onNewTask,
   onBack,
 }: TasksTopbarProps) {
+  const { russian, newTask } = useTaskLanguage();
   const project = useMemo(() => {
     if (route.kind === "project") {
       return (projects ?? []).find((p) => p.id === route.projectId) ?? null;
@@ -215,23 +218,29 @@ export function TasksTopbar({
     switch (route.kind) {
       case "all":
         return (
-          <span className="whitespace-nowrap font-semibold">All tasks</span>
+          <span className="whitespace-nowrap font-semibold">
+            {russian ? "Все задачи" : "All tasks"}
+          </span>
         );
       case "active":
         return (
           <span className="flex items-center gap-2">
-            <span className="whitespace-nowrap font-semibold">Active</span>
+            <span className="whitespace-nowrap font-semibold">
+              {russian ? "Активные" : "Active"}
+            </span>
             <span className="hidden text-xs font-normal text-muted-foreground @md:inline">
-              agents working now
+              {russian ? "агенты сейчас работают" : "agents working now"}
             </span>
           </span>
         );
       case "manage":
         return (
           <span className="flex items-center gap-2">
-            <span className="whitespace-nowrap font-semibold">Manage</span>
+            <span className="whitespace-nowrap font-semibold">
+              {russian ? "Управление" : "Manage"}
+            </span>
             <span className="hidden text-xs font-normal text-muted-foreground @md:inline">
-              labels, presets, folders
+              {russian ? "метки, пресеты, папки" : "labels, presets, folders"}
             </span>
           </span>
         );
@@ -257,7 +266,7 @@ export function TasksTopbar({
               variant="ghost"
               size="icon"
               className="size-6 shrink-0 max-md:pointer-coarse:size-9"
-              aria-label="Back (Esc)"
+              aria-label={russian ? "Назад (Esc)" : "Back (Esc)"}
               onClick={onBack}
             >
               <Icon name="ChevronLeft" className="size-4" />
@@ -322,11 +331,11 @@ export function TasksTopbar({
         <Button
           size="sm"
           className="h-7 gap-1.5 max-md:pointer-coarse:h-9"
-          aria-label="New task"
+          aria-label={newTask}
           onClick={onNewTask}
         >
           <Icon name="Plus" className="size-3.5" />
-          <span className="hidden @lg:inline">New task</span>
+          <span className="hidden @lg:inline">{newTask}</span>
         </Button>
       ) : null}
     </header>

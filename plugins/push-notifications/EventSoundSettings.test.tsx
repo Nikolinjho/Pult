@@ -49,23 +49,28 @@ describe("Настройка звуков событий", () => {
     const createAudio = vi.fn();
     vi.stubGlobal("AudioContext", createAudio);
     const view = mountSounds("ru");
-    const trigger = await view.findByRole("button", { name: "Нужен ответ" });
+    const trigger = await view.findByRole("button", {
+      name: "Нужен ответ – Две ноты",
+    });
     expect(trigger.textContent).toBe("Две ноты");
     fireEvent.keyDown(trigger, { key: "Enter" });
     fireEvent.click(
       await view.findByRole("menuitemradio", { name: "Без звука" }),
     );
     await waitFor(() => expect(trigger.textContent).toBe("Без звука"));
+    expect(view.getByRole("button", { name: "Нужен ответ – Без звука" })).toBe(
+      trigger,
+    );
     expect(
       view
         .getByRole("button", { name: "Послушать – Нужен ответ" })
         .hasAttribute("disabled"),
     ).toBe(true);
-    expect(view.getByRole("button", { name: "Ошибка" }).textContent).toBe(
-      "Спуск",
-    );
     expect(
-      view.getByRole("button", { name: "Работа завершена" }).textContent,
+      view.getByRole("button", { name: "Ошибка – Спуск" }).textContent,
+    ).toBe("Спуск");
+    expect(
+      view.getByRole("button", { name: "Работа завершена – Звон" }).textContent,
     ).toBe("Звон");
     expect(view.inspection.rpcCalls).toContainEqual({
       method: "notificationSounds.set",
@@ -88,7 +93,9 @@ describe("Настройка звуков событий", () => {
       },
     );
     const view = mountSounds("en");
-    const trigger = await view.findByRole("button", { name: "Error" });
+    const trigger = await view.findByRole("button", {
+      name: "Error – Descending",
+    });
     fireEvent.keyDown(trigger, { key: "Enter" });
     fireEvent.click(await view.findByRole("menuitemradio", { name: "Chime" }));
     await waitFor(() => expect(trigger.textContent).toBe("Chime"));
@@ -118,7 +125,7 @@ describe("Настройка звуков событий", () => {
       },
     );
     const view = mountSounds("ru", true);
-    const trigger = await view.findByRole("button", { name: "Ошибка" });
+    const trigger = await view.findByRole("button", { name: "Ошибка – Спуск" });
     fireEvent.keyDown(trigger, { key: "Enter" });
     fireEvent.click(await view.findByRole("menuitemradio", { name: "Звон" }));
     await view.findByText(/Не удалось сохранить звук/);

@@ -194,7 +194,7 @@ function LineCommentBox({
     }
   }
   return (
-    <div className="m-2 flex flex-col gap-2 rounded-lg border border-border bg-card p-3 font-sans">
+    <div className="m-2 flex flex-col gap-2 rounded-lg bg-card p-3 font-sans">
       <p className="text-xs text-muted-foreground">
         {t("New comment on line")} {range ? `${startLine}–${line}` : line}
         {side === "old" ? t(" (removed)") : ""}

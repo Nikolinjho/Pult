@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n";
 import type { ShowcaseScenes } from "@/components/showcase-hero/showcase-archetype";
 import {
   Bar,
@@ -15,10 +16,11 @@ interface SceneProps {
 }
 
 function KanbanScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const columns = [
-    { label: "Todo", cards: 3 },
-    { label: "In progress", cards: 2, active: true },
-    { label: "Review", cards: 2 },
+    { label: ru ? "План" : "Todo", cards: 3 },
+    { label: ru ? "В работе" : "In progress", cards: 2, active: true },
+    { label: ru ? "Проверка" : "Review", cards: 2 },
   ];
   return (
     <div className="grid h-full grid-cols-3 gap-1.5 p-2">
@@ -26,10 +28,7 @@ function KanbanScene({ accentToken }: SceneProps) {
         <div key={column.label} className="flex min-w-0 flex-col gap-1.5">
           <div className="flex items-center gap-1">
             <SceneLabel>{column.label}</SceneLabel>
-            <span
-              className="text-2xs tabular-nums"
-              style={{ color: neutral(38) }}
-            >
+            <span className="text-2xs tabular-nums text-muted-foreground">
               {column.cards}
             </span>
           </div>
@@ -43,7 +42,6 @@ function KanbanScene({ accentToken }: SceneProps) {
                   highlighted
                     ? {
                         background: accentTint(accentToken, 10),
-                        borderColor: accentTint(accentToken, 38),
                       }
                     : undefined
                 }
@@ -70,11 +68,12 @@ function KanbanScene({ accentToken }: SceneProps) {
 }
 
 function DashboardScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const bars = [42, 61, 38, 78, 55, 88, 70];
   const stats = [
-    { label: "Deploys", value: "18" },
-    { label: "Open PRs", value: "7" },
-    { label: "CI pass", value: "96%" },
+    { label: ru ? "Деплои" : "Deploys", value: "18" },
+    { label: ru ? "Открытые PR" : "Open PRs", value: "7" },
+    { label: ru ? "CI без ошибок" : "CI pass", value: "96%" },
   ];
   return (
     <div className="flex h-full flex-col gap-2 p-2">
@@ -87,7 +86,6 @@ function DashboardScene({ accentToken }: SceneProps) {
               index === 2
                 ? {
                     background: accentTint(accentToken, 10),
-                    borderColor: accentTint(accentToken, 38),
                   }
                 : undefined
             }
@@ -96,7 +94,7 @@ function DashboardScene({ accentToken }: SceneProps) {
             <span
               className="text-xs font-semibold tabular-nums"
               style={{
-                color: index === 2 ? accentInk(accentToken, 55) : neutral(72),
+                color: index === 2 ? accentInk(accentToken) : neutral(72),
               }}
             >
               {stat.value}
@@ -105,7 +103,7 @@ function DashboardScene({ accentToken }: SceneProps) {
         ))}
       </div>
       <SceneCard className="flex min-h-0 flex-1 flex-col gap-1.5">
-        <SceneLabel>Throughput</SceneLabel>
+        <SceneLabel>{ru ? "Динамика" : "Throughput"}</SceneLabel>
         <div className="flex min-h-0 flex-1 items-end gap-1">
           {bars.map((height, index) => (
             <div
@@ -127,9 +125,11 @@ function DashboardScene({ accentToken }: SceneProps) {
 }
 
 function VideoEditorScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const tracks = [
     {
-      label: "Video",
+      kind: "video",
+      label: ru ? "Видео" : "Video",
       height: "h-3.5",
       clips: [
         { width: "24%", active: false },
@@ -138,7 +138,8 @@ function VideoEditorScene({ accentToken }: SceneProps) {
       ],
     },
     {
-      label: "Audio",
+      kind: "audio",
+      label: ru ? "Звук" : "Audio",
       height: "h-2",
       clips: [
         { width: "42%", active: false },
@@ -147,7 +148,8 @@ function VideoEditorScene({ accentToken }: SceneProps) {
       ],
     },
     {
-      label: "Captions",
+      kind: "captions",
+      label: ru ? "Титры" : "Captions",
       height: "h-1.5",
       clips: [
         { width: "16%", active: false },
@@ -160,15 +162,15 @@ function VideoEditorScene({ accentToken }: SceneProps) {
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1">
-        <SceneLabel>Launch video</SceneLabel>
+        <SceneLabel>{ru ? "Презентация" : "Launch video"}</SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 font-mono text-2xs font-medium tabular-nums"
           style={{
             background: accentTint(accentToken, 16),
-            color: accentInk(accentToken, 62),
+            color: accentInk(accentToken),
           }}
         >
-          first cut · 00:42
+          {ru ? "Черновик · 00:42" : "first cut · 00:42"}
         </span>
       </div>
       <SceneCard className="relative flex min-h-0 flex-1 flex-col justify-center gap-2">
@@ -179,13 +181,10 @@ function VideoEditorScene({ accentToken }: SceneProps) {
         />
         {tracks.map((track) => (
           <div
-            key={track.label}
+            key={track.kind}
             className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-1.5"
           >
-            <span
-              className="text-2xs font-medium"
-              style={{ color: neutral(46) }}
-            >
+            <span className="text-2xs font-medium text-muted-foreground">
               {track.label}
             </span>
             <div className={`flex ${track.height} items-stretch gap-0.5`}>
@@ -196,11 +195,11 @@ function VideoEditorScene({ accentToken }: SceneProps) {
                   style={{
                     width: clip.width,
                     background:
-                      track.label === "Audio"
+                      track.kind === "audio"
                         ? accentTint("--success", 30)
                         : clip.active
                           ? accentTint(accentToken, 36)
-                          : neutral(track.label === "Captions" ? 16 : 12),
+                          : neutral(track.kind === "captions" ? 16 : 12),
                   }}
                 />
               ))}
@@ -209,17 +208,17 @@ function VideoEditorScene({ accentToken }: SceneProps) {
         ))}
       </SceneCard>
       <div
-        className="flex items-center gap-1.5 rounded-md border border-dashed px-1.5 py-1"
-        style={{ borderColor: accentTint(accentToken, 40) }}
+        className="flex items-center gap-1.5 rounded-md px-1.5 py-1"
+        style={{ background: accentTint(accentToken, 7) }}
       >
-        <span className="text-2xs" style={{ color: neutral(46) }}>
-          captions and music added
+        <span className="text-2xs text-muted-foreground">
+          {ru ? "Титры и музыка добавлены" : "captions and music added"}
         </span>
         <span
           className="text-2xs font-medium"
-          style={{ color: accentInk(accentToken, 62) }}
+          style={{ color: accentInk(accentToken) }}
         >
-          → rendering first cut
+          {ru ? "Идёт монтаж" : "Rendering first cut"}
         </span>
       </div>
     </div>
@@ -227,6 +226,7 @@ function VideoEditorScene({ accentToken }: SceneProps) {
 }
 
 function ChiefOfStaffScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const lanes = [
     { worktree: "feat/billing", agents: 4, progress: 72, blocked: false },
     { worktree: "fix/auth", agents: 3, progress: 45, blocked: true },
@@ -235,21 +235,21 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center justify-between">
-        <SceneLabel>Working for you</SceneLabel>
+        <SceneLabel>{ru ? "Задачи агентов" : "Working for you"}</SceneLabel>
         <span
           className="rounded-full px-1.5 py-0.5 text-2xs font-medium tabular-nums"
           style={{
             background: accentTint(accentToken, 14),
-            color: accentInk(accentToken, 60),
+            color: accentInk(accentToken),
           }}
         >
-          12 running
+          {ru ? "12 в работе" : "12 running"}
         </span>
       </div>
       {lanes.map((lane) => (
         <SceneCard key={lane.worktree} className="flex flex-col gap-1">
           <div className="flex items-center gap-1">
-            <span className="font-mono text-2xs" style={{ color: neutral(52) }}>
+            <span className="font-mono text-2xs text-muted-foreground">
               {lane.worktree}
             </span>
             {lane.blocked ? (
@@ -257,17 +257,14 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
                 className="ml-auto rounded-sm px-1 text-2xs font-medium"
                 style={{
                   background: accentTint("--warning", 18),
-                  color: accentInk("--warning", 62),
+                  color: accentInk("--warning"),
                 }}
               >
-                needs you
+                {ru ? "Нужно решение" : "needs you"}
               </span>
             ) : (
-              <span
-                className="ml-auto text-2xs tabular-nums"
-                style={{ color: neutral(38) }}
-              >
-                {lane.agents} agents
+              <span className="ml-auto text-2xs tabular-nums text-muted-foreground">
+                {ru ? `Агентов: ${lane.agents}` : `${lane.agents} agents`}
               </span>
             )}
           </div>
@@ -298,23 +295,24 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
 }
 
 function PrototypingLabScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const prototypes = [
-    { name: "Guided", state: "ready" },
-    { name: "One page", state: "ready" },
-    { name: "Express", state: "building" },
+    { name: ru ? "По шагам" : "Guided", state: "ready" },
+    { name: ru ? "Один экран" : "One page", state: "ready" },
+    { name: ru ? "Экспресс" : "Express", state: "building" },
   ];
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1.5">
-        <SceneLabel>Checkout flow</SceneLabel>
+        <SceneLabel>{ru ? "Оформление заказа" : "Checkout flow"}</SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 text-2xs font-medium"
           style={{
             background: accentTint(accentToken, 14),
-            color: accentInk(accentToken, 62),
+            color: accentInk(accentToken),
           }}
         >
-          3 prototypes
+          {ru ? "3 прототипа" : "3 prototypes"}
         </span>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-3 gap-1">
@@ -328,7 +326,6 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
                 ready
                   ? {
                       background: accentTint(accentToken, 10),
-                      borderColor: accentTint(accentToken, 38),
                     }
                   : undefined
               }
@@ -343,19 +340,23 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
                 <span
                   className="text-2xs font-medium"
                   style={{
-                    color: ready ? accentInk(accentToken, 62) : neutral(48),
+                    color: ready
+                      ? accentInk(accentToken)
+                      : "var(--muted-foreground)",
                   }}
                 >
                   {prototype.name}
                 </span>
               </div>
-              <SceneLabel>{ready ? "ready" : "building"}</SceneLabel>
+              <SceneLabel>
+                {ru ? (ready ? "готов" : "в работе") : prototype.state}
+              </SceneLabel>
               <Bar width={index % 2 === 0 ? "78%" : "62%"} strength={14} />
               <Bar width={index % 2 === 0 ? "58%" : "74%"} strength={10} />
-              <SceneCard className="mt-auto flex min-h-0 flex-1 flex-col gap-1 border-dashed p-1">
+              <div className="mt-auto flex min-h-0 flex-1 flex-col gap-1 p-1">
                 <Bar width="72%" strength={12} />
                 <Bar width="48%" strength={8} />
-              </SceneCard>
+              </div>
               <div
                 className="h-1 overflow-hidden rounded-full"
                 style={{ background: neutral(8) }}
@@ -376,17 +377,17 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
       </div>
 
       <div
-        className="flex items-center gap-1.5 rounded-md border border-dashed px-1.5 py-1"
-        style={{ borderColor: accentTint(accentToken, 40) }}
+        className="flex items-center gap-1.5 rounded-md px-1.5 py-1"
+        style={{ background: accentTint(accentToken, 7) }}
       >
-        <span className="text-2xs" style={{ color: neutral(46) }}>
-          2 prototypes ready
+        <span className="text-2xs text-muted-foreground">
+          {ru ? "Готовы 2 прототипа" : "2 prototypes ready"}
         </span>
         <span
           className="text-2xs font-medium"
-          style={{ color: accentInk(accentToken, 62) }}
+          style={{ color: accentInk(accentToken) }}
         >
-          → compare side by side
+          {ru ? "Сравнить рядом" : "Compare side by side"}
         </span>
       </div>
     </div>
@@ -394,6 +395,7 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
 }
 
 function InboxScene({ accentToken }: SceneProps) {
+  const ru = useLanguage() === "ru";
   const rows = [
     { width: "76%", kind: "bug", cluster: "×4", active: true },
     { width: "58%", kind: "question", cluster: null, active: false },
@@ -402,15 +404,15 @@ function InboxScene({ accentToken }: SceneProps) {
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1">
-        <SceneLabel>Inbox</SceneLabel>
+        <SceneLabel>{ru ? "Входящие" : "Inbox"}</SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 text-2xs font-medium tabular-nums"
           style={{
             background: accentTint(accentToken, 14),
-            color: accentInk(accentToken, 62),
+            color: accentInk(accentToken),
           }}
         >
-          9 open
+          {ru ? "Открыто 9" : "9 open"}
         </span>
       </div>
       {rows.map((row, index) => (
@@ -421,7 +423,6 @@ function InboxScene({ accentToken }: SceneProps) {
             row.active
               ? {
                   background: accentTint(accentToken, 10),
-                  borderColor: accentTint(accentToken, 38),
                 }
               : undefined
           }
@@ -432,36 +433,33 @@ function InboxScene({ accentToken }: SceneProps) {
               row.kind === "bug"
                 ? {
                     background: accentTint(accentToken, 18),
-                    color: accentInk(accentToken, 62),
+                    color: accentInk(accentToken),
                   }
-                : { background: neutral(7), color: neutral(48) }
+                : { background: neutral(7), color: "var(--muted-foreground)" }
             }
           >
-            {row.kind}
+            {ru ? (row.kind === "bug" ? "ошибка" : "вопрос") : row.kind}
           </span>
           <Bar width={row.width} strength={row.active ? 22 : 14} />
           {row.cluster !== null ? (
-            <span
-              className="ml-auto shrink-0 text-2xs tabular-nums"
-              style={{ color: neutral(40) }}
-            >
+            <span className="ml-auto shrink-0 text-2xs tabular-nums text-muted-foreground">
               {row.cluster}
             </span>
           ) : null}
         </SceneCard>
       ))}
       <div
-        className="mt-auto flex items-center gap-1.5 rounded-md border border-dashed px-1.5 py-1"
-        style={{ borderColor: accentTint(accentToken, 40) }}
+        className="mt-auto flex items-center gap-1.5 rounded-md px-1.5 py-1"
+        style={{ background: accentTint(accentToken, 7) }}
       >
-        <span className="font-mono text-2xs" style={{ color: neutral(46) }}>
-          reply drafted
+        <span className="font-mono text-2xs text-muted-foreground">
+          {ru ? "Ответ подготовлен" : "reply drafted"}
         </span>
         <span
           className="text-2xs font-medium"
-          style={{ color: accentInk(accentToken, 62) }}
+          style={{ color: accentInk(accentToken) }}
         >
-          → fix thread opened
+          {ru ? "Открыт тред для исправления" : "Fix thread opened"}
         </span>
       </div>
     </div>

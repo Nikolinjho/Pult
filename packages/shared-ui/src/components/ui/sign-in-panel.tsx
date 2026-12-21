@@ -25,13 +25,13 @@ export function CodeDisplay({
   return (
     <div
       className={cn(
-        "flex items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-3",
+        "flex flex-wrap items-center justify-center gap-2 rounded-md bg-surface-recessed px-3 py-3",
         className,
       )}
     >
       <span
         aria-label={label}
-        className="select-all font-mono text-xl font-semibold tracking-widest text-foreground"
+        className="min-w-0 wrap-anywhere select-all font-mono text-xl font-semibold tracking-widest text-foreground"
       >
         {code}
       </span>

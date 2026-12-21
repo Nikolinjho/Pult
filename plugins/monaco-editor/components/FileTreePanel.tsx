@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import {
   ancestorsOf,
@@ -10,6 +17,7 @@ import {
 import { copy } from "../lib/editor-commands.js";
 import {
   clampTreeHeight,
+  MIN_TREE_HEIGHT,
   readStoredTreeHeight,
   storeTreeHeight,
 } from "../lib/file-tree-height.js";
@@ -19,6 +27,8 @@ import { cn } from "@/lib/utils";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 export interface FileTreePanelProps {
+  ru: boolean;
+  onRetry: () => void;
   entries: readonly FlatEntry[];
   root: string;
   isLoading: boolean;
@@ -31,6 +41,8 @@ export interface FileTreePanelProps {
 }
 
 export function FileTreePanel({
+  ru,
+  onRetry,
   background,
   entries,
   root,
@@ -42,73 +54,71 @@ export function FileTreePanel({
   onClose,
 }: FileTreePanelProps) {
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
+    () => new Set(ancestorsOf(activePath)),
+  );
+  const [collapsedMatches, setCollapsedMatches] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const [height, setHeight] = useState(readStoredTreeHeight);
-  const heightRef = useRef(height);
-  heightRef.current = height;
-  const requestedHeightRef = useRef(height);
-  const dragStartHeightRef = useRef<number | null>(null);
-
-  const availableHeight = (): number =>
-    panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-
-  const applyHeight = (requested: number) => {
-    requestedHeightRef.current = requested;
-    setHeight(clampTreeHeight(requested, availableHeight()));
-  };
-
-  const startResize = () => {
-    dragStartHeightRef.current = heightRef.current;
-  };
-
-  const resizeBy = (deltaY: number) => {
-    applyHeight((dragStartHeightRef.current ?? heightRef.current) + deltaY);
-  };
-
-  const commitHeight = () => {
-    dragStartHeightRef.current = null;
-    storeTreeHeight(heightRef.current);
-  };
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const [requested, setRequested] = useState(readStoredTreeHeight);
+  const dragStart = useRef<number | null>(null);
+  const pendingHeight = useRef<number | null>(null);
+  const [available, setAvailable] = useState(() => window.innerHeight);
+  const height = clampTreeHeight(requested, available);
 
   useLayoutEffect(() => {
     const parent = panelRef.current?.parentElement;
-    if (parent === null || parent === undefined) return;
-    const readFit = () =>
-      clampTreeHeight(requestedHeightRef.current, parent.clientHeight);
-    const applyFit = (next: number) => {
-      if (next !== heightRef.current) setHeight(next);
-    };
-    applyFit(readFit());
-    return observeSharedResize(parent, { read: readFit, write: applyFit });
+    if (!parent) return;
+    const read = () => parent.clientHeight;
+    setAvailable(read());
+    return observeSharedResize(parent, { read, write: setAvailable });
   }, []);
 
-  const openMenu = (event: React.MouseEvent, node: TreeNode) => {
-    event.preventDefault();
+  const openMenu = (
+    trigger: HTMLElement,
+    path: string,
+    x: number,
+    y: number,
+  ) => {
+    const name = path.split("/").at(-1) ?? path;
     setMenu({
-      x: event.clientX,
-      y: event.clientY,
+      trigger,
+      x,
+      y,
       items: [
         {
-          label: "Copy absolute path",
+          label: ru ? "Скопировать абсолютный путь" : "Copy absolute path",
           onSelect: () =>
             void copy(
               root === ""
-                ? node.path
+                ? path
                 : root.includes("\\")
-                  ? `${root}\\${node.path.replace(/\//g, "\\")}`
-                  : `${root}/${node.path}`,
-              "Absolute path copied",
+                  ? `${root}\\${path.replace(/\//g, "\\")}`
+                  : `${root}/${path}`,
+              ru ? "Абсолютный путь скопирован" : "Absolute path copied",
+              ru,
             ),
         },
         {
-          label: "Copy relative path",
-          onSelect: () => void copy(node.path, "Relative path copied"),
+          label: ru ? "Скопировать относительный путь" : "Copy relative path",
+          onSelect: () =>
+            void copy(
+              path,
+              ru ? "Относительный путь скопирован" : "Relative path copied",
+              ru,
+            ),
         },
         {
-          label: "Copy filename",
-          onSelect: () => void copy(node.name, "Filename copied"),
+          label: ru ? "Скопировать имя файла" : "Copy filename",
+          onSelect: () =>
+            void copy(
+              name,
+              ru ? "Имя файла скопировано" : "Filename copied",
+              ru,
+            ),
         },
       ],
     });
@@ -133,11 +143,14 @@ export function FileTreePanel({
 
   const effectiveExpanded = useMemo(() => {
     if (filtered.expand.size === 0) return expanded;
-    return new Set([...expanded, ...filtered.expand]);
-  }, [expanded, filtered.expand]);
+    const matches = new Set(filtered.expand);
+    for (const path of collapsedMatches) matches.delete(path);
+    return matches;
+  }, [expanded, filtered.expand, collapsedMatches]);
 
   const toggle = (path: string) => {
-    setExpanded((current) => {
+    const update = query.trim() ? setCollapsedMatches : setExpanded;
+    update((current) => {
       const next = new Set(current);
       if (next.has(path)) next.delete(path);
       else next.add(path);
@@ -161,15 +174,18 @@ export function FileTreePanel({
         <input
           type="text"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setCollapsedMatches(new Set());
+          }}
           onKeyDown={(event) => {
             if (!isNonImeKey(event, "Escape")) return;
             event.stopPropagation();
             if (query !== "") setQuery("");
             else onClose();
           }}
-          placeholder="Filter files…"
-          aria-label="Filter files"
+          placeholder={ru ? "Фильтр файлов…" : "Filter files…"}
+          aria-label={ru ? "Фильтр файлов" : "Filter files"}
           spellCheck={false}
           className={cn(
             "h-6 min-w-0 flex-1 rounded-sm bg-state-hover px-2 text-sm text-foreground",
@@ -180,8 +196,8 @@ export function FileTreePanel({
         <button
           type="button"
           onClick={onClose}
-          title="Hide files"
-          aria-label="Hide files"
+          title={ru ? "Скрыть файлы" : "Hide files"}
+          aria-label={ru ? "Скрыть файлы" : "Hide files"}
           className={cn(
             "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md",
             "text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground",
@@ -199,23 +215,61 @@ export function FileTreePanel({
           </svg>
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1"
+        onKeyDown={(event) => {
+          if (
+            event.key !== "ContextMenu" &&
+            !(event.shiftKey && event.key === "F10")
+          )
+            return;
+          const item = event.target;
+          if (!(item instanceof HTMLElement) || !item.dataset.treeItemId)
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          const rect = item.getBoundingClientRect();
+          openMenu(item, item.dataset.treeItemId, rect.left + 8, rect.top + 8);
+        }}
+      >
         {error !== null ? (
-          <Message tone="error">{error}</Message>
+          <Message tone="error">
+            {ru ? "Не удалось загрузить файлы." : "Could not load files."}{" "}
+            {error}{" "}
+            <button
+              type="button"
+              className="cursor-pointer rounded-sm underline underline-offset-2 focus-visible:ring-1 focus-visible:ring-ring"
+              onClick={onRetry}
+            >
+              {ru ? "Повторить" : "Retry"}
+            </button>
+          </Message>
         ) : isLoading ? (
-          <Message>Loading files…</Message>
+          <Message>{ru ? "Загрузка файлов…" : "Loading files…"}</Message>
         ) : filtered.nodes.length === 0 ? (
           <Message>
-            {query.trim() === "" ? "No files" : `No files match “${query}”`}
+            {query.trim() === ""
+              ? ru
+                ? "Файлов нет"
+                : "No files"
+              : ru
+                ? `По запросу «${query}» ничего не найдено`
+                : `No files match “${query}”`}
           </Message>
         ) : (
-          <TreeView label="Files">
+          <TreeView label={ru ? "Файлы" : "Files"}>
             <Rows
               activePath={activePath}
               expanded={effectiveExpanded}
               level={1}
-            nodes={filtered.nodes}
-              onContextMenu={openMenu}
+              nodes={filtered.nodes}
+              onContextMenu={(event, node) => {
+                event.preventDefault();
+                const item =
+                  event.currentTarget.closest<HTMLElement>('[role="treeitem"]');
+                if (item)
+                  openMenu(item, node.path, event.clientX, event.clientY);
+              }}
               onOpenFile={onOpenFile}
               onToggle={toggle}
             />
@@ -223,26 +277,50 @@ export function FileTreePanel({
         )}
         {truncated && error === null ? (
           <Message>
-            Showing the first {entries.length.toLocaleString()} entries; this
-            project is larger.
+            {ru
+              ? `Показаны первые ${entries.length.toLocaleString("ru")} объектов.`
+              : `Showing the first ${entries.length.toLocaleString("en")} entries.`}
           </Message>
         ) : null}
       </div>
-      <ContextMenu state={menu} onClose={() => setMenu(null)} />
+      <ContextMenu state={menu} onClose={closeMenu} />
       <ResizeHandle
-        onResize={resizeBy}
-        onResizeEnd={commitHeight}
-        onResizeStart={startResize}
+        ru={ru}
+        height={height}
+        maxHeight={clampTreeHeight(available, available)}
+        onResizeStart={() => {
+          dragStart.current = height;
+        }}
+        onResize={(delta) => {
+          const next = clampTreeHeight(
+            (dragStart.current ?? height) + delta,
+            available,
+          );
+          pendingHeight.current = next;
+          setRequested(next);
+        }}
+        onResizeEnd={() => {
+          dragStart.current = null;
+          if (pendingHeight.current !== null)
+            storeTreeHeight(pendingHeight.current);
+          pendingHeight.current = null;
+        }}
       />
     </div>
   );
 }
 
 function ResizeHandle({
+  ru,
+  height,
+  maxHeight,
   onResize,
   onResizeEnd,
   onResizeStart,
 }: {
+  ru: boolean;
+  height: number;
+  maxHeight: number;
   onResize: (deltaY: number) => void;
   onResizeEnd: () => void;
   onResizeStart: () => void;
@@ -284,7 +362,10 @@ function ResizeHandle({
     <div
       ref={dividerRef}
       role="separator"
-      aria-label="Resize the file tree"
+      aria-label={ru ? "Изменить высоту дерева файлов" : "Resize the file tree"}
+      aria-valuemin={MIN_TREE_HEIGHT}
+      aria-valuemax={maxHeight}
+      aria-valuenow={height}
       aria-orientation="horizontal"
       tabIndex={0}
       onKeyDown={(event) => {
@@ -381,9 +462,10 @@ function Message({
 }) {
   return (
     <p
+      role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "px-3 py-2 text-sm",
-        tone === "error" ? "text-destructive" : "text-muted-foreground",
+        "break-words px-3 py-2 text-sm",
+        tone === "error" ? "text-destructive-text" : "text-muted-foreground",
       )}
     >
       {children}

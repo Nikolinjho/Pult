@@ -8,8 +8,7 @@ export type ActivityRowState =
   | "muted";
 
 const ACTIVITY_ROW_CLASS: Record<ActivityRowState, string> = {
-  active:
-    "rounded-md bg-background/70 px-2 py-1 shadow-xs ring-1 ring-border/60",
+  active: "rounded-md bg-background/70 px-2 py-1",
   pending: "rounded-md px-2 py-0.5",
   completed: "rounded-md px-2 py-0.5",
   failed: "rounded-md bg-destructive/5 px-2 py-1 ring-1 ring-destructive/20",

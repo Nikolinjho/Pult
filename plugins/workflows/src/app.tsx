@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -44,6 +45,7 @@ import {
   useComposer,
   experimental_useRpcMutation,
   experimental_useRpcQuery,
+  experimental_useUiPreference,
   type PluginMessageDirectiveProps,
   type ExperimentalThreadActionTabProps,
 } from "@pult/plugin-sdk/app";
@@ -68,12 +70,22 @@ interface SharedWorkflowView {
   progress: WorkflowProgressSnapshot;
 }
 
+function useRussian() {
+  return experimental_useUiPreference("appearance.language") === "ru";
+}
+
+const WORKFLOW_STEPS_CLASS = cn(
+  "min-w-0 [overflow-wrap:anywhere] [&_.truncate]:whitespace-normal [&_.whitespace-nowrap]:whitespace-normal",
+  "[&_.ml-auto]:max-w-1/2 [&_.ring-1]:ring-0",
+  "[&_[class~='text-destructive/80']]:text-destructive-text [&_.font-mono]:text-subtle-foreground",
+  "motion-reduce:[&_.transition-transform]:transition-none motion-reduce:[&_.animate-spin]:animate-none",
+);
 const WORKFLOW_PANEL_ACTION_ID = "workflow-run";
 const WORKFLOW_CARD_ROW_HEIGHT = 32;
 const WORKFLOW_HEADER_BUTTON_CLASS =
-  "flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-none bg-transparent px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-background/80";
+  "flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-none bg-transparent px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-background/80 focus-visible:-outline-offset-2";
 const WORKFLOW_OPEN_BUTTON_CLASS =
-  "flex min-h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-none border-l border-border/35 bg-transparent text-muted-foreground transition-colors hover:text-foreground";
+  "flex min-h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-none border-l border-border/35 bg-transparent text-muted-foreground transition-colors hover:text-foreground focus-visible:-outline-offset-2";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -130,6 +142,14 @@ function settledAgentCount(agents: readonly WorkflowProgressAgent[]): number {
   ).length;
 }
 
+function agentCountLabel(
+  agents: readonly WorkflowProgressAgent[],
+  ru: boolean,
+) {
+  const count = `${settledAgentCount(agents)}/${agents.length}`;
+  return ru ? `Агенты ${count}` : `${count} agents`;
+}
+
 function runPillState(
   status: WorkflowRunView["status"],
 ): WorkflowStatusPillState | null {
@@ -147,6 +167,20 @@ function runPillState(
   }
 }
 
+function WorkflowRunStatus({ status }: { status: WorkflowRunView["status"] }) {
+  const state = runPillState(status);
+  if (state === null) return null;
+  return (
+    <WorkflowStatusPill
+      state={state}
+      className={cn(
+        "text-xs",
+        state === "completed" && "bg-background text-success-foreground",
+      )}
+    />
+  );
+}
+
 function runActivityState(run: WorkflowRunView): ActivityRowState {
   switch (run.status) {
     case "queued":
@@ -161,18 +195,20 @@ function runActivityState(run: WorkflowRunView): ActivityRowState {
   }
 }
 
-function formatDuration(startedAt: number | null, finishedAt: number | null) {
-  if (startedAt === null) return null;
-  const durationMs = Math.max(0, (finishedAt ?? Date.now()) - startedAt);
+function formatDuration(startedAt: number, finishedAt: number, ru: boolean) {
+  const durationMs = Math.max(0, finishedAt - startedAt);
   const totalSeconds = Math.round(durationMs / 1_000);
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const unit = ru
+    ? { h: " ч", m: " мин", s: " с" }
+    : { h: "h", m: "m", s: "s" };
+  if (totalSeconds < 60) return `${totalSeconds}${unit.s}`;
   const hours = Math.floor(totalSeconds / 3_600);
   const minutes = Math.floor((totalSeconds % 3_600) / 60);
   const seconds = totalSeconds % 60;
   return [
-    hours > 0 ? `${hours}h` : null,
-    minutes > 0 ? `${minutes}m` : null,
-    seconds > 0 ? `${seconds}s` : null,
+    hours > 0 ? `${hours}${unit.h}` : null,
+    minutes > 0 ? `${minutes}${unit.m}` : null,
+    seconds > 0 ? `${seconds}${unit.s}` : null,
   ]
     .filter((part): part is string => part !== null)
     .join(" ");
@@ -189,9 +225,10 @@ function useNow(ticking: boolean): number {
 }
 
 function WorkflowDuration({ startedAt }: { startedAt: number }) {
+  const ru = useRussian();
   const elapsed = useNow(true) - startedAt;
   if (elapsed <= 1_000) return null;
-  return <>{formatDuration(0, elapsed)}</>;
+  return <>{formatDuration(0, elapsed, ru)}</>;
 }
 
 function RunDuration({
@@ -201,32 +238,28 @@ function RunDuration({
   startedAt: number;
   finishedAt: number | null;
 }) {
+  const ru = useRussian();
   const now = useNow(finishedAt === null);
-  return <>{formatDuration(startedAt, finishedAt ?? now)}</>;
+  return <>{formatDuration(startedAt, finishedAt ?? now, ru)}</>;
 }
 
 function readScrollOverflow(element: HTMLElement): {
   above: boolean;
   below: boolean;
 } {
+  const scrollRange = element.scrollHeight - element.clientHeight;
+  const scrollTop = Math.max(0, Math.min(scrollRange, element.scrollTop));
   return {
-    above: element.scrollTop > 1,
-    below: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
+    above: scrollTop > 1,
+    below: scrollTop < scrollRange - 1,
   };
 }
 
-function WorkflowDetailScroll({
-  currentPhaseIndex,
-  progress,
-}: {
-  currentPhaseIndex?: number;
-  progress: WorkflowProgressSnapshot;
-}) {
+function WorkflowDetailScroll(props: ComponentProps<typeof WorkflowProgress>) {
+  const ru = useRussian();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ above: false, below: false });
-  const contentKey = progress.agents
-    .map((agent) => `${agent.index}:${agent.state}:${agent.lastProgressAt}`)
-    .join("|");
   const applyOverflow = useCallback(
     (nextOverflow: { above: boolean; below: boolean }) =>
       setOverflow((currentOverflow) =>
@@ -246,12 +279,13 @@ function WorkflowDetailScroll({
   useEffect(() => {
     updateOverflow();
     const element = scrollRef.current;
-    if (element === null || typeof ResizeObserver === "undefined") return;
-    return observeSharedResize(element, {
+    const content = contentRef.current;
+    if (element === null || content === null) return;
+    return observeSharedResize([element, content], {
       read: () => readScrollOverflow(element),
       write: applyOverflow,
     });
-  }, [contentKey, updateOverflow, applyOverflow]);
+  }, [updateOverflow, applyOverflow]);
 
   return (
     <div className="relative isolate min-w-0" data-detail-scroll="base">
@@ -259,16 +293,14 @@ function WorkflowDetailScroll({
         ref={scrollRef}
         onScroll={updateOverflow}
         data-detail-scroll-area="base"
-        className="max-h-[288px] min-w-0 overflow-x-auto overflow-y-auto px-2.5 py-2"
+        role="region"
+        aria-label={ru ? "Этапы" : "Phases"}
+        tabIndex={overflow.above || overflow.below ? 0 : undefined}
+        className="max-h-[288px] min-w-0 overflow-auto overscroll-contain px-2.5 py-2 focus-visible:-outline-offset-2"
       >
-        <div aria-hidden className="-mb-px h-px w-full" />
-        <WorkflowProgress
-          progress={progress}
-          settled={false}
-          collapsiblePhases
-          currentPhaseIndex={currentPhaseIndex}
-        />
-        <div aria-hidden className="h-px w-full" />
+        <div ref={contentRef} className={WORKFLOW_STEPS_CLASS}>
+          <WorkflowProgress {...props} />
+        </div>
       </div>
       {overflow.above ? (
         <div
@@ -309,7 +341,10 @@ function workflowAgentState(
   }
 }
 
-function buildSharedWorkflowView(run: WorkflowRunView): SharedWorkflowView {
+function buildSharedWorkflowView(
+  run: WorkflowRunView,
+  ru: boolean,
+): SharedWorkflowView {
   const phases = run.phases.map((phase, index) => ({
     index: index + 1,
     title: phase.title,
@@ -320,7 +355,10 @@ function buildSharedWorkflowView(run: WorkflowRunView): SharedWorkflowView {
     phases.map((phase) => [phase.title, phase.index] as const),
   );
   if (otherWorkIndex !== null) {
-    phases.push({ index: otherWorkIndex, title: "Other work" });
+    phases.push({
+      index: otherWorkIndex,
+      title: ru ? "Другие задачи" : "Other work",
+    });
   }
   const calls = [
     ...run.phases.flatMap((phase) => phase.calls),
@@ -370,10 +408,7 @@ function activateWorkflowAgent(
   if (childThreadId !== null) toThread(childThreadId);
 }
 
-function useWorkflowRun(
-  threadId: string,
-  runId: string | null,
-): { state: RunLoadState; refresh: () => Promise<void> } {
+function useWorkflowRun(threadId: string, runId: string | null) {
   const query = experimental_useRpcQuery({
     contract: workflowUiRpcContract,
     method: "workflowRunView",
@@ -390,21 +425,23 @@ function useWorkflowRun(
           run: query.data.run,
           refreshError: query.error?.message ?? null,
         };
-  return { state, refresh: query.refetch };
+  return { state, refresh: query.refetch, refreshing: query.isFetching };
 }
 
-function useActiveWorkflowRuns(threadId: string): WorkflowRunView[] {
-  const query = experimental_useRpcQuery({
+function useActiveWorkflowRuns(threadId: string) {
+  return experimental_useRpcQuery({
     contract: workflowUiRpcContract,
     method: "workflowActiveRuns",
     input: { threadId },
   });
-  return query.data?.runs ?? [];
 }
 
 export function EmptyOrError({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="text-sm text-muted-foreground">
+    <div
+      role="alert"
+      className="text-sm text-muted-foreground [overflow-wrap:anywhere]"
+    >
       {children}
     </div>
   );
@@ -412,8 +449,11 @@ export function EmptyOrError({ children }: { children: ReactNode }) {
 
 export function LoadingPreview() {
   return (
-    <div className="space-y-2" aria-busy="true">
-      <Skeleton className="h-3.5 w-44 rounded-sm" />
+    <div
+      className="space-y-2 motion-reduce:[&_.animate-pulse]:animate-none"
+      aria-busy="true"
+    >
+      <Skeleton className="h-3.5 w-44 max-w-full rounded-sm" />
       <Skeleton className="h-3 w-2/3 rounded-sm" />
       <Skeleton className="h-3 w-1/2 rounded-sm" />
     </div>
@@ -421,16 +461,61 @@ export function LoadingPreview() {
 }
 
 export function WorkflowRunPanelState({ children }: { children: ReactNode }) {
-  return <div className="p-4">{children}</div>;
+  return (
+    <div className="max-h-full overflow-auto overscroll-contain p-4">
+      {children}
+    </div>
+  );
 }
 
-function RefreshWarning({ message }: { message: string }) {
+function WorkflowReadError({
+  message,
+  refresh,
+  refreshing,
+  stale = false,
+}: {
+  message: string;
+  refresh: () => Promise<void>;
+  refreshing: boolean;
+  stale?: boolean;
+}) {
+  const ru = useRussian();
   return (
     <div
-      role="status"
-      className="rounded-md border border-warning/20 bg-warning/5 px-2.5 py-1.5 text-xs text-warning-text"
+      className={cn(
+        "flex min-w-0 flex-wrap items-center gap-2 text-xs",
+        stale
+          ? "bg-warning/5 px-2.5 py-1.5 text-warning-text"
+          : "text-destructive-text",
+      )}
     >
-      Could not refresh: {message}.
+      <div
+        role={stale ? "status" : "alert"}
+        className="flex min-w-0 flex-auto items-start gap-1.5 [overflow-wrap:anywhere]"
+      >
+        <Icon
+          name={stale ? "AlertCircle" : "CircleX"}
+          className="mt-px size-3.5 shrink-0"
+          aria-hidden
+        />
+        <span>
+          {stale
+            ? ru
+              ? `Не удалось обновить данные. ${message}`
+              : `Could not refresh: ${message}`
+            : message}
+        </span>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="text-foreground"
+        disabled={refreshing}
+        onClick={() => void refresh()}
+      >
+        {ru ? "Повторить" : "Retry"}
+      </Button>
     </div>
   );
 }
@@ -447,9 +532,8 @@ function WorkflowStatusBanner() {
 }
 
 function WorkflowComposerSummary({ run }: { run: WorkflowRunView }) {
-  const shared = buildSharedWorkflowView(run);
-  const settledAgents = settledAgentCount(shared.progress.agents);
-  const agentCount = shared.progress.agents.length;
+  const ru = useRussian();
+  const shared = buildSharedWorkflowView(run, ru);
   return (
     <>
       <Icon
@@ -457,20 +541,20 @@ function WorkflowComposerSummary({ run }: { run: WorkflowRunView }) {
         className={activityIconClass("active", "size-3.5 shrink-0")}
         aria-hidden
       />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-start">
         <span
-          className="min-w-0 truncate font-medium text-foreground"
+          className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]"
           title={run.name}
         >
           {run.name}
         </span>
-        {agentCount === 0 ? null : (
-          <span className="shrink-0 text-2xs tabular-nums text-subtle-foreground">
-            {settledAgents}/{agentCount} agents
+        {shared.progress.agents.length === 0 ? null : (
+          <span className="min-w-0 text-2xs tabular-nums text-subtle-foreground [overflow-wrap:anywhere]">
+            {agentCountLabel(shared.progress.agents, ru)}
           </span>
         )}
         {run.startedAt === null ? null : (
-          <span className="shrink-0 text-2xs tabular-nums text-subtle-foreground">
+          <span className="min-w-0 text-2xs tabular-nums text-subtle-foreground [overflow-wrap:anywhere]">
             <WorkflowDuration startedAt={run.startedAt} />
           </span>
         )}
@@ -479,32 +563,37 @@ function WorkflowComposerSummary({ run }: { run: WorkflowRunView }) {
         progress={shared.progress}
         currentPhaseIndex={shared.currentPhaseIndex}
         settled={false}
-        className="w-16 shrink-0"
+        className="w-16 max-w-1/4 shrink-0 motion-reduce:[&_.animate-pulse]:animate-none"
       />
     </>
   );
 }
 
 function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
   const [expanded, setExpanded] = useState(false);
   const bodyId = useId();
   const toggleId = useId();
-  const shared = buildSharedWorkflowView(run);
+  const shared = buildSharedWorkflowView(run, ru);
   const focus = useDisclosureFocusHandoff(expanded, () =>
     setExpanded((value) => !value),
   );
 
   return (
     <section
-      aria-label="Workflow"
+      aria-label={ru ? "Процесс" : "Workflow"}
       className="overflow-hidden rounded-lg border border-border bg-surface-raised-solid"
       style={{ minHeight: WORKFLOW_CARD_ROW_HEIGHT }}
     >
       <div
         role="group"
-        aria-label={`Workflow controls: ${run.name}`}
+        aria-label={
+          ru
+            ? `Управление процессом «${run.name}»`
+            : `Workflow controls: ${run.name}`
+        }
         className="flex w-full items-stretch"
       >
         <button
@@ -513,7 +602,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
           id={toggleId}
           aria-expanded={expanded}
           aria-controls={bodyId}
-          aria-label={`Workflow: ${run.name}`}
+          aria-label={ru ? `Процесс «${run.name}»` : `Workflow: ${run.name}`}
           onClick={focus.onTriggerClick}
           className={cn(
             WORKFLOW_HEADER_BUTTON_CLASS,
@@ -525,7 +614,11 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
         </button>
         <button
           type="button"
-          aria-label={`Open workflow ${run.name} in side panel`}
+          aria-label={
+            ru
+              ? `Открыть процесс «${run.name}» в боковой панели`
+              : `Open workflow ${run.name} in side panel`
+          }
           onClick={() =>
             panel.openTab({
               tab: {
@@ -549,7 +642,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
         aria-hidden={!expanded}
         inert={!expanded}
         className={cn(
-          "grid overflow-hidden transition-[grid-template-rows,opacity,border-color] duration-200 ease-out",
+          "grid overflow-hidden transition-[grid-template-rows,opacity,border-color] duration-200 ease-out motion-reduce:transition-none",
           expanded
             ? "grid-rows-[1fr] border-t border-border opacity-100"
             : "pointer-events-none grid-rows-[0fr] opacity-0",
@@ -559,12 +652,18 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
           <WorkflowDetailScroll
             progress={shared.progress}
             currentPhaseIndex={shared.currentPhaseIndex}
+            settled={false}
+            collapsiblePhases
           />
           <div className="px-1 pb-1">
             <PromptStackCollapseRow
               buttonRef={focus.collapseRef}
               controlsId={bodyId}
-              label={`Collapse workflow ${run.name}`}
+              label={
+                ru
+                  ? `Свернуть процесс «${run.name}»`
+                  : `Collapse workflow ${run.name}`
+              }
               onCollapse={focus.onCollapseClick}
             />
           </div>
@@ -583,11 +682,12 @@ function WorkflowStackFront({
   onExpand: () => void;
   buttonRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const ru = useRussian();
   const front = runs[0]!;
   return (
     <PromptStackPeekLayers hiddenCount={runs.length - 1}>
       <section
-        aria-label="Workflows"
+        aria-label={ru ? "Процессы" : "Workflows"}
         className="overflow-hidden rounded-lg border border-border bg-surface-raised-solid"
         style={{ minHeight: WORKFLOW_CARD_ROW_HEIGHT }}
       >
@@ -595,7 +695,11 @@ function WorkflowStackFront({
           ref={buttonRef}
           type="button"
           aria-expanded={false}
-          aria-label={`${runs.length} workflows running. Show all`}
+          aria-label={
+            ru
+              ? `Активные процессы (${runs.length}). Показать все`
+              : `${runs.length} workflows running. Show all`
+          }
           onClick={onExpand}
           className={cn(
             WORKFLOW_HEADER_BUTTON_CLASS,
@@ -612,7 +716,9 @@ function WorkflowStackFront({
 }
 
 function WorkflowStatusBannerLoaded({ threadId }: { threadId: string }) {
-  const runs = useActiveWorkflowRuns(threadId);
+  const ru = useRussian();
+  const query = useActiveWorkflowRuns(threadId);
+  const runs = query.data?.runs ?? [];
   const [stackExpanded, setStackExpanded] = useState(false);
   const listId = useId();
   const focus = useDisclosureFocusHandoff(stackExpanded, () =>
@@ -626,7 +732,18 @@ function WorkflowStatusBannerLoaded({ threadId }: { threadId: string }) {
 
   const collapsed = runs.length > 1 && !stackExpanded;
   return (
-    <section aria-label="Active workflows" className="flex flex-col gap-2">
+    <section
+      aria-label={ru ? "Активные процессы" : "Active workflows"}
+      className="flex flex-col gap-2"
+    >
+      {query.error !== null && (
+        <WorkflowReadError
+          message={query.error.message}
+          refresh={query.refetch}
+          refreshing={query.isFetching}
+          stale
+        />
+      )}
       {collapsed ? (
         <WorkflowStackFront
           runs={runs}
@@ -644,7 +761,11 @@ function WorkflowStatusBannerLoaded({ threadId }: { threadId: string }) {
           <PromptStackCollapseRow
             buttonRef={focus.collapseRef}
             controlsId={listId}
-            label={`Collapse ${runs.length} workflows`}
+            label={
+              ru
+                ? `Свернуть процессы (${runs.length})`
+                : `Collapse ${runs.length} workflows`
+            }
             onCollapse={focus.onCollapseClick}
           />
         ) : null}
@@ -658,11 +779,14 @@ function WorkflowPreviewDirective({
   source,
   message,
 }: PluginMessageDirectiveProps) {
+  const ru = useRussian();
   const runId = directiveRunId(attributes);
   if (runId === null) {
     return (
       <EmptyOrError>
-        workflow-preview requires exactly one valid run attribute, e.g.{" "}
+        {ru
+          ? "Для workflow-preview укажи один атрибут run с идентификатором запуска. Например,"
+          : "workflow-preview requires exactly one valid run attribute, e.g."}{" "}
         <code>::workflow-preview{'{run="wfr_…"}'}</code>
       </EmptyOrError>
     );
@@ -685,40 +809,49 @@ function WorkflowPreviewLoaded({
   threadId: string;
   source: string;
 }) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const panel = experimental_useAppPanel();
-  const { state } = useWorkflowRun(threadId, runId);
+  const { state, refresh, refreshing } = useWorkflowRun(threadId, runId);
   const [expanded, setExpanded] = useState(true);
   const bodyId = useId();
   const toggleId = useId();
   if (state.status === "loading") return <LoadingPreview />;
   if (state.status === "error") {
-    return <EmptyOrError>{state.message}</EmptyOrError>;
+    return (
+      <WorkflowReadError
+        message={state.message}
+        refresh={refresh}
+        refreshing={refreshing}
+      />
+    );
   }
   if (state.run === null) {
-    return <EmptyOrError>Workflow run not found.</EmptyOrError>;
+    return (
+      <EmptyOrError>
+        {ru ? "Запуск процесса не найден." : "Workflow run not found."}
+      </EmptyOrError>
+    );
   }
   const run = state.run;
-  const shared = buildSharedWorkflowView(run);
+  const shared = buildSharedWorkflowView(run, ru);
   const activityState = runActivityState(run);
-  const pillState = runPillState(run.status);
-  const settledAgents = settledAgentCount(shared.progress.agents);
   return (
     <section
       className="my-2 overflow-hidden rounded-lg border border-border bg-surface-recessed"
       title={source}
-      aria-label="Workflow"
+      aria-label={ru ? "Процесс" : "Workflow"}
     >
       <button
         type="button"
         id={toggleId}
         aria-expanded={expanded}
         aria-controls={bodyId}
-        aria-label={`Workflow: ${run.name}`}
+        aria-label={ru ? `Процесс «${run.name}»` : `Workflow: ${run.name}`}
         onClick={() => setExpanded((value) => !value)}
         className={activityRowClass(
           activityState,
-          "flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-background/80",
+          "flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs text-foreground shadow-none ring-0 transition-colors hover:bg-background/80 focus-visible:-outline-offset-2",
         )}
       >
         <Icon
@@ -726,11 +859,11 @@ function WorkflowPreviewLoaded({
           className={activityIconClass(activityState, "size-3.5 shrink-0")}
           aria-hidden
         />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-start">
           <span
             className={activityTextClass(
               activityState,
-              "min-w-0 truncate no-underline",
+              "min-w-0 no-underline [overflow-wrap:anywhere]",
             )}
             title={run.name}
           >
@@ -740,17 +873,17 @@ function WorkflowPreviewLoaded({
             <span
               className={activityMetaClass(
                 activityState,
-                "shrink-0 text-2xs tabular-nums",
+                "min-w-0 text-2xs tabular-nums [overflow-wrap:anywhere]",
               )}
             >
-              {settledAgents}/{shared.progress.agents.length} agents
+              {agentCountLabel(shared.progress.agents, ru)}
             </span>
           ) : null}
           {run.startedAt === null ? null : (
             <span
               className={activityMetaClass(
                 activityState,
-                "shrink-0 text-2xs tabular-nums",
+                "min-w-0 text-2xs tabular-nums [overflow-wrap:anywhere]",
               )}
             >
               <RunDuration
@@ -760,12 +893,12 @@ function WorkflowPreviewLoaded({
             </span>
           )}
         </span>
-        {pillState === null ? null : <WorkflowStatusPill state={pillState} />}
+        <WorkflowRunStatus status={run.status} />
         <Icon
           name="ChevronDown"
           className={cn(
             activityIconClass(activityState),
-            "size-3.5 shrink-0 transition-transform duration-200",
+            "size-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
             expanded && "rotate-180",
           )}
           aria-hidden
@@ -775,7 +908,7 @@ function WorkflowPreviewLoaded({
         progress={shared.progress}
         currentPhaseIndex={shared.currentPhaseIndex}
         settled={!isRunActive(run)}
-        className="px-3 pb-2"
+        className="px-3 pb-2 motion-reduce:[&_.animate-pulse]:animate-none"
       />
       <section
         id={bodyId}
@@ -784,36 +917,36 @@ function WorkflowPreviewLoaded({
         aria-hidden={!expanded}
         inert={!expanded}
         className={cn(
-          "grid overflow-hidden transition-[grid-template-rows,opacity,border-color] duration-200 ease-out",
+          "grid overflow-hidden transition-[grid-template-rows,opacity,border-color] duration-200 ease-out motion-reduce:transition-none",
           expanded
             ? "grid-rows-[1fr] border-t border-border opacity-100"
             : "pointer-events-none grid-rows-[0fr] opacity-0",
         )}
       >
         <div className="overflow-hidden bg-popover">
-          <div
-            data-detail-scroll-area="base"
-            className="max-h-[288px] overflow-y-auto px-2.5 py-2"
-          >
-            <WorkflowProgress
-              progress={shared.progress}
-              settled={!isRunActive(run)}
-              error={run.error}
-              collapsiblePhases
-              currentPhaseIndex={shared.currentPhaseIndex}
-              terminalState={runTerminalState(run)}
-              onAgentActivate={(agent) =>
-                activateWorkflowAgent(agent, shared.callsById, (threadId) =>
-                  navigate.toThread(threadId),
-                )
-              }
-            />
-          </div>
+          <WorkflowDetailScroll
+            progress={shared.progress}
+            settled={!isRunActive(run)}
+            error={run.error}
+            collapsiblePhases
+            currentPhaseIndex={shared.currentPhaseIndex}
+            terminalState={runTerminalState(run)}
+            onAgentActivate={(agent) =>
+              activateWorkflowAgent(agent, shared.callsById, (threadId) =>
+                navigate.toThread(threadId),
+              )
+            }
+          />
         </div>
       </section>
       {state.refreshError === null ? null : (
         <div className="border-t border-border-seam bg-popover px-3 py-2">
-          <RefreshWarning message={state.refreshError} />
+          <WorkflowReadError
+            message={state.refreshError}
+            refresh={refresh}
+            refreshing={refreshing}
+            stale
+          />
         </div>
       )}
       <div className="flex min-h-9 items-center border-t border-border-seam bg-popover px-2">
@@ -822,7 +955,7 @@ function WorkflowPreviewLoaded({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-xs"
+          className="h-auto min-h-7 min-w-0 whitespace-normal px-2 text-xs"
           onClick={() =>
             panel.openTab({
               tab: {
@@ -835,7 +968,7 @@ function WorkflowPreviewLoaded({
             })
           }
         >
-          Open in right panel
+          {ru ? "Открыть в правой панели" : "Open in right panel"}
           <Icon name="ArrowRight" className="size-3" aria-hidden />
         </Button>
       </div>
@@ -847,13 +980,16 @@ function WorkflowRunPanel({
   threadId,
   params,
 }: ExperimentalThreadActionTabProps) {
+  const ru = useRussian();
   const runId = panelRunId(params);
   return (
-    <div className="h-full min-h-0 flex-1 bg-border">
+    <div className="h-full min-h-0 flex-1 bg-background">
       {runId === undefined ? (
         <WorkflowRunPanelState>
           <EmptyOrError>
-            This workflow panel has invalid run parameters.
+            {ru
+              ? "Неверные параметры запуска. Открой процесс из треда."
+              : "This workflow panel has invalid run parameters. Open the workflow from the thread."}
           </EmptyOrError>
         </WorkflowRunPanelState>
       ) : (
@@ -870,18 +1006,19 @@ function WorkflowRunPanelLoaded({
   threadId: string;
   runId: string | null;
 }) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const stopRun = experimental_useRpcMutation({
     contract: workflowUiRpcContract,
     method: "workflowStopRun",
   });
-  const { state, refresh } = useWorkflowRun(threadId, runId);
+  const { state, refresh, refreshing } = useWorkflowRun(threadId, runId);
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
   const run = state.status === "ready" ? state.run : null;
   const shared = useMemo(
-    () => (run === null ? null : buildSharedWorkflowView(run)),
-    [run],
+    () => (run === null ? null : buildSharedWorkflowView(run, ru)),
+    [run, ru],
   );
   if (state.status === "loading") {
     return (
@@ -893,7 +1030,11 @@ function WorkflowRunPanelLoaded({
   if (state.status === "error") {
     return (
       <WorkflowRunPanelState>
-        <EmptyOrError>{state.message}</EmptyOrError>
+        <WorkflowReadError
+          message={state.message}
+          refresh={refresh}
+          refreshing={refreshing}
+        />
       </WorkflowRunPanelState>
     );
   }
@@ -901,13 +1042,13 @@ function WorkflowRunPanelLoaded({
     return (
       <WorkflowRunPanelState>
         <EmptyOrError>
-          No workflow runs were found for this thread.
+          {ru
+            ? "В этом треде нет запусков процесса."
+            : "No workflow runs were found for this thread."}
         </EmptyOrError>
       </WorkflowRunPanelState>
     );
   }
-  const pillState = runPillState(run.status);
-  const settledAgents = settledAgentCount(shared.progress.agents);
   const completedCalls = shared.progress.agents.filter(
     (agent) => agent.state === "done",
   ).length;
@@ -927,36 +1068,49 @@ function WorkflowRunPanelLoaded({
     }
   };
   return (
-    <div className="flex h-full min-h-0 flex-col bg-border">
+    <div className="flex h-full min-h-0 flex-col">
       <div
         data-detail-scroll-area="workflow-panel"
-        className="min-h-0 flex-1 overflow-y-auto p-4"
+        role="region"
+        aria-label={run.name}
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 focus-visible:-outline-offset-2"
       >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-medium text-foreground">
+            <h2 className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
               {run.name}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
               {run.description}
             </p>
           </div>
-          {pillState === null ? null : <WorkflowStatusPill state={pillState} />}
+          <WorkflowRunStatus status={run.status} />
         </div>
-        <div className="mt-2 flex items-center gap-2 text-2xs tabular-nums text-subtle-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-2xs tabular-nums text-subtle-foreground">
           <span>
             {shared.progress.agents.length > 0
-              ? `${settledAgents}/${shared.progress.agents.length} agents · `
+              ? `${agentCountLabel(shared.progress.agents, ru)} · `
               : ""}
             {run.startedAt === null ? (
-              "Not started"
+              ru ? (
+                "Не запущен"
+              ) : (
+                "Not started"
+              )
             ) : (
               <>
                 <RunDuration
                   startedAt={run.startedAt}
                   finishedAt={run.finishedAt}
                 />{" "}
-                {isRunActive(run) ? "elapsed" : "total"}
+                {isRunActive(run)
+                  ? ru
+                    ? "прошло"
+                    : "elapsed"
+                  : ru
+                    ? "всего"
+                    : "total"}
               </>
             )}
           </span>
@@ -966,26 +1120,40 @@ function WorkflowRunPanelLoaded({
           progress={shared.progress}
           currentPhaseIndex={shared.currentPhaseIndex}
           settled={!isRunActive(run)}
-          className="mt-3"
+          className="mt-3 motion-reduce:[&_.animate-pulse]:animate-none"
         />
-        {stopError === null ? null : (
+        {stopError === null || !isRunActive(run) ? null : (
           <div
             role="alert"
-            className="mt-3 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive-text"
+            className="mt-3 flex items-start gap-1.5 bg-destructive/5 px-3 py-2 text-xs text-destructive-text [overflow-wrap:anywhere]"
           >
-            {stopError}
+            <Icon
+              name="CircleX"
+              className="mt-px size-3.5 shrink-0"
+              aria-hidden
+            />
+            <span>
+              {ru
+                ? `Не удалось остановить процесс. ${stopError}`
+                : `Could not stop workflow: ${stopError}`}
+            </span>
           </div>
         )}
         {state.refreshError === null ? null : (
           <div className="mt-3">
-            <RefreshWarning message={state.refreshError} />
+            <WorkflowReadError
+              message={state.refreshError}
+              refresh={refresh}
+              refreshing={refreshing}
+              stale
+            />
           </div>
         )}
         <div className="my-4 h-px bg-border-seam" />
         <h3 className="mb-2 text-xs font-medium text-muted-foreground">
-          Phases
+          {ru ? "Этапы" : "Phases"}
         </h3>
-        <div className="-mx-2">
+        <div className={cn("-mx-2", WORKFLOW_STEPS_CLASS)}>
           <WorkflowProgress
             progress={shared.progress}
             settled={!isRunActive(run)}
@@ -1002,24 +1170,32 @@ function WorkflowRunPanelLoaded({
         </div>
         <div className="my-4 h-px bg-border-seam" />
         <h3 className="mb-2 text-xs font-medium text-muted-foreground">
-          Run details
+          {ru ? "Сведения о запуске" : "Run details"}
         </h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
-          <dt className="text-subtle-foreground">Agent calls</dt>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs tabular-nums [overflow-wrap:anywhere]">
+          <dt className="text-subtle-foreground">
+            {ru ? "Вызовы агентов" : "Agent calls"}
+          </dt>
           <dd className="text-right text-muted-foreground">
-            {completedCalls} of {shared.progress.agents.length}
+            {completedCalls} {ru ? "из" : "of"} {shared.progress.agents.length}
           </dd>
-          <dt className="text-subtle-foreground">Cache hits</dt>
+          <dt className="text-subtle-foreground">
+            {ru ? "Из кеша" : "Cache hits"}
+          </dt>
           <dd className="text-right text-muted-foreground">{cachedCalls}</dd>
-          <dt className="text-subtle-foreground">Started</dt>
+          <dt className="text-subtle-foreground">
+            {ru ? "Начало" : "Started"}
+          </dt>
           <dd className="text-right text-muted-foreground">
             {run.startedAt === null
               ? "—"
-              : new Date(run.startedAt).toLocaleTimeString()}
+              : new Date(run.startedAt).toLocaleTimeString(ru ? "ru" : "en")}
           </dd>
-          <dt className="text-subtle-foreground">Result</dt>
+          <dt className="text-subtle-foreground">
+            {ru ? "Результат" : "Result"}
+          </dt>
           <dd className="text-right text-muted-foreground">
-            {run.resultAvailable ? "Available" : "—"}
+            {run.resultAvailable ? (ru ? "Доступен" : "Available") : "—"}
           </dd>
         </dl>
       </div>
@@ -1029,11 +1205,17 @@ function WorkflowRunPanelLoaded({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full text-destructive-text"
+            className="h-auto min-h-8 w-full whitespace-normal text-destructive-text"
             disabled={stopping}
             onClick={() => void stop()}
           >
-            {stopping ? "Stopping…" : "Stop workflow"}
+            {stopping
+              ? ru
+                ? "Останавливаем…"
+                : "Stopping…"
+              : ru
+                ? "Остановить процесс"
+                : "Stop workflow"}
           </Button>
         </div>
       ) : null}

@@ -156,13 +156,13 @@ export const THREAD_STATUS_META: Record<
 > = {
   starting: {
     label: "Starting",
-    dotClassName: "bg-attention animate-pulse",
-    textClassName: "text-attention",
+    dotClassName: "bg-attention motion-safe:animate-pulse",
+    textClassName: "text-foreground",
   },
   working: {
     label: "Working",
-    dotClassName: "bg-success animate-pulse",
-    textClassName: "text-success",
+    dotClassName: "bg-success motion-safe:animate-pulse",
+    textClassName: "text-success-foreground",
   },
   idle: {
     label: "Idle",
@@ -188,7 +188,7 @@ export const PR_STATE_META: Record<
   open: {
     label: "Open",
     icon: "GitPullRequestArrow",
-    textClassName: "text-success",
+    textClassName: "text-success-foreground",
   },
   draft: {
     label: "Draft",
@@ -223,15 +223,4 @@ export function formatRelativeTime(iso: string): string {
   const days = Math.round(hours / 24);
   if (days < 30) return `${days}d ago`;
   return new Date(iso).toLocaleDateString();
-}
-
-export function formatDueDate(dueDate: string): string {
-  const parsed = new Date(`${dueDate}T00:00:00`);
-  if (Number.isNaN(parsed.valueOf())) return dueDate;
-  const sameYear = parsed.getFullYear() === new Date().getFullYear();
-  return parsed.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAutomationTrigger,
-  formatDetailScheduleStatusLabel,
-  formatOverviewScheduleMetadata,
+  formatSchedule,
+  formatScheduleMetadata,
   formatScheduleStatusLabel,
   getOneShotLifecycle,
   matchesAutomationStatusFilters,
@@ -40,6 +40,68 @@ describe("automation schedule cadence", () => {
 
 const NOW = 2_000;
 
+describe("Расписание автоматизации", () => {
+  it.each([
+    ["en", "9AM Mon-Fri", "Next", "Not scheduled"],
+    [
+      "ru",
+      "В 09:00, с понедельника по пятницу",
+      "Далее",
+      "Запуск не запланирован",
+    ],
+  ] as const)(
+    "различает пояс расписания и местное время ближайшего запуска (%s)",
+    (language, cadence, prefix, missing) => {
+      const nextRunAt = Date.UTC(2027, 0, 4, 9);
+      const automation = {
+        enabled: true,
+        trigger: {
+          triggerType: "schedule" as const,
+          cron: "0 9 * * 1-5",
+          timezone: "Etc/UTC",
+        },
+        nextRunAt,
+      };
+      const localTime = new Intl.DateTimeFormat(language, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+      }).format(nextRunAt);
+      expect(formatSchedule(automation, language)).toBe(`${cadence} Etc/UTC`);
+      expect(formatScheduleStatusLabel(automation, language)).toBe(
+        `${prefix} ${localTime}`,
+      );
+      for (const surface of ["overview", "detail"] as const) {
+        expect(formatScheduleMetadata(automation, surface, language)).toEqual({
+          isNextRun: true,
+          text: localTime,
+        });
+        expect(
+          formatScheduleMetadata(
+            { ...automation, nextRunAt: 1e17 },
+            surface,
+            language,
+          ),
+        ).toEqual({ isNextRun: false, text: missing });
+      }
+    },
+  );
+
+  it("оставляет дату у приостановленного разового запуска и не выдаёт её за ближайший запуск", () => {
+    const automation = {
+      enabled: false,
+      trigger: { triggerType: "once" as const, runAt: Date.UTC(2027, 0, 4, 9) },
+      nextRunAt: null,
+      now: NOW,
+    };
+    expect(formatSchedule(automation, "ru")).toMatch(/^Однократно · .*янв/);
+    expect(formatScheduleMetadata(automation, "detail", "ru")).toBeNull();
+    expect(formatScheduleStatusLabel(automation, "ru")).toBe("Приостановлено");
+  });
+});
+
 describe("automation list and detail states", () => {
   it("omits paused detail metadata without hiding an active next run", () => {
     const pausedSchedule = {
@@ -53,9 +115,9 @@ describe("automation list and detail states", () => {
       now: NOW,
     };
 
-    expect(formatDetailScheduleStatusLabel(pausedSchedule)).toBeNull();
+    expect(formatScheduleMetadata(pausedSchedule, "detail")).toBeNull();
     expect(
-      formatDetailScheduleStatusLabel({
+      formatScheduleStatusLabel({
         ...pausedSchedule,
         enabled: true,
         nextRunAt: NOW + 60_000,
@@ -128,30 +190,66 @@ describe("automation list and detail states", () => {
 describe("one-shot automation lifecycle", () => {
   it("omits row state repeated by icons or controls and separates the next-run label", () => {
     expect(
-      formatOverviewScheduleMetadata({
-        enabled: false,
-        nextRunAt: null,
-        trigger: { triggerType: "once", runAt: NOW - 1_000 },
-        runCount: 1,
-        lastRunStatus: "failed",
-        now: NOW,
-      }),
+      formatScheduleMetadata(
+        {
+          enabled: false,
+          nextRunAt: null,
+          trigger: { triggerType: "once", runAt: NOW - 1_000 },
+          runCount: 1,
+          lastRunStatus: "failed",
+          now: NOW,
+        },
+        "overview",
+      ),
     ).toBeNull();
 
     expect(
-      formatOverviewScheduleMetadata({
-        enabled: false,
-        nextRunAt: null,
-        trigger: { triggerType: "once", runAt: NOW - 1_000 },
-        runCount: 1,
-        lastRunStatus: "succeeded",
-        now: NOW,
-      }),
+      formatScheduleMetadata(
+        {
+          enabled: false,
+          nextRunAt: null,
+          trigger: { triggerType: "once", runAt: NOW - 1_000 },
+          runCount: 1,
+          lastRunStatus: "succeeded",
+          now: NOW,
+        },
+        "overview",
+      ),
     ).toBeNull();
 
     expect(
-      formatOverviewScheduleMetadata({
-        enabled: false,
+      formatScheduleMetadata(
+        {
+          enabled: false,
+          nextRunAt: NOW + 60_000,
+          trigger: {
+            triggerType: "schedule",
+            cron: "0 * * * *",
+            timezone: "UTC",
+          },
+          now: NOW,
+        },
+        "overview",
+      ),
+    ).toBeNull();
+
+    expect(
+      formatScheduleMetadata(
+        {
+          enabled: false,
+          nextRunAt: null,
+          trigger: { triggerType: "once", runAt: NOW - 1 },
+          runCount: 0,
+          lastRunStatus: null,
+          now: NOW,
+        },
+        "overview",
+      ),
+    ).toBeNull();
+
+    const next = formatScheduleMetadata(
+      {
+        enabled: true,
         nextRunAt: NOW + 60_000,
         trigger: {
           triggerType: "schedule",
@@ -159,30 +257,9 @@ describe("one-shot automation lifecycle", () => {
           timezone: "UTC",
         },
         now: NOW,
-      }),
-    ).toBeNull();
-
-    expect(
-      formatOverviewScheduleMetadata({
-        enabled: false,
-        nextRunAt: null,
-        trigger: { triggerType: "once", runAt: NOW - 1 },
-        runCount: 0,
-        lastRunStatus: null,
-        now: NOW,
-      }),
-    ).toBeNull();
-
-    const next = formatOverviewScheduleMetadata({
-      enabled: true,
-      nextRunAt: NOW + 60_000,
-      trigger: {
-        triggerType: "schedule",
-        cron: "0 * * * *",
-        timezone: "UTC",
       },
-      now: NOW,
-    });
+      "overview",
+    );
     expect(next?.isNextRun).toBe(true);
     expect(next?.text).not.toContain("Next");
   });

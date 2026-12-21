@@ -30,10 +30,9 @@ export function SceneCard({
 }) {
   return (
     <div
-      className={cn("rounded-md border p-1.5", className)}
+      className={cn("rounded-md p-1.5", className)}
       style={{
-        background: "var(--canvas)",
-        borderColor: neutral(11),
+        background: neutral(4),
         ...style,
       }}
     >
@@ -44,7 +43,7 @@ export function SceneCard({
 
 export function SceneLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="text-2xs font-medium" style={{ color: neutral(52) }}>
+    <span className="text-2xs font-medium text-muted-foreground">
       {children}
     </span>
   );

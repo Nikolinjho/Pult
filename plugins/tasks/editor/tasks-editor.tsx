@@ -28,11 +28,15 @@ import { usePultNavigate } from "@pult/plugin-sdk/app";
 const STYLE_MARKER = "data-pult-tasks-editor-styles";
 const EDITOR_CSS = `
 .pult-tasks-editor .tiptap {
-  outline: none; width: 100%; font-size: 14px; line-height: 1.65;
+  width: 100%; font-size: var(--text-sm); line-height: 1.65;
   color: var(--foreground); caret-color: var(--foreground);
   overflow-wrap: break-word; -webkit-font-smoothing: antialiased;
 }
-.pult-tasks-editor[data-variant="comment"] .tiptap { font-size: 13px; line-height: 1.55; }
+.pult-tasks-editor[data-variant="comment"] .tiptap { line-height: 1.55; }
+.pult-tasks-editor .tiptap:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+@media (max-width: 767px) and (pointer: coarse) {
+  .pult-tasks-editor .tiptap { font-size: var(--text-base); }
+}
 /* Doc variant: let the ProseMirror surface fill the wrapper's min-height so
    the whole area is editable. Otherwise a short document (e.g. a single block
    image) leaves a non-editable dead zone below it that swallows clicks, and a
@@ -69,7 +73,7 @@ const EDITOR_CSS = `
 .pult-tasks-editor .tiptap pre code { background: none; padding: 0; font-size: inherit; }
 .pult-tasks-editor .tiptap blockquote { border-left: 2px solid var(--border); padding-left: 0.85em; margin: 0.75em 0 0; color: var(--muted-foreground); }
 .pult-tasks-editor .tiptap hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0 0; }
-.pult-tasks-editor .tiptap img { display: block; max-width: 100%; max-height: 24rem; margin: 0.9em 0 0; border-radius: var(--radius); border: 1px solid var(--border); }
+.pult-tasks-editor .tiptap img { display: block; max-width: 100%; max-height: 24rem; margin: 0.9em 0 0; border-radius: var(--radius); }
 .pult-tasks-editor .tiptap .tableWrapper { margin: 0.9em 0 0; overflow-x: auto; }
 .pult-tasks-editor .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .pult-tasks-editor .tiptap th,
@@ -194,6 +198,7 @@ interface TasksEditorProps {
   value: string;
   onChange(markdown: string): void;
   placeholder?: string;
+  ariaLabel?: string;
   readOnly?: boolean;
   variant?: "doc" | "comment";
   onUploadImage?: (
@@ -211,6 +216,7 @@ export function TasksEditor({
   value,
   onChange,
   placeholder,
+  ariaLabel,
   readOnly = false,
   variant = "doc",
   onUploadImage,
@@ -475,12 +481,20 @@ export function TasksEditor({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || editor.isDestroyed) return;
+    if (!readOnly) {
+      editor.view.dom.setAttribute("role", "textbox");
+      editor.view.dom.setAttribute("aria-multiline", "true");
+      editor.view.dom.setAttribute(
+        "aria-label",
+        ariaLabel ?? placeholder ?? "",
+      );
+    }
     if (editorEnterKeyHint) {
       editor.view.dom.setAttribute("enterkeyhint", editorEnterKeyHint);
     } else {
       editor.view.dom.removeAttribute("enterkeyhint");
     }
-  }, [editorEnterKeyHint]);
+  }, [ariaLabel, placeholder, readOnly, variant, editorEnterKeyHint]);
 
   const editor = editorRef.current;
   const mentionRect = mention?.clientRect?.() ?? null;
@@ -583,7 +597,7 @@ export function TasksEditor({
         <div
           role="listbox"
           aria-label="Mention a task or thread"
-          className="fixed z-50 max-h-64 w-72 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className="fixed z-50 max-h-64 w-72 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
           style={
             mentionRect
               ? { top: mentionRect.bottom + 4, left: mentionRect.left }

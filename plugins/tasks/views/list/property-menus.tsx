@@ -34,13 +34,8 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { TaskEdit } from "./data.js";
 import { PriorityIcon, StatusIcon } from "./icons.js";
-import {
-  DUE_DATE_PRESETS,
-  formatDueDate,
-  localIsoDate,
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-} from "./lib.js";
+import { localIsoDate } from "./lib.js";
+import { useTaskLanguage } from "../language.js";
 
 export type EditFn = (task: Task, patch: TaskEdit) => void;
 
@@ -108,12 +103,17 @@ function PickerOption({
   active: boolean;
   shortcut: number;
 }) {
+  const { russian } = useTaskLanguage();
   return (
     <>
       <span className="flex flex-1 items-center gap-2">
         {icon}
         {label}
-        {active ? <span className="sr-only"> (current)</span> : null}
+        {active ? (
+          <span className="sr-only">
+            {russian ? " (выбрано)" : " (current)"}
+          </span>
+        ) : null}
       </span>
       <span
         aria-hidden
@@ -147,6 +147,7 @@ export function StatusEditor({
   onOpenChange: (open: boolean) => void;
   className?: string;
 }) {
+  const { russian, statuses } = useTaskLanguage();
   const select = (status: TaskStatus) => {
     if (status !== task.status) onEdit(task, { status });
   };
@@ -155,7 +156,11 @@ export function StatusEditor({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Change status, currently ${STATUS_LABELS[task.status]}`}
+          aria-label={
+            russian
+              ? `Изменить статус, сейчас «${statuses[task.status]}»`
+              : `Change status, currently ${statuses[task.status]}`
+          }
           className={cn(TRIGGER_CLASS, className)}
         >
           <StatusIcon status={task.status} />
@@ -164,7 +169,7 @@ export function StatusEditor({
       <DropdownMenuContent
         align="start"
         className="min-w-56"
-        mobileTitle="Change status"
+        mobileTitle={russian ? "Изменить статус" : "Change status"}
         onKeyDown={(event) => {
           const status = statusForShortcut(shortcutDigit(event));
           if (status !== null && isBareKey(event)) {
@@ -174,7 +179,10 @@ export function StatusEditor({
           }
         }}
       >
-        <MenuHeading label="Change status…" shortcut="S" />
+        <MenuHeading
+          label={russian ? "Изменить статус…" : "Change status…"}
+          shortcut="S"
+        />
         {TASK_STATUSES.map((status, index) => (
           <DropdownMenuItem
             key={status}
@@ -183,7 +191,7 @@ export function StatusEditor({
           >
             <PickerOption
               icon={<StatusIcon status={status} />}
-              label={STATUS_LABELS[status]}
+              label={statuses[status]}
               active={status === task.status}
               shortcut={index + 1}
             />
@@ -207,6 +215,7 @@ export function PriorityEditor({
   onOpenChange: (open: boolean) => void;
   className?: string;
 }) {
+  const { russian, priorities } = useTaskLanguage();
   const select = (priority: TaskPriority) => {
     if (priority !== task.priority) onEdit(task, { priority });
   };
@@ -215,7 +224,11 @@ export function PriorityEditor({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Set priority, currently ${PRIORITY_LABELS[task.priority]}`}
+          aria-label={
+            russian
+              ? `Задать приоритет, сейчас «${priorities[task.priority]}»`
+              : `Set priority, currently ${priorities[task.priority]}`
+          }
           className={cn(TRIGGER_CLASS, className)}
         >
           <PriorityIcon priority={task.priority} />
@@ -224,7 +237,7 @@ export function PriorityEditor({
       <DropdownMenuContent
         align="start"
         className="min-w-52"
-        mobileTitle="Set priority"
+        mobileTitle={russian ? "Задать приоритет" : "Set priority"}
         onKeyDown={(event) => {
           const priority = priorityForShortcut(shortcutDigit(event));
           if (priority !== null && isBareKey(event)) {
@@ -234,7 +247,10 @@ export function PriorityEditor({
           }
         }}
       >
-        <MenuHeading label="Set priority to…" shortcut="P" />
+        <MenuHeading
+          label={russian ? "Задать приоритет…" : "Set priority to…"}
+          shortcut="P"
+        />
         {PRIORITY_MENU_ORDER.map((priority, index) => (
           <DropdownMenuItem
             key={priority}
@@ -243,7 +259,7 @@ export function PriorityEditor({
           >
             <PickerOption
               icon={<PriorityIcon priority={priority} />}
-              label={PRIORITY_LABELS[priority]}
+              label={priorities[priority]}
               active={priority === task.priority}
               shortcut={index}
             />
@@ -269,6 +285,8 @@ export function TaskContextMenu({
   onMoveToProject: (task: Task, projectId: string) => void;
   children: ReactNode;
 }) {
+  const language = useTaskLanguage();
+  const { russian, statuses, priorities, dates } = language;
   const toggleLabel = (labelId: string) => {
     const labelIds = task.labelIds.includes(labelId)
       ? task.labelIds.filter((id) => id !== labelId)
@@ -282,7 +300,7 @@ export function TaskContextMenu({
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <StatusIcon status={task.status} />
-            <span>Status</span>
+            <span>{language.status}</span>
             <ContextMenuShortcut>S</ContextMenuShortcut>
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="min-w-48">
@@ -296,9 +314,11 @@ export function TaskContextMenu({
               >
                 <span className="flex flex-1 items-center gap-2">
                   <StatusIcon status={status} />
-                  {STATUS_LABELS[status]}
+                  {statuses[status]}
                   {status === task.status ? (
-                    <span className="sr-only"> (current)</span>
+                    <span className="sr-only">
+                      {russian ? " (выбрано)" : " (current)"}
+                    </span>
                   ) : null}
                 </span>
                 {status === task.status ? (
@@ -312,7 +332,7 @@ export function TaskContextMenu({
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <PriorityIcon priority={task.priority} />
-            <span>Priority</span>
+            <span>{language.priority}</span>
             <ContextMenuShortcut>P</ContextMenuShortcut>
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="min-w-44">
@@ -326,9 +346,11 @@ export function TaskContextMenu({
               >
                 <span className="flex flex-1 items-center gap-2">
                   <PriorityIcon priority={priority} />
-                  {PRIORITY_LABELS[priority]}
+                  {priorities[priority]}
                   {priority === task.priority ? (
-                    <span className="sr-only"> (current)</span>
+                    <span className="sr-only">
+                      {russian ? " (выбрано)" : " (current)"}
+                    </span>
                   ) : null}
                 </span>
                 {priority === task.priority ? (
@@ -342,10 +364,10 @@ export function TaskContextMenu({
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <Icon name="Clock" className="size-3.5" />
-            <span>Due date</span>
+            <span>{language.dueDate}</span>
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="min-w-44">
-            {DUE_DATE_PRESETS.map(([label, days]) => {
+            {dates.map(([label, days]) => {
               const value = localIsoDate(days);
               return (
                 <ContextMenuItem
@@ -354,7 +376,7 @@ export function TaskContextMenu({
                 >
                   <span>{label}</span>
                   <span className="ml-auto text-2xs text-subtle-foreground">
-                    {formatDueDate(value)}
+                    {language.formatDate(value)}
                   </span>
                 </ContextMenuItem>
               );
@@ -366,7 +388,7 @@ export function TaskContextMenu({
                   onSelect={() => onEdit(task, { dueDate: null })}
                 >
                   <Icon name="X" className="size-3.5" />
-                  <span>No due date</span>
+                  <span>{russian ? "Без срока" : "No due date"}</span>
                 </ContextMenuItem>
               </>
             ) : null}
@@ -377,7 +399,7 @@ export function TaskContextMenu({
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <Icon name="ListTodo" className="size-3.5" />
-              <span>Labels</span>
+              <span>{language.labels}</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-48">
               {projectLabels.map((label) => (
@@ -403,7 +425,7 @@ export function TaskContextMenu({
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <Icon name="ArrowUpRight" className="size-3.5" />
-              <span>Move to project</span>
+              <span>{russian ? "Перенести в проект" : "Move to project"}</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-48">
               {projects.map((project) => (
@@ -426,7 +448,9 @@ export function TaskContextMenu({
                     />
                     {project.name}
                     {project.id === task.projectId ? (
-                      <span className="sr-only"> (current)</span>
+                      <span className="sr-only">
+                        {russian ? " (выбрано)" : " (current)"}
+                      </span>
                     ) : null}
                   </span>
                   {project.id === task.projectId ? (

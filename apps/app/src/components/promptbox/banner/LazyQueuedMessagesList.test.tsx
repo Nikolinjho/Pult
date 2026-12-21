@@ -128,7 +128,7 @@ it("даёт последней строке свернуться перед з�
     expect(
       card.querySelector('[data-queued-message-exit="send"]'),
     ).not.toBeNull();
-    act(() => vi.advanceTimersByTime(170));
+    await act(() => vi.advanceTimersByTime(170));
     expect(view.container.innerHTML).toBe("");
   } finally {
     vi.useRealTimers();

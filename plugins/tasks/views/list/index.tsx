@@ -43,8 +43,8 @@ import {
   groupTasksByStatus,
   labelFilterOptions,
   selectedLabelIds,
-  STATUS_LABELS,
 } from "./lib.js";
+import { useTaskLanguage } from "../language.js";
 import { KeyColumnScope, TaskRow } from "./row.js";
 import { rowWindows, useRowWindowViewport } from "./row-window.js";
 
@@ -77,6 +77,7 @@ function LoadingRows() {
 }
 
 export function ListView({ projectId, activeOnly = false }: ListViewProps) {
+  const { russian, newTask, statuses, retry } = useTaskLanguage();
   const navigation = useTasksNavigation();
   const rpc = useTasksRpc();
   const openTask = useCallback(
@@ -249,8 +250,15 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
       tasksQuery.error !== null ? (
         <EmptyState
           icon="AlertCircle"
-          title="Couldn't load tasks"
+          title={
+            russian ? "Не удалось загрузить задачи" : "Couldn't load tasks"
+          }
           description={tasksQuery.error}
+          action={
+            <Button size="sm" onClick={refreshTasks}>
+              {retry}
+            </Button>
+          }
         />
       ) : (
         <LoadingRows />
@@ -260,7 +268,11 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
       body = (
         <EmptyState
           icon="Search"
-          title="No tasks match these filters"
+          title={
+            russian
+              ? "Нет задач с такими фильтрами"
+              : "No tasks match these filters"
+          }
           action={
             <Button
               variant="outline"
@@ -270,7 +282,7 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
                 setSearch("");
               }}
             >
-              Clear filters
+              {russian ? "Сбросить фильтры" : "Clear filters"}
             </Button>
           }
         />
@@ -279,20 +291,32 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
       body = (
         <EmptyState
           icon="Zap"
-          title="No agents working right now"
-          description="Dispatch a task to an agent preset and it will show up here while it runs."
+          title={
+            russian
+              ? "Сейчас нет активных агентов"
+              : "No agents working right now"
+          }
+          description={
+            russian
+              ? "Поручи задачу агенту. Пока он работает, задача будет здесь."
+              : "Dispatch a task to an agent preset and it will show up here while it runs."
+          }
         />
       );
     } else {
       body = (
         <EmptyState
           icon="ListTodo"
-          title="No tasks yet"
-          description="Create the first task to start tracking work."
+          title={russian ? "Пока нет задач" : "No tasks yet"}
+          description={
+            russian
+              ? "Создай первую задачу, чтобы отслеживать работу."
+              : "Create the first task to start tracking work."
+          }
           action={
             <Button size="sm" onClick={() => setNewTaskOpen(true)}>
               <Icon name="Plus" className="size-3.5" />
-              New task
+              {newTask}
             </Button>
           }
         />
@@ -310,7 +334,7 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
             className="sticky top-0 z-20 isolate flex items-center gap-2 border-b border-border-hairline bg-background px-3.5 pb-1.5 pt-2.5 text-sm font-semibold"
           >
             <StatusIcon status={group.status} />
-            {STATUS_LABELS[group.status]}
+            {statuses[group.status]}
             <span className="text-xs font-normal tabular-nums text-subtle-foreground">
               {group.tasks.length}
             </span>
@@ -354,7 +378,11 @@ export function ListView({ projectId, activeOnly = false }: ListViewProps) {
         labelOptions={labelOptions}
         taskCount={displayTasks?.length}
       />
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto"
+        style={{ scrollPaddingTop: viewport.headerHeight }}
+      >
         <KeyColumnScope
           keys={widestKeys}
           className="@container flex min-h-full flex-col"

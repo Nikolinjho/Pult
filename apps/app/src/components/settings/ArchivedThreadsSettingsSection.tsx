@@ -149,7 +149,7 @@ function ArchivedThreadRow({
       label={resolveTitle(title)}
       expanded={children.length > 0 ? expanded : undefined}
       onExpandedChange={setExpanded}
-      onActivate={() => navigate(to)}
+      onActivate={() => void navigate(to)}
       className="min-h-14 gap-2 py-2.5 pr-3"
       group={
         expanded &&

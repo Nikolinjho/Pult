@@ -62,11 +62,19 @@ function monacoAction(
   };
 }
 
-export async function copy(text: string, successMessage: string): Promise<void> {
+export async function copy(
+  text: string,
+  successMessage: string,
+  ru = false,
+): Promise<void> {
   if (await experimental_copyToClipboard({ text })) {
     toast.success(successMessage);
   } else {
-    toast.error("Failed to copy");
+    toast.error(
+      ru
+        ? "Не удалось скопировать. Попробуй ещё раз."
+        : "Failed to copy. Try again.",
+    );
   }
 }
 

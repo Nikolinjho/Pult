@@ -90,6 +90,30 @@ function ConnectedServerList({
   );
 }
 
+function PortError({
+  ru,
+  query,
+}: {
+  ru: boolean;
+  query: ReturnType<typeof useServers>;
+}) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="min-w-0 break-words text-destructive-text">
+        {ru ? "Не удалось проверить порты." : "Could not check ports."}{" "}
+        {query.error?.message}
+      </span>
+      <PromptBannerActionButton
+        className="border-0 shadow-none"
+        disabled={query.isFetching}
+        onClick={() => void query.refetch()}
+      >
+        {ru ? "Повторить" : "Retry"}
+      </PromptBannerActionButton>
+    </div>
+  );
+}
+
 function ServersSection(props: ExperimentalThreadInfoProps) {
   const ru = useRussian();
   const query = useServers(props, true);
@@ -97,16 +121,14 @@ function ServersSection(props: ExperimentalThreadInfoProps) {
   return (
     <InfoSection
       label={ru ? "Локальные серверы" : "Local servers"}
-      count={query.data?.length}
+      count={query.error ? undefined : query.data?.length}
     >
       {query.isLoading ? (
         <p className="text-xs text-muted-foreground">
           {ru ? "Проверка портов…" : "Checking ports…"}
         </p>
       ) : query.error ? (
-        <p role="alert" className="text-xs text-destructive-text">
-          {ru ? "Не удалось проверить порты." : query.error.message}
-        </p>
+        <PortError ru={ru} query={query} />
       ) : query.data?.length ? (
         <ConnectedServerList
           threadId={props.threadId}
@@ -194,7 +216,7 @@ function Action(props: ExperimentalThreadContextSegmentProps) {
       <PromptBannerActionButton
         aria-label={`${ru ? "Открыть" : "Open"} localhost:${first.port}`}
         onClick={() => open(first)}
-        className="gap-1"
+        className="gap-1 border-0 shadow-none"
       >
         <Icon name="ExternalLink" className="size-3" aria-hidden="true" />
         {ru ? "Открыть" : "Open"}
@@ -222,12 +244,18 @@ function Details(props: ExperimentalThreadContextSegmentProps) {
         props.onToggle();
       }}
     >
-      <ConnectedServerList
-        threadId={props.threadId}
-        servers={query.data ?? []}
-        className="max-h-48 overflow-y-auto px-1 pb-1 pt-1"
-        refetch={() => void query.refetch()}
-      />
+      {query.error ? (
+        <div className="p-2">
+          <PortError ru={ru} query={query} />
+        </div>
+      ) : (
+        <ConnectedServerList
+          threadId={props.threadId}
+          servers={query.data ?? []}
+          className="max-h-48 overflow-y-auto overscroll-contain p-1"
+          refetch={() => void query.refetch()}
+        />
+      )}
     </AnimatedDisclosureBody>
   );
 }

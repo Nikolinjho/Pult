@@ -1,5 +1,5 @@
 import { usePanelLanguage } from "./language";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
@@ -143,7 +143,10 @@ interface VariableRow {
 export function variablesFromRows(
   rows: readonly VariableRow[],
   ru = false,
-): { variables: JobVariable[]; error: string | null } {
+): {
+  variables: JobVariable[];
+  error: { rowId: number; message: string } | null;
+} {
   const filled = rows.filter(
     (row) => row.key.trim().length > 0 || row.value.length > 0,
   );
@@ -153,14 +156,17 @@ export function variablesFromRows(
   if (invalid !== undefined)
     return {
       variables: [],
-      error:
-        invalid.key.trim().length === 0
-          ? ru
-            ? "Укажи имя каждой переменной."
-            : "Give every variable a name."
-          : ru
-            ? `Недопустимое имя переменной «${invalid.key.trim()}». Используй буквы, цифры и подчёркивания.`
-            : `${invalid.key.trim()} is not a variable name. Use letters, digits and underscores.`,
+      error: {
+        rowId: invalid.id,
+        message:
+          invalid.key.trim().length === 0
+            ? ru
+              ? "Укажи имя каждой переменной."
+              : "Give every variable a name."
+            : ru
+              ? `Недопустимое имя переменной «${invalid.key.trim()}». Начни с латинской буквы или подчёркивания. Дальше можно добавить и цифры.`
+              : `${invalid.key.trim()} is not a variable name. Start with a letter or underscore, then use letters, digits and underscores.`,
+      },
     };
   return {
     variables: filled.map((row) => ({ key: row.key.trim(), value: row.value })),
@@ -188,6 +194,7 @@ export function RunJobCard({
     mergeRequest.sourceBranch,
     confirmStages,
   );
+  const errorId = useId();
   const { variables, error } = variablesFromRows(rows, ru);
   const update = (id: number, patch: Partial<VariableRow>) =>
     setRows((current) =>
@@ -196,7 +203,7 @@ export function RunJobCard({
   return (
     <form
       aria-label={ru ? `Запустить ${job.name}` : `Run ${job.name}`}
-      className="mt-2 rounded-lg border border-border bg-card p-3"
+      className="mt-2 rounded-lg bg-muted/40 p-3 wrap-anywhere"
       onSubmit={(event) => {
         event.preventDefault();
         if (error !== null) return;
@@ -248,6 +255,8 @@ export function RunJobCard({
           <div key={row.id} className="flex items-center gap-1.5">
             <Input
               aria-label={t("Variable name")}
+              aria-invalid={error?.rowId === row.id || undefined}
+              aria-describedby={error?.rowId === row.id ? errorId : undefined}
               placeholder="KEY"
               value={row.key}
               className="h-7 w-2/5 font-mono text-xs"
@@ -296,18 +305,23 @@ export function RunJobCard({
           {t("Add variable")}
         </Button>
         {error !== null ? (
-          <p className="text-xs text-destructive-text" role="alert">
-            {error}
+          <p
+            id={errorId}
+            className="text-xs wrap-anywhere text-destructive-text"
+            role="alert"
+          >
+            {error.message}
           </p>
         ) : null}
       </div>
-      <div className="mt-3 flex justify-end gap-1.5">
+      <div className="mt-3 flex flex-wrap justify-end gap-1.5">
         <Button type="button" size="sm" variant="ghost" onClick={onClose}>
           {t("Cancel")}
         </Button>
         <Button
           type="submit"
           size="sm"
+          className="h-auto min-h-7 max-w-full whitespace-normal"
           disabled={play.isPending || error !== null}
         >
           {confirmation !== null

@@ -193,10 +193,7 @@ function PreviewImage({
   if (!frame && status !== "connecting") return null;
   return (
     <div
-      className={cn(
-        "overflow-hidden rounded-md border border-border/60 bg-background",
-        className,
-      )}
+      className={cn("overflow-hidden rounded-md bg-background", className)}
       style={{
         aspectRatio: `${aspect.width} / ${aspect.height}`,
         ...(maxHeight === undefined

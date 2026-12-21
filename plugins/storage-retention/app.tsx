@@ -3,6 +3,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -11,6 +12,7 @@ import {
   definePluginApp,
   experimental_Icon as PluginIcon,
   experimental_copyToClipboard,
+  experimental_useUiPreference,
   usePultNavigate,
   useRealtime,
   useRealtimeConnectionState,
@@ -46,6 +48,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { isNonImeKey } from "@/lib/ime-keyboard";
 import type {
   EntryCleanup,
   EntryCleanupInput,
@@ -68,6 +71,10 @@ type LargeFileTotals = NonNullable<HostReport["report"]>["archivedLargeFiles"];
 type Machine = Awaited<
   ReturnType<ReturnType<typeof useSdk>["hosts"]["list"]>
 >[number];
+function useRussian() {
+  return experimental_useUiPreference("appearance.language") === "ru";
+}
+
 const PANEL = "storage";
 const ARCHIVE_PRESETS = [7, 14, 30, 60, 90, 180, 365];
 const DELETE_PRESETS = [7, 30, 90, 180, 365];
@@ -76,8 +83,16 @@ function bytes(value: number) {
   const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), 4);
   return `${Number((value / 1024 ** index).toFixed(1))} ${["B", "KB", "MB", "GB", "TB"][index]}`;
 }
-function ago(timestamp: number) {
+function ago(timestamp: number, ru = false) {
   const minutes = Math.round((Date.now() - timestamp) / 60_000);
+  if (ru) {
+    if (minutes < 1) return "только что";
+    if (minutes < 60) return minutes + " мин назад";
+    const hours = Math.round(minutes / 60);
+    return hours < 24
+      ? hours + " ч назад"
+      : Math.round(hours / 24) + " дн. назад";
+  }
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
@@ -107,7 +122,12 @@ type NotifySuccess = (
   result: string | CleanupCompletion,
 ) => void;
 
+function freedSpace(size: number, ru: boolean) {
+  return ru ? "Освобождено " + bytes(size) : bytes(size) + " freed";
+}
+
 function useStorageSuccessToast(): NotifySuccess {
+  const ru = useRussian();
   const current = useRef<{
     id: string | number;
     lastAt: number;
@@ -116,61 +136,68 @@ function useStorageSuccessToast(): NotifySuccess {
     removedInstances: number | null;
     titles: Set<string>;
   } | null>(null);
-  return useCallback((title, result) => {
-    const completion =
-      typeof result === "string"
-        ? { description: result, freedBytes: null, removedInstances: null }
-        : result;
-    const now = Date.now();
-    const batch = current.current;
-    if (batch === null || now - batch.lastAt >= 5000) {
-      const next = {
-        id: toast.success(title, {
-          description: completion.description,
+  return useCallback(
+    (title, result) => {
+      const completion =
+        typeof result === "string"
+          ? { description: result, freedBytes: null, removedInstances: null }
+          : result;
+      const now = Date.now();
+      const batch = current.current;
+      if (batch === null || now - batch.lastAt >= 5000) {
+        const next = {
+          id: toast.success(title, {
+            description: completion.description,
+            duration: 5000,
+            onDismiss: () => {
+              if (current.current === next) current.current = null;
+            },
+            onAutoClose: () => {
+              if (current.current === next) current.current = null;
+            },
+          }),
+          lastAt: now,
+          count: 1,
+          freedBytes: completion.freedBytes,
+          removedInstances: completion.removedInstances,
+          titles: new Set([title]),
+        };
+        current.current = next;
+        return;
+      }
+      batch.lastAt = now;
+      batch.count++;
+      batch.titles.add(title);
+      batch.freedBytes =
+        batch.freedBytes === null || completion.freedBytes === null
+          ? null
+          : batch.freedBytes + completion.freedBytes;
+      batch.removedInstances =
+        batch.removedInstances === null || completion.removedInstances === null
+          ? null
+          : batch.removedInstances + completion.removedInstances;
+      toast.success(
+        ru
+          ? batch.removedInstances === null
+            ? "Действий завершено · " + batch.count
+            : "Удалено экземпляров · " + batch.removedInstances
+          : batch.removedInstances === null
+            ? `${plural(batch.count, "storage action")} completed`
+            : `${plural(batch.removedInstances, "instance")} deleted`,
+        {
+          id: batch.id,
           duration: 5000,
-          onDismiss: () => {
-            if (current.current === next) current.current = null;
-          },
-          onAutoClose: () => {
-            if (current.current === next) current.current = null;
-          },
-        }),
-        lastAt: now,
-        count: 1,
-        freedBytes: completion.freedBytes,
-        removedInstances: completion.removedInstances,
-        titles: new Set([title]),
-      };
-      current.current = next;
-      return;
-    }
-    batch.lastAt = now;
-    batch.count++;
-    batch.titles.add(title);
-    batch.freedBytes =
-      batch.freedBytes === null || completion.freedBytes === null
-        ? null
-        : batch.freedBytes + completion.freedBytes;
-    batch.removedInstances =
-      batch.removedInstances === null || completion.removedInstances === null
-        ? null
-        : batch.removedInstances + completion.removedInstances;
-    toast.success(
-      batch.removedInstances === null
-        ? `${plural(batch.count, "storage action")} completed`
-        : `${plural(batch.removedInstances, "instance")} deleted`,
-      {
-        id: batch.id,
-        duration: 5000,
-        description: [
-          ...(batch.removedInstances === null ? [...batch.titles] : []),
-          ...(batch.freedBytes === null
-            ? []
-            : [`${bytes(batch.freedBytes)} freed`]),
-        ].join(" · "),
-      },
-    );
-  }, []);
+          description: [
+            ...(batch.removedInstances === null ? [...batch.titles] : []),
+            ...(batch.freedBytes === null
+              ? []
+              : [freedSpace(batch.freedBytes, ru)]),
+          ].join(" · "),
+        },
+      );
+    },
+    [ru],
+  );
 }
 
 type ActionFeedback = {
@@ -181,6 +208,7 @@ type ActionFeedback = {
   background?: boolean;
 };
 function cleanupFeedback(
+  ru: boolean,
   kind:
     | "development"
     | "orphans"
@@ -191,26 +219,53 @@ function cleanupFeedback(
   hostId: string | null,
   description: string,
 ): ActionFeedback {
-  const titles = {
-    development: [
-      "Development data deleted",
-      "Couldn’t delete development data",
-    ],
-    orphans: ["Orphaned files deleted", "Couldn’t delete orphaned files"],
-    worktrees: [
-      "Leftover worktree cleanup finished",
-      "Couldn’t clean up leftover worktrees",
-    ],
-    externalWorktrees: ["Worktrees removed", "Couldn’t remove worktrees"],
-    largeFileCleanup: [
-      "Large archived files deleted",
-      "Couldn’t delete large archived files",
-    ],
-    archivedFileCleanup: [
-      "Archived thread files deleted",
-      "Couldn’t delete archived thread files",
-    ],
-  } as const;
+  const titles = ru
+    ? ({
+        development: [
+          "Данные среды разработки удалены",
+          "Не удалось удалить данные среды разработки",
+        ],
+        orphans: [
+          "Файлы удалённых тредов очищены",
+          "Не удалось очистить файлы удалённых тредов",
+        ],
+        worktrees: [
+          "Очистка оставшихся рабочих копий завершена",
+          "Не удалось очистить оставшиеся рабочие копии",
+        ],
+        externalWorktrees: [
+          "Рабочие копии удалены",
+          "Не удалось удалить рабочие копии",
+        ],
+        largeFileCleanup: [
+          "Крупные файлы из архива удалены",
+          "Не удалось удалить крупные файлы из архива",
+        ],
+        archivedFileCleanup: [
+          "Файлы архивных тредов удалены",
+          "Не удалось удалить файлы архивных тредов",
+        ],
+      } as const)
+    : ({
+        development: [
+          "Development data deleted",
+          "Couldn’t delete development data",
+        ],
+        orphans: ["Orphaned files deleted", "Couldn’t delete orphaned files"],
+        worktrees: [
+          "Leftover worktree cleanup finished",
+          "Couldn’t clean up leftover worktrees",
+        ],
+        externalWorktrees: ["Worktrees removed", "Couldn’t remove worktrees"],
+        largeFileCleanup: [
+          "Large archived files deleted",
+          "Couldn’t delete large archived files",
+        ],
+        archivedFileCleanup: [
+          "Archived thread files deleted",
+          "Couldn’t delete archived thread files",
+        ],
+      } as const);
   const [completed, failed] = titles[kind];
   return {
     completed,
@@ -234,6 +289,7 @@ type StorageData = {
 };
 
 function StoragePanel(props: PluginNavPanelProps) {
+  const ru = useRussian();
   const rpc = useRpc<typeof storageRpc>();
   const sdk = useSdk();
   const notifySuccess = useStorageSuccessToast();
@@ -295,16 +351,22 @@ function StoragePanel(props: PluginNavPanelProps) {
         const description = data?.machines[host.hostId]?.name ?? host.hostId;
         if (host.scan.state === "failed" && previousScan.status !== "failed") {
           requestedScans.current.delete(host.hostId);
-          toast.error("Storage scan failed", {
-            description: `${description} · ${host.scan.message}`,
-          });
+          toast.error(
+            ru ? "Не удалось просканировать хранилище" : "Storage scan failed",
+            {
+              description: `${description} · ${host.scan.message}`,
+            },
+          );
         } else if (
           host.scan.state === "idle" &&
           host.report &&
           previousScan.scannedAt !== host.report.scannedAt
         ) {
           requestedScans.current.delete(host.hostId);
-          notifySuccess("Storage scan completed", description);
+          notifySuccess(
+            ru ? "Хранилище проверено" : "Storage scan completed",
+            description,
+          );
         }
       }
       previousScans.current.set(host.hostId, {
@@ -330,6 +392,7 @@ function StoragePanel(props: PluginNavPanelProps) {
         ) {
           const machine = data?.machines[host.hostId]?.name ?? host.hostId;
           const feedback = cleanupFeedback(
+            ru,
             "kind" in job
               ? job.kind
               : kind === "largeFileCleanup"
@@ -347,8 +410,8 @@ function StoragePanel(props: PluginNavPanelProps) {
             notifySuccess(feedback.completed, {
               description: `${machine} · ${
                 "message" in job
-                  ? `${job.message}${job.freedBytes ? ` · ${bytes(job.freedBytes)} freed` : ""}`
-                  : `${bytes(job.clearedBytes)} freed`
+                  ? `${job.message}${job.freedBytes ? ` · ${freedSpace(job.freedBytes, ru)}` : ""}`
+                  : `${freedSpace(job.clearedBytes, ru)}`
               }`,
               freedBytes:
                 "clearedBytes" in job
@@ -370,34 +433,44 @@ function StoragePanel(props: PluginNavPanelProps) {
           continue;
         const id = worktreeRemovalToastId(host.hostId, removal.path);
         if (removal.state === "completed")
-          notifySuccess("Worktree removed", {
-            description: `${removal.path} · ${bytes(removal.removedBytes)} freed`,
+          notifySuccess(ru ? "Рабочая копия удалена" : "Worktree removed", {
+            description: `${removal.path} · ${freedSpace(removal.removedBytes, ru)}`,
             freedBytes: removal.removedBytes,
             removedInstances: null,
           });
         else if (removal.state === "skipped" || removal.state === "failed")
-          toast.error("Couldn’t remove worktree", {
-            id,
-            description: `${removal.path} · ${
-              removal.state === "skipped"
-                ? EXTERNAL_WORKTREE_SKIP_REASONS[removal.reasons[0]!]
-                : removal.message
-            }`,
-          });
+          toast.error(
+            ru
+              ? "Не удалось удалить рабочую копию"
+              : "Couldn’t remove worktree",
+            {
+              id,
+              description: `${removal.path} · ${
+                removal.state === "skipped"
+                  ? EXTERNAL_WORKTREE_SKIP_REASONS[removal.reasons[0]!]
+                  : removal.message
+              }`,
+            },
+          );
       }
       previousRemovals.current.set(host.hostId, next);
       observedHosts.current.add(host.hostId);
     }
-  }, [data, notifySuccess]);
+  }, [data, notifySuccess, ru]);
   const refreshPolicy = async () => {
     const revision = stateRevision.current;
     try {
       const state = await rpc.call("state", null);
       if (revision === stateRevision.current) updateState(state);
     } catch (error) {
-      toast.error("Couldn’t refresh retention settings", {
-        description: message(error),
-      });
+      toast.error(
+        ru
+          ? "Не удалось обновить настройки очистки"
+          : "Couldn’t refresh retention settings",
+        {
+          description: message(error),
+        },
+      );
     }
   };
   const entryWaiters = useRef(
@@ -495,6 +568,7 @@ function StoragePage({
 }) {
   const rpc = useRpc<typeof storageRpc>();
   const navigate = usePultNavigate();
+  const ru = useRussian();
   const state = data?.state ?? null;
   const hosts = data?.hosts ?? [];
   const machines = data?.machines ?? {};
@@ -556,8 +630,23 @@ function StoragePage({
     };
     feedback: ActionFeedback;
   } | null>(null);
+  const cleanupTrigger = useRef<HTMLElement | null>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const confirmationId = useId();
   function setCleanup(value: typeof cleanup) {
+    if (value)
+      cleanupTrigger.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
     setCleanupState(value);
+  }
+  useEffect(() => {
+    if (cleanup) cancelButton.current?.focus();
+  }, [cleanup]);
+  function cancelCleanup() {
+    setCleanup(null);
+    cleanupTrigger.current?.focus();
   }
   async function perform<T>(
     work: () => Promise<T>,
@@ -565,11 +654,15 @@ function StoragePage({
       id: `scan:${hostId ?? "all"}`,
       background: true,
 
-      completed: "Storage scan started",
-      failed: "Couldn’t start storage scan",
+      completed: ru ? "Сканирование запущено" : "Storage scan started",
+      failed: ru
+        ? "Не удалось запустить сканирование"
+        : "Couldn’t start storage scan",
       description: hostId
         ? (machines[hostId]?.name ?? hostId)
-        : "Online machines",
+        : ru
+          ? "Машины в сети"
+          : "Online machines",
     },
     success?: (result: T) => string | CleanupCompletion,
   ) {
@@ -614,20 +707,33 @@ function StoragePage({
     settingSavePending.current = true;
     setSavingSetting(true);
     updateState(next);
-    const description = {
-      archiveAfterDays: "Archive inactive threads",
-      deleteAfterDays: "Delete archived threads",
-      deleteStorageOnArchive: "Delete thread storage on archive",
-      deleteDevDataOnCheckoutRemoval:
-        "Delete development data when its checkout is removed",
-    }[key];
+    const description = (
+      ru
+        ? {
+            archiveAfterDays: "Архивировать неактивные треды",
+            deleteAfterDays: "Удалять архивные треды",
+            deleteStorageOnArchive: "Удалять файлы треда при архивации",
+            deleteDevDataOnCheckoutRemoval:
+              "Удалять данные среды разработки при удалении рабочей копии",
+          }
+        : {
+            archiveAfterDays: "Archive inactive threads",
+            deleteAfterDays: "Delete archived threads",
+            deleteStorageOnArchive: "Delete thread storage on archive",
+            deleteDevDataOnCheckoutRemoval:
+              "Delete development data when its checkout is removed",
+          }
+    )[key];
     try {
       updateState(await rpc.call("configure", next.policy));
     } catch (error) {
       updateState(previous);
-      toast.error("Couldn’t save setting", {
-        description: `${description} · ${message(error)}`,
-      });
+      toast.error(
+        ru ? "Не удалось сохранить настройку" : "Couldn’t save setting",
+        {
+          description: `${description} · ${message(error)}`,
+        },
+      );
     } finally {
       settingSavePending.current = false;
       setSavingSetting(false);
@@ -655,10 +761,14 @@ function StoragePage({
       setPendingAction(id, false);
     }
   }
-  const retentionOn =
+  const threadRetentionOn =
     state !== null &&
     (state.policy.archiveAfterDays !== null ||
       state.policy.deleteAfterDays !== null);
+  const retentionOn =
+    threadRetentionOn ||
+    policy?.deleteStorageOnArchive ||
+    policy?.deleteDevDataOnCheckoutRemoval;
   const report = detail?.report;
   const missingDev =
     report?.developerStorage?.entries.filter(
@@ -683,20 +793,24 @@ function StoragePage({
     pending.has("scan:all") ||
     hosts.some((host) => host.scan.state === "scanning");
   const machine = hostId ? machines[hostId] : undefined;
-  const offline = machine !== undefined && machine.status !== "connected";
+  const offline = hostId !== null && machine?.status !== "connected";
   const locked = offline;
   function devInstancesCleanup(target: string, count: number, size: number) {
     return {
       key: "dev-instances",
       feedback: cleanupFeedback(
+        ru,
         "development",
         target,
         machines[target]?.name ?? target,
       ),
-      action: "Remove instances",
-      title: `Remove ${plural(count, "development instance")} (${bytes(size)})?`,
-      detail:
-        "Delete the databases, logs, and thread files of development instances whose source checkout no longer exists. Development servers still running from those checkouts are stopped first. This can’t be undone.",
+      action: ru ? "Удалить экземпляры" : "Remove instances",
+      title: ru
+        ? "Удалить среды разработки (" + count + " шт., " + bytes(size) + ")?"
+        : `Remove ${plural(count, "development instance")} (${bytes(size)})?`,
+      detail: ru
+        ? "Серверы будут остановлены, а базы данных, журналы и файлы тредов для сред без рабочей копии будут удалены навсегда."
+        : "Delete the databases, logs, and thread files of development instances whose source checkout no longer exists. Development servers still running from those checkouts are stopped first. This can’t be undone.",
       run: async () => {
         await rpc.call("startCleanup", { hostId: target, kind: "development" });
         return "Development storage cleanup started in the background.";
@@ -707,13 +821,30 @@ function StoragePage({
     return {
       key: "large-files",
       feedback: cleanupFeedback(
+        ru,
         "largeFileCleanup",
         target,
-        target ? (machines[target]?.name ?? target) : "All online machines",
+        target
+          ? (machines[target]?.name ?? target)
+          : ru
+            ? "Все машины в сети"
+            : "All online machines",
       ),
-      action: "Delete large files",
-      title: `Delete ${totals.fileCount.toLocaleString()} large ${totals.fileCount === 1 ? "file" : "files"} (${bytes(totals.bytes)})?`,
-      detail: `Delete files of ${bytes(LARGE_FILE_MIN_BYTES)} or more from ${plural(totals.threadCount, "archived thread")}. Smaller files and conversation history will be kept. Pinned threads are skipped. This can’t be undone.`,
+      action: ru ? "Удалить крупные файлы" : "Delete large files",
+      title: ru
+        ? "Удалить крупные файлы (" +
+          totals.fileCount +
+          " шт., " +
+          bytes(totals.bytes) +
+          ")?"
+        : `Delete ${totals.fileCount.toLocaleString()} large ${totals.fileCount === 1 ? "file" : "files"} (${bytes(totals.bytes)})?`,
+      detail: ru
+        ? "Файлы размером от " +
+          bytes(LARGE_FILE_MIN_BYTES) +
+          " будут удалены навсегда. Тредов в архиве под очистку · " +
+          totals.threadCount +
+          ". Небольшие файлы, переписка и закреплённые треды сохранятся."
+        : `Delete files of ${bytes(LARGE_FILE_MIN_BYTES)} or more from ${plural(totals.threadCount, "archived thread")}. Smaller files and conversation history will be kept. Pinned threads are skipped. This can’t be undone.`,
       run: async () => {
         await rpc.call("startClearLargeFiles", { hostId: target });
         return "Large-file cleanup started in the background.";
@@ -742,9 +873,17 @@ function StoragePage({
     archivedLargeFiles.bytes >= LARGE_FILE_NUDGE_MIN_BYTES
       ? [
           {
-            title: `Free up ${bytes(archivedLargeFiles.bytes)} from archived threads`,
-            description: `${plural(archivedLargeFiles.fileCount, "file")} of ${bytes(LARGE_FILE_MIN_BYTES)} or more sit in the thread storage of ${plural(archivedLargeFiles.threadCount, "archived thread")}. Deleting them keeps smaller files like reports, and conversation history isn’t affected.`,
-            action: "Delete large files",
+            title: ru
+              ? "Освободи " +
+                bytes(archivedLargeFiles.bytes) +
+                " в архивных тредах"
+              : `Free up ${bytes(archivedLargeFiles.bytes)} from archived threads`,
+            description: ru
+              ? "Крупных файлов · " +
+                archivedLargeFiles.fileCount +
+                ". При удалении сохранятся небольшие файлы и переписка."
+              : `${plural(archivedLargeFiles.fileCount, "file")} of ${bytes(LARGE_FILE_MIN_BYTES)} or more sit in the thread storage of ${plural(archivedLargeFiles.threadCount, "archived thread")}. Deleting them keeps smaller files like reports, and conversation history isn’t affected.`,
+            action: ru ? "Удалить крупные файлы" : "Delete large files",
             cleanup: largeFilesCleanup(null, archivedLargeFiles),
           },
         ]
@@ -753,14 +892,29 @@ function StoragePage({
   const cleanupConfirmation = cleanup && (
     <div
       role="region"
-      aria-label="Confirm cleanup"
-      className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+      aria-label={ru ? "Подтверждение очистки" : "Confirm cleanup"}
+      onKeyDown={(event) => {
+        if (isNonImeKey(event, "Escape") && !cancelButton.current?.disabled) {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelCleanup();
+        }
+      }}
+      className="flex flex-col gap-3 rounded-lg bg-surface-destructive p-3 wrap-anywhere"
     >
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">{cleanup.title}</p>
-        <p className="text-xs leading-snug text-subtle-foreground/75">
+      <div id={confirmationId} className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-destructive-text">
+          {cleanup.title}
+        </p>
+        <p className="text-xs leading-snug text-subtle-foreground">
           {cleanup.key === "archived-files" && report
-            ? `Delete ${bytes(report.archivedFiles.bytes)} of stored files from ${plural(report.archivedFiles.threadCount, "archived thread")} on this machine. Conversations and uploaded attachments are kept. Pinned and running threads are skipped. This can’t be undone.`
+            ? ru
+              ? "Будет удалено " +
+                bytes(report.archivedFiles.bytes) +
+                ". Тредов в архиве под очистку · " +
+                report.archivedFiles.threadCount +
+                ". Переписка и загруженные вложения сохранятся. Закреплённые и запущенные треды не затронуты. Отменить удаление нельзя."
+              : `Delete ${bytes(report.archivedFiles.bytes)} of stored files from ${plural(report.archivedFiles.threadCount, "archived thread")} on this machine. Conversations and uploaded attachments are kept. Pinned and running threads are skipped. This can’t be undone.`
             : cleanup.detail}
         </p>
       </div>
@@ -768,21 +922,26 @@ function StoragePage({
         <Button
           variant="outline"
           size="sm"
-          disabled={offline || busyActions.has(cleanup.feedback.id ?? "")}
-          onClick={() => setCleanup(null)}
+          ref={cancelButton}
+          aria-describedby={confirmationId}
+          disabled={pending.has(cleanup.feedback.id ?? "")}
+          onClick={cancelCleanup}
         >
-          Cancel
+          {ru ? "Отмена" : "Cancel"}
         </Button>
         {cleanupAlternative && (
           <Button
             variant="outline"
             size="sm"
+            className="h-auto min-h-8 max-w-full whitespace-normal"
             disabled={offline || busyActions.has(cleanup.feedback.id ?? "")}
             onClick={() =>
               void perform(
                 async () => {
                   const done = await cleanupAlternative.run();
-                  setCleanup(null);
+                  setCleanupState((current) =>
+                    current === cleanup ? null : current,
+                  );
                   return done;
                 },
                 cleanup.feedback,
@@ -796,12 +955,15 @@ function StoragePage({
         <Button
           variant="destructive"
           size="sm"
+          className="h-auto min-h-8 max-w-full whitespace-normal"
           disabled={offline || busyActions.has(cleanup.feedback.id ?? "")}
           onClick={() =>
             void perform(
               async () => {
                 const done = await cleanup.run();
-                setCleanup(null);
+                setCleanupState((current) =>
+                  current === cleanup ? null : current,
+                );
                 return done;
               },
               cleanup.feedback,
@@ -818,26 +980,29 @@ function StoragePage({
     </div>
   );
   const scanNotice = scanning && (
-    <p role="status" className="text-xs leading-snug text-subtle-foreground/75">
-      Scanning in the background. Large directories may take a few minutes.
+    <p role="status" className="text-xs leading-snug text-subtle-foreground">
+      {ru
+        ? "Сканируем в фоне. Для больших папок может понадобиться несколько минут."
+        : "Scanning in the background. Large directories may take a few minutes."}
     </p>
   );
   const storageInfo = (
     <aside
-      aria-label="What is thread storage?"
-      className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3"
+      aria-label={ru ? "Что хранится в треде?" : "What is thread storage?"}
+      className="flex items-start gap-3 rounded-lg bg-muted/40 px-4 py-3"
     >
       <Icon
         name="Info"
         className="mt-0.5 size-4 shrink-0 text-muted-foreground"
       />
       <div className="min-w-0 space-y-1">
-        <h2 className="text-sm font-medium">What is thread storage?</h2>
-        <p className="text-xs leading-snug text-subtle-foreground/75">
-          A place for your agent to keep things that don’t belong in the repo,
-          like plans, reports, and scratch files you don’t want to commit.
-          Clearing it removes those files for good. Your conversation history
-          and uploaded attachments are kept separately.
+        <h2 className="text-sm font-medium">
+          {ru ? "Что хранится в треде?" : "What is thread storage?"}
+        </h2>
+        <p className="text-xs leading-snug text-subtle-foreground">
+          {ru
+            ? "Здесь агент хранит планы, отчёты и временные файлы вне репозитория. При очистке они удаляются навсегда. Переписка и загруженные вложения хранятся отдельно."
+            : "A place for your agent to keep things that don’t belong in the repo, like plans, reports, and scratch files you don’t want to commit. Clearing it removes those files for good. Your conversation history and uploaded attachments are kept separately."}
         </p>
       </div>
     </aside>
@@ -853,11 +1018,11 @@ function StoragePage({
         {hostId && state && (
           <header className="space-y-3">
             <button
-              className="inline-flex items-center gap-1.5 text-xs leading-snug text-subtle-foreground/75 hover:text-foreground"
+              className="inline-flex items-center gap-1.5 text-xs leading-snug text-subtle-foreground hover:text-foreground"
               onClick={() => navigate.toPluginPanel(PANEL)}
             >
               <Icon name="ArrowLeft" className="size-4" />
-              All machines
+              {ru ? "Все машины" : "All machines"}
             </button>
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
               <div className="min-w-0 flex-1">
@@ -866,12 +1031,16 @@ function StoragePage({
                     {machine?.name ?? "Machine storage"}
                   </h1>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    {hostId === primaryHostId && <Pill>server</Pill>}
+                    {hostId === primaryHostId && (
+                      <Pill>{ru ? "сервер" : "server"}</Pill>
+                    )}
                     {machine && <MachineStatus machine={machine} />}
                   </div>
                 </div>
-                <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
-                  Review stored files and free up space on this machine.
+                <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
+                  {ru
+                    ? "Проверь файлы и освободи место на этой машине."
+                    : "Review stored files and free up space on this machine."}
                 </p>
               </div>
               <Button
@@ -892,10 +1061,16 @@ function StoragePage({
                   className={scanning ? "animate-spin" : ""}
                 />
                 {scanning
-                  ? "Scanning…"
+                  ? ru
+                    ? "Сканируем…"
+                    : "Scanning…"
                   : report
-                    ? "Rescan machine"
-                    : "Scan machine"}
+                    ? ru
+                      ? "Сканировать снова"
+                      : "Rescan machine"
+                    : ru
+                      ? "Сканировать"
+                      : "Scan machine"}
               </Button>
             </div>
           </header>
@@ -903,18 +1078,12 @@ function StoragePage({
         {loadError && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-surface-destructive px-4 py-3 text-sm text-destructive-text wrap-anywhere"
           >
             <p>{loadError}</p>
-            {loadError && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refresh()}
-              >
-                Try again
-              </Button>
-            )}
+            <Button variant="outline" size="sm" onClick={() => void refresh()}>
+              {ru ? "Повторить" : "Try again"}
+            </Button>
           </div>
         )}
         {!state ? (
@@ -929,18 +1098,25 @@ function StoragePage({
             {offline && (
               <div
                 role="status"
-                className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs leading-snug text-subtle-foreground"
+                className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs leading-snug text-subtle-foreground"
               >
                 <Icon name="CloudOff" className="mt-px size-3.5 shrink-0" />
                 <p>
-                  This machine is offline. Scanning and cleanup are available
-                  once it reconnects.
+                  {ru
+                    ? "Машина не в сети. Сканирование и очистка станут доступны после подключения."
+                    : "This machine is offline. Scanning and cleanup are available once it reconnects."}
                 </p>
               </div>
             )}
             {detail?.scan.state === "failed" && (
-              <p role="alert" className="text-sm text-destructive">
-                Scan failed: {detail.scan.message}
+              <p
+                role="alert"
+                className="wrap-anywhere text-sm text-destructive-text"
+              >
+                {ru
+                  ? "Сканирование не удалось. Повтори попытку. "
+                  : "Scan failed. Try scanning again. "}
+                {detail.scan.message}
               </p>
             )}
             {!report ? (
@@ -951,15 +1127,20 @@ function StoragePage({
                 />
                 <h2 className="text-base font-medium">
                   {scanning
-                    ? "Scanning this machine"
-                    : "See what’s taking up space"}
+                    ? ru
+                      ? "Сканируем машину"
+                      : "Scanning this machine"
+                    : ru
+                      ? "Узнай, что занимает место"
+                      : "See what’s taking up space"}
                 </h2>
                 {scanning ? (
                   scanNotice
                 ) : (
-                  <p className="max-w-sm text-xs leading-snug text-subtle-foreground/75">
-                    Scan this machine to measure thread files and find storage
-                    you can clean up. Nothing is removed during a scan.
+                  <p className="max-w-sm text-xs leading-snug text-subtle-foreground">
+                    {ru
+                      ? "Сканирование покажет, сколько места занимают файлы тредов и что можно удалить. Все файлы сохранятся."
+                      : "Scan this machine to measure thread files and find storage you can clean up. Nothing is removed during a scan."}
                   </p>
                 )}
               </div>
@@ -967,13 +1148,19 @@ function StoragePage({
               <>
                 <section
                   className="space-y-4 rounded-lg border border-border bg-card px-4 py-3.5"
-                  aria-label="Storage breakdown"
+                  aria-label={ru ? "Занятое место" : "Storage breakdown"}
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-sm font-medium">
-                      {report.developerStorage ? "Total" : "Thread storage"}
+                      {report.developerStorage
+                        ? ru
+                          ? "Всего"
+                          : "Total"
+                        : ru
+                          ? "Файлы тредов"
+                          : "Thread storage"}
                     </p>
-                    <p className="text-lg font-semibold tabular-nums">
+                    <p className="text-base font-semibold tabular-nums">
                       {bytes(
                         categories(report).reduce(
                           (total, category) => total + category.value,
@@ -986,25 +1173,43 @@ function StoragePage({
                   <div className="space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
                     {report.disk && (
                       <p className="tabular-nums">
-                        Disk space: {bytes(report.disk.freeBytes)} free of{" "}
-                        {bytes(report.disk.totalBytes)}
+                        {ru
+                          ? "Свободно " +
+                            bytes(report.disk.freeBytes) +
+                            " из " +
+                            bytes(report.disk.totalBytes)
+                          : "Disk space: " +
+                            bytes(report.disk.freeBytes) +
+                            " free of " +
+                            bytes(report.disk.totalBytes)}
                       </p>
                     )}
                     <p title={new Date(report.scannedAt).toLocaleString()}>
-                      Scanned {ago(report.scannedAt)}
+                      {ru ? "Проверено " : "Scanned "}
+                      {ago(report.scannedAt, ru)}
                     </p>
                     {scanNotice}
                   </div>
                 </section>
                 <ProjectWorktrees report={report} />
                 <section className="space-y-3">
-                  <SectionHeading title="Clean up" />
+                  <SectionHeading title={ru ? "Очистка" : "Clean up"} />
                   <div className="divide-y divide-border rounded-lg border border-border bg-card">
                     <CleanupRow
-                      title="All files in archived threads"
+                      title={
+                        ru
+                          ? "Все файлы архивных тредов"
+                          : "All files in archived threads"
+                      }
                       size={report.archivedFiles.bytes}
-                      description={`Clear stored files of any size from ${plural(report.archivedFiles.threadCount, "archived thread")}. Pinned and running threads are skipped. Conversations and uploaded attachments are kept.`}
-                      action="Clear archived files"
+                      description={
+                        ru
+                          ? "Удалить файлы любого размера во всех архивных тредах, кроме закреплённых и запущенных. Переписка и загруженные вложения сохранятся."
+                          : `Clear stored files of any size from ${plural(report.archivedFiles.threadCount, "archived thread")}. Pinned and running threads are skipped. Conversations and uploaded attachments are kept.`
+                      }
+                      action={
+                        ru ? "Очистить файлы архива" : "Clear archived files"
+                      }
                       busy={cleanupBusy("archivedFileCleanup")}
                       disabled={
                         locked || report.archivedFiles.threadCount === 0
@@ -1013,12 +1218,17 @@ function StoragePage({
                         setCleanup({
                           key: "archived-files",
                           feedback: cleanupFeedback(
+                            ru,
                             "archivedFileCleanup",
                             report.hostId,
                             machine?.name ?? report.hostId,
                           ),
-                          title: "Clear all archived thread files?",
-                          action: "Clear archived files",
+                          title: ru
+                            ? "Удалить все файлы архивных тредов?"
+                            : "Clear all archived thread files?",
+                          action: ru
+                            ? "Очистить файлы архива"
+                            : "Clear archived files",
                           detail: `Delete ${bytes(report.archivedFiles.bytes)} of stored files from ${plural(report.archivedFiles.threadCount, "archived thread")} on this machine. This includes small files. Conversations and uploaded attachments will be kept. Pinned and running threads are skipped. This can’t be undone.`,
                           run: async () => {
                             await rpc.call("startClearArchivedFiles", {
@@ -1032,14 +1242,26 @@ function StoragePage({
                       {cleanup?.key === "archived-files" && cleanupConfirmation}
                     </CleanupRow>
                     <CleanupRow
-                      title="Large files in archived threads"
+                      title={
+                        ru
+                          ? "Крупные файлы архивных тредов"
+                          : "Large files in archived threads"
+                      }
                       size={report.archivedLargeFiles.bytes}
                       description={
-                        report.archivedLargeFiles.fileCount
-                          ? `${plural(report.archivedLargeFiles.fileCount, "file")} of ${bytes(LARGE_FILE_MIN_BYTES)} or more across ${plural(report.archivedLargeFiles.threadCount, "archived thread")}. Smaller files and conversation history are kept.`
-                          : `No files of ${bytes(LARGE_FILE_MIN_BYTES)} or more in archived threads.`
+                        ru
+                          ? "Файлов размером от " +
+                            bytes(LARGE_FILE_MIN_BYTES) +
+                            " · " +
+                            report.archivedLargeFiles.fileCount +
+                            ". Небольшие файлы и переписка сохранятся."
+                          : report.archivedLargeFiles.fileCount
+                            ? `${plural(report.archivedLargeFiles.fileCount, "file")} of ${bytes(LARGE_FILE_MIN_BYTES)} or more across ${plural(report.archivedLargeFiles.threadCount, "archived thread")}. Smaller files and conversation history are kept.`
+                            : `No files of ${bytes(LARGE_FILE_MIN_BYTES)} or more in archived threads.`
                       }
-                      action="Delete large files"
+                      action={
+                        ru ? "Удалить крупные файлы" : "Delete large files"
+                      }
                       busy={cleanupBusy("largeFileCleanup")}
                       disabled={
                         locked || report.archivedLargeFiles.fileCount === 0
@@ -1056,24 +1278,34 @@ function StoragePage({
                       {cleanup?.key === "large-files" && cleanupConfirmation}
                     </CleanupRow>
                     <CleanupRow
-                      title="Orphaned storage"
+                      title={ru ? "Файлы удалённых тредов" : "Orphaned storage"}
                       size={report.orphanBytes}
-                      description="Files left behind by deleted threads. Pult cleans these up automatically while idle."
-                      action="Remove orphans"
+                      description={
+                        ru
+                          ? "После удаления треда Pult автоматически удаляет оставшиеся файлы во время простоя."
+                          : "Files left behind by deleted threads. Pult cleans these up automatically while idle."
+                      }
+                      action={ru ? "Удалить остатки" : "Remove orphans"}
                       busy={cleanupBusy("orphans")}
                       disabled={locked || report.orphanCount === 0}
                       onAction={() =>
                         setCleanup({
                           key: "orphans",
                           feedback: cleanupFeedback(
+                            ru,
                             "orphans",
                             report.hostId,
                             machine?.name ?? report.hostId,
                           ),
-                          action: "Remove orphans",
-                          title: `Remove ${bytes(report.orphanBytes)} of orphaned storage?`,
-                          detail:
-                            "Delete folders no longer attached to a thread. Existing threads and their files will be kept. This can’t be undone.",
+                          action: ru ? "Удалить остатки" : "Remove orphans",
+                          title: ru
+                            ? "Удалить файлы на " +
+                              bytes(report.orphanBytes) +
+                              "?"
+                            : `Remove ${bytes(report.orphanBytes)} of orphaned storage?`,
+                          detail: ru
+                            ? "Папки удалённых тредов будут удалены навсегда. Остальные треды и их файлы сохранятся."
+                            : "Delete folders no longer attached to a thread. Existing threads and their files will be kept. This can’t be undone.",
                           run: async () => {
                             await rpc.call("startCleanup", {
                               kind: "orphans",
@@ -1087,10 +1319,16 @@ function StoragePage({
                       {cleanup?.key === "orphans" && cleanupConfirmation}
                     </CleanupRow>
                     <CleanupRow
-                      title="Leftover worktrees"
+                      title={
+                        ru ? "Оставшиеся рабочие копии" : "Leftover worktrees"
+                      }
                       size={report.leftoverWorktreeBytes}
-                      description="Checkouts of archived threads that Pult hasn’t removed yet. Pult keeps retrying, and removes interrupted ones once nothing is running in them and they have no uncommitted changes."
-                      action="Clean up"
+                      description={
+                        ru
+                          ? "Pult повторяет удаление рабочих копий архивных тредов. После прерывания очистки Pult удаляет копию, когда в ней нет запущенных процессов и несохранённых изменений."
+                          : "Checkouts of archived threads that Pult hasn’t removed yet. Pult keeps retrying, and removes interrupted ones once nothing is running in them and they have no uncommitted changes."
+                      }
+                      action={ru ? "Очистить" : "Clean up"}
                       busy={cleanupBusy("worktrees")}
                       disabled={locked || report.leftoverWorktrees.length === 0}
                       onAction={() => {
@@ -1107,6 +1345,7 @@ function StoragePage({
                             })
                             .then(() => "Checkout cleanup started.");
                         const feedback = cleanupFeedback(
+                          ru,
                           "worktrees",
                           report.hostId,
                           machine?.name ?? report.hostId,
@@ -1119,15 +1358,30 @@ function StoragePage({
                         setCleanup({
                           key: "leftover-worktrees",
                           feedback,
-                          action:
-                            changed.length === total
+                          action: ru
+                            ? "Удалить все (" + total + ")"
+                            : changed.length === total
                               ? `Remove ${plural(total, "checkout")}`
                               : `Remove all ${total}`,
-                          title: `Remove ${plural(total, "leftover checkout")} (${bytes(report.leftoverWorktreeBytes)})?`,
-                          detail: `${changed.length === total ? (total === 1 ? "It has" : "They all have") : `${changed.length} of them ${changed.length === 1 ? "has" : "have"}`} uncommitted changes, which are lost if removed. Their branches are kept. This can’t be undone.`,
+                          title: ru
+                            ? "Удалить оставшиеся рабочие копии (" +
+                              total +
+                              " шт., " +
+                              bytes(report.leftoverWorktreeBytes) +
+                              ")?"
+                            : `Remove ${plural(total, "leftover checkout")} (${bytes(report.leftoverWorktreeBytes)})?`,
+                          detail: ru
+                            ? "Копий с несохранёнными изменениями · " +
+                              changed.length +
+                              ". Эти изменения будут потеряны. Ветки сохранятся. Отменить удаление нельзя."
+                            : `${changed.length === total ? (total === 1 ? "It has" : "They all have") : `${changed.length} of them ${changed.length === 1 ? "has" : "have"}`} uncommitted changes, which are lost if removed. Their branches are kept. This can’t be undone.`,
                           ...(changed.length < total && {
                             alternative: {
-                              action: `Keep the ${changed.length} with changes`,
+                              action: ru
+                                ? "Сохранить копии с изменениями (" +
+                                  changed.length +
+                                  ")"
+                                : `Keep the ${changed.length} with changes`,
                               run: () => start(false),
                             },
                           }),
@@ -1140,11 +1394,13 @@ function StoragePage({
                       {report.leftoverWorktrees.length > 0 && (
                         <details className="text-xs text-muted-foreground">
                           <summary className="cursor-pointer">
-                            {plural(
-                              report.leftoverWorktrees.length,
-                              "checkout",
-                            )}{" "}
-                            awaiting removal
+                            {ru
+                              ? "Ожидают удаления · " +
+                                report.leftoverWorktrees.length
+                              : plural(
+                                  report.leftoverWorktrees.length,
+                                  "checkout",
+                                ) + " awaiting removal"}
                           </summary>
                           <div className="mt-2 space-y-2">
                             {report.leftoverWorktrees.map((worktree) => (
@@ -1164,10 +1420,18 @@ function StoragePage({
                       )}
                     </CleanupRow>
                     <CleanupRow
-                      title="Worktrees created outside Pult"
+                      title={
+                        ru
+                          ? "Рабочие копии, созданные вне Pult"
+                          : "Worktrees created outside Pult"
+                      }
                       size={externalBytes}
-                      description="Git worktrees of your projects that Pult didn’t create, such as ones agents added with git worktree add. Removing them keeps their branches."
-                      action="Remove worktrees"
+                      description={
+                        ru
+                          ? "Это рабочие копии Git, которые созданы вне Pult. При удалении копий ветки сохранятся."
+                          : "Git worktrees of your projects that Pult didn’t create, such as ones agents added with git worktree add. Removing them keeps their branches."
+                      }
+                      action={ru ? "Удалить рабочие копии" : "Remove worktrees"}
                       busy={cleanupBusy("externalWorktrees")}
                       disabled={
                         locked ||
@@ -1187,9 +1451,7 @@ function StoragePage({
                                 : selected.filter(
                                     (worktree) => !needsForce(worktree),
                                   )
-                              )
-                                .slice(0, 500)
-                                .map((worktree) => worktree.path),
+                              ).map((worktree) => worktree.path),
                               force,
                             })
                             .then(() => "Worktree removal started.");
@@ -1197,27 +1459,48 @@ function StoragePage({
                         setCleanup({
                           key: "external-worktrees",
                           feedback: cleanupFeedback(
+                            ru,
                             "externalWorktrees",
                             report.hostId,
                             machine?.name ?? report.hostId,
                           ),
-                          action:
-                            forced.length === 0
+                          action: ru
+                            ? (forced.length ? "Удалить все " : "Удалить ") +
+                              selected.length
+                            : forced.length === 0
                               ? `Remove ${plural(selected.length, "worktree")}`
                               : `Remove all ${selected.length}`,
-                          title: `Remove ${plural(selected.length, "worktree")}${unusedForDays === null ? "" : ` not used in ${duration(unusedForDays)}`} (${bytes(unusedWorktrees.bytes)})?`,
-                          detail: [
-                            "Delete these checkouts, including ignored files such as dependencies, build output, and local env files. Branches and commits on branches stay in the repository.",
-                            forced.length > 0 &&
-                              `${forced.length === selected.length ? (selected.length === 1 ? "It has" : "They all have") : `${forced.length} of them ${forced.length === 1 ? "has" : "have"}`} uncommitted changes, a lock, or commits on no branch; that work is lost if removed.`,
-                            "Make sure no agent is still working in them. This can’t be undone.",
-                          ]
-                            .filter(Boolean)
-                            .join(" "),
+                          title: ru
+                            ? "Удалить рабочие копии (" +
+                              selected.length +
+                              " шт., " +
+                              bytes(unusedWorktrees.bytes) +
+                              ")?"
+                            : `Remove ${plural(selected.length, "worktree")}${unusedForDays === null ? "" : ` not used in ${duration(unusedForDays)}`} (${bytes(unusedWorktrees.bytes)})?`,
+                          detail: ru
+                            ? "Pult удалит и игнорируемые файлы, в том числе зависимости и локальные настройки. Ветки и коммиты в ветках сохранятся." +
+                              (forced.length
+                                ? " У " +
+                                  forced.length +
+                                  " копий есть несохранённые изменения, блокировка или коммиты вне веток. При удалении эта работа будет потеряна."
+                                : "") +
+                              " Убедись, что агенты закончили работу. Отменить удаление нельзя."
+                            : [
+                                "Delete these checkouts, including ignored files such as dependencies, build output, and local env files. Branches and commits on branches stay in the repository.",
+                                forced.length > 0 &&
+                                  `${forced.length === selected.length ? (selected.length === 1 ? "It has" : "They all have") : `${forced.length} of them ${forced.length === 1 ? "has" : "have"}`} uncommitted changes, a lock, or commits on no branch; that work is lost if removed.`,
+                                "Make sure no agent is still working in them. This can’t be undone.",
+                              ]
+                                .filter(Boolean)
+                                .join(" "),
                           ...(forced.length > 0 &&
                             safeCount > 0 && {
                               alternative: {
-                                action: `Keep the ${forced.length} with changes`,
+                                action: ru
+                                  ? "Удалить без принуждения (" +
+                                    safeCount +
+                                    ")"
+                                  : `Keep the ${forced.length} with changes`,
                                 run: () => start(false),
                               },
                             }),
@@ -1230,7 +1513,7 @@ function StoragePage({
                       {report.externalWorktrees.length > 0 &&
                         unusedWorktrees && (
                           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <span>Not used in</span>
+                            <span>{ru ? "Без активности" : "Not used in"}</span>
                             <Select
                               value={
                                 unusedForDays === null
@@ -1245,7 +1528,9 @@ function StoragePage({
                               }}
                             >
                               <SelectTrigger
-                                aria-label="Not used in"
+                                aria-label={
+                                  ru ? "Без активности" : "Not used in"
+                                }
                                 className="h-7 w-32"
                               >
                                 <SelectValue />
@@ -1253,20 +1538,40 @@ function StoragePage({
                               <SelectContent>
                                 {UNUSED_FOR_OPTIONS.map((days) => (
                                   <SelectItem key={days} value={String(days)}>
-                                    {duration(days)}
+                                    {ru ? days + " дн." : duration(days)}
                                   </SelectItem>
                                 ))}
-                                <SelectItem value="any">Any time</SelectItem>
+                                <SelectItem value="any">
+                                  {ru ? "Любой срок" : "Any time"}
+                                </SelectItem>
                               </SelectContent>
                             </Select>
                             <span>
-                              {plural(
-                                unusedWorktrees.selected.length,
-                                "worktree",
-                              )}{" "}
+                              {ru
+                                ? "Копий · " + unusedWorktrees.selected.length
+                                : plural(
+                                    unusedWorktrees.selected.length,
+                                    "worktree",
+                                  )}{" "}
                               · {bytes(unusedWorktrees.bytes)}
                               {unusedWorktrees.forced.length > 0 &&
-                                ` · ${unusedWorktrees.forced.length} with uncommitted changes`}
+                                (ru
+                                  ? " · Требуют принудительного удаления · " +
+                                    unusedWorktrees.forced.length
+                                  : " · Require forced removal · " +
+                                    unusedWorktrees.forced.length)}
+                              {unusedWorktrees.total >
+                                unusedWorktrees.selected.length && (
+                                <span className="block">
+                                  {ru
+                                    ? "За один раз можно удалить первые 500 из " +
+                                      unusedWorktrees.total +
+                                      "."
+                                    : "Only the first 500 of " +
+                                      unusedWorktrees.total +
+                                      " can be removed at once."}
+                                </span>
+                              )}
                             </span>
                           </div>
                         )}
@@ -1296,8 +1601,12 @@ function StoragePage({
                           confirmation={cleanupConfirmation}
                           onRemove={(worktree, label) => {
                             const feedback = {
-                              completed: "Worktree removed",
-                              failed: "Couldn’t remove worktree",
+                              completed: ru
+                                ? "Рабочая копия удалена"
+                                : "Worktree removed",
+                              failed: ru
+                                ? "Не удалось удалить рабочую копию"
+                                : "Couldn’t remove worktree",
                               description: worktree.path,
                               id: worktreeRemovalToastId(
                                 report.hostId,
@@ -1333,16 +1642,34 @@ function StoragePage({
                                 setCleanup({
                                   key: `external-worktree:${worktree.path}`,
                                   feedback,
-                                  action: "Remove anyway",
-                                  title: `Remove “${label}” anyway (${bytes(worktree.sizeBytes)})?`,
+                                  action: ru
+                                    ? "Всё равно удалить"
+                                    : "Remove anyway",
+                                  title: ru
+                                    ? "Всё равно удалить «" +
+                                      label +
+                                      "» (" +
+                                      bytes(worktree.sizeBytes) +
+                                      ")?"
+                                    : `Remove “${label}” anyway (${bytes(worktree.sizeBytes)})?`,
                                   detail: [
-                                    ...forceable.map(
-                                      (reason) =>
-                                        EXTERNAL_WORKTREE_FORCE_WARNINGS[
-                                          reason
-                                        ],
+                                    ...forceable.map((reason) =>
+                                      ru
+                                        ? {
+                                            locked:
+                                              "Копия заблокирована. Возможно, её использует агент или другая программа.",
+                                            uncommittedChanges:
+                                              "Несохранённые изменения и неотслеживаемые файлы будут потеряны.",
+                                            unsavedCommits:
+                                              "Коммиты вне веток и тегов станут недоступны. Git удалит их при очистке.",
+                                          }[reason]
+                                        : EXTERNAL_WORKTREE_FORCE_WARNINGS[
+                                            reason
+                                          ],
                                     ),
-                                    "The checkout is deleted, including ignored files. Its branch is kept. This can’t be undone.",
+                                    ru
+                                      ? "Рабочая копия и игнорируемые файлы будут удалены навсегда. Ветка сохранится."
+                                      : "The checkout is deleted, including ignored files. Its branch is kept. This can’t be undone.",
                                   ].join(" "),
                                   run: async () => {
                                     const forced = await start(true);
@@ -1364,10 +1691,20 @@ function StoragePage({
                     </CleanupRow>
                     {report.developerStorage && (
                       <CleanupRow
-                        title="Development instances without a checkout"
+                        title={
+                          ru
+                            ? "Среды разработки без рабочей копии"
+                            : "Development instances without a checkout"
+                        }
                         size={missingDevBytes}
-                        description={`${plural(missingDev.length, "development instance")} in ~/.pult-dev whose source checkout no longer exists. Servers still running from them are stopped before removal.`}
-                        action="Remove instances"
+                        description={
+                          ru
+                            ? "Сред в ~/.pult-dev без рабочей копии · " +
+                              missingDev.length +
+                              ". Перед удалением Pult остановит их серверы."
+                            : `${plural(missingDev.length, "development instance")} in ~/.pult-dev whose source checkout no longer exists. Servers still running from them are stopped before removal.`
+                        }
+                        action={ru ? "Удалить экземпляры" : "Remove instances"}
                         busy={cleanupBusy("development")}
                         disabled={locked || missingDev.length === 0}
                         onAction={() =>
@@ -1388,13 +1725,23 @@ function StoragePage({
                 </section>
                 <section className="space-y-3">
                   <SectionHeading
-                    title="Threads using the most storage"
-                    description="Clear files permanently removes a stopped thread’s stored files, including small files. Conversation history is kept."
+                    title={
+                      ru
+                        ? "Треды, которые занимают больше всего места"
+                        : "Threads using the most storage"
+                    }
+                    description={
+                      ru
+                        ? "Очистка навсегда удалит все файлы остановленного треда. История переписки сохранится."
+                        : "Clear files permanently removes a stopped thread’s stored files, including small files. Conversation history is kept."
+                    }
                   />
                   <div className="divide-y divide-border rounded-lg border border-border bg-card">
                     {report.largestThreads.length === 0 && (
-                      <p className="p-6 text-center text-xs leading-snug text-subtle-foreground/75">
-                        No thread files found in the last scan.
+                      <p className="p-6 text-center text-xs leading-snug text-subtle-foreground">
+                        {ru
+                          ? "При последнем сканировании файлы тредов не найдены."
+                          : "No thread files found in the last scan."}
                       </p>
                     )}
                     {(threadsExpanded
@@ -1434,7 +1781,7 @@ function StoragePage({
                               busy={busyActions.has(
                                 `storage:thread:${thread.threadId}`,
                               )}
-                              label="Clear files"
+                              label={ru ? "Очистить файлы" : "Clear files"}
                               target={thread.title}
                               disabled={
                                 locked ||
@@ -1447,8 +1794,12 @@ function StoragePage({
                                   {
                                     id: `storage:thread:${thread.threadId}`,
 
-                                    completed: "Thread files deleted",
-                                    failed: "Couldn’t delete thread files",
+                                    completed: ru
+                                      ? "Файлы треда удалены"
+                                      : "Thread files deleted",
+                                    failed: ru
+                                      ? "Не удалось удалить файлы треда"
+                                      : "Couldn’t delete thread files",
                                     description: thread.title,
                                   },
                                   async () => {
@@ -1483,6 +1834,9 @@ function StoragePage({
                 {report.developerStorage && (
                   <DeveloperStorage
                     storage={report.developerStorage}
+                    onSelectionChange={() => {
+                      if (cleanup?.key.startsWith("dev-")) setCleanup(null);
+                    }}
                     isRemoving={(name) =>
                       busyActions.has(developmentToastId(report.hostId, [name]))
                     }
@@ -1505,16 +1859,32 @@ function StoragePage({
                             entries.map((entry) => entry.name),
                           ),
 
-                          completed: "Development data deleted",
-                          failed: "Couldn’t delete development data",
-                          description: plural(
-                            entries.length,
-                            "development instance",
-                          ),
+                          completed: ru
+                            ? "Данные среды разработки удалены"
+                            : "Development data deleted",
+                          failed: ru
+                            ? "Не удалось удалить данные среды разработки"
+                            : "Couldn’t delete development data",
+                          description: ru
+                            ? "Сред разработки · " + entries.length
+                            : plural(entries.length, "development instance"),
                         },
-                        action: "Remove instances",
-                        title: `Remove ${plural(entries.length, "development instance")} (${bytes(size)})?`,
-                        detail: `Delete their databases, logs, and thread files. Source checkouts are kept.${running > 0 ? ` ${plural(running, "dev server")} running at the last scan ${running === 1 ? "is" : "are"} stopped first.` : ""} This can’t be undone.`,
+                        action: ru ? "Удалить экземпляры" : "Remove instances",
+                        title: ru
+                          ? "Удалить выбранные среды разработки (" +
+                            entries.length +
+                            " шт., " +
+                            bytes(size) +
+                            ")?"
+                          : `Remove ${plural(entries.length, "development instance")} (${bytes(size)})?`,
+                        detail: ru
+                          ? "Базы данных, журналы и файлы тредов будут удалены навсегда. Рабочие копии сохранятся." +
+                            (running
+                              ? " Сначала Pult остановит серверы (" +
+                                running +
+                                ")."
+                              : "")
+                          : `Delete their databases, logs, and thread files. Source checkouts are kept.${running > 0 ? ` ${plural(running, "dev server")} running at the last scan ${running === 1 ? "is" : "are"} stopped first.` : ""} This can’t be undone.`,
                         run: async () => {
                           let removedCount = 0;
                           let removedBytes = 0;
@@ -1535,7 +1905,12 @@ function StoragePage({
                           }
 
                           return {
-                            description: `${plural(removedCount, "instance")} removed · ${bytes(removedBytes)} freed`,
+                            description: ru
+                              ? "Удалено экземпляров · " +
+                                removedCount +
+                                " · " +
+                                freedSpace(removedBytes, ru)
+                              : `${plural(removedCount, "instance")} removed · ${freedSpace(removedBytes, ru)}`,
                             freedBytes: removedBytes,
                             removedInstances: removedCount,
                           };
@@ -1548,8 +1923,12 @@ function StoragePage({
                         {
                           id: developmentToastId(report.hostId, [entry.name]),
 
-                          completed: "Development data deleted",
-                          failed: "Couldn’t delete development data",
+                          completed: ru
+                            ? "Данные среды разработки удалены"
+                            : "Development data deleted",
+                          failed: ru
+                            ? "Не удалось удалить данные среды разработки"
+                            : "Couldn’t delete development data",
                           description: `${report.developerStorage!.path}/${entry.name}`,
                         },
                         async () => {
@@ -1566,14 +1945,27 @@ function StoragePage({
                                   entry.name,
                                 ]),
 
-                                completed: "Development data deleted",
-                                failed: "Couldn’t delete development data",
+                                completed: ru
+                                  ? "Данные среды разработки удалены"
+                                  : "Development data deleted",
+                                failed: ru
+                                  ? "Не удалось удалить данные среды разработки"
+                                  : "Couldn’t delete development data",
                                 description: `${report.developerStorage!.path}/${entry.name}`,
                               },
-                              action: "Stop and remove",
-                              title: `Stop and remove “${label}” (${bytes(entry.sizeBytes)})?`,
-                              detail:
-                                "Its dev server is running. Pult will stop it, then delete its database, logs, and thread files. The source checkout is kept. This can’t be undone.",
+                              action: ru
+                                ? "Остановить и удалить"
+                                : "Stop and remove",
+                              title: ru
+                                ? "Остановить и удалить «" +
+                                  label +
+                                  "» (" +
+                                  bytes(entry.sizeBytes) +
+                                  ")?"
+                                : `Stop and remove “${label}” (${bytes(entry.sizeBytes)})?`,
+                              detail: ru
+                                ? "Pult остановит сервер и навсегда удалит его базу данных, журналы и файлы тредов. Рабочая копия сохранится."
+                                : "Its dev server is running. Pult will stop it, then delete its database, logs, and thread files. The source checkout is kept. This can’t be undone.",
                               run: async () => {
                                 const stopped = await removeDevelopment({
                                   hostId: report.hostId,
@@ -1582,7 +1974,7 @@ function StoragePage({
                                 });
 
                                 return {
-                                  description: `${report.developerStorage!.path}/${entry.name} · ${bytes(stopped.removedBytes)} freed`,
+                                  description: `${report.developerStorage!.path}/${entry.name} · ${freedSpace(stopped.removedBytes, ru)}`,
                                   freedBytes: stopped.removedBytes,
                                   removedInstances: stopped.removedCount,
                                 };
@@ -1590,7 +1982,7 @@ function StoragePage({
                             });
                           else
                             return {
-                              description: `${report.developerStorage!.path}/${entry.name} · ${bytes(result.removedBytes)} freed`,
+                              description: `${report.developerStorage!.path}/${entry.name} · ${freedSpace(result.removedBytes, ru)}`,
                               freedBytes: result.removedBytes,
                               removedInstances: result.removedCount,
                             };
@@ -1617,7 +2009,7 @@ function StoragePage({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-normal">{suggestion.title}</p>
-                    <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+                    <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
                       {suggestion.description}
                     </p>
                   </div>
@@ -1643,7 +2035,7 @@ function StoragePage({
             ))}
             <section className="space-y-3">
               <SectionHeading
-                title="Machine storage"
+                title={ru ? "Хранилище машин" : "Machine storage"}
                 action={
                   <Button
                     variant="outline"
@@ -1662,7 +2054,13 @@ function StoragePage({
                       name="RotateCcw"
                       className={scanningAll ? "animate-spin" : ""}
                     />
-                    {scanningAll ? "Scanning…" : "Scan all"}
+                    {scanningAll
+                      ? ru
+                        ? "Сканируем…"
+                        : "Scanning…"
+                      : ru
+                        ? "Сканировать все"
+                        : "Scan all"}
                   </Button>
                 }
               />
@@ -1670,11 +2068,14 @@ function StoragePage({
                 {hosts.length === 0 && (
                   <div className="space-y-2 p-6 text-center">
                     <p className="text-sm font-normal">
-                      No machines connected yet
+                      {ru
+                        ? "Нет подключённых машин"
+                        : "No machines connected yet"}
                     </p>
-                    <p className="text-xs leading-snug text-subtle-foreground/75">
-                      Add a persistent machine in Settings → Machines to inspect
-                      its storage.
+                    <p className="text-xs leading-snug text-subtle-foreground">
+                      {ru
+                        ? "Добавь постоянную машину в разделе «Машины» в настройках."
+                        : "Add a persistent machine in Settings → Machines to inspect its storage."}
                     </p>
                   </div>
                 )}
@@ -1701,8 +2102,12 @@ function StoragePage({
                           id: `scan:${host.hostId}`,
                           background: true,
 
-                          completed: "Storage scan started",
-                          failed: "Couldn’t start storage scan",
+                          completed: ru
+                            ? "Сканирование запущено"
+                            : "Storage scan started",
+                          failed: ru
+                            ? "Не удалось запустить сканирование"
+                            : "Couldn’t start storage scan",
                           description:
                             machines[host.hostId]?.name ?? host.hostId,
                         },
@@ -1714,28 +2119,51 @@ function StoragePage({
             </section>
             <section className="space-y-3">
               <SectionHeading
-                title="Automatic retention"
-                description="Archive or delete inactive threads across all projects. Changes save automatically."
-                badge={retentionOn ? "Checks hourly" : "Off"}
+                title={ru ? "Автоматическая очистка" : "Automatic retention"}
+                description={
+                  ru
+                    ? "Архивируй или удаляй неактивные треды во всех проектах. Изменения сохраняются автоматически."
+                    : "Archive or delete inactive threads across all projects. Changes save automatically."
+                }
+                badge={
+                  retentionOn
+                    ? ru
+                      ? "Проверка каждый час"
+                      : "Checks hourly"
+                    : ru
+                      ? "Выключено"
+                      : "Off"
+                }
               />
               <div
                 role="note"
-                className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs leading-snug text-subtle-foreground"
+                className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs leading-snug text-subtle-foreground"
               >
                 <Icon name="Pin" className="mt-px size-3.5 shrink-0" />
                 <p>
                   <span className="text-foreground">
-                    Pinned threads are never archived or deleted.
+                    {ru
+                      ? "Pult не архивирует и не удаляет закреплённые треды."
+                      : "Pinned threads are never archived or deleted."}
                   </span>{" "}
-                  Automation targets aren’t protected on their own, so pin the
-                  ones you want to keep.
+                  {ru
+                    ? "Чтобы сохранить треды автоматизаций, закрепи их."
+                    : "Automation targets aren’t protected on their own, so pin the ones you want to keep."}
                 </p>
               </div>
               {policy && (
                 <div className="divide-y divide-border rounded-lg border border-border bg-card">
                   <RetentionField
-                    label="Archive inactive threads"
-                    description="After this long with no activity."
+                    label={
+                      ru
+                        ? "Архивировать неактивные треды"
+                        : "Archive inactive threads"
+                    }
+                    description={
+                      ru
+                        ? "Срок с последнего действия в треде."
+                        : "After this long with no activity."
+                    }
                     presets={ARCHIVE_PRESETS}
                     value={policy.archiveAfterDays}
                     disabled={savingSetting}
@@ -1744,8 +2172,14 @@ function StoragePage({
                     }
                   />
                   <RetentionField
-                    label="Delete archived threads"
-                    description="Permanently, after this long in the archive."
+                    label={
+                      ru ? "Удалять архивные треды" : "Delete archived threads"
+                    }
+                    description={
+                      ru
+                        ? "По истечении этого срока в архиве тред удаляется навсегда."
+                        : "Permanently, after this long in the archive."
+                    }
                     presets={DELETE_PRESETS}
                     value={policy.deleteAfterDays}
                     disabled={savingSetting}
@@ -1756,17 +2190,22 @@ function StoragePage({
                   <label className="flex items-center justify-between gap-4 px-4 py-3">
                     <span>
                       <span className="block text-sm font-medium">
-                        Delete thread storage on archive
+                        {ru
+                          ? "Удалять файлы треда при архивации"
+                          : "Delete thread storage on archive"}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        Permanently remove files after archiving, including
-                        threads that are already archived. Conversations and
-                        uploaded attachments are kept. Pinned threads are
-                        skipped.
+                        {ru
+                          ? "Файлы будут удалены навсегда, в том числе из уже архивированных тредов. Переписка и загруженные вложения сохранятся. Закреплённые треды останутся без изменений."
+                          : "Permanently remove files after archiving, including threads that are already archived. Conversations and uploaded attachments are kept. Pinned threads are skipped."}
                       </span>
                     </span>
                     <Switch
-                      aria-label="Delete thread storage on archive"
+                      aria-label={
+                        ru
+                          ? "Удалять файлы треда при архивации"
+                          : "Delete thread storage on archive"
+                      }
                       checked={policy.deleteStorageOnArchive}
                       disabled={savingSetting}
                       onCheckedChange={(checked) =>
@@ -1777,16 +2216,22 @@ function StoragePage({
                   <label className="flex items-center justify-between gap-4 px-4 py-3">
                     <span>
                       <span className="block text-sm font-medium">
-                        Delete development data when its checkout is removed
+                        {ru
+                          ? "Удалять данные среды разработки при удалении рабочей копии"
+                          : "Delete development data when its checkout is removed"}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        After scans, remove ~/.pult-dev folders with missing
-                        checkouts and stop their servers. Checks run hourly,
-                        including for existing development data.
+                        {ru
+                          ? "После проверки Pult остановит серверы и удалит папки в ~/.pult-dev, у которых нет рабочей копии. Проверка проходит каждый час и затрагивает существующие данные."
+                          : "After scans, remove ~/.pult-dev folders with missing checkouts and stop their servers. Checks run hourly, including for existing development data."}
                       </span>
                     </span>
                     <Switch
-                      aria-label="Delete development data when its checkout is removed"
+                      aria-label={
+                        ru
+                          ? "Удалять данные среды разработки при удалении рабочей копии"
+                          : "Delete development data when its checkout is removed"
+                      }
                       checked={policy.deleteDevDataOnCheckoutRemoval}
                       disabled={savingSetting}
                       onCheckedChange={(checked) =>
@@ -1797,12 +2242,24 @@ function StoragePage({
                       }
                     />
                   </label>
-                  {(state.lastRun || retentionOn) && (
+                  {(state.lastRun || threadRetentionOn) && (
                     <div className="px-4 py-2.5">
                       <p className="text-xs text-muted-foreground">
                         {state.lastRun
-                          ? `Last checked ${ago(state.lastRun.ranAt)} · ${state.lastRun.archivedCount} archived · ${state.lastRun.deletedCount} deleted${state.lastRun.failedCount ? ` · ${state.lastRun.failedCount} failed` : ""}`
-                          : "The first check runs within the hour."}
+                          ? ru
+                            ? "Последняя проверка · " +
+                              ago(state.lastRun.ranAt, true) +
+                              " · В архиве " +
+                              state.lastRun.archivedCount +
+                              " · Удалено " +
+                              state.lastRun.deletedCount +
+                              (state.lastRun.failedCount
+                                ? " · Ошибок " + state.lastRun.failedCount
+                                : "")
+                            : `Last checked ${ago(state.lastRun.ranAt)} · ${state.lastRun.archivedCount} archived · ${state.lastRun.deletedCount} deleted${state.lastRun.failedCount ? ` · ${state.lastRun.failedCount} failed` : ""}`
+                          : ru
+                            ? "Первая проверка пройдёт в течение часа."
+                            : "The first check runs within the hour."}
                       </p>
                     </div>
                   )}
@@ -1817,6 +2274,7 @@ function StoragePage({
 }
 
 function StorageSkeleton({ detail }: { detail: boolean }) {
+  const ru = useRussian();
   const rows = (count: number) => (
     <div className="divide-y divide-border rounded-lg border border-border bg-card">
       {Array.from({ length: count }, (_, index) => (
@@ -1828,13 +2286,17 @@ function StorageSkeleton({ detail }: { detail: boolean }) {
     </div>
   );
   return (
-    <div role="status" aria-label="Loading storage" className="space-y-10">
+    <div
+      role="status"
+      aria-label={ru ? "Загружаем данные хранилища" : "Loading storage"}
+      className="space-y-10"
+    >
       {detail ? (
         <>
           <div className="space-y-3">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-3 w-72" />
+            <Skeleton className="h-3 w-72 max-w-full" />
           </div>
           <div className="space-y-4 rounded-lg border border-border bg-card px-4 py-3.5">
             <Skeleton className="h-6 w-24" />
@@ -1874,7 +2336,7 @@ function Pill({
   return (
     <span
       className={cn(
-        "shrink-0 rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground",
+        "shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground",
         className,
       )}
     >
@@ -1923,14 +2385,14 @@ function SectionHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="text-sm font-semibold">{title}</h2>
           {badge && <Pill>{badge}</Pill>}
         </div>
         {description && (
-          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
             {description}
           </p>
         )}
@@ -1968,7 +2430,7 @@ function CleanupRow({
             {size > 0 && " "}
             <StorageSize value={size} />
           </p>
-          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
             {description}
           </p>
         </div>
@@ -1998,9 +2460,10 @@ function StorageSize({ value }: { value: number }) {
 }
 
 function MachineStatus({ machine }: { machine: Machine }) {
+  const ru = useRussian();
   const online = machine.status === "connected";
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-subtle-foreground/75">
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-subtle-foreground">
       <span
         aria-hidden
         className={cn(
@@ -2008,11 +2471,17 @@ function MachineStatus({ machine }: { machine: Machine }) {
           online ? "bg-success" : "border border-muted-foreground",
         )}
       />
-      {online
-        ? "Online"
-        : machine.lastSeenAt
-          ? `Offline · last seen ${ago(machine.lastSeenAt)}`
-          : "Offline"}
+      {ru
+        ? online
+          ? "В сети"
+          : machine.lastSeenAt
+            ? "Не в сети · " + ago(machine.lastSeenAt, true)
+            : "Не в сети"
+        : online
+          ? "Online"
+          : machine.lastSeenAt
+            ? `Offline · last seen ${ago(machine.lastSeenAt)}`
+            : "Offline"}
     </span>
   );
 }
@@ -2032,26 +2501,51 @@ function MachineRow({
   onScan: () => void;
   pendingScan: boolean;
 }) {
+  const ru = useRussian();
   const report = host.report;
   const scanning = pendingScan || host.scan.state === "scanning";
   const name = machine?.name ?? host.hostId;
-  const scanState = scanning
-    ? "scanning…"
-    : host.scan.state === "failed"
-      ? "scan failed"
-      : report
-        ? `scanned ${ago(report.scannedAt)}`
-        : "not scanned";
+  const scanState = ru
+    ? scanning
+      ? "сканируем…"
+      : host.scan.state === "failed"
+        ? "ошибка сканирования"
+        : report
+          ? "проверено " + ago(report.scannedAt, true)
+          : "нет замеров"
+    : scanning
+      ? "scanning…"
+      : host.scan.state === "failed"
+        ? "scan failed"
+        : report
+          ? `scanned ${ago(report.scannedAt)}`
+          : "not scanned";
   const usage = report
-    ? [
-        `${bytes(threadStorageBytes(report))} in ${plural(report.threadsWithStorageCount, "thread")}`,
-        ...(report.developerStorage
-          ? [
-              `${bytes(report.developerStorage.sizeBytes)} in ${plural(report.developerStorage.entries.length, "dev instance")}`,
-            ]
-          : []),
-        ...(report.disk ? [`${bytes(report.disk.freeBytes)} free`] : []),
-      ]
+    ? ru
+      ? [
+          "Треды · " +
+            report.threadsWithStorageCount +
+            " · " +
+            bytes(threadStorageBytes(report)),
+          ...(report.developerStorage
+            ? [
+                "Среды разработки · " +
+                  report.developerStorage.entries.length +
+                  " · " +
+                  bytes(report.developerStorage.sizeBytes),
+              ]
+            : []),
+          ...(report.disk ? ["Свободно " + bytes(report.disk.freeBytes)] : []),
+        ]
+      : [
+          `${bytes(threadStorageBytes(report))} in ${plural(report.threadsWithStorageCount, "thread")}`,
+          ...(report.developerStorage
+            ? [
+                `${bytes(report.developerStorage.sizeBytes)} in ${plural(report.developerStorage.entries.length, "dev instance")}`,
+              ]
+            : []),
+          ...(report.disk ? [`${bytes(report.disk.freeBytes)} free`] : []),
+        ]
     : [];
   return (
     <div
@@ -2072,23 +2566,23 @@ function MachineRow({
             className="size-3.5 shrink-0 text-subtle-foreground"
           />
           <button
-            className="min-w-0 truncate rounded-sm text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 wrap-anywhere rounded-sm text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={onOpen}
           >
             {name}
           </button>
-          {server && <Pill>server</Pill>}
+          {server && <Pill>{ru ? "сервер" : "server"}</Pill>}
         </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-subtle-foreground/75">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-subtle-foreground">
           {machine && <MachineStatus machine={machine} />}
           <span aria-hidden>·</span>
           <span>{scanState}</span>
         </span>
         {usage.length > 0 && (
-          <span className="block text-xs tabular-nums text-subtle-foreground/75">
+          <span className="block text-xs tabular-nums text-subtle-foreground">
             {usage.map((item, index) => (
               <span key={item}>
-                <span className="whitespace-nowrap">
+                <span>
                   {item}
                   {index < usage.length - 1 && "\u00a0·"}
                 </span>
@@ -2111,7 +2605,11 @@ function MachineRow({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label={`${report ? "Rescan" : "Scan"} ${name}`}
+          aria-label={
+            ru
+              ? (report ? "Повторить сканирование · " : "Сканировать · ") + name
+              : `${report ? "Rescan" : "Scan"} ${name}`
+          }
           disabled={scanning || machine?.status !== "connected"}
           onClick={onScan}
         >
@@ -2144,6 +2642,7 @@ function RetentionField({
   disabled: boolean;
   onChange: (value: number | null) => void;
 }) {
+  const ru = useRussian();
   const options =
     value === null || presets.includes(value)
       ? presets
@@ -2152,7 +2651,7 @@ function RetentionField({
     <div className="flex flex-col items-start justify-between gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-5">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-normal">{label}</p>
-        <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+        <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
           {description}
         </p>
       </div>
@@ -2167,10 +2666,10 @@ function RetentionField({
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
-          <SelectItem value="never">Never</SelectItem>
+          <SelectItem value="never">{ru ? "Никогда" : "Never"}</SelectItem>
           {options.map((days) => (
             <SelectItem key={days} value={String(days)}>
-              After {duration(days)}
+              {ru ? "Через " + days + " дн." : "After " + duration(days)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -2183,21 +2682,35 @@ function ProjectWorktrees({
 }: {
   report: NonNullable<HostReport["report"]>;
 }) {
+  const ru = useRussian();
   return (
     <section className="space-y-3">
       <SectionHeading
-        title="Worktrees by project"
-        description="Pult worktrees are the managed checkouts Pult tracks. Other worktrees were added to the same repositories outside Pult, for example by agents running git worktree add. Projects with a source here are included even when they have no worktrees. These counts are separate from thread files."
+        title={ru ? "Рабочие копии по проектам" : "Worktrees by project"}
+        description={
+          ru
+            ? "Pult отдельно считает свои рабочие копии и копии, добавленные в те же репозитории другими способами. В таблице есть и проекты без рабочих копий. Размер файлов тредов в неё не входит."
+            : "Pult worktrees are the managed checkouts Pult tracks. Other worktrees were added to the same repositories outside Pult, for example by agents running git worktree add. Projects with a source here are included even when they have no worktrees. These counts are separate from thread files."
+        }
       />
-      <div className="overflow-x-auto rounded-lg border border-border bg-card px-4 py-2">
+      <div
+        role="region"
+        aria-label={ru ? "Рабочие копии по проектам" : "Worktrees by project"}
+        tabIndex={report.projectWorktrees.length ? 0 : undefined}
+        className="overflow-x-auto rounded-lg border border-border bg-card px-4 py-2 focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {report.projectWorktrees.length === 0 ? (
           <p className="py-3 text-xs text-muted-foreground">
-            No projects with sources or managed worktrees on this machine.
+            {ru
+              ? "На этой машине нет проектов с исходниками или рабочими копиями Pult."
+              : "No projects with sources or managed worktrees on this machine."}
           </p>
         ) : (
           <table className="w-full text-xs">
             <caption className="sr-only">
-              Project worktree counts on this machine
+              {ru
+                ? "Число рабочих копий по проектам на этой машине"
+                : "Project worktree counts on this machine"}
             </caption>
             <thead>
               <tr className="text-muted-foreground">
@@ -2205,25 +2718,25 @@ function ProjectWorktrees({
                   scope="col"
                   className="w-full py-2 text-left align-bottom font-normal"
                 >
-                  Project
+                  {ru ? "Проект" : "Project"}
                 </th>
                 <th
                   scope="col"
                   className="py-2 pl-3 text-right align-bottom font-normal sm:whitespace-nowrap sm:pl-6"
                 >
-                  Pult worktrees
+                  {ru ? "Копии Pult" : "Pult worktrees"}
                 </th>
                 <th
                   scope="col"
                   className="py-2 pl-3 text-right align-bottom font-normal sm:whitespace-nowrap sm:pl-6"
                 >
-                  Other worktrees
+                  {ru ? "Другие копии" : "Other worktrees"}
                 </th>
                 <th
                   scope="col"
                   className="py-2 pl-3 text-right align-bottom font-normal sm:whitespace-nowrap sm:pl-6"
                 >
-                  Awaiting cleanup
+                  {ru ? "Ожидают очистки" : "Awaiting cleanup"}
                 </th>
               </tr>
             </thead>
@@ -2316,6 +2829,7 @@ function ExternalWorktrees({
   confirmation: ReactNode;
   onRemove: (worktree: ExternalWorktree, label: string) => void;
 }) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const groups = new Map<string, ExternalWorktree[]>();
@@ -2327,7 +2841,9 @@ function ExternalWorktrees({
   return (
     <details className="text-xs text-muted-foreground">
       <summary className="cursor-pointer">
-        {plural(worktrees.length, "worktree")} found
+        {ru
+          ? "Найдено рабочих копий · " + worktrees.length
+          : plural(worktrees.length, "worktree") + " found"}
       </summary>
       <div className="mt-3 space-y-4">
         {[...groups].map(([repositoryPath, group]) => (
@@ -2356,20 +2872,22 @@ function ExternalWorktrees({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate text-sm text-foreground">
+                      <p className="wrap-anywhere text-sm text-foreground">
                         {label}
                         {worktree.locked && (
                           <>
                             {" "}
                             <Pill className="inline-block align-middle">
-                              locked
+                              {ru ? "защищена" : "locked"}
                             </Pill>
                           </>
                         )}
                       </p>
                       <p className="break-all">{worktree.path}</p>
                       {worktree.origin === "removedEnvironment" && (
-                        <p>Left over from a Pult environment that was removed</p>
+                        <p>
+                          Left over from a Pult environment that was removed
+                        </p>
                       )}
                       {warnings.length > 0 && (
                         <p className="text-foreground">
@@ -2399,7 +2917,7 @@ function ExternalWorktrees({
                       </span>
                       <RowActionButton
                         busy={isRemoving(worktree.path)}
-                        label="Remove worktree"
+                        label={ru ? "Удалить рабочую копию" : "Remove worktree"}
                         target={label}
                         disabled={rowDisabled}
                         onClick={() => onRemove(worktree, label)}
@@ -2451,7 +2969,7 @@ function RowActionButton({
           <Button
             variant="ghost"
             size="icon"
-            className="-my-1.5 size-7 text-muted-foreground hover:text-destructive"
+            className="-my-1.5 size-7 text-destructive-text hover:text-destructive-text"
             aria-label={`${label}: ${target}`}
             disabled={disabled || busy}
             aria-busy={busy}
@@ -2503,13 +3021,11 @@ function externalWorktreeSelection(
   worktrees: ExternalWorktree[],
   unusedForDays: number | null,
 ) {
-  const selected = selectExternalWorktrees(
-    worktrees,
-    unusedForDays,
-    Date.now(),
-  );
+  const matches = selectExternalWorktrees(worktrees, unusedForDays, Date.now());
+  const selected = matches.slice(0, 500);
   return {
     selected,
+    total: matches.length,
     forced: selected.filter(needsForce),
     bytes: selected.reduce((total, worktree) => total + worktree.sizeBytes, 0),
   };
@@ -2526,6 +3042,7 @@ function ShowMoreToggle({
   onToggle: () => void;
   className?: string;
 }) {
+  const ru = useRussian();
   return (
     <button
       className={cn(
@@ -2535,15 +3052,30 @@ function ShowMoreToggle({
       aria-expanded={expanded}
       onClick={onToggle}
     >
-      {expanded
-        ? "Show fewer"
-        : `Show ${(total - PREVIEW_COUNT).toLocaleString()} more`}
+      {ru
+        ? expanded
+          ? "Свернуть"
+          : "Показать ещё " + (total - PREVIEW_COUNT)
+        : expanded
+          ? "Show fewer"
+          : `Show ${(total - PREVIEW_COUNT).toLocaleString()} more`}
     </button>
+  );
+}
+
+function developmentSelectionKey(group: string, entries: DeveloperEntry[]) {
+  return (
+    "dev-" +
+    JSON.stringify([
+      group,
+      entries.map((entry) => [entry.name, entry.running, entry.sizeBytes]),
+    ])
   );
 }
 
 function DeveloperStorage({
   storage,
+  onSelectionChange,
   rowDisabled,
   isRemoving,
   confirmationKey,
@@ -2552,6 +3084,7 @@ function DeveloperStorage({
   onRemoveSelected,
 }: {
   storage: NonNullable<NonNullable<HostReport["report"]>["developerStorage"]>;
+  onSelectionChange: () => void;
   rowDisabled: boolean;
   isRemoving: (key: string) => boolean;
   confirmationKey: string | null;
@@ -2559,6 +3092,7 @@ function DeveloperStorage({
   onRemove: (entry: DeveloperEntry, label: string) => void;
   onRemoveSelected: (entries: DeveloperEntry[], key: string) => void;
 }) {
+  const ru = useRussian();
   const navigate = usePultNavigate();
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
     new Set(),
@@ -2567,6 +3101,7 @@ function DeveloperStorage({
   const [copyStatus, setCopyStatus] = useState<{
     text: string;
     failed: boolean;
+    path?: string;
   } | null>(null);
   const missing = storage.entries.filter(
     (entry) => entry.sourcePathState === "missing",
@@ -2583,10 +3118,12 @@ function DeveloperStorage({
       entry.threads.every((thread) => thread.archived),
   );
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const selectedEntries = storage.entries.filter((entry) =>
-    selected.has(entry.name),
+  const selectedEntries = storage.entries.filter(
+    (entry) => !entry.current && selected.has(entry.name),
   );
-  const setSelection = (entries: DeveloperEntry[], checked: boolean) =>
+  const selectionKey = developmentSelectionKey("selected", selectedEntries);
+  const setSelection = (entries: DeveloperEntry[], checked: boolean) => {
+    onSelectionChange();
     setSelected((current) => {
       const next = new Set(current);
       for (const entry of entries)
@@ -2594,6 +3131,7 @@ function DeveloperStorage({
         else next.delete(entry.name);
       return next;
     });
+  };
   const selectable = (entries: DeveloperEntry[]) =>
     entries.filter((entry) => !entry.current);
   const filtered =
@@ -2608,8 +3146,10 @@ function DeveloperStorage({
             : storage.entries;
   const groups = [
     {
-      title: "Archived threads",
-      description: "Every linked thread is archived",
+      title: ru ? "Архивные треды" : "Archived threads",
+      description: ru
+        ? "Все связанные треды в архиве"
+        : "Every linked thread is archived",
       entries: filtered.filter(
         (entry) =>
           entry.threads.length > 0 &&
@@ -2617,22 +3157,26 @@ function DeveloperStorage({
       ),
     },
     {
-      title: "Linked threads",
+      title: ru ? "Связанные треды" : "Linked threads",
       description: null,
       entries: filtered.filter((entry) =>
         entry.threads.some((thread) => !thread.archived),
       ),
     },
     {
-      title: "Other instances",
-      description: "No matching thread in this Pult",
+      title: ru ? "Другие экземпляры" : "Other instances",
+      description: ru
+        ? "У этой копии Pult нет связанного треда"
+        : "No matching thread in this Pult",
       entries: filtered.filter(
         (entry) => entry.sourcePath !== null && entry.threads.length === 0,
       ),
     },
     {
-      title: "Unidentified sources",
-      description: "Source checkout could not be determined",
+      title: ru ? "Неизвестные источники" : "Unidentified sources",
+      description: ru
+        ? "Не удалось найти исходную рабочую копию"
+        : "Source checkout could not be determined",
       entries: filtered.filter((entry) => entry.sourcePath === null),
     },
   ];
@@ -2643,55 +3187,78 @@ function DeveloperStorage({
       return next;
     });
   const copyPath = async (value: string, label: string) => {
-    if (await experimental_copyToClipboard({ text: value })) {
-      setCopyStatus({ text: `${label} copied`, failed: false });
+    if (
+      await experimental_copyToClipboard({ text: value }).catch(() => false)
+    ) {
+      setCopyStatus({
+        text: ru ? "Путь скопирован" : `${label} copied`,
+        failed: false,
+      });
     } else {
       setCopyStatus({
-        text: `Could not copy ${label.toLowerCase()}`,
+        text: ru
+          ? "Не удалось скопировать путь. Скопируй его вручную."
+          : "Could not copy " +
+            label.toLowerCase() +
+            ". Copy the path manually.",
         failed: true,
+        path: value,
       });
     }
   };
   return (
     <section className="space-y-3">
       <SectionHeading
-        title="Pult development storage"
-        description="Databases, logs, and thread files from local development instances in ~/.pult-dev."
+        title={
+          ru ? "Хранилище сред разработки Pult" : "Pult development storage"
+        }
+        description={
+          ru
+            ? "Базы данных, журналы и файлы тредов локальных сред разработки в ~/.pult-dev."
+            : "Databases, logs, and thread files from local development instances in ~/.pult-dev."
+        }
       />
       <div className="space-y-3 rounded-lg border border-border bg-card px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-lg font-medium tabular-nums">
+          <p className="text-base font-medium tabular-nums">
             {bytes(storage.sizeBytes)}
           </p>
           <Select
             value={filter}
             onValueChange={(value) => {
+              onSelectionChange();
               setFilter(value);
               setExpandedGroups(new Set());
               setCopyStatus(null);
             }}
           >
             <SelectTrigger
-              aria-label="Filter development storage"
-              className="h-8 w-56"
+              aria-label={
+                ru ? "Фильтр сред разработки" : "Filter development storage"
+              }
+              className="h-8 w-56 max-w-full"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
               <SelectItem value="all">
-                All entries ({storage.entries.length})
+                {ru ? "Все записи" : "All entries"} ({storage.entries.length})
               </SelectItem>
               <SelectItem value="missing">
-                Missing checkouts ({missing.length})
+                {ru ? "Нет рабочей копии" : "Missing checkouts"} (
+                {missing.length})
               </SelectItem>
               <SelectItem value="archived">
-                Archived threads only ({archived.length})
+                {ru ? "Только архивные треды" : "Archived threads only"} (
+                {archived.length})
               </SelectItem>
               <SelectItem value="unlinked">
-                Other instances ({unlinked.length})
+                {ru ? "Другие экземпляры" : "Other instances"} (
+                {unlinked.length})
               </SelectItem>
               <SelectItem value="unresolved">
-                Unidentified source ({unresolved.length})
+                {ru ? "Неизвестный источник" : "Unidentified source"} (
+                {unresolved.length})
               </SelectItem>
             </SelectContent>
           </Select>
@@ -2703,7 +3270,11 @@ function DeveloperStorage({
               className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2"
             >
               <p className="text-xs tabular-nums">
-                {plural(selectedEntries.length, "instance")} selected ·{" "}
+                {ru
+                  ? "Выбрано · " + selectedEntries.length
+                  : plural(selectedEntries.length, "instance") +
+                    " selected"}{" "}
+                ·{" "}
                 {bytes(
                   selectedEntries.reduce(
                     (total, entry) => total + entry.sizeBytes,
@@ -2711,239 +3282,268 @@ function DeveloperStorage({
                   ),
                 )}
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setSelected(new Set())}
+                  onClick={() => {
+                    onSelectionChange();
+                    setSelected(new Set());
+                  }}
                 >
-                  Clear selection
+                  {ru ? "Снять выделение" : "Clear selection"}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={rowDisabled}
                   onClick={() =>
-                    onRemoveSelected(selectedEntries, "dev-selected")
+                    onRemoveSelected(selectedEntries, selectionKey)
                   }
                 >
-                  Remove selected
+                  {ru ? "Удалить выбранные" : "Remove selected"}
                 </Button>
               </div>
             </div>
-            {confirmationKey === "dev-selected" && confirmation}
+            {confirmationKey === selectionKey && confirmation}
           </div>
         )}
         <div className="divide-y divide-border border-t border-border">
           {groups
             .filter((group) => group.entries.length > 0)
-            .map((group) => (
-              <div key={group.title} className="py-3">
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    aria-label={`Select all ${group.title.toLowerCase()}`}
-                    checked={
-                      selectable(group.entries).length > 0 &&
-                      selectable(group.entries).every((entry) =>
-                        selected.has(entry.name),
-                      )
-                        ? true
-                        : group.entries.some((entry) =>
-                              selected.has(entry.name),
-                            )
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={(checked) =>
-                      setSelection(selectable(group.entries), checked === true)
-                    }
-                    disabled={selectable(group.entries).length === 0}
-                  />
-                  <h3 className="min-w-0 flex-1 text-xs font-medium text-muted-foreground">
-                    {group.title}{" "}
-                    <span className="font-normal tabular-nums text-muted-foreground">
-                      ({group.entries.length.toLocaleString()})
-                    </span>
-                    {group.description && (
-                      <span className="font-normal text-subtle-foreground/75">
-                        {" "}
-                        · {group.description}
+            .map((group) => {
+              const available = selectable(group.entries);
+              const groupKey = developmentSelectionKey(group.title, available);
+              return (
+                <div key={group.title} className="py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Checkbox
+                      aria-label={
+                        ru
+                          ? "Выбрать все · " + group.title
+                          : `Select all ${group.title.toLowerCase()}`
+                      }
+                      checked={
+                        available.length > 0 &&
+                        available.every((entry) => selected.has(entry.name))
+                          ? true
+                          : available.some((entry) => selected.has(entry.name))
+                            ? "indeterminate"
+                            : false
+                      }
+                      onCheckedChange={(checked) =>
+                        setSelection(available, checked === true)
+                      }
+                      disabled={available.length === 0}
+                    />
+                    <h3 className="min-w-0 flex-1 text-xs font-medium text-muted-foreground">
+                      {group.title}{" "}
+                      <span className="font-normal tabular-nums text-muted-foreground">
+                        ({group.entries.length.toLocaleString()})
                       </span>
-                    )}
-                  </h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    aria-label={`Remove all ${group.title.toLowerCase()}`}
-                    disabled={
-                      rowDisabled || selectable(group.entries).length === 0
-                    }
-                    onClick={() =>
-                      onRemoveSelected(
-                        selectable(group.entries),
-                        `dev-group:${group.title}`,
-                      )
-                    }
-                  >
-                    Remove all
-                  </Button>
-                </div>
-                {confirmationKey === `dev-group:${group.title}` && (
-                  <div className="mt-2">{confirmation}</div>
-                )}
-                <div className="mt-2 space-y-3">
-                  {(expandedGroups.has(group.title)
-                    ? group.entries
-                    : group.entries.slice(0, PREVIEW_COUNT)
-                  ).map((entry) => {
-                    const primary = entry.threads[0];
-                    const label = primary?.title ?? developerEntryLabel(entry);
-                    return (
-                      <div key={entry.name} className="space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <Checkbox
-                            className="mt-0.5"
-                            aria-label={`Select ${label}`}
-                            disabled={entry.current}
-                            checked={selected.has(entry.name)}
-                            onCheckedChange={(checked) =>
-                              setSelection([entry], checked === true)
-                            }
-                          />
-                          <div className="min-w-0 flex-1 space-y-1">
-                            {primary ? (
-                              <ThreadTitle
-                                title={primary.title}
-                                pills={primary.archived ? ["archived"] : []}
-                                onOpen={() =>
-                                  navigate.toThread(primary.threadId)
-                                }
-                              />
-                            ) : (
-                              <p className="truncate text-sm">{label}</p>
-                            )}
-                            {entry.threads.length > 1 && (
-                              <p className="text-xs text-muted-foreground">
-                                Also linked to{" "}
-                                {plural(
-                                  entry.threads.length - 1,
-                                  "other thread",
-                                )}
-                              </p>
-                            )}
-                            {entry.sourcePathState === "missing" && (
-                              <p className="text-xs text-muted-foreground">
-                                Checkout no longer exists
-                              </p>
-                            )}
-                            {entry.sourcePath !== null &&
-                              entry.sourcePathState === "unknown" && (
+                      {group.description && (
+                        <span className="font-normal text-subtle-foreground">
+                          {" "}
+                          · {group.description}
+                        </span>
+                      )}
+                    </h3>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      aria-label={
+                        ru
+                          ? "Удалить все · " + group.title
+                          : `Remove all ${group.title.toLowerCase()}`
+                      }
+                      disabled={rowDisabled || available.length === 0}
+                      onClick={() => onRemoveSelected(available, groupKey)}
+                    >
+                      {ru ? "Удалить все" : "Remove all"}
+                    </Button>
+                  </div>
+                  {confirmationKey === groupKey && (
+                    <div className="mt-2">{confirmation}</div>
+                  )}
+                  <div className="mt-2 space-y-3">
+                    {(expandedGroups.has(group.title)
+                      ? group.entries
+                      : group.entries.slice(0, PREVIEW_COUNT)
+                    ).map((entry) => {
+                      const primary = entry.threads[0];
+                      const label =
+                        primary?.title ?? developerEntryLabel(entry);
+                      return (
+                        <div key={entry.name} className="space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <Checkbox
+                              className="mt-0.5"
+                              aria-label={
+                                ru ? "Выбрать · " + label : `Select ${label}`
+                              }
+                              disabled={entry.current}
+                              checked={
+                                !entry.current && selected.has(entry.name)
+                              }
+                              onCheckedChange={(checked) =>
+                                setSelection([entry], checked === true)
+                              }
+                            />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {primary ? (
+                                <ThreadTitle
+                                  title={primary.title}
+                                  pills={primary.archived ? ["archived"] : []}
+                                  onOpen={() =>
+                                    navigate.toThread(primary.threadId)
+                                  }
+                                />
+                              ) : (
+                                <p className="wrap-anywhere text-sm">{label}</p>
+                              )}
+                              {entry.threads.length > 1 && (
                                 <p className="text-xs text-muted-foreground">
-                                  Could not check whether the checkout exists
+                                  Also linked to{" "}
+                                  {plural(
+                                    entry.threads.length - 1,
+                                    "other thread",
+                                  )}
                                 </p>
                               )}
-                            {entry.current ? (
-                              <p className="text-xs text-muted-foreground">
-                                This Pult is running from this instance
-                              </p>
-                            ) : (
-                              entry.running &&
-                              entry.sourcePathState !== "missing" && (
+                              {entry.sourcePathState === "missing" && (
                                 <p className="text-xs text-muted-foreground">
-                                  Dev server running at last scan
+                                  {ru
+                                    ? "Рабочая копия удалена"
+                                    : "Checkout no longer exists"}
                                 </p>
-                              )
-                            )}
-                          </div>
-                          <div className="flex h-5 shrink-0 items-center gap-2">
-                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                              {bytes(entry.sizeBytes)}
-                            </span>
-                            <RowActionButton
-                              busy={isRemoving(entry.name)}
-                              label="Remove instance"
-                              target={label}
-                              disabled={rowDisabled || entry.current}
-                              onClick={() => onRemove(entry, label)}
-                            />
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="-my-1.5 size-7"
-                                  aria-label={`Actions for ${label}`}
-                                >
-                                  <Icon
-                                    name="MoreHorizontal"
-                                    className="size-4"
-                                  />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                {entry.threads.map((thread) => (
-                                  <DropdownMenuItem
-                                    key={thread.threadId}
-                                    onSelect={() =>
-                                      navigate.toThread(thread.threadId)
+                              )}
+                              {entry.sourcePath !== null &&
+                                entry.sourcePathState === "unknown" && (
+                                  <p className="text-xs text-muted-foreground">
+                                    {ru
+                                      ? "Не удалось проверить наличие рабочей копии"
+                                      : "Could not check whether the checkout exists"}
+                                  </p>
+                                )}
+                              {entry.current ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {ru
+                                    ? "Pult запущен из этой среды"
+                                    : "This Pult is running from this instance"}
+                                </p>
+                              ) : (
+                                entry.running &&
+                                entry.sourcePathState !== "missing" && (
+                                  <p className="text-xs text-muted-foreground">
+                                    {ru
+                                      ? "При последнем сканировании сервер работал"
+                                      : "Dev server running at last scan"}
+                                  </p>
+                                )
+                              )}
+                            </div>
+                            <div className="flex h-5 shrink-0 items-center gap-2">
+                              <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                {bytes(entry.sizeBytes)}
+                              </span>
+                              <RowActionButton
+                                busy={isRemoving(entry.name)}
+                                label={
+                                  ru ? "Удалить экземпляр" : "Remove instance"
+                                }
+                                target={label}
+                                disabled={rowDisabled || entry.current}
+                                onClick={() => onRemove(entry, label)}
+                              />
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="-my-1.5 size-7"
+                                    aria-label={
+                                      ru
+                                        ? "Действия · " + label
+                                        : `Actions for ${label}`
                                     }
                                   >
-                                    Open thread
-                                    {entry.threads.length > 1
-                                      ? `: ${thread.title}`
-                                      : ""}
-                                  </DropdownMenuItem>
-                                ))}
-                                {entry.threads.length > 0 && (
-                                  <DropdownMenuSeparator />
-                                )}
-                                {entry.sourcePath !== null && (
+                                    <Icon
+                                      name="MoreHorizontal"
+                                      className="size-4"
+                                    />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {entry.threads.map((thread) => (
+                                    <DropdownMenuItem
+                                      key={thread.threadId}
+                                      onSelect={() =>
+                                        navigate.toThread(thread.threadId)
+                                      }
+                                    >
+                                      {ru ? "Открыть тред" : "Open thread"}
+                                      {entry.threads.length > 1
+                                        ? `: ${thread.title}`
+                                        : ""}
+                                    </DropdownMenuItem>
+                                  ))}
+                                  {entry.threads.length > 0 && (
+                                    <DropdownMenuSeparator />
+                                  )}
+                                  {entry.sourcePath !== null && (
+                                    <DropdownMenuItem
+                                      onSelect={() =>
+                                        void copyPath(
+                                          entry.sourcePath!,
+                                          "Source checkout path",
+                                        )
+                                      }
+                                    >
+                                      {ru
+                                        ? "Скопировать путь к рабочей копии"
+                                        : "Copy source checkout path"}
+                                    </DropdownMenuItem>
+                                  )}
                                   <DropdownMenuItem
                                     onSelect={() =>
                                       void copyPath(
-                                        entry.sourcePath!,
-                                        "Source checkout path",
+                                        `${storage.path}/${entry.name}`,
+                                        "Dev data path",
                                       )
                                     }
                                   >
-                                    Copy source checkout path
+                                    {ru
+                                      ? "Скопировать путь к данным среды"
+                                      : "Copy dev data path"}
                                   </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem
-                                  onSelect={() =>
-                                    void copyPath(
-                                      `${storage.path}/${entry.name}`,
-                                      "Dev data path",
-                                    )
-                                  }
-                                >
-                                  Copy dev data path
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
                           </div>
+                          {confirmationKey === `dev-instance:${entry.name}` &&
+                            confirmation}
                         </div>
-                        {confirmationKey === `dev-instance:${entry.name}` &&
-                          confirmation}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+                  {group.entries.length > PREVIEW_COUNT && (
+                    <ShowMoreToggle
+                      className="mt-3"
+                      expanded={expandedGroups.has(group.title)}
+                      total={group.entries.length}
+                      onToggle={() => toggleGroup(group.title)}
+                    />
+                  )}
                 </div>
-                {group.entries.length > PREVIEW_COUNT && (
-                  <ShowMoreToggle
-                    className="mt-3"
-                    expanded={expandedGroups.has(group.title)}
-                    total={group.entries.length}
-                    onToggle={() => toggleGroup(group.title)}
-                  />
-                )}
-              </div>
-            ))}
+              );
+            })}
         </div>
         {filtered.length === 0 && (
           <p className="py-4 text-xs text-muted-foreground">
-            No entries in this category.
+            {ru
+              ? "В этой категории нет записей."
+              : "No entries in this category."}
           </p>
         )}
         {copyStatus && (
@@ -2951,10 +3551,17 @@ function DeveloperStorage({
             role={copyStatus.failed ? "alert" : "status"}
             className={cn(
               "text-xs",
-              copyStatus.failed ? "text-destructive" : "text-muted-foreground",
+              copyStatus.failed
+                ? "text-destructive-text"
+                : "text-muted-foreground",
             )}
           >
             {copyStatus.text}
+            {copyStatus.path && (
+              <code className="block select-all wrap-anywhere">
+                {copyStatus.path}
+              </code>
+            )}
           </p>
         )}
       </div>
@@ -2967,23 +3574,23 @@ function threadStorageBytes(report: NonNullable<HostReport["report"]>) {
     report.activeThreadBytes + report.archivedThreadBytes + report.orphanBytes
   );
 }
-function categories(report: NonNullable<HostReport["report"]>) {
+function categories(report: NonNullable<HostReport["report"]>, ru = false) {
   const threads = report.developerStorage ? " threads" : "";
   return [
     {
-      label: `Active${threads}`,
+      label: ru ? "Активные треды" : `Active${threads}`,
       value: report.activeThreadBytes,
       count: report.threadsWithStorageCount - report.archivedThreadCount,
     },
     {
-      label: `Archived${threads}`,
+      label: ru ? "Архивные треды" : `Archived${threads}`,
       value: report.archivedThreadBytes,
       count: report.archivedThreadCount,
     },
     ...(report.orphanBytes > 0
       ? [
           {
-            label: "Orphaned",
+            label: ru ? "Файлы удалённых тредов" : "Orphaned",
             value: report.orphanBytes,
             count: report.orphanCount,
           },
@@ -2992,7 +3599,7 @@ function categories(report: NonNullable<HostReport["report"]>) {
     ...(report.developerStorage
       ? [
           {
-            label: "Pult development",
+            label: ru ? "Разработка Pult" : "Pult development",
             value: report.developerStorage.sizeBytes,
             count: report.developerStorage.entries.length,
           },
@@ -3006,24 +3613,27 @@ function StorageBreakdown({
 }: {
   report: NonNullable<HostReport["report"]>;
 }) {
+  const ru = useRussian();
   return (
     <table className="w-full text-xs">
-      <caption className="sr-only">Storage by category</caption>
+      <caption className="sr-only">
+        {ru ? "Занятое место по категориям" : "Storage by category"}
+      </caption>
       <thead>
         <tr className="text-muted-foreground">
           <th scope="col" className="pb-2 text-left font-normal">
-            Category
+            {ru ? "Категория" : "Category"}
           </th>
           <th scope="col" className="pb-2 pl-3 text-right font-normal">
-            Count
+            {ru ? "Количество" : "Count"}
           </th>
           <th scope="col" className="pb-2 pl-3 text-right font-normal">
-            Size
+            {ru ? "Размер" : "Size"}
           </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
-        {categories(report).map((category) => (
+        {categories(report, ru).map((category) => (
           <tr key={category.label}>
             <th scope="row" className="py-2 text-left font-normal">
               {category.label}

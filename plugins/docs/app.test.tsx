@@ -2218,3 +2218,182 @@ describe("Docs live documents", () => {
     );
   });
 });
+
+describe("Действия в хранилище", () => {
+  function renderNavigation() {
+    return renderSlot(
+      navigationRegistration,
+      { subPath: "personal/one.md" },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: {
+          listNotes: () =>
+            listNotesResult(
+              [
+                { path: "one.md", title: "Один", preview: "", modifiedAtMs: 1 },
+                { path: "two.md", title: "Два", preview: "", modifiedAtMs: 2 },
+                {
+                  path: "drafts/leaf.md",
+                  title: "Лист",
+                  preview: "",
+                  modifiedAtMs: 3,
+                },
+              ],
+              [
+                { kind: "directory", path: "drafts" },
+                { kind: "file", path: "drafts/leaf.md" },
+                { kind: "file", path: "one.md" },
+                { kind: "file", path: "two.md" },
+              ],
+            ),
+          reorderFiles: () => ({ paths: ["two.md", "one.md"] }),
+          movePath: () => ({ ok: true }),
+          createFolder: () => {
+            throw new Error("Папка уже есть");
+          },
+        },
+      },
+    );
+  }
+
+  it("при поиске раскрывает родительские папки отдельно от основного дерева и возвращает фокус по Escape", async () => {
+    const view = renderNavigation();
+    const folder = await view.findByRole("button", { name: "drafts" });
+    fireEvent.click(folder);
+    expect(folder.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(view.getByRole("button", { name: "Искать заметки" }));
+    const input = view.getByRole("textbox", { name: "Поиск в хранилище" });
+    fireEvent.change(input, { target: { value: "лист" } });
+    expect(folder.getAttribute("aria-expanded")).toBe("true");
+    expect(view.getByText("Лист")).toBeTruthy();
+    fireEvent.click(folder);
+    expect(view.queryByText("Лист")).toBeNull();
+    fireEvent.change(input, { target: { value: "нет совпадений" } });
+    expect(view.getByRole("status").textContent).toContain("очисти запрос");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.activeElement).toBe(
+      view.getByRole("button", { name: "Искать заметки" }),
+    );
+    expect(
+      view
+        .getByRole("button", { name: "drafts" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(
+      view.getByRole("button", { name: "Один" }).getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("меняет порядок файлов через меню с клавиатуры без перетаскивания", async () => {
+    const view = renderNavigation();
+    const file = await view.findByRole("button", { name: "Один" });
+    fireEvent.keyDown(file, { key: "F10", shiftKey: true });
+    fireEvent.click(await view.findByRole("menuitem", { name: "Опустить" }));
+    await waitFor(() =>
+      expect(view.rpcCalls).toContainEqual({
+        method: "reorderFiles",
+        input: { vaultId: "personal", parent: "", paths: ["two.md", "one.md"] },
+      }),
+    );
+  });
+
+  it("перемещает файл в выбранную папку через меню", async () => {
+    const view = renderNavigation();
+    fireEvent.contextMenu(await view.findByRole("button", { name: "Один" }));
+    fireEvent.click(
+      await view.findByRole("menuitem", { name: "Переместить…" }),
+    );
+    const dialog = await view.findByRole("dialog", {
+      name: "Переместить файл",
+    });
+    const folder = Array.from(dialog.querySelectorAll("button")).find(
+      (button) => button.textContent === "drafts",
+    );
+    fireEvent.click(folder!);
+    await waitFor(() =>
+      expect(view.rpcCalls).toContainEqual({
+        method: "movePath",
+        input: { vaultId: "personal", from: "one.md", to: "drafts/one.md" },
+      }),
+    );
+    expect(view.queryByRole("dialog")).toBeNull();
+  });
+
+  it("связывает ошибку создания папки с полем и снимает её при редактировании", async () => {
+    const view = renderNavigation();
+    fireEvent.click(await view.findByRole("button", { name: "Новая папка" }));
+    const name = await view.findByRole("textbox", { name: "Имя папки" });
+    fireEvent.change(name, { target: { value: "drafts" } });
+    fireEvent.click(view.getByRole("button", { name: "Создать папку" }));
+    const alert = await view.findByRole("alert");
+    expect(alert.textContent).toContain("Папка уже есть");
+    expect(name.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(name, { target: { value: "next" } });
+    expect(view.queryByRole("alert")).toBeNull();
+    expect(name.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("повторяет открытие HTML после ошибки подготовки предпросмотра", async () => {
+    const preparePreview = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(preview);
+    const view = renderSlot(
+      docsRegistration,
+      { subPath: "personal/page.html" },
+      {
+        rpc: { listNotes: () => listNotesResult([]), preparePreview },
+      },
+    );
+    expect((await view.findByRole("alert")).textContent).toContain("offline");
+    fireEvent.click(view.getByRole("button", { name: "Retry" }));
+    await view.findByTitle("page.html");
+    expect(preparePreview).toHaveBeenCalledTimes(2);
+  });
+
+  it("оставляет повторный запрос доступным после двух одинаковых ошибок открытия документа", async () => {
+    const openFile = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({
+        file: { content: "# Запись", sha256: "next" },
+        preview,
+        previewPath: "entry.md",
+      });
+    const view = renderSlot(
+      app.fileOpeners[0]!,
+      {
+        path: "entry.md",
+        source: {
+          kind: "workspace",
+          environmentId: "isle",
+          projectId: null,
+          threadId: null,
+        },
+        Original: () => null,
+      },
+      { uiPreferences: { "appearance.language": "ru" }, rpc: { openFile } },
+    );
+    fireEvent.click(await view.findByRole("button", { name: "Повторить" }));
+    await waitFor(() => expect(openFile).toHaveBeenCalledTimes(2));
+    fireEvent.click(await view.findByRole("button", { name: "Повторить" }));
+    const editor = await view.findByRole("textbox", {
+      name: "Содержимое документа",
+    });
+    expect(editor.textContent).toContain("Запись");
+    fireEvent.paste(editor, {
+      clipboardData: {
+        files: [new File(["image"], "sketch.png", { type: "image/png" })],
+        getData: () => "",
+      },
+    });
+    expect((await view.findByRole("alert")).textContent).toContain(
+      "Сначала добавь файл в хранилище Docs",
+    );
+    fireEvent.click(view.getByRole("button", { name: "Закрыть" }));
+    expect(view.queryByRole("alert")).toBeNull();
+    expect(editor.textContent).toContain("Запись");
+  });
+});

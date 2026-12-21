@@ -21,7 +21,21 @@ export function usageFeedbackMessages(ru: boolean) {
 }
 
 export function hasReportedUsage(providers: readonly UsageProvider[]): boolean {
-  return providers.some((provider) => provider.usage !== null);
+  return providers.some(
+    ({ usage }) => usage?.status === "ok" && usage.windows.length > 0,
+  );
+}
+
+export function usageErrorMessage(message: string, ru: boolean): string {
+  const generic =
+    message === "Usage could not be collected." ||
+    message === "Usage could not be refreshed." ||
+    message === "Usage resources could not be listed.";
+  if (generic)
+    return ru
+      ? "Не удалось получить данные. Обнови квоты."
+      : "Usage unavailable. Refresh to try again.";
+  return message;
 }
 
 export function emptyUsageMessage(machine: UsageMachine, ru: boolean): string {
@@ -73,7 +87,7 @@ export function UsageFeedback({
           className="mt-0.5 size-3.5 shrink-0"
         />
       )}
-      <span className="min-w-0 flex-1">{message}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{message}</span>
     </div>
   );
 }

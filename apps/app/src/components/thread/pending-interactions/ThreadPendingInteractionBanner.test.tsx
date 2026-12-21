@@ -667,6 +667,28 @@ describe("ThreadPendingInteractionBanner collapsed strip", () => {
     );
   });
 
+  it("раскрывает команду без второй рамки и сообщает о состоянии на русском", () => {
+    renderBanner(commandApproval, "ru");
+    expect(
+      screen.getByTestId("approval-banner").classList.contains("border"),
+    ).toBe(true);
+    const preview = screen.getByTestId("command-preview");
+    expect(preview.classList.contains("border")).toBe(false);
+    const more = screen.getByRole("button", {
+      name: "Показать команду целиком",
+    });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(
+      screen
+        .getByRole("button", { name: "Свернуть команду" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Скрыть подробности" }));
+    expect(isHidden(preview)).toBe(true);
+    expect(mocks.resolveMutateAsync).not.toHaveBeenCalled();
+  });
+
   it("shows a four-line preview and never repeats the command as an action line", () => {
     renderBanner(commandApproval);
     const banner = screen.getByTestId("approval-banner");

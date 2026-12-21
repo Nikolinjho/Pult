@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { usePrefersReducedMotion } from "@pult/shared-ui/hooks/use-media-query";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { ResourceActionButton } from "@pult/shared-ui/resource-list";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { PluginNewThreadComposer } from "@/components/plugin/PluginNewThreadComposer";
 import { useCreateThread } from "@/hooks/mutations/thread-runtime-mutations";
@@ -19,7 +21,7 @@ import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { ShowcaseFrame } from "./ShowcaseFrame";
 import type { ShowcaseArchetype, ShowcaseScenes } from "./showcase-archetype";
-import { accentInk, accentTint, neutral } from "./showcase-tokens";
+import { accentInk, accentTint } from "./showcase-tokens";
 
 const SLIDE_MS = 5000;
 
@@ -34,6 +36,9 @@ const ORBIT_POSITIONS: readonly CSSProperties[] = [
 
 export interface ShowcaseHeroCopy {
   ariaLabel: string;
+  roleDescription: string;
+  pauseLabel: string;
+  resumeLabel: string;
   headlineLead: string;
   composingNoun: string;
   description: string;
@@ -85,7 +90,11 @@ export function ShowcaseHeroCarousel({
     [composer.draftKey],
   );
   const [activeIndex, setActiveIndex] = useState(initialIndex);
-  const [interacting, setInteracting] = useState(false);
+  const id = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const remainingMs = useRef(SLIDE_MS);
   const [documentHidden, setDocumentHidden] = useState(false);
   const [composerSeed, setComposerSeed] = useState<string | null>(null);
   const [composerKey, setComposerKey] = useState(0);
@@ -93,8 +102,22 @@ export function ShowcaseHeroCarousel({
 
   const composing = composerSeed !== null;
   const active = archetypes[activeIndex] ?? archetypes[0];
+  const canAutoplay = autoplay && !reducedMotion && archetypes.length > 1;
   const paused =
-    !autoplay || reducedMotion || interacting || composing || documentHidden;
+    !canAutoplay ||
+    userPaused ||
+    hovered ||
+    focused ||
+    composing ||
+    documentHidden;
+
+  const toggleAutoplay = () => {
+    if (userPaused) {
+      setHovered(false);
+      setFocused(false);
+    }
+    setUserPaused(!userPaused);
+  };
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -126,6 +149,7 @@ export function ShowcaseHeroCarousel({
         composingRef.current = willCompose;
         onComposingChange?.(willCompose);
       }
+      setFocused(false);
       setComposerSeed(seed);
       if (seed !== null) setComposerKey((current) => current + 1);
     },
@@ -149,11 +173,22 @@ export function ShowcaseHeroCarousel({
   }, [composerDisabled, openRequest]);
 
   useEffect(() => {
+    remainingMs.current = SLIDE_MS;
+  }, [activeIndex, canAutoplay, composing]);
+
+  useEffect(() => {
     if (paused) return;
+    const started = performance.now();
     const timer = window.setTimeout(() => {
       setActiveIndex((current) => (current + 1) % archetypes.length);
-    }, SLIDE_MS);
-    return () => window.clearTimeout(timer);
+    }, remainingMs.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingMs.current = Math.max(
+        0,
+        remainingMs.current - (performance.now() - started),
+      );
+    };
   }, [activeIndex, archetypes.length, paused]);
 
   const focusTab = useCallback((index: number) => {
@@ -181,31 +216,38 @@ export function ShowcaseHeroCarousel({
 
   return (
     <section
-      aria-roledescription="carousel"
+      aria-roledescription={copy.roleDescription}
       aria-label={copy.ariaLabel}
       className="flex flex-col items-center pb-4"
-      onPointerEnter={() => setInteracting(true)}
-      onPointerLeave={() => setInteracting(false)}
-      onFocusCapture={() => setInteracting(true)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(!composing)}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setInteracting(false);
+        if (
+          !(
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+          )
+        ) {
+          setFocused(false);
         }
       }}
     >
-      <h2 className="text-center text-2xl font-semibold tracking-tight text-foreground">
+      <h2 className="text-center text-base font-semibold tracking-tight text-foreground">
         {copy.headlineLead}{" "}
         <span
           key={composing ? "composing" : active.id}
           className={cn(
-            "inline-block",
+            "inline-block max-w-full [overflow-wrap:anywhere]",
             !reducedMotion &&
               "animate-in fade-in slide-in-from-bottom-1 duration-500",
           )}
           style={{
             color: composing
               ? "var(--foreground)"
-              : accentInk(active.accentToken, 72),
+              : accentInk(active.accentToken),
           }}
         >
           {composing ? copy.composingNoun : active.noun}
@@ -225,6 +267,7 @@ export function ShowcaseHeroCarousel({
               ? "pointer-events-none scale-[0.97] opacity-0 blur-[2px]"
               : "scale-100 opacity-100 blur-0",
           )}
+          inert={composing}
           aria-hidden={composing}
         >
           {archetypes.map((archetype, index) => {
@@ -236,11 +279,12 @@ export function ShowcaseHeroCarousel({
                 key={archetype.id}
                 type="button"
                 tabIndex={-1}
-                aria-hidden="true"
+                aria-pressed={isActive}
                 onClick={() => setActiveIndex(index)}
                 style={
                   {
                     ...position,
+                    animationPlayState: paused ? "paused" : "running",
                     "--pult-hero-drift-duration": `${6 + index * 0.7}s`,
                     "--pult-hero-drift-delay": `${index * 0.45}s`,
                     background: isActive
@@ -248,26 +292,30 @@ export function ShowcaseHeroCarousel({
                       : "var(--canvas)",
                     borderColor: isActive
                       ? accentTint(archetype.accentToken, 40)
-                      : neutral(13),
+                      : undefined,
                     color: isActive
-                      ? accentInk(archetype.accentToken, 62)
-                      : neutral(46),
+                      ? accentInk(archetype.accentToken)
+                      : "var(--muted-foreground)",
                   } as CSSProperties
                 }
                 className={cn(
-                  "pult-hero-chip absolute z-10 hidden max-w-[9rem] cursor-pointer items-center gap-1.5",
-                  "rounded-lg border px-2 py-1.5 text-2xs font-medium shadow-sm @[50rem]:flex",
-                  "transition-[opacity,transform,background-color,border-color] duration-500",
-                  isActive ? "opacity-100" : "opacity-70 hover:opacity-100",
+                  "pult-hero-chip absolute z-10 hidden max-w-[16.5%] cursor-pointer items-center gap-1.5",
+                  "rounded-lg border border-border px-2 py-1.5 text-xs font-medium @[50rem]:flex",
+                  "focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none",
+                  "transition-colors duration-150 hover:border-foreground/30",
+                  isActive && "font-semibold",
                 )}
               >
                 <Icon name={archetype.icon} className="size-3 shrink-0" />
-                <span className="truncate">{archetype.title}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {archetype.title}
+                </span>
               </button>
             );
           })}
 
           <ShowcaseFrame
+            idPrefix={id}
             archetypes={archetypes}
             activeIndex={activeIndex}
             scenes={scenes}
@@ -322,12 +370,19 @@ export function ShowcaseHeroCarousel({
       </div>
 
       {!composing ? (
-        <div className="mt-4 flex min-h-4 flex-col items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {canAutoplay ? (
+            <ResourceActionButton
+              label={userPaused ? copy.resumeLabel : copy.pauseLabel}
+              icon={userPaused ? "Play" : "Pause"}
+              onClick={toggleAutoplay}
+            />
+          ) : null}
           <div
             ref={tabsRef}
             role="tablist"
             aria-label={copy.tablistLabel}
-            className="flex items-center gap-1.5"
+            className="flex flex-wrap items-center justify-center"
             onKeyDown={handleTabKeyDown}
           >
             {archetypes.map((archetype, index) => {
@@ -335,6 +390,8 @@ export function ShowcaseHeroCarousel({
               return (
                 <button
                   key={archetype.id}
+                  id={`${id}-tab-${index}`}
+                  aria-controls={`${id}-panel-${index}`}
                   role="tab"
                   type="button"
                   aria-selected={isActive}
@@ -342,30 +399,33 @@ export function ShowcaseHeroCarousel({
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => setActiveIndex(index)}
                   className={cn(
-                    "group h-4 cursor-pointer rounded-full px-0 focus-visible:ring-1",
+                    "group h-6 cursor-pointer rounded-full px-1 focus-visible:ring-1",
                     "focus-visible:ring-ring focus-visible:outline-none",
                   )}
                 >
                   <span
                     className={cn(
-                      "block h-1 overflow-hidden rounded-full transition-all duration-300",
+                      "block h-1 overflow-hidden rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-300",
                       isActive ? "w-10" : "w-4",
                     )}
                     style={{
                       background: isActive
                         ? accentTint(archetype.accentToken, 22)
-                        : neutral(14),
+                        : "var(--subtle-foreground)",
                     }}
                   >
                     {isActive ? (
                       <span
                         key={`${archetype.id}-${activeIndex}`}
                         data-paused={paused}
-                        className="pult-hero-progress-fill block h-full w-full"
+                        className={cn(
+                          "block h-full w-full",
+                          canAutoplay && "pult-hero-progress-fill",
+                        )}
                         style={
                           {
                             "--pult-hero-slide-duration": `${SLIDE_MS}ms`,
-                            background: `var(${archetype.accentToken})`,
+                            background: accentInk(archetype.accentToken),
                           } as CSSProperties
                         }
                       />

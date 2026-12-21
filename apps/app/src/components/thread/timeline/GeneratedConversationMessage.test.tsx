@@ -313,6 +313,10 @@ describe("GeneratedConversationMessage markdown body", () => {
       name: "Raw agent mention target",
     });
     expect(collapsedLinks).toHaveLength(2);
+    expect(toggle.querySelector("a, button")).toBeNull();
+    for (const link of collapsedLinks) {
+      expect(link.closest("button, [role=button]")).toBeNull();
+    }
     expect(
       collapsedLinks.every(
         (link) =>

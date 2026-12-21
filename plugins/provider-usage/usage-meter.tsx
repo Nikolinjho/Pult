@@ -53,9 +53,9 @@ export function StaleUsage({
   return (
     <span
       role="status"
-      className="block text-xs leading-snug text-muted-foreground"
+      className="block wrap-anywhere text-xs leading-normal text-muted-foreground"
     >
-      <span className="font-medium text-warning">
+      <span className="font-medium text-warning-text">
         {ru ? "Устаревший замер" : "Stale measurement"}
       </span>
       {error && (

@@ -175,7 +175,7 @@ function AutomationDetailView({
 
 describe("Automation detail recipe", () => {
   it("explains a failed agent run in the header and in its run row", () => {
-    const error = "Target thread thr_target was archived";
+    const error = "Target unavailable\n".repeat(4) + "x".repeat(240);
     const run = {
       automationId: "auto_1",
       runMode: "agent",
@@ -225,9 +225,15 @@ describe("Automation detail recipe", () => {
       />,
     );
 
-    expect(
-      container.querySelector('[data-automation-error=""]')?.textContent,
-    ).toBe(error);
+    const failure = screen.getByRole("status");
+    expect(failure.textContent).toBe(error);
+    expect(failure.querySelector(".line-clamp-3")).toBeNull();
+    expect(failure.lastElementChild?.className).toContain(
+      "[overflow-wrap:anywhere]",
+    );
+    expect(container.querySelector("pre")?.className).toContain(
+      "[overflow-wrap:anywhere]",
+    );
     expect(
       [...container.querySelectorAll("pre")].map((block) => block.textContent),
     ).toEqual([error]);
@@ -347,6 +353,10 @@ describe("Automation detail recipe", () => {
     ).toBeNull();
     expect(promptContent.value).toBe("Summarize yesterday's commits.");
     expect(promptContent.readOnly).toBe(false);
+    expect(promptContent.classList.contains("focus-visible:ring-1")).toBe(true);
+    expect(promptContent.classList.contains("focus-visible:ring-inset")).toBe(
+      true,
+    );
     const promptActionRow = container.querySelector(
       '[data-automation-prompt-action-row=""]',
     ) as HTMLElement;
@@ -575,7 +585,9 @@ describe("Automation detail recipe", () => {
       promptShell.querySelectorAll('[data-option-display=""]'),
     ).toHaveLength(2);
     expect(
-      promptShell.querySelectorAll('[data-testid="pult-provider-model-picker"]'),
+      promptShell.querySelectorAll(
+        '[data-testid="pult-provider-model-picker"]',
+      ),
     ).toHaveLength(1);
   });
 

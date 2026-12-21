@@ -731,6 +731,7 @@ export const GeneratedConversationMessage = memo(
       <ExpandableTimelineRow
         title={title}
         titleContent={sourceTitleContent}
+        interactiveContent
         collapsedPreview={collapsedPreview}
         expandable={expandable}
         leadingIcon={leadingIcon}

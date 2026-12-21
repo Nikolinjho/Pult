@@ -551,6 +551,20 @@ describe("панель MR dashboard: список", () => {
     expect(screen.getAllByText("Catalog: cache category tree")).toHaveLength(2);
   });
 
+  it.each(["Enter", " "])(
+    "клавиша %s на кнопке обсуждений не открывает сам MR",
+    (key) => {
+      render(<MrDashboardPanel subPath="" />);
+      const discussions = screen.getByRole("button", {
+        name: "2 unresolved discussions",
+      });
+      expect(fireEvent.keyDown(discussions, { key })).toBe(true);
+      expect(host.navigate.toPluginPanel).not.toHaveBeenCalled();
+      fireEvent.click(discussions);
+      expect(lastSubPath()).toBe(`discussion/first/${PAYMENT.key}`);
+    },
+  );
+
   it("клик по строке и чипу unresolved ведут в детали и к первому обсуждению", () => {
     render(<MrDashboardPanel subPath="" />);
     fireEvent.click(screen.getByText("Search: highlight matched words"));
@@ -803,6 +817,41 @@ describe("панель MR dashboard: вид списка", () => {
     });
   });
 
+  it("ограничивает ширину деталей при сужении окна и возвращает сохранённую при расширении", async () => {
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: ResizeObserverEntry[]) => void) {
+          notify = () => callback([]);
+        }
+        observe() {}
+      },
+    );
+    try {
+      host.paneWidths = { "pult--mr-dashboard/detail": 900 };
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+      const panel = screen.getByTestId("mr-list-column").parentElement!;
+      const bounds = vi.spyOn(panel, "getBoundingClientRect");
+      const handle = screen.getByRole("separator", {
+        name: "Resize merge request details",
+      });
+      bounds.mockReturnValue(new DOMRect(0, 0, 800, 600));
+      act(() => notify());
+      expect(handle.getAttribute("aria-valuemax")).toBe("519");
+      expect(handle.getAttribute("aria-valuenow")).toBe("519");
+      await act(async () => {
+        fireEvent.keyDown(handle, { key: "ArrowLeft" });
+      });
+      expect(host.setPreference).not.toHaveBeenCalled();
+      bounds.mockReturnValue(new DOMRect(0, 0, 1300, 600));
+      act(() => notify());
+      expect(handle.getAttribute("aria-valuenow")).toBe("900");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("ширина панели деталей берётся из настройки, стрелка и двойной клик её меняют", async () => {
     host.paneWidths = { "pult--mr-dashboard/detail": 520, "other/pane": 300 };
     render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
@@ -1043,6 +1092,12 @@ describe("переход к обсуждению в диффе", () => {
     render(<MrDashboardPanel subPath={`discussion/disc-1/${PAYMENT.key}`} />);
     const anchor = screen.getByTestId("anchor");
     expect(anchor.getAttribute("data-line")).toBe("14");
+    const field = within(anchor).getByRole("textbox", { name: "Reply" });
+    expect(field.classList.contains("border")).toBe(true);
+    expect(field.parentElement?.closest(".border")).toBe(
+      anchor.closest(".border"),
+    );
+    expect(anchor.closest(".border")).not.toBeNull();
     expect(
       within(anchor).getByText("Why 3 retries? Make it configurable."),
     ).toBeTruthy();
@@ -1163,6 +1218,9 @@ describe("лог задания", () => {
   it("подсвечивает строки ошибок и сообщает об обрезанном начале", () => {
     render(<MrDashboardPanel subPath={`job/7002/${PAYMENT.key}`} />);
     expect(screen.getByText("unit · failed after 3m 40s")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Job log: unit" }).tabIndex).toBe(
+      0,
+    );
     expect(screen.getByText("… earlier output omitted")).toBeTruthy();
     const failed = screen.getByText("✕ times out after 3 attempts");
     expect(failed.className).toContain("text-destructive-text");
@@ -1627,6 +1685,8 @@ describe("путеводитель по MR", () => {
     render(<MrDashboardPanel subPath={`review/guide/${PAYMENT.key}`} />);
     fireEvent.click(screen.getByRole("button", { name: "Comment on line 12" }));
     const box = screen.getByRole("textbox", { name: "Comment" });
+    expect(box.classList.contains("border")).toBe(true);
+    expect(box.parentElement?.classList.contains("border")).toBe(false);
     fireEvent.change(box, { target: { value: "Why 100?" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Post to GitLab" }));
@@ -1763,15 +1823,20 @@ describe("запуск джоб из пайплайна", () => {
         target: { value: "1BAD" },
       },
     );
-    expect(within(card).getByRole("alert").textContent).toContain(
-      "1BAD is not a variable name",
-    );
+    const name = within(card).getByRole("textbox", { name: "Variable name" });
+    const error = within(card).getByRole("alert");
+    expect(error.textContent).toContain("1BAD is not a variable name");
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-describedby")).toBe(error.id);
+    expect(error.textContent).toContain("Start with a letter or underscore");
     fireEvent.change(
       within(card).getByRole("textbox", { name: "Variable name" }),
       {
         target: { value: "REVIEW_APP" },
       },
     );
+    expect(name.hasAttribute("aria-invalid")).toBe(false);
+    expect(name.hasAttribute("aria-describedby")).toBe(false);
     fireEvent.change(
       within(card).getByRole("textbox", { name: "Variable value" }),
       { target: { value: "payment" } },

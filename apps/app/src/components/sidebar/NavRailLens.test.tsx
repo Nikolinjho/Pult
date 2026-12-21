@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("Линза на узкой панели", () => {
-  it("перемещается от значка к настройкам, сохраняет размеры кнопок и гаснет при выходе", () => {
+  it("перемещается от значка к настройкам, сохраняет размеры кнопок и гаснет при выходе", async () => {
     vi.useFakeTimers();
     const { first, settings, lens } = setup();
     vi.spyOn(settings, "getBoundingClientRect").mockReturnValue(
@@ -47,7 +47,7 @@ describe("Линза на узкой панели", () => {
     expect(lens?.hasAttribute("data-travel")).toBe(false);
     fireEvent.pointerOut(first);
     fireEvent.pointerOver(settings);
-    act(() => vi.advanceTimersByTime(110));
+    await act(() => vi.advanceTimersByTime(110));
     expect(first.hasAttribute("data-lens-active")).toBe(false);
     expect(settings.hasAttribute("data-lens-active")).toBe(true);
     expect(settings.style.transform).toBe("");
@@ -55,7 +55,7 @@ describe("Линза на узкой панели", () => {
     expect(lens?.style.translate).toBe("8px 320px");
     expect(lens?.style.width).toBe("24px");
     fireEvent.pointerOut(settings);
-    act(() => vi.advanceTimersByTime(110));
+    await act(() => vi.advanceTimersByTime(110));
     expect(lens?.hasAttribute("data-visible")).toBe(false);
     expect(settings.hasAttribute("data-lens-active")).toBe(false);
   });

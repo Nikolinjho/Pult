@@ -1,7 +1,10 @@
 import { usePanelLanguage } from "./language";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { experimental_Diff as Diff, usePultNavigate } from "@pult/plugin-sdk/app";
+import {
+  experimental_Diff as Diff,
+  usePultNavigate,
+} from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -222,7 +225,7 @@ function DiscussionBody({
   );
   const header = (
     <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 wrap-anywhere">
         {discussion.position?.path ?? t("Merge request")}
       </span>
       <span className="ml-auto shrink-0 font-sans tabular-nums">
@@ -238,7 +241,7 @@ function DiscussionBody({
         {header}
         <div className="p-3">
           {environmentId === null ? (
-            <p className="mb-2 text-xs text-muted-foreground">
+            <p className="mb-2 text-xs wrap-anywhere text-muted-foreground">
               {ru
                 ? `У ветки ${mergeRequest.sourceBranch} нет треда. Изменения недоступны.`
                 : `No thread is on ${mergeRequest.sourceBranch}, so there is no diff to show.`}
@@ -376,7 +379,7 @@ function InlineDiscussion({
         : ` · ${discussion.notesCount} notes`
       : "";
   return (
-    <div className="rounded-lg border border-border bg-card p-3 font-sans">
+    <div className="rounded-lg bg-card p-3 font-sans">
       <p className="mb-1 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">
           {discussion.author.name || discussion.author.username}
@@ -410,6 +413,7 @@ function InlineDiscussion({
         }}
       >
         <Textarea
+          disabled={replyMutation.isPending}
           value={reply}
           onChange={(event) => setReply(event.target.value)}
           placeholder={t("Reply…")}

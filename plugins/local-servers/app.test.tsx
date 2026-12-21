@@ -286,3 +286,46 @@ it("для одного внешнего порта сохраняет пред�
   await act(async () => view.getByRole("button", { name: "Отмена" }).click());
   expect(onStop).not.toHaveBeenCalled();
 });
+
+it("после сбоя проверки портов повторяет запрос без ожидания таймера", async () => {
+  const list = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue([first]);
+  const view = renderSlot(
+    app.threadInfoSections[0],
+    { threadId: "delta", projectId: "isle", environment: { id: "bay" } },
+    {
+      experimental_rpcContract: serverContract,
+      uiPreferences: { "appearance.language": "ru" },
+      rpc: { list },
+    },
+  );
+  onTestFinished(() => view.unmount());
+  expect((await view.findByRole("alert")).textContent).toContain(
+    "Не удалось проверить порты",
+  );
+  await act(async () =>
+    view.getByRole("button", { name: "Повторить" }).click(),
+  );
+  await view.findByText("localhost:5173");
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(view.queryByRole("alert")).toBeNull();
+});
+
+it("при отказе буфера обмена показывает адрес целиком и снимает отметку об успехе", async () => {
+  const writeText = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error("denied"));
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  const { view } = mount([first], false);
+  const copy = view.getByRole("button", { name: "Copy http://localhost:5173" });
+  await act(async () => copy.click());
+  expect(view.getByRole("status").textContent).toBe("Address copied");
+  await act(async () => copy.click());
+  expect(view.queryByRole("status")).toBeNull();
+  expect(view.getByRole("alert").textContent).toContain(
+    "http://localhost:5173",
+  );
+});

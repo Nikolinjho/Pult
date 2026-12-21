@@ -55,7 +55,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const LIST_MIN_WIDTH_PX = 280;
 
-export function detailPaneDragLimits(container: DOMRect): {
+export function detailPaneDragLimits(container: DOMRectReadOnly): {
   min: number;
   max: number;
 } {
@@ -63,7 +63,10 @@ export function detailPaneDragLimits(container: DOMRect): {
     min: DETAIL_PANE_WIDTH.min,
     max: Math.min(
       DETAIL_PANE_WIDTH.max,
-      Math.max(DETAIL_PANE_WIDTH.min, container.width - LIST_MIN_WIDTH_PX),
+      Math.max(
+        DETAIL_PANE_WIDTH.min,
+        Math.floor(container.width) - LIST_MIN_WIDTH_PX - 1,
+      ),
     ),
   };
 }

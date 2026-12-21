@@ -347,7 +347,10 @@ vi.mock("@/hooks/queries/system-queries", () => ({
             description: "Use a private relay.example.test address.",
             pluginId: "connect",
             availability: mocks.serverAccessReady
-              ? { status: "available", serverUrl: "https://sawyer.relay.example.test" }
+              ? {
+                  status: "available",
+                  serverUrl: "https://sawyer.relay.example.test",
+                }
               : { status: "setup-required", message: "Pair with cloud relay" },
           },
         ],
@@ -2505,9 +2508,10 @@ describe("PluginNewThreadComposer seeding", () => {
     expect(latestPromptBoxProps().attachments.error).toBe(
       "Could not reach the server",
     );
-    const [failure] = latestPromptBoxProps().attachments.experimental_failedUploads;
+    const [failure] =
+      latestPromptBoxProps().attachments.experimental_failedUploads;
     expect(failure.file.name).toBe("first.txt");
-    act(() => failure.remove());
+    await act(() => failure.remove());
     expect(latestPromptBoxProps().attachments.error).toBeNull();
     expect(promptBoxDraft().getCurrent().attachments).toHaveLength(1);
   });

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 import type { PluginFileOpenerProps } from "@pult/plugin-sdk/app";
 
@@ -82,7 +88,10 @@ beforeEach(() => {
     editor.onDidChangeModelContent.mock.calls.at(-1)?.[0]();
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 it("saves edits with the toolbar button and prevents duplicate pending saves", async () => {
   let finishSave = (_value: { outcome: "written"; sha256: string }) => {};
@@ -273,7 +282,10 @@ it("does not offer an old file's draft when its disk reload finishes after navig
     .mockReturnValueOnce(file)
     .mockReturnValueOnce(pendingRead)
     .mockReturnValue(file);
-  const nextEditor = { ...editor, setValue: vi.fn<(content: string) => void>() };
+  const nextEditor = {
+    ...editor,
+    setValue: vi.fn<(content: string) => void>(),
+  };
   create.mockReturnValueOnce(editor).mockReturnValueOnce(nextEditor);
   const slot = renderSlot(registration, base, {
     rpc: {
@@ -411,4 +423,186 @@ it("does not apply a stale target cleared during loading", async () => {
   await act(async () => resolveRead(file));
   await waitFor(() => expect(create).toHaveBeenCalledOnce());
   expect(editor.setSelection).not.toHaveBeenCalled();
+});
+
+it("после ошибки открытия повторно читает файл без ложного сообщения об ошибке сохранения", async () => {
+  const read = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(file);
+  mount(undefined, read);
+  expect((await screen.findByRole("alert")).textContent).toContain("offline");
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("не помечает правки, сделанные во время записи, как сохранённые", async () => {
+  let finish!: () => void;
+  const write = vi.fn(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ outcome: "written", sha256: "next" });
+      }),
+  );
+  renderSlot(registration, base, {
+    rpc: {
+      assets: () => ({ baseUrl: "/assets", expiresAtMs: 99 }),
+      read: () => file,
+      write,
+    },
+  });
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  editor.getValue.mockReturnValue("Another draft");
+  act(() => editor.onDidChangeModelContent.mock.calls.at(-1)![0]());
+  await act(async () => finish());
+  expect(screen.getByRole("status", { name: "Unsaved changes" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+  expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
+  expect(editor.setValue).not.toHaveBeenCalled();
+});
+
+function treeFixture() {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    "scrollIntoView",
+  );
+  Element.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    if (descriptor)
+      Object.defineProperty(Element.prototype, "scrollIntoView", descriptor);
+    else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  return {
+    entries: [{ path: "other.ts", kind: "file" as const }],
+    root: "/bay",
+    truncated: false,
+  };
+}
+
+it("при повторном открытии дерева не зависает на отменённой загрузке и повторяет запрос после сбоя", async () => {
+  const result = treeFixture();
+  let resolveFirst!: (value: typeof result) => void;
+  const tree = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFirst = resolve;
+      }),
+    )
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(result);
+  renderSlot(registration, base, {
+    rpc: {
+      assets: () => ({ baseUrl: "/assets", expiresAtMs: 99 }),
+      read: () => file,
+      tree,
+    },
+  });
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  const toggle = screen.getByRole("button", { name: "Show in files" });
+  fireEvent.click(toggle);
+  await waitFor(() => expect(tree).toHaveBeenCalledOnce());
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect((await screen.findByRole("alert")).textContent).toContain("offline");
+  await act(async () => resolveFirst(result));
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByRole("treeitem", { name: "other.ts" });
+  expect(tree).toHaveBeenCalledTimes(3);
+});
+
+it.each(["ошибки записи", "конфликта"])(
+  "после %s требует подтверждение перехода и сбрасывает состояние только при смене файла",
+  async (failure) => {
+    const tree = treeFixture();
+    const write =
+      failure === "ошибки записи"
+        ? vi.fn().mockRejectedValue(new Error("offline"))
+        : vi
+            .fn()
+            .mockResolvedValue({ outcome: "conflict", currentSha256: "disk" });
+    renderSlot(registration, base, {
+      uiPreferences: { "appearance.language": "ru" },
+      rpc: {
+        assets: () => ({ baseUrl: "/assets", expiresAtMs: 99 }),
+        read: () => file,
+        tree: () => tree,
+        write,
+      },
+    });
+    await waitFor(() => expect(create).toHaveBeenCalledOnce());
+    act(() => editor.onDidChangeModelContent.mock.calls.at(-1)![0]());
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await screen.findByRole("status", {
+      name: "Не удалось сохранить изменения",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Показать в дереве файлов" }),
+    );
+    const other = await screen.findByText("other.ts");
+    fireEvent.click(other);
+    expect(document.activeElement?.textContent).toContain("Открыть other.ts");
+    fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+    expect(editor.dispose).not.toHaveBeenCalled();
+    expect(editor.setValue).not.toHaveBeenCalled();
+    fireEvent.click(other);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Открыть без сохранения" }),
+    );
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  },
+);
+
+it("после сбоя чтения неизменённого файла повторяет загрузку без предупреждения о потере правок", async () => {
+  const read = vi
+    .fn()
+    .mockReturnValueOnce(file)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockReturnValue({ ...file, content: "updated" });
+  mount(undefined, read);
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Could not reload from disk",
+  );
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(editor.setValue).toHaveBeenCalledWith("updated"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("не затирает ввод, сделанный во время чтения файла", async () => {
+  let finish!: (value: typeof file) => void;
+  const read = vi
+    .fn()
+    .mockReturnValueOnce(file)
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+  mount(undefined, read);
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+  editor.getValue.mockReturnValue("new draft");
+  act(() => editor.onDidChangeModelContent.mock.calls.at(-1)![0]());
+  await act(async () => finish(file));
+  expect(editor.setValue).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("status", { name: "Unsaved changes" })).toBeTruthy();
 });

@@ -6,6 +6,7 @@ import {
 } from "react";
 import {
   experimental_useThreadContextKind,
+  experimental_useUiPreference as useUiPreference,
   usePultNavigate,
   useSettings,
   type ExperimentalThreadContextSegmentInput,
@@ -24,7 +25,6 @@ import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import {
   BannerActionSlot,
-  PROMPT_BANNER_ACTION_FILL_CLASS,
   PROMPT_BANNER_ACTION_SEGMENT_CLASS,
   PromptBannerActionButton,
 } from "@pult/shared-ui/prompt-banner-actions";
@@ -174,20 +174,16 @@ export function PullRequestSummaryLabel({
 export const MERGE_ACTIONS: readonly {
   method: PullRequestMergeMethod;
   label: string;
+  ru: string;
 }[] = [
-  { method: "merge", label: "Merge" },
-  { method: "squash", label: "Squash merge" },
-  { method: "rebase", label: "Rebase and merge" },
+  { method: "merge", label: "Merge", ru: "Слить" },
+  { method: "squash", label: "Squash merge", ru: "Слить одним коммитом" },
+  { method: "rebase", label: "Rebase and merge", ru: "Перебазировать и слить" },
 ];
 
 function ActionGroup({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={cn(
-        "inline-flex overflow-hidden rounded border border-border",
-        PROMPT_BANNER_ACTION_FILL_CLASS,
-      )}
-    >
+    <div className="inline-flex overflow-hidden rounded bg-muted">
       {children}
     </div>
   );
@@ -202,7 +198,7 @@ const ActionSegmentButton = forwardRef<
       ref={ref}
       type={type}
       className={cn(
-        "px-1.5 py-0.5",
+        "px-1.5 py-0.5 focus-visible:ring-inset",
         PROMPT_BANNER_ACTION_SEGMENT_CLASS,
         className,
       )}
@@ -212,11 +208,13 @@ const ActionSegmentButton = forwardRef<
 });
 
 function MergeSplitButton({
+  ru,
   disabled,
   onConvertToDraft,
   onMerge,
   selectedMethod,
 }: {
+  ru: boolean;
   disabled: boolean;
   onConvertToDraft: () => void;
   onMerge: (method: PullRequestMergeMethod) => void;
@@ -231,14 +229,16 @@ function MergeSplitButton({
         disabled={disabled}
         onClick={() => onMerge(selectedAction.method)}
       >
-        {selectedAction.label}
+        {ru ? selectedAction.ru : selectedAction.label}
       </ActionSegmentButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <ActionSegmentButton
             disabled={disabled}
             className="inline-flex items-center border-l border-border px-1 data-[state=open]:bg-state-active data-[state=open]:text-foreground"
-            aria-label="Choose pull request merge method"
+            aria-label={
+              ru ? "Другие действия с PR" : "More pull request actions"
+            }
           >
             <Icon name="ChevronDown" className="size-3" aria-hidden="true" />
           </ActionSegmentButton>
@@ -246,23 +246,23 @@ function MergeSplitButton({
         <DropdownMenuContent
           align="end"
           sideOffset={2}
-          mobileTitle="Merge pull request"
+          mobileTitle={ru ? "Действия с PR" : "Pull request actions"}
         >
           {MERGE_ACTIONS.map((action) => (
             <DropdownMenuItem
               key={action.method}
               onSelect={() => onMerge(action.method)}
-              textValue={action.label}
+              textValue={ru ? action.ru : action.label}
             >
-              {action.label}
+              {ru ? action.ru : action.label}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={onConvertToDraft}
-            textValue="Convert to draft"
+            textValue={ru ? "Вернуть в черновики" : "Convert to draft"}
           >
-            Convert to draft
+            {ru ? "Вернуть в черновики" : "Convert to draft"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -271,6 +271,7 @@ function MergeSplitButton({
 }
 
 export function PullRequestActionButtons({
+  ru = false,
   pullRequest,
   isPending,
   mergeMethod,
@@ -278,6 +279,7 @@ export function PullRequestActionButtons({
   onMerge,
   onConvertToDraft,
 }: {
+  ru?: boolean;
   pullRequest: PullRequest;
   isPending: boolean;
   mergeMethod: PullRequestMergeMethod;
@@ -288,8 +290,18 @@ export function PullRequestActionButtons({
   if (pullRequest.state === "draft") {
     return (
       <BannerActionSlot>
-        <PromptBannerActionButton onClick={onMarkReady} disabled={isPending}>
-          {isPending ? "Marking..." : "Mark ready"}
+        <PromptBannerActionButton
+          className="border-0 bg-muted shadow-none"
+          onClick={onMarkReady}
+          disabled={isPending}
+        >
+          {ru
+            ? isPending
+              ? "Обновление…"
+              : "К ревью"
+            : isPending
+              ? "Marking…"
+              : "Mark ready"}
         </PromptBannerActionButton>
       </BannerActionSlot>
     );
@@ -301,6 +313,7 @@ export function PullRequestActionButtons({
     return (
       <BannerActionSlot>
         <MergeSplitButton
+          ru={ru}
           disabled={isPending}
           onConvertToDraft={onConvertToDraft}
           onMerge={onMerge}
@@ -320,8 +333,10 @@ function PullRequestAction({
   pullRequest: PullRequest;
 }) {
   const actions = usePullRequestActions(environmentId);
+  const ru = useUiPreference("appearance.language") === "ru";
   return (
     <PullRequestActionButtons
+      ru={ru}
       pullRequest={pullRequest}
       isPending={actions.isPending}
       mergeMethod={actions.mergeMethod}

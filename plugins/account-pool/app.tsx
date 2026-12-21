@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -26,6 +27,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   definePluginApp,
   experimental_copyToClipboard,
+  experimental_useUiPreference,
   usePultNavigate,
   useRealtime,
   useRpc,
@@ -126,26 +128,34 @@ const PROVIDERS: Array<{
     description: "Codex threads route through these ChatGPT accounts.",
   },
 ];
-const FAMILY_LABELS: Record<ModelFamily, string> = {
-  fable: "Fable 7 day",
-  sonnet: "Sonnet 7 day",
-  opus: "Opus 7 day",
-  haiku: "Haiku 7 day",
-  other: "Other 7 day",
+const FAMILY_NAMES: Record<ModelFamily, string> = {
+  fable: "Fable",
+  sonnet: "Sonnet",
+  opus: "Opus",
+  haiku: "Haiku",
+  other: "Other",
 };
+
+function useRussian() {
+  return experimental_useUiPreference("appearance.language") === "ru";
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function httpUrlError(value: string): string | null {
+function httpUrlError(value: string, ru: boolean): string | null {
   try {
     const protocol = new URL(value).protocol;
     return protocol === "http:" || protocol === "https:"
       ? null
-      : "Must be an HTTP or HTTPS URL.";
+      : ru
+        ? "Укажи адрес с http:// или https://."
+        : "Must be an HTTP or HTTPS URL.";
   } catch {
-    return "Must be a valid URL.";
+    return ru
+      ? "Укажи полный адрес с http:// или https://."
+      : "Must be a valid URL.";
   }
 }
 
@@ -164,20 +174,48 @@ function parentHost(baseUrl: string): string {
   }
 }
 
-function parentBannerBody(parent: NonNullable<PoolStatus["parent"]>): string {
+function parentBannerBody(
+  parent: NonNullable<PoolStatus["parent"]>,
+  ru: boolean,
+): string {
   const host = parentHost(parent.baseUrl);
   if (parent.mode !== "proxy") {
+    if (ru)
+      return (
+        "Этот сервер запущен из треда на " +
+        host +
+        ". Включи настройку, чтобы отправлять запросы Claude и Codex в пул на этом сервере."
+      );
     return `This server was started from a thread on ${host}. Turn this on to send Claude and Codex requests to its pool instead of using the accounts below.`;
   }
   const served = PROVIDERS.filter(
     (provider) => parent.availability[provider.id],
   ).map((provider) => provider.title);
   if (served.length === 0) {
+    if (ru)
+      return (
+        "На " +
+        host +
+        " нет доступных аккаунтов. Провайдеры используют свои данные для входа."
+      );
     return `${host} has no accounts available right now, so nothing is being sent there. Requests fall back to each provider's own credentials.`;
   }
   const missing = PROVIDERS.filter(
     (provider) => !parent.availability[provider.id],
   ).map((provider) => provider.title);
+  if (ru)
+    return (
+      "Запросы " +
+      served.join(" и ") +
+      " поступают в пул на " +
+      host +
+      ". " +
+      (missing.length
+        ? "Для " +
+          missing.join(" и ") +
+          " там нет аккаунтов. Провайдер использует свои данные для входа."
+        : "Локальные аккаунты не используются.")
+    );
   const routed = `${served.join(" and ")} requests are sent to the pool on ${host}.`;
   return missing.length === 0
     ? `${routed} Accounts on this server are not used while this is on.`
@@ -186,34 +224,81 @@ function parentBannerBody(parent: NonNullable<PoolStatus["parent"]>): string {
 function percent(value: number | null): string {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
-function relative(timestamp: number, now = Date.now()): string {
-  const minutes = Math.max(0, Math.round((now - timestamp) / 60_000));
+function relative(timestamp: number, ru: boolean): string {
+  const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000));
+  if (ru) {
+    const time = new Intl.RelativeTimeFormat("ru");
+    if (minutes < 1) return "только что";
+    if (minutes < 60) return time.format(-minutes, "minute");
+    const hours = Math.round(minutes / 60);
+    return hours < 24
+      ? time.format(-hours, "hour")
+      : time.format(-Math.round(hours / 24), "day");
+  }
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
   return hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
-function windowShortLabel(window: LimitWindow): string {
-  if (window.windowMinutes === null)
-    return window.slot === "primary" ? "LIMIT" : "LIMIT 2";
-  if (window.windowMinutes % 1_440 === 0)
-    return `${window.windowMinutes / 1_440}D`;
-  if (window.windowMinutes % 60 === 0) return `${window.windowMinutes / 60}H`;
-  return `${window.windowMinutes}M`;
+function windowLabels(window: LimitWindow, ru: boolean) {
+  const minutes = window.windowMinutes;
+  if (minutes === null) {
+    const first = window.slot === "primary";
+    return {
+      short: (ru ? "ЛИМИТ" : "LIMIT") + (first ? "" : " 2"),
+      long: ru
+        ? first
+          ? "Лимит"
+          : "Дополнительный лимит"
+        : first
+          ? "Usage limit"
+          : "Secondary limit",
+    };
+  }
+  if (minutes % 1440 === 0) {
+    const days = minutes / 1440;
+    return {
+      short: days + (ru ? " д" : "D"),
+      long:
+        days === 7
+          ? ru
+            ? "За неделю"
+            : "Weekly"
+          : days + (ru ? " дн." : " day"),
+    };
+  }
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return {
+      short: hours + (ru ? " ч" : "H"),
+      long: hours + (ru ? " ч" : " hour"),
+    };
+  }
+  return {
+    short: minutes + (ru ? " м" : "M"),
+    long: minutes + (ru ? " мин" : " minute"),
+  };
 }
-function windowLongLabel(window: LimitWindow): string {
-  if (window.windowMinutes === null)
-    return window.slot === "primary" ? "Usage limit" : "Secondary limit";
-  if (window.windowMinutes === 7 * 24 * 60) return "Weekly";
-  if (window.windowMinutes % 1_440 === 0)
-    return `${window.windowMinutes / 1_440} day`;
-  if (window.windowMinutes % 60 === 0)
-    return `${window.windowMinutes / 60} hour`;
-  return `${window.windowMinutes} minute`;
-}
-function resetLabel(timestamp: number | null): string {
+function resetLabel(timestamp: number | null, ru = false): string {
   if (timestamp === null) return "";
   const minutes = Math.max(1, Math.round((timestamp - Date.now()) / 60_000));
+  if (ru) {
+    if (minutes < 60) return "сброс через " + minutes + " мин";
+    if (minutes < 1440)
+      return (
+        "сброс через " +
+        Math.floor(minutes / 60) +
+        " ч " +
+        (minutes % 60) +
+        " мин"
+      );
+    return (
+      "сброс " +
+      new Intl.DateTimeFormat("ru", { month: "short", day: "numeric" }).format(
+        timestamp,
+      )
+    );
+  }
   if (minutes < 1_440)
     return `resets in ${minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`}`;
   return `resets ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(timestamp)}`;
@@ -239,27 +324,42 @@ function writeCachedStatus(status: PoolStatus): void {
   }
 }
 
-function statusPresentation(account: AccountSummary): {
+function statusPresentation(
+  account: AccountSummary,
+  ru: boolean,
+): {
   label: string;
   dot: string;
 } {
   if (account.status === "held")
     return {
-      label: `Held${account.heldUntil === null ? "" : ` · retry at ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(account.heldUntil)}`}`,
+      label: ru
+        ? "На паузе" +
+          (account.heldUntil === null
+            ? ""
+            : " · повтор в " +
+              new Intl.DateTimeFormat("ru", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }).format(account.heldUntil))
+        : `Held${account.heldUntil === null ? "" : ` · retry at ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(account.heldUntil)}`}`,
       dot: "bg-warning",
     };
   if (account.status === "exhausted") {
     const resetAt = blockingResetAt(account, null, Date.now());
     return {
-      label: `Exhausted${resetAt === null ? "" : ` · ${resetLabel(resetAt)}`}`,
+      label: ru
+        ? "Лимит исчерпан" +
+          (resetAt === null ? "" : " · " + resetLabel(resetAt, ru))
+        : `Exhausted${resetAt === null ? "" : ` · ${resetLabel(resetAt)}`}`,
       dot: "bg-destructive",
     };
   }
   if (account.status === "error")
-    return { label: "Error", dot: "bg-destructive" };
+    return { label: ru ? "Ошибка" : "Error", dot: "bg-destructive" };
   if (account.status === "disabled")
-    return { label: "Disabled", dot: "bg-muted-foreground" };
-  return { label: "Ready", dot: "bg-success" };
+    return { label: ru ? "Выключен" : "Disabled", dot: "bg-muted-foreground" };
+  return { label: ru ? "Готов" : "Ready", dot: "bg-success" };
 }
 function tier(account: AccountSummary): string {
   return (
@@ -274,7 +374,7 @@ function secondaryEmail(account: AccountSummary): string | null {
 }
 function SettingsBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
+    <span className="max-w-full wrap-anywhere rounded-sm bg-muted px-1.5 py-0.5 text-2xs leading-none text-subtle-foreground">
       {children}
     </span>
   );
@@ -296,7 +396,7 @@ function SettingsSection({
       <div className="flex flex-col gap-3 @min-[36rem]/pool-section:flex-row @min-[36rem]/pool-section:items-start @min-[36rem]/pool-section:justify-between @min-[36rem]/pool-section:gap-4">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
             {description}
           </p>
         </div>
@@ -326,12 +426,11 @@ type DisplayWindow = {
   quota: FamilyQuota | null;
 };
 
-function displayWindows(account: AccountSummary): DisplayWindow[] {
+function displayWindows(account: AccountSummary, ru: boolean): DisplayWindow[] {
   if (account.provider === "codex")
     return account.limitWindows.map((window) => ({
       key: window.slot,
-      short: windowShortLabel(window),
-      long: windowLongLabel(window),
+      ...windowLabels(window, ru),
       quota: window,
     }));
   const observed =
@@ -343,13 +442,17 @@ function displayWindows(account: AccountSummary): DisplayWindow[] {
         }));
   return observed.map(({ slot, quota }) => ({
     key: slot,
-    ...CLAUDE_WINDOW_LABELS[slot],
+    ...(ru
+      ? slot === "primary"
+        ? { short: "5 ч", long: "5 ч" }
+        : { short: "7 д", long: "7 дн." }
+      : CLAUDE_WINDOW_LABELS[slot]),
     quota,
   }));
 }
 
-function quotaSlots(account: AccountSummary): QuotaSlot[] {
-  const windows = displayWindows(account).map((window) => ({
+function quotaSlots(account: AccountSummary, ru: boolean): QuotaSlot[] {
+  const windows = displayWindows(account, ru).map((window) => ({
     key: window.key,
     label: window.short,
     utilization: window.quota?.utilization ?? null,
@@ -357,7 +460,14 @@ function quotaSlots(account: AccountSummary): QuotaSlot[] {
   }));
   if (account.provider === "codex")
     return windows.length === 0
-      ? [{ key: "primary", label: "LIMIT", utilization: null, status: null }]
+      ? [
+          {
+            key: "primary",
+            label: ru ? "ЛИМИТ" : "LIMIT",
+            utilization: null,
+            status: null,
+          },
+        ]
       : windows;
   return [
     ...windows,
@@ -379,7 +489,7 @@ function quotaToneClass(slot: QuotaSlot, threshold: number): string {
   if (slot.utilization !== null && slot.utilization >= threshold - 0.1)
     return "text-warning-text";
   return slot.utilization === null
-    ? "text-subtle-foreground/75"
+    ? "text-subtle-foreground"
     : "text-foreground";
 }
 
@@ -399,7 +509,7 @@ function QuotaValue({
         refreshing && "opacity-50",
       )}
     >
-      <div className="text-2xs uppercase tracking-wide text-subtle-foreground/75">
+      <div className="text-2xs uppercase tracking-wide text-subtle-foreground">
         {slot.label}
       </div>
       <div
@@ -434,8 +544,9 @@ function AccountRow({
   onOpen: () => void;
   reorderDisabled: boolean;
 }) {
-  const status = statusPresentation(account);
-  const slots = quotaSlots(account);
+  const ru = useRussian();
+  const status = statusPresentation(account, ru);
+  const slots = quotaSlots(account, ru);
   const email = secondaryEmail(account);
   const {
     attributes,
@@ -451,7 +562,7 @@ function AccountRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "@container/account-row flex items-center gap-3 text-sm",
+        "@container/account-row flex items-center gap-3 text-sm motion-reduce:transition-none!",
         isDragging && "relative z-10 rounded-md bg-card opacity-90 shadow-lift",
       )}
     >
@@ -462,7 +573,11 @@ function AccountRow({
         size="icon"
         className="size-8 shrink-0 touch-none text-muted-foreground enabled:cursor-grab enabled:active:cursor-grabbing"
         disabled={pending || reorderDisabled}
-        aria-label={`Reorder ${account.label}`}
+        aria-label={
+          ru
+            ? "Изменить порядок · " + account.label
+            : `Reorder ${account.label}`
+        }
         {...attributes}
         {...listeners}
       >
@@ -477,33 +592,42 @@ function AccountRow({
         <button
           type="button"
           className="grid min-w-0 flex-1 grid-cols-1 items-center gap-y-1.5 rounded-md text-left outline-none after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:ring-2 focus-visible:ring-ring @min-[32rem]/account-row:grid-cols-[minmax(0,1fr)_auto] @min-[32rem]/account-row:gap-y-0"
-          aria-label={`Open ${account.label}`}
+          aria-label={ru ? "Открыть " + account.label : `Open ${account.label}`}
           onClick={onOpen}
         >
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="truncate text-sm font-medium text-foreground">
+              <span className="min-w-0 wrap-anywhere text-sm font-medium text-foreground">
                 {account.label}
               </span>
               {email === null ? null : (
-                <span className="min-w-0 truncate text-xs text-subtle-foreground/75">
+                <span className="min-w-0 wrap-anywhere text-xs text-subtle-foreground">
                   {email}
                 </span>
               )}
               <SettingsBadge>{tier(account)}</SettingsBadge>
               {account.extraUsage?.status === "allowed" ? (
-                <SettingsBadge>Extra usage available</SettingsBadge>
+                <SettingsBadge>
+                  {ru ? "Доступен расход сверх квоты" : "Extra usage available"}
+                </SettingsBadge>
               ) : null}
             </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground/75">
-              <span className="inline-flex shrink-0 items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", status.dot)} />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span
+                  className={cn("size-1.5 shrink-0 rounded-full", status.dot)}
+                />
                 {status.label}
               </span>
               {account.lastUsedAt === null ? null : (
-                <span>used {relative(account.lastUsedAt)}</span>
+                <span>
+                  {ru ? "Использован " : "used "}
+                  {relative(account.lastUsedAt, ru)}
+                </span>
               )}
-              {refreshing ? <span>refreshing usage…</span> : null}
+              {refreshing ? (
+                <span>{ru ? "обновляем квоты…" : "refreshing usage…"}</span>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 @min-[32rem]/account-row:flex-nowrap @min-[32rem]/account-row:gap-1">
@@ -523,7 +647,9 @@ function AccountRow({
               variant="ghost"
               size="icon"
               className="relative h-7 w-7 shrink-0 data-[state=open]:bg-state-active"
-              aria-label={`${account.label} actions`}
+              aria-label={
+                ru ? "Действия · " + account.label : `${account.label} actions`
+              }
             >
               <Icon name="MoreHorizontal" className="size-4" />
             </Button>
@@ -534,21 +660,27 @@ function AccountRow({
               onSelect={() => onAction("toggle")}
             >
               <Icon name={account.enabled ? "Circle" : "CircleCheck"} />
-              {account.enabled ? "Disable" : "Enable"}
+              {account.enabled
+                ? ru
+                  ? "Выключить"
+                  : "Disable"
+                : ru
+                  ? "Включить"
+                  : "Enable"}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending}
               onSelect={() => onAction("priority")}
             >
               <Icon name="ListView" />
-              Set priority…
+              {ru ? "Изменить приоритет…" : "Set priority…"}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending}
               onSelect={() => onAction("refresh")}
             >
               <Icon name="RotateCcw" />
-              Refresh usage
+              {ru ? "Обновить квоты" : "Refresh usage"}
             </DropdownMenuItem>
             {account.kind === "oauth" ? (
               <DropdownMenuItem
@@ -556,7 +688,7 @@ function AccountRow({
                 onSelect={() => onAction("relogin")}
               >
                 <Icon name="UserRound" />
-                Sign in again…
+                {ru ? "Войти снова…" : "Sign in again…"}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuSeparator />
@@ -566,14 +698,18 @@ function AccountRow({
               onSelect={() => onAction("remove")}
             >
               <Icon name="Trash2" />
-              Remove
+              {ru ? "Удалить" : "Remove"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <button
           type="button"
-          aria-label={`Open ${account.label} details`}
-          className="relative"
+          aria-label={
+            ru
+              ? "Сведения об аккаунте " + account.label
+              : `Open ${account.label} details`
+          }
+          className="relative flex size-6 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onOpen}
         >
           <ResourceRowDetailChevron />
@@ -590,12 +726,13 @@ function AddAccountMenu({
   provider: PoolProvider;
   onChoose: (choice: "login" | "api-key") => void;
 }) {
+  const ru = useRussian();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="outline">
           <Icon name="Plus" className="size-3.5" />
-          Add account
+          {ru ? "Добавить аккаунт" : "Add account"}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -606,12 +743,17 @@ function AddAccountMenu({
           <Icon name="UserRound" className="mt-0.5" />
           <span>
             <span className="block">
-              Sign in to {provider === "claude" ? "Claude" : "Codex"}
+              {ru ? "Войти в " : "Sign in to "}
+              {provider === "claude" ? "Claude" : "Codex"}
             </span>
             <span className="block text-xs text-muted-foreground">
               {provider === "claude"
-                ? "Opens claude.ai, paste the code back"
-                : "Opens ChatGPT with a device code"}
+                ? ru
+                  ? "Получи код на claude.ai и вставь его здесь"
+                  : "Opens claude.ai, paste the code back"
+                : ru
+                  ? "Вход в ChatGPT по коду устройства"
+                  : "Opens ChatGPT with a device code"}
             </span>
           </span>
         </DropdownMenuItem>
@@ -624,9 +766,13 @@ function AddAccountMenu({
             >
               <Icon name="Lock" className="mt-0.5" />
               <span>
-                <span className="block">Add API key…</span>
+                <span className="block">
+                  {ru ? "Добавить API-ключ…" : "Add API key…"}
+                </span>
                 <span className="block text-xs text-muted-foreground">
-                  Metered fallback, never routes first
+                  {ru
+                    ? "Резервный доступ с оплатой за использование"
+                    : "Metered fallback, never routes first"}
                 </span>
               </span>
             </DropdownMenuItem>
@@ -638,8 +784,16 @@ function AddAccountMenu({
 }
 
 function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
+  const ru = useRussian();
   return (
-    <div className="flex gap-1.5" aria-label={`Step ${step} of 3`}>
+    <div
+      role="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={3}
+      aria-valuenow={step}
+      className="flex gap-1.5"
+      aria-label={ru ? "Шаг входа" : "Sign-in step"}
+    >
       {[1, 2, 3].map((value) => (
         <span
           key={value}
@@ -661,9 +815,10 @@ function QuotaDetail({
   quota: FamilyQuota | null;
   threshold: number;
 }) {
+  const ru = useRussian();
   const utilization = quota?.utilization ?? null;
   return (
-    <div className="grid grid-cols-[7rem_1fr] items-center gap-3 text-sm">
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3 text-sm">
       <div className="text-muted-foreground">{label}</div>
       <div className="min-w-0">
         <div className="mb-1 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -681,12 +836,15 @@ function QuotaDetail({
             }}
           />
         </div>
-        <div className="text-xs text-muted-foreground">
+        <div className="text-xs tabular-nums text-muted-foreground">
           {percent(utilization)}
           {quota?.resetAt === null || quota === null
             ? ""
-            : ` · ${resetLabel(quota.resetAt)}`}{" "}
-          · other accounts preferred from {Math.round(threshold * 100)}%
+            : ` · ${resetLabel(quota.resetAt, ru)}`}{" "}
+          {ru
+            ? "· другие аккаунты имеют приоритет при расходе от "
+            : "· other accounts preferred from "}
+          {Math.round(threshold * 100)}%
         </div>
       </div>
     </div>
@@ -704,28 +862,26 @@ function useCopyToClipboard(text: string, selectFallback: () => void) {
     },
     [],
   );
-  useEffect(() => {
-    if (timerRef.current !== null) clearTimeout(timerRef.current);
-    setCopyState("idle");
-  }, [text]);
-
   const copy = useCallback(() => {
-    void experimental_copyToClipboard({ text }).then((copied) => {
-      if (!copied) {
-        selectFallback();
-        setCopyState("manual");
-        return;
-      }
-      setCopyState("copied");
-      if (timerRef.current !== null) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopyState("idle"), 1500);
-    });
+    void experimental_copyToClipboard({ text })
+      .catch(() => false)
+      .then((copied) => {
+        if (!copied) {
+          selectFallback();
+          setCopyState("manual");
+          return;
+        }
+        setCopyState("copied");
+        if (timerRef.current !== null) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setCopyState("idle"), 1500);
+      });
   }, [text, selectFallback]);
 
   return { copyState, copy };
 }
 
 function UserCodeBlock({ userCode }: { userCode: string }) {
+  const ru = useRussian();
   const codeRef = useRef<HTMLSpanElement>(null);
   const selectCode = useCallback(() => {
     const element = codeRef.current;
@@ -740,30 +896,43 @@ function UserCodeBlock({ userCode }: { userCode: string }) {
   const { copyState, copy } = useCopyToClipboard(userCode, selectCode);
 
   return (
-    <div className="rounded-lg border border-border bg-surface-recessed px-4 py-4">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+    <div className="rounded-lg bg-surface-recessed p-4">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <span
           ref={codeRef}
-          className="col-start-2 select-all text-center font-mono text-2xl font-semibold tracking-widest"
-          aria-label="Codex user code"
+          className="min-w-0 select-all wrap-anywhere text-center font-mono text-base font-semibold tracking-widest"
+          aria-label={ru ? "Код входа в Codex" : "Codex user code"}
         >
           {userCode}
         </span>
         <Button
           type="button"
           variant="ghost"
-          aria-label="Copy Codex sign-in code"
-          className="col-start-3 size-9 justify-self-start text-muted-foreground hover:text-foreground max-sm:pointer-coarse:size-11"
+          aria-label={
+            ru ? "Скопировать код входа в Codex" : "Copy Codex sign-in code"
+          }
+          className="size-9 shrink-0 text-muted-foreground hover:text-foreground max-sm:pointer-coarse:size-11"
           onClick={copy}
         >
           <Icon name={copyState === "copied" ? "Check" : "Copy"} />
         </Button>
       </div>
-      <span aria-live="polite" className="sr-only">
+      <span
+        aria-live="polite"
+        className={
+          copyState === "manual"
+            ? "mt-1 block text-xs text-muted-foreground"
+            : "sr-only"
+        }
+      >
         {copyState === "copied"
-          ? "Sign-in code copied"
+          ? ru
+            ? "Код входа скопирован"
+            : "Sign-in code copied"
           : copyState === "manual"
-            ? "Your browser blocked copying. The code is selected; copy it manually."
+            ? ru
+              ? "Браузер заблокировал копирование. Скопируй выделенный код вручную."
+              : "Your browser blocked copying. The code is selected; copy it manually."
             : ""}
       </span>
     </div>
@@ -779,6 +948,7 @@ function AuthorizationUrlRow({
   url: string;
   openUrl: (url: string) => boolean;
 }) {
+  const ru = useRussian();
   const inputRef = useRef<HTMLInputElement>(null);
   const selectUrl = useCallback(() => {
     inputRef.current?.select();
@@ -787,30 +957,54 @@ function AuthorizationUrlRow({
 
   return (
     <div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Input
+          className="min-w-0 flex-auto basis-40"
           ref={inputRef}
           readOnly
           value={url}
-          aria-label={`${name} authorization URL`}
+          aria-label={
+            ru ? "Ссылка для входа в " + name : `${name} authorization URL`
+          }
         />
         <Button
           variant="outline"
           className="shrink-0"
-          aria-label={`Copy ${name} authorization URL`}
+          aria-label={
+            ru
+              ? "Скопировать ссылку для входа в " + name
+              : `Copy ${name} authorization URL`
+          }
           onClick={copy}
         >
-          {copyState === "copied" ? "Copied" : "Copy"}
+          {ru
+            ? copyState === "copied"
+              ? "Скопировано"
+              : "Скопировать"
+            : copyState === "copied"
+              ? "Copied"
+              : "Copy"}
         </Button>
         <Button className="shrink-0" onClick={() => openUrl(url)}>
-          Open
+          {ru ? "Открыть" : "Open"}
         </Button>
       </div>
-      <span aria-live="polite" className="sr-only">
+      <span
+        aria-live="polite"
+        className={
+          copyState === "manual"
+            ? "mt-1 block text-xs text-muted-foreground"
+            : "sr-only"
+        }
+      >
         {copyState === "copied"
-          ? "Authorization URL copied"
+          ? ru
+            ? "Ссылка для входа скопирована"
+            : "Authorization URL copied"
           : copyState === "manual"
-            ? "Your browser blocked copying. The URL is selected; copy it manually."
+            ? ru
+              ? "Браузер заблокировал копирование. Скопируй выделенную ссылку вручную."
+              : "Your browser blocked copying. The URL is selected; copy it manually."
             : ""}
       </span>
     </div>
@@ -821,13 +1015,16 @@ function DialogFrame({
   title,
   children,
   footer,
+  error,
   className,
 }: {
   title: string;
   children: ReactNode;
   footer: ReactNode;
+  error?: string | null;
   className?: string;
 }) {
+  const ru = useRussian();
   return (
     <DialogContent
       hideCloseButton
@@ -837,15 +1034,22 @@ function DialogFrame({
       )}
     >
       <DialogHeader className="flex-row items-start justify-between gap-4 space-y-0">
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle className="min-w-0 wrap-anywhere">{title}</DialogTitle>
         <DialogClose className="-mr-1 shrink-0 cursor-pointer rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
           <Icon name="X" className="size-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{ru ? "Закрыть" : "Close"}</span>
         </DialogClose>
       </DialogHeader>
-      <div className="min-h-0 space-y-5 overflow-y-auto">{children}</div>
+      <div className="-mx-1 min-h-0 min-w-0 space-y-5 overflow-y-auto overscroll-contain p-1 wrap-anywhere">
+        {children}
+        {error && (
+          <p role="alert" className="text-sm text-destructive-text">
+            {error}
+          </p>
+        )}
+      </div>
       {footer === null ? null : (
-        <DialogFooter className="flex-row items-center gap-2 sm:space-x-0">
+        <DialogFooter className="flex-row flex-wrap items-center gap-2 sm:space-x-0">
           {footer}
         </DialogFooter>
       )}
@@ -853,29 +1057,87 @@ function DialogFrame({
   );
 }
 
+function LoadError({
+  message,
+  retry,
+}: {
+  message: string;
+  retry: () => Promise<void>;
+}) {
+  const ru = useRussian();
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-2 wrap-anywhere rounded-md bg-surface-destructive px-3 py-2 text-sm text-destructive-text"
+    >
+      {message}
+      <Button size="sm" variant="outline" onClick={() => void retry()}>
+        {ru ? "Повторить" : "Retry"}
+      </Button>
+    </div>
+  );
+}
+
 function ConfigFieldRow({
   label,
   description,
   error,
-  children,
+  numeric,
+  value,
+  disabled,
+  saving,
+  onChange,
+  onSave,
 }: {
   label: string;
   description: string;
   error: string | null;
-  children: ReactNode;
+  numeric: boolean;
+  value: string;
+  disabled: boolean;
+  saving: boolean;
+  onChange: (value: string) => void;
+  onSave: () => void;
 }) {
+  const id = useId();
+  const hintId = id + "-hint";
+  const errorId = id + "-error";
   return (
-    <div className="flex items-start justify-between gap-4 py-2.5">
+    <div className="flex flex-col gap-2 py-2.5 @min-[36rem]/advanced:flex-row @min-[36rem]/advanced:items-start @min-[36rem]/advanced:justify-between @min-[36rem]/advanced:gap-4">
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
-        <div className="mt-0.5 text-xs text-muted-foreground">
+        <label htmlFor={id} className="text-sm text-foreground">
+          {label}
+        </label>
+        <div id={hintId} className="mt-0.5 text-xs text-muted-foreground">
           {description}
         </div>
       </div>
-      <div className="w-80 max-w-[50%] shrink-0">
-        {children}
-        {error === null ? null : (
-          <p className="mt-1 text-xs text-destructive-text" role="alert">
+      <div className="min-w-0 @min-[36rem]/advanced:w-80 @min-[36rem]/advanced:max-w-1/2 @min-[36rem]/advanced:shrink-0">
+        <Input
+          id={id}
+          {...(numeric
+            ? { type: "number", min: "0", max: "1", step: "any" }
+            : { type: "url" })}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? hintId + " " + errorId : hintId}
+          disabled={disabled}
+          readOnly={saving}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onBlur={onSave}
+          onKeyDown={(event) => {
+            if (isNonImeKey(event, "Enter")) {
+              event.preventDefault();
+              onSave();
+            }
+          }}
+        />
+        {error && (
+          <p
+            id={errorId}
+            className="mt-1 wrap-anywhere text-xs text-destructive-text"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -885,7 +1147,13 @@ function ConfigFieldRow({
 }
 
 function AccountPoolSettings() {
+  const ru = useRussian();
   const rpc = useRpc<typeof accountPoolRpcContract>();
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+  const priorityInput = useRef<HTMLInputElement>(null);
+  const priorityErrorId = useId();
+  const [priorityInvalid, setPriorityInvalid] = useState(false);
   const navigate = usePultNavigate();
   const [status, setStatus] = useState<PoolStatus | null>(readCachedStatus);
   const [statusIsCached, setStatusIsCached] = useState(status !== null);
@@ -932,29 +1200,56 @@ function AccountPoolSettings() {
   const mounted = useRef(true);
   const threshold =
     config?.switchThreshold ?? DEFAULT_ACCOUNT_POOL_CONFIG.switchThreshold;
-  const applyConfig = useCallback((next: AccountPoolConfig) => {
-    setConfig(next);
-    setDrafts(configDrafts(next));
-  }, []);
-  const refresh = useCallback(async () => {
-    try {
-      const next = await rpc.call("status.get", null);
-      writeCachedStatus(next);
-      if (!mounted.current) return;
-      setStatus(next);
-      setStatusIsCached(false);
-    } catch (loadError) {
-      if (mounted.current) setError(errorText(loadError));
-    }
-  }, [rpc]);
-  const refreshConfig = useCallback(async () => {
-    try {
-      const next = await rpc.call("config.get", null);
-      if (mounted.current) applyConfig(next);
-    } catch (loadError) {
-      if (mounted.current) setError(errorText(loadError));
-    }
-  }, [applyConfig, rpc]);
+  const previousConfig = useRef<AccountPoolConfig | null>(null);
+  const applyConfig = useCallback(
+    (next: AccountPoolConfig, savedField?: ConfigField) => {
+      const previous = previousConfig.current;
+      previousConfig.current = next;
+      setConfig(next);
+      setDrafts((current) => {
+        const updated = configDrafts(next);
+        if (previous) {
+          const original = configDrafts(previous);
+          for (const key of CONFIG_FIELDS) {
+            if (key !== savedField && current[key] !== original[key])
+              updated[key] = current[key];
+          }
+        }
+        return updated;
+      });
+    },
+    [],
+  );
+  const refresh = useCallback(
+    () =>
+      rpc.call("status.get", null).then(
+        (next) => {
+          if (!mounted.current) return;
+          writeCachedStatus(next);
+          setStatus(next);
+          setStatusIsCached(false);
+          setStatusError(null);
+        },
+        (loadError: unknown) => {
+          if (mounted.current) setStatusError(errorText(loadError));
+        },
+      ),
+    [rpc],
+  );
+  const refreshConfig = useCallback(
+    () =>
+      rpc.call("config.get", null).then(
+        (next) => {
+          if (!mounted.current) return;
+          applyConfig(next);
+          setConfigError(null);
+        },
+        (loadError: unknown) => {
+          if (mounted.current) setConfigError(errorText(loadError));
+        },
+      ),
+    [applyConfig, rpc],
+  );
   useEffect(() => {
     mounted.current = true;
     void refresh();
@@ -970,7 +1265,7 @@ function AccountPoolSettings() {
     void refreshConfig();
   });
   useEffect(() => {
-    if (codexStep === null || loginDone !== null) return;
+    if (codexStep === null || loginDone !== null || error) return;
     const update = () =>
       setCountdown(
         Math.max(0, Math.ceil((codexStep.expiresAt - Date.now()) / 1_000)),
@@ -978,17 +1273,19 @@ function AccountPoolSettings() {
     update();
     const interval = window.setInterval(update, 1_000);
     return () => window.clearInterval(interval);
-  }, [codexStep, loginDone]);
+  }, [codexStep, loginDone, error]);
   useEffect(() => {
     if (codexStep === null || loginDone !== null) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    const polling: {
+      cancelled: boolean;
+      timer?: ReturnType<typeof setTimeout>;
+    } = { cancelled: false };
     const poll = async () => {
       try {
         const result = await rpc.call("codexLogin.poll", {
           sessionId: codexStep.sessionId,
         });
-        if (cancelled) return;
+        if (polling.cancelled) return;
         if (result.status === "complete") {
           setLoginDone(result.account.label);
           setCodexStep(null);
@@ -996,15 +1293,18 @@ function AccountPoolSettings() {
         } else if (result.status === "error") {
           setCodexStep(null);
           setError(result.message);
-        } else timer = setTimeout(() => void poll(), codexStep.intervalMs);
+        } else
+          polling.timer = setTimeout(() => void poll(), codexStep.intervalMs);
       } catch (pollError) {
-        if (!cancelled) setError(errorText(pollError));
+        if (!polling.cancelled) {
+          setError(errorText(pollError));
+        }
       }
     };
-    timer = setTimeout(() => void poll(), codexStep.intervalMs);
+    polling.timer = setTimeout(() => void poll(), codexStep.intervalMs);
     return () => {
-      cancelled = true;
-      if (timer !== null) clearTimeout(timer);
+      polling.cancelled = true;
+      clearTimeout(polling.timer);
     };
   }, [codexStep, loginDone, refresh, rpc]);
   const accounts = status?.accounts ?? [];
@@ -1075,7 +1375,9 @@ function AccountPoolSettings() {
       ) {
         setConfigErrors((current) => ({
           ...current,
-          switchThreshold: "Must be greater than 0 and at most 1.",
+          switchThreshold: ru
+            ? "Укажи число больше 0 и не больше 1."
+            : "Must be greater than 0 and at most 1.",
         }));
         return;
       }
@@ -1083,7 +1385,7 @@ function AccountPoolSettings() {
       update = { switchThreshold: value };
     } else {
       const value = drafts[field].trim();
-      const validationError = httpUrlError(value);
+      const validationError = httpUrlError(value, ru);
       if (validationError !== null) {
         setConfigErrors((current) => ({
           ...current,
@@ -1100,17 +1402,20 @@ function AccountPoolSettings() {
     markPending(`config-${field}`, null);
     setConfigErrors((current) => ({ ...current, [field]: null }));
     try {
-      applyConfig(await rpc.call("config.set", update));
+      applyConfig(await rpc.call("config.set", update), field);
     } catch (saveError) {
       setConfigErrors((current) => ({
         ...current,
-        [field]: errorText(saveError),
+        [field]:
+          errorText(saveError) +
+          (ru ? " Для повтора нажми Enter." : " Press Enter to retry."),
       }));
     } finally {
       clearPending(`config-${field}`);
     }
   }
   async function startClaude(target: LoginTarget): Promise<void> {
+    setLoginStep(null);
     setDialog({ kind: "claude-login", target });
     setLoginDone(null);
     await run("claude-login", async () => {
@@ -1120,6 +1425,11 @@ function AccountPoolSettings() {
     });
   }
   async function startCodex(target: LoginTarget): Promise<void> {
+    if (codexStep)
+      void rpc
+        .call("codexLogin.cancel", { sessionId: codexStep.sessionId })
+        .catch(() => {});
+    setCodexStep(null);
     setDialog({ kind: "codex-login", target });
     setLoginDone(null);
     await run("codex-login", async () => {
@@ -1141,13 +1451,16 @@ function AccountPoolSettings() {
       await startLogin(provider, NEW_LOGIN);
       return;
     }
+    setError(null);
     setDialog({ kind: "api-key" });
   }
   async function accountAction(
     account: AccountSummary,
     action: (typeof ACCOUNT_ACTIONS)[number],
   ): Promise<void> {
+    setError(null);
     if (action === "priority") {
+      setPriorityInvalid(false);
       setPriority(String(account.priority));
       setDialog({ kind: "priority", accountId: account.id });
       return;
@@ -1195,16 +1508,53 @@ function AccountPoolSettings() {
   }
   function closeDialog(): void {
     if (dialog?.kind === "codex-login" && codexStep !== null)
-      void rpc.call("codexLogin.cancel", { sessionId: codexStep.sessionId });
+      void rpc
+        .call("codexLogin.cancel", { sessionId: codexStep.sessionId })
+        .catch(() => {});
     setDialog(null);
+    setApiKey("");
+    setPastedCode("");
     setLoginStep(null);
     setCodexStep(null);
     setLoginDone(null);
     setError(null);
   }
+  function savePriority() {
+    if (!selectedAccount) return;
+    const value = Number(priority);
+    if (priority.trim() === "" || !Number.isSafeInteger(value)) {
+      setPriorityInvalid(true);
+      priorityInput.current?.focus();
+      return;
+    }
+    void run("priority-" + selectedAccount.id, async () => {
+      await rpc.call("account.setPriority", {
+        accountId: selectedAccount.id,
+        priority: value,
+      });
+      setDialog(null);
+    });
+  }
   const hubHosts =
     status?.hosts.map((host) => host.hostName ?? host.hostId).join(", ") ||
-    "no machines";
+    (ru ? "нет машин" : "no machines");
+  const configFields: Record<ConfigField, [string, string]> = {
+    anthropicUpstreamBaseUrl: ru
+      ? ["Базовый URL Anthropic", "Адрес для тестовых запросов к Anthropic."]
+      : ["Anthropic upstream base URL", "QA override for Anthropic traffic."],
+    codexUpstreamBaseUrl: ru
+      ? ["Базовый URL Codex", "Адрес для тестовых запросов к ChatGPT Codex."]
+      : ["Codex upstream base URL", "QA override for ChatGPT Codex traffic."],
+    switchThreshold: ru
+      ? [
+          "Порог переключения аккаунтов",
+          "Пул предпочитает аккаунты с расходом ниже порога. Выше порога аккаунт работает, пока провайдер принимает запросы.",
+        ]
+      : [
+          "Quota switch threshold",
+          "Prefer accounts below this quota fraction. Accounts above it still serve while the provider accepts them.",
+        ],
+  };
   const parent = status?.parent ?? null;
   const proxying = parent !== null && parent.mode === "proxy";
   return (
@@ -1215,16 +1565,24 @@ function AccountPoolSettings() {
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-foreground">
                 {proxying
-                  ? "Using the parent Account Pooler"
-                  : "Parent Account Pooler available"}
+                  ? ru
+                    ? "Подключён родительский пул аккаунтов"
+                    : "Using the parent Account Pooler"
+                  : ru
+                    ? "Доступен родительский пул аккаунтов"
+                    : "Parent Account Pooler available"}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {parentBannerBody(parent)}
+                {parentBannerBody(parent, ru)}
               </p>
             </div>
             <Switch
               checked={switchValue("parent-mode", proxying)}
-              aria-label="Use the parent Account Pooler"
+              aria-label={
+                ru
+                  ? "Использовать родительский пул аккаунтов"
+                  : "Use the parent Account Pooler"
+              }
               onCheckedChange={(enabled) =>
                 void run(
                   "parent-mode",
@@ -1240,39 +1598,81 @@ function AccountPoolSettings() {
           </div>
         </div>
       )}
+      {statusError && (
+        <LoadError
+          message={
+            (ru
+              ? "Не удалось загрузить состояние пула. "
+              : "Couldn’t load the pool status. ") + statusError
+          }
+          retry={refresh}
+        />
+      )}
+      {configError && (
+        <LoadError
+          message={
+            (ru
+              ? "Не удалось загрузить настройки пула. "
+              : "Couldn’t load the pool settings. ") + configError
+          }
+          retry={refreshConfig}
+        />
+      )}
+      {error && !dialog && (
+        <p
+          role="alert"
+          className="wrap-anywhere rounded-md bg-surface-destructive px-3 py-2 text-sm text-destructive-text"
+        >
+          {error}
+        </p>
+      )}
       <div
         className={proxying ? "space-y-6 opacity-50" : "space-y-6"}
         inert={proxying ? true : undefined}
       >
-        <p className="text-xs text-subtle-foreground/75">
-          Hub {status?.accepting ? "accepting" : "not accepting"} ·{" "}
-          {status?.inFlight ?? 0} in flight · used by {hubHosts}
-          {statusIsCached ? " · refreshing…" : null}
-        </p>
-        {error === null ? null : (
-          <div
-            role="alert"
-            className="rounded-md border border-destructive/40 bg-surface-destructive px-3 py-2 text-sm text-destructive-text"
-          >
-            {error}
-          </div>
+        {status && (
+          <p className="wrap-anywhere text-xs tabular-nums text-subtle-foreground">
+            {ru ? (
+              (status.accepting
+                ? "Пул принимает запросы"
+                : "Пул не принимает запросы") +
+              " · В работе " +
+              status.inFlight +
+              " · Машины · " +
+              hubHosts
+            ) : (
+              <>
+                Hub {status.accepting ? "accepting" : "not accepting"} ·{" "}
+                {status.inFlight} in flight · used by {hubHosts}
+              </>
+            )}
+            {statusError
+              ? ru
+                ? " · Последние данные"
+                : " · Last known status"
+              : statusIsCached
+                ? ru
+                  ? " · обновление…"
+                  : " · refreshing…"
+                : null}
+          </p>
         )}
         {status !== null && !statusIsCached && accounts.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border px-5 py-6 text-center">
             <h2 className="text-sm font-semibold text-foreground">
-              No accounts in the pool
+              {ru ? "В пуле нет аккаунтов" : "No accounts in the pool"}
             </h2>
             <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">
-              Add a Claude or Codex account and threads on every machine will
-              route through it. Your machine&apos;s own login keeps working
-              until then.
+              {ru
+                ? "Добавь аккаунт Claude или Codex, чтобы использовать его для тредов на всех машинах. До этого на каждой машине действует её собственный вход."
+                : "Add a Claude or Codex account and threads on every machine will route through it. Your machine's own login keeps working until then."}
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Button size="sm" onClick={() => void startClaude(NEW_LOGIN)}>
-                Sign in to Claude
+                {ru ? "Войти в Claude" : "Sign in to Claude"}
               </Button>
               <Button size="sm" onClick={() => void startCodex(NEW_LOGIN)}>
-                Sign in to Codex
+                {ru ? "Войти в Codex" : "Sign in to Codex"}
               </Button>
             </div>
           </div>
@@ -1297,7 +1697,13 @@ function AccountPoolSettings() {
             <SettingsSection
               key={provider.id}
               title={provider.title}
-              description={provider.description}
+              description={
+                ru
+                  ? "Треды " +
+                    provider.title +
+                    " на всех машинах используют эти аккаунты."
+                  : provider.description
+              }
               action={
                 <div className="flex items-center gap-2">
                   <Switch
@@ -1305,7 +1711,12 @@ function AccountPoolSettings() {
                       `routing-${provider.id}`,
                       status?.routing[provider.id] ?? true,
                     )}
-                    aria-label={`Route ${provider.title} threads`}
+                    disabled={status === null}
+                    aria-label={
+                      ru
+                        ? "Направлять треды " + provider.title + " через пул"
+                        : `Route ${provider.title} threads`
+                    }
                     onCheckedChange={(enabled) =>
                       void run(
                         `routing-${provider.id}`,
@@ -1327,10 +1738,14 @@ function AccountPoolSettings() {
               }
             >
               {status === null ? (
-                <p className="py-2.5 text-sm text-muted-foreground">Loading…</p>
+                !statusError && (
+                  <p className="py-2.5 text-sm text-muted-foreground">
+                    {ru ? "Загрузка…" : "Loading…"}
+                  </p>
+                )
               ) : providerAccounts.length === 0 ? (
                 <p className="py-2.5 text-sm text-subtle-foreground">
-                  No accounts yet.
+                  {ru ? "Пока нет аккаунтов." : "No accounts yet."}
                 </p>
               ) : (
                 <DndContext
@@ -1353,7 +1768,7 @@ function AccountPoolSettings() {
                           threshold={threshold}
                           pending={accountPending(account.id)}
                           refreshing={
-                            statusIsCached ||
+                            (statusIsCached && !statusError) ||
                             pending.has(`refresh-${account.id}`)
                           }
                           reorderDisabled={
@@ -1363,12 +1778,13 @@ function AccountPoolSettings() {
                           onAction={(action) =>
                             void accountAction(account, action)
                           }
-                          onOpen={() =>
+                          onOpen={() => {
+                            setError(null);
                             setDialog({
                               kind: "account",
                               accountId: account.id,
-                            })
-                          }
+                            });
+                          }}
                         />
                       ))}
                     </div>
@@ -1378,98 +1794,38 @@ function AccountPoolSettings() {
             </SettingsSection>
           );
         })}
-        <Collapsible className="rounded-lg border border-border px-4">
-          <CollapsibleTrigger className="flex w-full items-center gap-2 py-2.5 text-sm font-medium text-foreground">
+        <Collapsible className="@container/advanced">
+          <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-sm py-2.5 text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <Icon
               name="ChevronRight"
-              className="size-4 transition-transform [[data-state=open]>&]:rotate-90"
+              className="size-4 motion-safe:transition-transform [[data-state=open]>&]:rotate-90"
             />
-            Advanced
+            {ru ? "Дополнительно" : "Advanced"}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="divide-y divide-border border-t border-border">
-              <ConfigFieldRow
-                label="Anthropic upstream base URL"
-                description="QA override for Anthropic traffic."
-                error={configErrors.anthropicUpstreamBaseUrl}
-              >
-                <Input
-                  aria-label="Anthropic upstream base URL"
-                  aria-invalid={
-                    configErrors.anthropicUpstreamBaseUrl === null
-                      ? undefined
-                      : true
-                  }
-                  disabled={config === null || configSaving}
-                  value={drafts.anthropicUpstreamBaseUrl}
-                  onChange={(event) =>
-                    updateConfigDraft(
-                      "anthropicUpstreamBaseUrl",
-                      event.target.value,
-                    )
-                  }
-                  onBlur={() =>
-                    void saveConfigField("anthropicUpstreamBaseUrl")
-                  }
-                  onKeyDown={(event) => {
-                    if (isNonImeKey(event, "Enter")) event.currentTarget.blur();
-                  }}
-                />
-              </ConfigFieldRow>
-              <ConfigFieldRow
-                label="Codex upstream base URL"
-                description="QA override for ChatGPT Codex traffic."
-                error={configErrors.codexUpstreamBaseUrl}
-              >
-                <Input
-                  aria-label="Codex upstream base URL"
-                  aria-invalid={
-                    configErrors.codexUpstreamBaseUrl === null
-                      ? undefined
-                      : true
-                  }
-                  disabled={config === null || configSaving}
-                  value={drafts.codexUpstreamBaseUrl}
-                  onChange={(event) =>
-                    updateConfigDraft(
-                      "codexUpstreamBaseUrl",
-                      event.target.value,
-                    )
-                  }
-                  onBlur={() => void saveConfigField("codexUpstreamBaseUrl")}
-                  onKeyDown={(event) => {
-                    if (isNonImeKey(event, "Enter")) event.currentTarget.blur();
-                  }}
-                />
-              </ConfigFieldRow>
-              <ConfigFieldRow
-                label="Quota switch threshold"
-                description="Prefer accounts below this quota fraction. Accounts above it still serve while the provider accepts them."
-                error={configErrors.switchThreshold}
-              >
-                <Input
-                  type="number"
-                  min="0.01"
-                  max="1"
-                  step="0.01"
-                  aria-label="Quota switch threshold"
-                  aria-invalid={
-                    configErrors.switchThreshold === null ? undefined : true
-                  }
-                  disabled={config === null || configSaving}
-                  value={drafts.switchThreshold}
-                  onChange={(event) =>
-                    updateConfigDraft("switchThreshold", event.target.value)
-                  }
-                  onBlur={() => void saveConfigField("switchThreshold")}
-                  onKeyDown={(event) => {
-                    if (isNonImeKey(event, "Enter")) event.currentTarget.blur();
-                  }}
-                />
-              </ConfigFieldRow>
-              <div className="flex items-start justify-between gap-4">
-                <div className="py-2.5">
-                  <div className="text-sm text-foreground">Machine tokens</div>
+              {CONFIG_FIELDS.map((field) => {
+                const [label, description] = configFields[field];
+                return (
+                  <ConfigFieldRow
+                    key={field}
+                    label={label}
+                    description={description}
+                    error={configErrors[field]}
+                    numeric={field === "switchThreshold"}
+                    value={drafts[field]}
+                    disabled={config === null}
+                    saving={configSaving}
+                    onChange={(value) => updateConfigDraft(field, value)}
+                    onSave={() => void saveConfigField(field)}
+                  />
+                );
+              })}
+              <div className="flex flex-wrap items-start justify-between gap-x-4 wrap-anywhere">
+                <div className="min-w-0 py-2.5">
+                  <div className="text-sm text-foreground">
+                    {ru ? "Токены машин" : "Machine tokens"}
+                  </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {hubHosts}
                   </div>
@@ -1478,6 +1834,8 @@ function AccountPoolSettings() {
                   {status?.hosts.map((host) => (
                     <Button
                       key={host.hostId}
+                      disabled={pending.has("rotate-" + host.hostId)}
+                      className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
                       size="sm"
                       variant="outline"
                       onClick={() =>
@@ -1488,7 +1846,8 @@ function AccountPoolSettings() {
                         })
                       }
                     >
-                      Rotate {host.hostName ?? host.hostId}
+                      {ru ? "Сменить токен · " : "Rotate "}
+                      {host.hostName ?? host.hostId}
                     </Button>
                   ))}
                 </div>
@@ -1506,59 +1865,78 @@ function AccountPoolSettings() {
         {dialog?.kind === "account" && selectedAccount !== null ? (
           <AccountDialog
             account={selectedAccount}
+            error={error}
             threshold={threshold}
             act={(action) => void accountAction(selectedAccount, action)}
           />
         ) : null}
         {dialog?.kind === "priority" && selectedAccount !== null ? (
           <DialogFrame
-            title="Set priority"
+            title={ru ? "Изменить приоритет" : "Set priority"}
+            error={error}
             footer={
               <>
                 <span className="flex-1" />
                 <Button variant="outline" onClick={closeDialog}>
-                  Cancel
+                  {ru ? "Отмена" : "Cancel"}
                 </Button>
                 <Button
-                  disabled={
-                    !Number.isInteger(Number(priority)) ||
-                    pending.has(`priority-${selectedAccount.id}`)
-                  }
-                  onClick={() =>
-                    void run(`priority-${selectedAccount.id}`, async () => {
-                      await rpc.call("account.setPriority", {
-                        accountId: selectedAccount.id,
-                        priority: Number(priority),
-                      });
-                      setDialog(null);
-                    })
-                  }
+                  disabled={pending.has("priority-" + selectedAccount.id)}
+                  onClick={savePriority}
                 >
-                  Save
+                  {ru ? "Сохранить" : "Save"}
                 </Button>
               </>
             }
           >
             <p className="text-sm text-muted-foreground">
-              Lower numbers come first in the failover order. Ties follow the
-              order accounts were added. Existing conversations stay pinned.
+              {ru
+                ? "Чем меньше число, тем выше приоритет. При равном приоритете важен порядок добавления. Текущие диалоги останутся на своих аккаунтах."
+                : "Lower numbers come first in the failover order. Ties follow the order accounts were added. Existing conversations stay pinned."}
             </p>
-            <Input
-              type="number"
-              aria-label="Account priority"
-              value={priority}
-              onChange={(event) => setPriority(event.target.value)}
-            />
+            <div>
+              <Input
+                ref={priorityInput}
+                type="number"
+                aria-label={ru ? "Приоритет аккаунта" : "Account priority"}
+                aria-invalid={priorityInvalid || undefined}
+                aria-describedby={priorityInvalid ? priorityErrorId : undefined}
+                value={priority}
+                onChange={(event) => {
+                  setPriority(event.target.value);
+                  setPriorityInvalid(false);
+                  setError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (isNonImeKey(event, "Enter")) {
+                    event.preventDefault();
+                    savePriority();
+                  }
+                }}
+              />
+              {priorityInvalid && (
+                <p
+                  id={priorityErrorId}
+                  role="alert"
+                  className="mt-1 text-xs text-destructive-text"
+                >
+                  {ru ? "Укажи целое число." : "Enter a whole number."}
+                </p>
+              )}
+            </div>
           </DialogFrame>
         ) : null}
         {dialog?.kind === "api-key" ? (
           <DialogFrame
-            title="Add an Anthropic API key"
+            title={
+              ru ? "Добавить API-ключ Anthropic" : "Add an Anthropic API key"
+            }
+            error={error}
             footer={
               <>
                 <span className="flex-1" />
                 <Button variant="outline" onClick={closeDialog}>
-                  Cancel
+                  {ru ? "Отмена" : "Cancel"}
                 </Button>
                 <Button
                   disabled={
@@ -1577,19 +1955,20 @@ function AccountPoolSettings() {
                     })
                   }
                 >
-                  Add API key
+                  {ru ? "Добавить API-ключ" : "Add API key"}
                 </Button>
               </>
             }
           >
             <p className="text-sm text-muted-foreground">
-              Metered fallback stored in the Account Pooler&apos;s protected
-              secret directory.
+              {ru
+                ? "Резервный ключ с оплатой за использование хранится в защищённом каталоге пула."
+                : "Metered fallback stored in the Account Pooler's protected secret directory."}
             </p>
             <Input
               type="password"
               autoComplete="off"
-              aria-label="Anthropic API key"
+              aria-label={ru ? "API-ключ Anthropic" : "Anthropic API key"}
               placeholder="sk-ant-…"
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
@@ -1598,12 +1977,17 @@ function AccountPoolSettings() {
         ) : null}
         {dialog?.kind === "remove" && selectedAccount !== null ? (
           <DialogFrame
-            title={`Remove ${selectedAccount.label}?`}
+            error={error}
+            title={
+              ru
+                ? "Удалить " + selectedAccount.label + "?"
+                : `Remove ${selectedAccount.label}?`
+            }
             footer={
               <>
                 <span className="flex-1" />
                 <Button variant="outline" onClick={closeDialog}>
-                  Cancel
+                  {ru ? "Отмена" : "Cancel"}
                 </Button>
                 <Button
                   variant="destructive"
@@ -1617,14 +2001,15 @@ function AccountPoolSettings() {
                     })
                   }
                 >
-                  Remove
+                  {ru ? "Удалить" : "Remove"}
                 </Button>
               </>
             }
           >
             <p className="text-sm text-muted-foreground">
-              This deletes the account&apos;s secret file. Threads fall back to
-              their machine login when no other pooled account is available.
+              {ru
+                ? "Файл с данными для входа будет удалён. Если в пуле нет других доступных аккаунтов, треды используют локальный вход на машине."
+                : "This deletes the account's secret file. Threads fall back to their machine login when no other pooled account is available."}
             </p>
           </DialogFrame>
         ) : null}
@@ -1684,15 +2069,18 @@ function AccountPoolSettings() {
 }
 
 function AccountDialog({
+  error,
   account,
   threshold,
   act,
 }: {
   account: AccountSummary;
   threshold: number;
+  error: string | null;
   act: (action: "toggle" | "refresh" | "relogin" | "remove") => void;
 }) {
-  const windows = displayWindows(account);
+  const ru = useRussian();
+  const windows = displayWindows(account, ru);
   const providerId =
     account.provider === "claude"
       ? account.accountUuid
@@ -1700,18 +2088,25 @@ function AccountDialog({
   return (
     <DialogFrame
       title={account.label}
+      error={error}
       className="sm:max-w-xl"
       footer={
         <>
           <Button size="sm" variant="outline" onClick={() => act("toggle")}>
-            {account.enabled ? "Disable" : "Enable"}
+            {account.enabled
+              ? ru
+                ? "Выключить"
+                : "Disable"
+              : ru
+                ? "Включить"
+                : "Enable"}
           </Button>
           <Button size="sm" variant="outline" onClick={() => act("refresh")}>
-            Refresh usage
+            {ru ? "Обновить квоты" : "Refresh usage"}
           </Button>
           {account.kind === "oauth" ? (
             <Button size="sm" variant="outline" onClick={() => act("relogin")}>
-              Sign in again
+              {ru ? "Войти снова" : "Sign in again"}
             </Button>
           ) : null}
           <span className="flex-1" />
@@ -1721,19 +2116,21 @@ function AccountDialog({
             className="text-destructive-text"
             onClick={() => act("remove")}
           >
-            Remove
+            {ru ? "Удалить" : "Remove"}
           </Button>
         </>
       }
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SettingsBadge>{tier(account)}</SettingsBadge>
-        <SettingsBadge>{statusPresentation(account).label}</SettingsBadge>
+        <SettingsBadge>{statusPresentation(account, ru).label}</SettingsBadge>
       </div>
       <div className="space-y-4">
         {windows.length === 0 ? (
           <div className="text-sm text-muted-foreground">
-            No usage limits observed yet.
+            {ru
+              ? "Пока нет данных о лимитах."
+              : "No usage limits observed yet."}
           </div>
         ) : (
           windows.map((window) => (
@@ -1751,41 +2148,60 @@ function AccountDialog({
             : [
                 <QuotaDetail
                   key={family}
-                  label={FAMILY_LABELS[family]}
+                  label={
+                    ru
+                      ? (family === "other" ? "Другие" : FAMILY_NAMES[family]) +
+                        " · 7 дн."
+                      : FAMILY_NAMES[family] + " 7 day"
+                  }
                   quota={account.familyWeekly[family]}
                   threshold={threshold}
                 />,
               ],
         )}
       </div>
-      <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 border-t border-border pt-4 text-sm">
+      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-border pt-4 text-sm">
         {account.email === null ? null : (
           <>
-            <dt className="text-muted-foreground">Email</dt>
+            <dt className="text-muted-foreground">{ru ? "Почта" : "Email"}</dt>
             <dd className="break-all">{account.email}</dd>
           </>
         )}
-        <dt className="text-muted-foreground">Kind</dt>
+        <dt className="text-muted-foreground">{ru ? "Тип" : "Kind"}</dt>
         <dd>
           {account.kind === "oauth"
             ? `OAuth · ${account.provider === "claude" ? "claude.ai" : "ChatGPT"}`
             : "API key"}
         </dd>
-        <dt className="text-muted-foreground">Priority</dt>
+        <dt className="text-muted-foreground">
+          {ru ? "Приоритет" : "Priority"}
+        </dt>
         <dd>{account.priority}</dd>
-        <dt className="text-muted-foreground">Last used</dt>
+        <dt className="text-muted-foreground">
+          {ru ? "Последний запрос" : "Last used"}
+        </dt>
         <dd>
           {account.lastUsedAt === null
-            ? "Never"
-            : `${relative(account.lastUsedAt)}${account.lastUsedHostName === null ? "" : ` · ${account.lastUsedHostName}`}`}
+            ? ru
+              ? "Никогда"
+              : "Never"
+            : `${relative(account.lastUsedAt, ru)}${account.lastUsedHostName === null ? "" : ` · ${account.lastUsedHostName}`}`}
         </dd>
-        <dt className="text-muted-foreground">Usage refreshed</dt>
+        <dt className="text-muted-foreground">
+          {ru ? "Квоты обновлены" : "Usage refreshed"}
+        </dt>
         <dd>
-          {account.observedAt === null ? "Never" : relative(account.observedAt)}
+          {account.observedAt === null
+            ? ru
+              ? "Никогда"
+              : "Never"
+            : relative(account.observedAt, ru)}
         </dd>
         {providerId === null || providerId === undefined ? null : (
           <>
-            <dt className="text-muted-foreground">Account id</dt>
+            <dt className="text-muted-foreground">
+              {ru ? "ID аккаунта" : "Account id"}
+            </dt>
             <dd className="font-mono text-xs">{`${providerId.slice(0, 4)}…${providerId.slice(-4)}`}</dd>
           </>
         )}
@@ -1801,8 +2217,9 @@ function LoginError({
   message: string;
   restart: () => void;
 }) {
+  const ru = useRussian();
   return (
-    <p className="text-sm text-destructive-text">
+    <p role="alert" className="text-sm text-destructive-text">
       {message.replace(/\s*Start again\.$/u, "")}{" "}
       <Button
         type="button"
@@ -1811,7 +2228,7 @@ function LoginError({
         className="h-auto p-0 align-baseline text-sm text-foreground underline underline-offset-4"
         onClick={restart}
       >
-        Start again
+        {ru ? "Начать заново" : "Start again"}
       </Button>
     </p>
   );
@@ -1850,6 +2267,7 @@ function LoginDialog({
   restart: () => void;
   addAnother: () => void;
 }) {
+  const ru = useRussian();
   const name = provider === "claude" ? "Claude" : "Codex";
   const url =
     provider === "claude"
@@ -1858,9 +2276,13 @@ function LoginDialog({
   return (
     <DialogFrame
       title={
-        relogin === null
-          ? `Sign in to ${name}`
-          : `Sign in again to ${relogin.label}`
+        ru
+          ? relogin === null
+            ? "Войти в " + name
+            : "Войти снова · " + relogin.label
+          : relogin === null
+            ? `Sign in to ${name}`
+            : `Sign in again to ${relogin.label}`
       }
       className="sm:max-w-xl"
       footer={
@@ -1869,10 +2291,10 @@ function LoginDialog({
             <span className="flex-1" />
             {relogin === null ? (
               <Button variant="outline" onClick={addAnother}>
-                Add another
+                {ru ? "Добавить ещё" : "Add another"}
               </Button>
             ) : null}
-            <Button onClick={close}>Done</Button>
+            <Button onClick={close}>{ru ? "Готово" : "Done"}</Button>
           </>
         ) : provider === "claude" ? (
           <>
@@ -1886,68 +2308,114 @@ function LoginDialog({
               }
               onClick={complete}
             >
-              Complete
+              {ru ? "Завершить" : "Complete"}
             </Button>
           </>
         ) : null
       }
     >
-      <StepIndicator step={loginDone === null ? 2 : 3} />
+      <StepIndicator
+        step={loginDone !== null ? 3 : url === undefined ? 1 : 2}
+      />
       {loginDone !== null ? (
         relogin === null ? (
           <div>
-            <h3 className="text-base font-semibold">Connected {loginDone}</h3>
+            <h3 className="text-base font-semibold">
+              {ru ? "Подключён аккаунт " : "Connected "}
+              {loginDone}
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {name} threads on every machine now route through this account.
-              Usage refreshes in the background.
+              {ru
+                ? "Треды " +
+                  name +
+                  " на всех машинах теперь используют этот аккаунт. Квоты обновляются в фоне."
+                : name +
+                  " threads on every machine now route through this account. Usage refreshes in the background."}
             </p>
           </div>
         ) : (
           <div>
             <h3 className="text-base font-semibold">
-              Signed in again to {loginDone}
+              {ru ? "Вход выполнен повторно · " : "Signed in again to "}
+              {loginDone}
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Its priority, enabled state, and pinned conversations are
-              unchanged.
+              {ru
+                ? "Приоритет, состояние аккаунта и закреплённые диалоги сохранены."
+                : "Its priority, enabled state, and pinned conversations are unchanged."}
             </p>
           </div>
         )
-      ) : url === undefined ? (
-        provider === "codex" && error !== null ? (
+      ) : url === undefined || (provider === "codex" && error !== null) ? (
+        error !== null ? (
           <LoginError message={error} restart={restart} />
         ) : (
-          <p className="text-sm text-muted-foreground">Starting sign-in…</p>
+          <p className="text-sm text-muted-foreground" role="status">
+            {ru ? "Начинаем вход…" : "Starting sign-in…"}
+          </p>
         )
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
             {relogin === null
               ? null
-              : `Sign in as ${relogin.email ?? relogin.label}. `}
+              : ru
+                ? "Войди как " + (relogin.email ?? relogin.label) + ". "
+                : `Sign in as ${relogin.email ?? relogin.label}. `}
             {provider === "claude"
-              ? "Sign in at claude.ai, then paste the code from the final page."
-              : "Open the verification page, sign in to ChatGPT, and enter this code."}
+              ? ru
+                ? "Войди на claude.ai и вставь код с последней страницы."
+                : "Sign in at claude.ai, then paste the code from the final page."
+              : ru
+                ? "Открой страницу подтверждения, войди в ChatGPT и введи этот код."
+                : "Open the verification page, sign in to ChatGPT, and enter this code."}
           </p>
           {codexStep === null ? null : (
-            <UserCodeBlock userCode={codexStep.userCode} />
+            <UserCodeBlock
+              key={codexStep.sessionId}
+              userCode={codexStep.userCode}
+            />
           )}
-          <AuthorizationUrlRow name={name} url={url} openUrl={openUrl} />
+          <AuthorizationUrlRow
+            key={url}
+            name={name}
+            url={url}
+            openUrl={openUrl}
+          />
           {provider === "claude" ? (
             <>
               <Input
-                aria-label="Claude authorization code"
-                placeholder="Paste code#state here"
+                aria-label={
+                  ru ? "Код авторизации Claude" : "Claude authorization code"
+                }
+                placeholder={
+                  ru
+                    ? "Вставь код в формате code#state"
+                    : "Paste code#state here"
+                }
                 value={pastedCode}
                 onChange={(event) => setPastedCode(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    isNonImeKey(event, "Enter") &&
+                    pastedCode.trim() &&
+                    !pending &&
+                    !error
+                  ) {
+                    event.preventDefault();
+                    complete();
+                  }
+                }}
               />
               {error === null ? null : (
                 <LoginError message={error} restart={restart} />
               )}
             </>
           ) : (
-            <p className="text-center text-sm text-muted-foreground">
-              Waiting for you to authorize… expires in{" "}
+            <p className="text-center text-sm tabular-nums text-muted-foreground">
+              {ru
+                ? "Ждём подтверждения. Код действует ещё "
+                : "Waiting for you to authorize… expires in "}
               {Math.floor(countdown / 60)}:
               {String(countdown % 60).padStart(2, "0")}
             </p>

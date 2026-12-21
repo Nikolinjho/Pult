@@ -133,6 +133,45 @@ describe("Pult mcp", () => {
     ).toBe("https://sawyer.relay.example.test/mcp");
   });
 
+  it("показывает следующий шаг для пустого списка, сохраняя пустой массив в JSON", async () => {
+    const { host } = await load({
+      serverUrl: "https://relay.example.test",
+      fetch: () => ({ status: 200, body: { grants: [] } }),
+    });
+    const text = await host.harness.runCli(["clients"]);
+    expect(text.stdout).toContain("No remote apps are connected.");
+    expect(text.stdout).toContain("pult mcp status");
+    expect((await host.harness.runCli(["clients", "--json"])).stdout).toBe(
+      "[]",
+    );
+  });
+
+  it("предлагает добавить адрес только при наличии удалённого подключения", async () => {
+    const { host } = await load(SIGNED_OUT);
+    const offline = await host.harness.runCli(["status"]);
+    expect(offline.stdout).toContain("pult account login");
+    expect(offline.stdout).toContain("Local:");
+    expect(offline.stdout).not.toContain("Add the remote address");
+    const online = await load({
+      serverUrl: "https://relay.example.test",
+      fetch: () => ({ status: 200, body: { grants: [] } }),
+    });
+    const status = await online.host.harness.runCli(["status"]);
+    expect(status.stdout).toContain("https://relay.example.test/mcp");
+    expect(status.stdout).toContain("Add the remote address");
+  });
+
+  it("подсказывает, как повторить запрос при ошибке сервиса аккаунтов", async () => {
+    const { host } = await load({
+      serverUrl: "https://relay.example.test",
+      fetch: () => ({ status: 503, body: null }),
+    });
+    expect(await host.harness.runCli(["clients"])).toMatchObject({
+      exitCode: 1,
+      stderr: expect.stringMatching(/503.*try again/),
+    });
+  });
+
   it("lists connected apps through the account service", async () => {
     const { host, calls } = await load({
       serverUrl: "https://sawyer.relay.example.test",

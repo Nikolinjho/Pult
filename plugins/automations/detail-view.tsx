@@ -43,14 +43,17 @@ import {
 } from "@/components/ui/tooltip";
 import { cn, formatHomePathForDisplay } from "@/lib/utils";
 import {
-  formatAutomationTrigger,
-  formatDetailScheduleStatusLabel,
   formatScheduleStatusLabel,
+  scheduleLabels,
   getOneShotLifecycle,
   oneShotLifecycleAllowsToggle,
   PERSONAL_PROJECT_ID,
 } from "./lib/format-schedule";
-import { AutomationMetadataItem, automationErrorMessage } from "./metadata";
+import {
+  AutomationMetadataItem,
+  automationErrorMessage,
+  automationScheduleItems,
+} from "./metadata";
 import {
   RunStatusIcon,
   RunTimingChart,
@@ -147,7 +150,9 @@ export function AutomationLifecycleControl({
           <span
             className="inline-flex cursor-not-allowed rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             tabIndex={0}
-            aria-label={`${label}. ${disabledReason}`}
+            aria-label={
+              label === disabledReason ? label : `${label}. ${disabledReason}`
+            }
           >
             {control}
           </span>
@@ -164,19 +169,6 @@ export function automationIconName(automation: AutomationResponse): IconName {
   return automation.execution.mode === "script"
     ? "ComputerTerminal01"
     : "Calendar";
-}
-
-function automationDetailNextRun(
-  automation: AutomationResponse,
-): ReactNode | null {
-  const label = formatDetailScheduleStatusLabel(automation);
-  if (label === null) return null;
-  if (!label.startsWith("Next ")) return label;
-  return (
-    <AutomationMetadataItem icon="CalendarCheckOut02" iconLabel="Next run">
-      {label.slice("Next ".length)}
-    </AutomationMetadataItem>
-  );
 }
 
 function automationBodyLabel(execution: AutomationExecution): string {
@@ -241,9 +233,9 @@ export function AutomationScriptContent({ content }: { content: string }) {
         tabIndex={0}
         data-automation-script-scroll=""
         onScroll={handleScroll}
-        className="transient-scrollbar max-h-64 min-w-0 overflow-auto px-3 py-3"
+        className="transient-scrollbar max-h-64 min-w-0 overflow-auto px-3 py-3 focus-visible:-outline-offset-2"
       >
-        <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed">
+        <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
           {content}
         </pre>
       </div>
@@ -403,7 +395,8 @@ export function RunRow({
       <RunStatusIcon status={run.status} language={language} />
       <span
         className={cn(
-          "min-w-0 shrink-0 text-sm",
+          "min-w-0 max-w-1/2 text-sm tabular-nums",
+          selected && "underline underline-offset-2",
           running ? "text-muted-foreground" : "text-foreground",
         )}
       >
@@ -411,7 +404,7 @@ export function RunRow({
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-xs",
+          "min-w-0 flex-1 text-xs tabular-nums [overflow-wrap:anywhere]",
           running
             ? "animate-shine text-muted-foreground"
             : "text-subtle-foreground",
@@ -445,9 +438,9 @@ export function RunRow({
       {showOutput ? (
         <pre
           className={cn(
-            "mx-2 mb-2 whitespace-pre-wrap rounded-md bg-surface-recessed/70 px-3 py-2 font-mono text-xs leading-relaxed",
-            "text-foreground",
-            silent && "italic text-subtle-foreground",
+            "mx-2 mb-2 whitespace-pre-wrap rounded-md bg-surface-recessed/70 px-3 py-2 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]",
+            run.error === null ? "text-foreground" : "text-destructive-text",
+            silent && run.error === null && "italic text-subtle-foreground",
           )}
         >
           {run.error ??
@@ -472,7 +465,7 @@ function RunHistory({
   const selected = recent.find((run) => run.id === selectedId) ?? recent[0];
 
   return (
-    <ResourceDetailCollection className="divide-border/60">
+    <>
       <RunTimingChart
         runs={recent}
         language={language}
@@ -488,7 +481,7 @@ function RunHistory({
           onOpenThread={onOpenThread}
         />
       ))}
-    </ResourceDetailCollection>
+    </>
   );
 }
 
@@ -590,7 +583,7 @@ export function AgentAutomationDefinition({
 
   const promptBox = editing ? (
     <form
-      className="overflow-hidden rounded-xl border border-border bg-background shadow-lift"
+      className="overflow-hidden rounded-xl border border-border bg-background"
       onSubmit={(event) => {
         event.preventDefault();
         if (!dirty || trimmedPrompt.length === 0) return;
@@ -609,13 +602,13 @@ export function AgentAutomationDefinition({
         onChange={(event) => setPrompt(event.target.value)}
         aria-label="Automation prompt"
         disabled={pending}
-        className="min-h-28 resize-none border-0 bg-transparent px-4 pb-1 pr-14 pt-3 text-sm leading-relaxed shadow-none focus-visible:ring-0"
+        className="min-h-28 resize-none border-0 bg-transparent px-4 pb-1 pr-14 pt-3 text-sm leading-relaxed shadow-none focus-visible:ring-inset"
       />
       <div
         data-automation-prompt-action-row=""
-        className="flex min-w-0 shrink-0 items-center gap-3 pb-2 pl-3.5 pr-2 pt-1.5"
+        className="flex min-w-0 shrink-0 flex-wrap items-center gap-3 pb-2 pl-3.5 pr-2 pt-1.5"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1">
+        <div className="flex min-w-0 flex-auto items-center gap-1">
           <ProviderModelPicker
             value={providerModel}
             onChange={setProviderModel}
@@ -650,7 +643,7 @@ export function AgentAutomationDefinition({
   ) : (
     <ResourcePromptPreview
       disabled
-      className="rounded-none border-0 bg-transparent"
+      className="rounded-none border-0 bg-transparent [overflow-wrap:anywhere]"
       context={[
         {
           label: (
@@ -729,7 +722,9 @@ export function ScriptAutomationDefinition({
           title={workingDirectoryLabel}
         >
           <Icon name="Folder" className="size-3.5 shrink-0" aria-hidden />
-          <span className="max-w-64 truncate">{workingDirectoryLabel}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {workingDirectoryLabel}
+          </span>
         </span>
         {execution.env ? (
           <AutomationEnvironmentVariables environment={execution.env} />
@@ -765,12 +760,13 @@ export function AutomationDetailView({
     automation.execution.mode === "agent" && automation.execution.prompt === "";
   const lifecycleLocked =
     requiresPrompt || !oneShotLifecycleAllowsToggle(oneShotLifecycle);
+  const labels = scheduleLabels[language];
   const lifecycleDisabledReason = requiresPrompt
-    ? "Add a prompt before changing this automation."
+    ? labels.missingPrompt
     : lifecycleLocked
       ? oneShotLifecycle === "expired"
-        ? "Missed its run time. Edit to reschedule."
-        : "Already ran. Edit to reschedule."
+        ? labels.missed
+        : labels.alreadyRan
       : undefined;
   const bodyLabel = automationBodyLabel(automation.execution);
   const execution = automation.execution;
@@ -789,7 +785,11 @@ export function AutomationDetailView({
           aria-hidden
         />
       }
-      title={automation.name}
+      title={
+        <span className="whitespace-normal [overflow-wrap:anywhere]">
+          {automation.name}
+        </span>
+      }
       metadata={
         <>
           <ResourceMeta
@@ -801,30 +801,26 @@ export function AutomationDetailView({
                     ? `Project: ${projectContextLabel}`
                     : "Project"
                 }
+                wrap
                 title={projectContextLabel}
               >
                 {projectContextLabel}
               </AutomationMetadataItem>,
-              <AutomationMetadataItem icon="DateTime" iconLabel="Schedule">
-                {formatAutomationTrigger(automation.trigger)}
-              </AutomationMetadataItem>,
-              automationDetailNextRun(automation),
+              ...automationScheduleItems(automation, "detail", language),
             ]}
           />
           {errorMessage !== null ? (
             <p
               data-automation-error=""
-              className="mt-1.5 flex min-w-0 items-start gap-1.5 text-destructive"
+              role="status"
+              className="mt-1.5 flex min-w-0 items-start gap-1.5 text-destructive-text"
             >
               <Icon
                 name="CircleX"
                 className="mt-px size-3.5 shrink-0"
                 aria-hidden
               />
-              <span
-                className="min-w-0 break-words line-clamp-3"
-                title={errorMessage}
-              >
+              <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
                 {errorMessage}
               </span>
             </p>
@@ -838,14 +834,12 @@ export function AutomationDetailView({
           disabledReason={lifecycleDisabledReason}
           label={
             requiresPrompt
-              ? "Add a prompt before changing this automation"
-              : oneShotLifecycle === "expired"
-                ? "Expired automation; edit to reschedule"
-                : lifecycleLocked
-                  ? `${formatScheduleStatusLabel(automation)} automation`
-                  : automation.enabled
-                    ? "Pause automation"
-                    : "Resume automation"
+              ? labels.missingPrompt
+              : lifecycleLocked
+                ? formatScheduleStatusLabel(automation, language)
+                : automation.enabled
+                  ? labels.pause
+                  : labels.resume
           }
           onCheckedChange={onToggle}
         />
@@ -897,64 +891,53 @@ export function AutomationDetailView({
         </ResourceDefinitionSection>
 
         <ResourceActivitySection label={t.runs}>
-          {runsState.error !== null ? (
-            <ResourceDetailCollection>
+          <ResourceDetailCollection className="divide-border/60 empty:hidden">
+            {runsState.error !== null ? (
               <div
                 data-automation-runs-state="error"
-                className="flex min-w-0 items-center justify-between gap-3 px-2 py-1.5 text-left text-sm"
+                className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-1.5 text-left text-sm"
               >
-                <span className="py-1.5 text-muted-foreground">
+                <span
+                  role="alert"
+                  className="flex min-w-0 items-center gap-1.5 py-1.5 text-destructive-text"
+                >
+                  <Icon
+                    name="CircleX"
+                    className="size-3.5 shrink-0"
+                    aria-hidden
+                  />
                   {hasRuns ? t.refreshError : t.unavailableRuns}
                 </span>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={runsState.retry}
                 >
                   {t.retry}
                 </Button>
               </div>
-            </ResourceDetailCollection>
-          ) : null}
-          {hasRuns ? (
-            <div>
+            ) : null}
+            {hasRuns ? (
               <RunHistory
                 runs={runsState.runs}
                 language={language}
                 onOpenThread={onOpenThread}
               />
-              {runsState.nextCursor !== null ? (
-                <div className="flex justify-center pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={runsState.loading || runsState.loadingMore}
-                    onClick={runsState.loadMore}
-                  >
-                    {runsState.loadingMore ? t.loadingMore : t.loadMore}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ) : runsState.loading ? (
-            <DelayedLoading>
-              <ResourceDetailCollection>
+            ) : runsState.loading ? (
+              <DelayedLoading>
                 <div
                   data-automation-runs-state="loading"
                   role="status"
                   aria-label={t.loading}
-                  className="flex min-w-0 items-center gap-2.5 px-2 py-2.5"
+                  className="flex min-w-0 items-center gap-2.5 px-2 py-2.5 motion-reduce:[&_.animate-pulse]:animate-none"
                 >
                   <Skeleton className="size-3.5 shrink-0 rounded-full" />
                   <Skeleton className="h-3 w-28 rounded-sm" />
                   <Skeleton className="h-3 w-10 rounded-sm" />
                 </div>
-              </ResourceDetailCollection>
-            </DelayedLoading>
-          ) : runsState.error === null ? (
-            <ResourceDetailCollection>
+              </DelayedLoading>
+            ) : runsState.error === null ? (
               <div
                 data-automation-runs-state="empty"
                 className="flex min-w-0 flex-col items-center gap-2 px-2 py-3 text-center text-sm"
@@ -971,7 +954,20 @@ export function AutomationDetailView({
                   {t.runNow}
                 </Button>
               </div>
-            </ResourceDetailCollection>
+            ) : null}
+          </ResourceDetailCollection>
+          {hasRuns && runsState.nextCursor !== null ? (
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={runsState.loading || runsState.loadingMore}
+                onClick={runsState.loadMore}
+              >
+                {runsState.loadingMore ? t.loadingMore : t.loadMore}
+              </Button>
+            </div>
           ) : null}
         </ResourceActivitySection>
       </ResourceDetailStack>

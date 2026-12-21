@@ -3,11 +3,13 @@ import {
   useDeferredValue,
   useEffect,
   useLayoutEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type HTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 import { HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS } from "@pult/shared-ui/hover-reveal";
 import { cn } from "@pult/shared-ui/lib/utils";
@@ -65,6 +67,8 @@ export function getCollapsibleHeaderToneClass(isExpanded: boolean): string {
 
 interface CollapsibleHeaderProps {
   summaryContent: ReactNode;
+  interactiveSummary?: boolean;
+  toggleRef?: Ref<HTMLButtonElement>;
   toneClassName: string;
   summaryClassName?: string;
   className?: string;
@@ -75,6 +79,8 @@ interface CollapsibleHeaderProps {
 
 export function CollapsibleHeader({
   summaryContent,
+  interactiveSummary,
+  toggleRef,
   toneClassName,
   summaryClassName,
   className,
@@ -82,6 +88,7 @@ export function CollapsibleHeader({
   isExpanded = false,
   onToggle,
 }: CollapsibleHeaderProps) {
+  const summaryId = useId();
   const rootClassName = cn(
     COLLAPSIBLE_HEADER_BUTTON_BASE_CLASS,
     toneClassName,
@@ -99,27 +106,60 @@ export function CollapsibleHeader({
     );
   }
 
+  const chevron = (
+    <Chevron
+      className={cn(
+        "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground transition-[opacity,rotate] duration-200 ease-out motion-reduce:transition-none",
+        isExpanded
+          ? "rotate-90"
+          : forceChevronVisible
+            ? "opacity-100"
+            : cn(
+                "opacity-0 group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-focus-within/toggle:opacity-100",
+                HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
+              ),
+      )}
+    />
+  );
+  if (interactiveSummary) {
+    return (
+      <div
+        className={cn(rootClassName, "relative focus-within:text-foreground")}
+      >
+        <button
+          type="button"
+          className={cn(
+            "absolute inset-0 cursor-pointer",
+            DISCLOSURE_FOCUS_CLASS,
+          )}
+          aria-expanded={isExpanded}
+          ref={toggleRef}
+          aria-labelledby={summaryId}
+          onClick={onToggle}
+        />
+        <span
+          id={summaryId}
+          className={cn(
+            summaryClass,
+            "pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_[role=link]]:pointer-events-auto",
+          )}
+        >
+          {summaryContent}
+        </span>
+        {chevron}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
       aria-expanded={isExpanded}
       onClick={onToggle}
       className={rootClassName}
+      ref={toggleRef}
     >
       <span className={summaryClass}>{summaryContent}</span>
-      <Chevron
-        className={cn(
-          "pointer-events-none size-3 shrink-0 origin-center text-subtle-foreground transition-[opacity,rotate] duration-200 ease-out motion-reduce:transition-none",
-          isExpanded
-            ? "rotate-90"
-            : forceChevronVisible
-              ? "opacity-100"
-              : cn(
-                  "opacity-0 group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100",
-                  HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
-                ),
-        )}
-      />
+      {chevron}
     </button>
   );
 }
@@ -134,6 +174,8 @@ interface ExpandablePanelProps {
   intentHandlers?: ExpandablePanelIntentHandlers;
   isExpanded: boolean;
   summaryContent: ReactNode;
+  interactiveSummary?: boolean;
+  toggleRef?: Ref<HTMLButtonElement>;
   headerToneClass: string;
   headerAction?: ReactNode;
   onToggle?: () => void;
@@ -246,6 +288,8 @@ export function ExpandablePanel({
   intentHandlers,
   isExpanded,
   summaryContent,
+  interactiveSummary,
+  toggleRef,
   headerToneClass,
   headerAction,
   onToggle,
@@ -355,6 +399,8 @@ export function ExpandablePanel({
             summaryContentClassName ?? COLLAPSIBLE_HEADER_TEXT_CLASS
           }
           summaryContent={summaryContent}
+          interactiveSummary={interactiveSummary}
+          toggleRef={toggleRef}
         />
         {headerAction}
       </div>

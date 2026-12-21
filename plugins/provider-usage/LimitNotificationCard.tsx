@@ -3,12 +3,24 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { LimitNotification } from "./limit-notification.js";
 
-const timestamp = new Intl.DateTimeFormat(undefined, {
-  weekday: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
+import { useRussian } from "./usage-language.js";
+import { formatUsagePercent } from "./usage-format.js";
+
+function russianLimitLabel(label: string | null) {
+  switch (label) {
+    case null:
+      return "лимит провайдера";
+    case "Weekly limit":
+      return "лимит за неделю";
+    case "Five-hour limit":
+      return "лимит за 5 часов";
+    case "Daily limit":
+      return "лимит за сутки";
+    default:
+      return "лимит «" + label + "»";
+  }
+}
+
 const segments = [0, 20, 40, 60, 80];
 
 export function LimitNotificationCard({
@@ -22,13 +34,28 @@ export function LimitNotificationCard({
   onDismiss(): void;
   onViewUsage(): void;
 }) {
+  const ru = useRussian();
+  const timestamp = new Intl.DateTimeFormat(ru ? "ru" : "en", {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
   const warning = !limit.blocked && (limit.usedPercent ?? 0) >= 80;
-  const label = limit.windowLabel ?? "Provider rate limit";
-  const title = limit.blocked
-    ? `${label} reached`
-    : warning
-      ? `${label} nearing capacity`
-      : `${label} usage`;
+  const label = ru
+    ? russianLimitLabel(limit.windowLabel)
+    : (limit.windowLabel ?? "Provider rate limit");
+  const title = ru
+    ? limit.blocked
+      ? "Исчерпан " + label
+      : warning
+        ? "Почти исчерпан " + label
+        : "Расход · " + label
+    : limit.blocked
+      ? `${label} reached`
+      : warning
+        ? `${label} nearing capacity`
+        : `${label} usage`;
   const displayName =
     providerName ??
     (limit.providerId === "codex"
@@ -40,6 +67,11 @@ export function LimitNotificationCard({
     ? "text-destructive"
     : warning
       ? "text-warning"
+      : "text-foreground";
+  const textTone = limit.blocked
+    ? "text-destructive-text"
+    : warning
+      ? "text-warning-text"
       : "text-foreground";
   const fill = limit.blocked
     ? "bg-destructive"
@@ -65,7 +97,7 @@ export function LimitNotificationCard({
             <div className="my-2.5 flex items-center gap-2">
               <meter
                 className="sr-only"
-                aria-label="Limit used"
+                aria-label={ru ? "Использовано квоты" : "Limit used"}
                 min={0}
                 max={100}
                 value={limit.usedPercent}
@@ -85,18 +117,27 @@ export function LimitNotificationCard({
                   </span>
                 ))}
               </div>
-              <span className={cn("text-xs tabular-nums", tone)} aria-hidden>
-                {limit.usedPercent}%
+              <span
+                className={cn("text-xs tabular-nums", textTone)}
+                aria-hidden
+              >
+                {formatUsagePercent(limit.usedPercent, ru)}
               </span>
             </div>
           ) : null}
           {limit.resetsAt !== null || limit.retryAt !== null ? (
             <div className="mt-1 space-y-0.5 text-xs leading-5 text-muted-foreground">
               {limit.resetsAt === null ? null : (
-                <div>Resets {timestamp.format(limit.resetsAt)}</div>
+                <div>
+                  {ru ? "Сброс · " : "Resets "}
+                  {timestamp.format(limit.resetsAt)}
+                </div>
               )}
               {limit.retryAt === null ? null : (
-                <div>Automatic retry {timestamp.format(limit.retryAt)}</div>
+                <div>
+                  {ru ? "Автоповтор · " : "Automatic retry "}
+                  {timestamp.format(limit.retryAt)}
+                </div>
               )}
             </div>
           ) : null}
@@ -105,14 +146,16 @@ export function LimitNotificationCard({
           type="button"
           size="sm"
           variant="link"
-          className="mt-1 h-auto px-0 py-0 text-xs text-muted-foreground underline underline-offset-4"
+          className="mt-1 h-auto min-h-6 max-w-full whitespace-normal px-0 py-0 text-xs text-muted-foreground underline underline-offset-4"
           onClick={onViewUsage}
         >
-          View limits
+          {ru ? "Посмотреть лимиты" : "View limits"}
         </Button>
       </div>
       <Button
-        aria-label="Dismiss limit notification"
+        aria-label={
+          ru ? "Закрыть уведомление о лимите" : "Dismiss limit notification"
+        }
         type="button"
         variant="ghost"
         size="icon"

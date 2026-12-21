@@ -31,6 +31,7 @@ import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
 import { skillScopeLabel } from "@/components/tools/skill-taxonomy";
 import type { ProviderInfo } from "@pult/domain";
 import { ProviderIconMark } from "@/components/settings/ProviderIconMark";
+import { useLanguage } from "@/lib/i18n";
 import { getProviderIconInfo } from "@/lib/provider-icon";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing";
 
@@ -317,22 +318,30 @@ function skillMutationDisabledReason(
   return `Bundled with ${providerLabel(soleProvider(skill), providerRoster)}`;
 }
 
-const SKILLS_BROWSE_DESCRIPTION = (
-  <>
-    Trending agent skills from{" "}
-    <a
-      href="https://skills.sh"
-      target="_blank"
-      rel="noreferrer"
-      className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      skills.sh
-    </a>
-    . Install one and every agent you use in Pult can run it.
-  </>
-);
-const SKILLS_LIBRARY_DESCRIPTION =
-  "The skills on this Pult server — yours, your providers', and those bundled with plugins. They work with every agent you use in Pult.";
+function SkillsDescription({ mode }: { mode: SkillsCollectionMode }) {
+  const ru = useLanguage() === "ru";
+  if (mode === "library") {
+    return ru
+      ? "Твои навыки и навыки из плагинов и от провайдеров доступны всем агентам на этом сервере Pult."
+      : "The skills on this Pult server — yours, your providers', and those bundled with plugins. They work with every agent you use in Pult.";
+  }
+  return (
+    <>
+      {ru ? "Навыки агентов с " : "Agent skills from "}
+      <a
+        href="https://skills.sh"
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        skills.sh
+      </a>
+      {ru
+        ? ". Создай свой навык по образцу из каталога."
+        : ". Use Fork to draft a new skill based on an example."}
+    </>
+  );
+}
 
 const PREFETCH_HOVER_INTENT_MS = 150;
 
@@ -372,7 +381,7 @@ function SkillRow({
       <ResourceRow
         leading={<SkillLeading skill={skill} providerRoster={providerRoster} />}
         title={skill.name}
-        titleMeta={
+        titleAside={
           skill.scope === "pult-builtin" ? (
             <ProvenancePill label="Bundled with Pult" />
           ) : skill.scope === "plugin" ? (
@@ -615,11 +624,7 @@ export function SkillsOverview({
   return (
     <ResourceCollectionPage
       id="skills-collection"
-      description={
-        activeMode === "browse"
-          ? SKILLS_BROWSE_DESCRIPTION
-          : SKILLS_LIBRARY_DESCRIPTION
-      }
+      description={<SkillsDescription mode={activeMode} />}
       bandClassName={TOOLS_PAGE_BAND_CLASSES}
     >
       {activeMode === "browse" ? (
@@ -733,6 +738,7 @@ export function SkillDetailDialogView({
   onDelete,
   onOpenInEditor,
 }: SkillDetailDialogViewProps) {
+  const ru = useLanguage() === "ru";
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const skillId = skill?.id;
   const [confirmingDeleteSkillId, setConfirmingDeleteSkillId] =
@@ -791,6 +797,7 @@ export function SkillDetailDialogView({
     <SkillDetailView
       leading={<SkillLeading skill={skill} providerRoster={providerRoster} />}
       title={skill.name}
+      description={skill.description}
       path={skill.filePath}
       titleBadge={
         skill.scope === "pult-builtin"
@@ -839,7 +846,9 @@ export function SkillDetailDialogView({
         isContentError
           ? {
               kind: "error",
-              message: `Failed to load ${selectedPath}.`,
+              message: ru
+                ? `Не удалось загрузить ${selectedPath}.`
+                : `Failed to load ${selectedPath}.`,
               onRetry,
             }
           : isLoadingContent

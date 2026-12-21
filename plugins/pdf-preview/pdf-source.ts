@@ -38,9 +38,21 @@ function normalizeMimeType(value: string): string {
   return value.split(";", 1)[0]!.trim().toLowerCase();
 }
 
+export class PdfLoadError extends Error {
+  constructor(
+    message: string,
+    readonly russianMessage: string,
+  ) {
+    super(message);
+  }
+}
+
 function requirePdfMimeType(value: string | null): void {
   if (value === null || normalizeMimeType(value) !== PDF_MIME_TYPE) {
-    throw new Error("The file response was not a PDF.");
+    throw new PdfLoadError(
+      "The file response was not a PDF.",
+      "Сервер вернул файл другого формата.",
+    );
   }
 }
 
@@ -50,7 +62,10 @@ export async function loadPdfBlob(
 ): Promise<Blob> {
   const response = await fetch(url, { credentials: "same-origin", signal });
   if (!response.ok) {
-    throw new Error(`PDF request failed with status ${response.status}.`);
+    throw new PdfLoadError(
+      `PDF request failed with status ${response.status}.`,
+      `Сервер вернул код ${response.status}.`,
+    );
   }
   requirePdfMimeType(response.headers.get("content-type"));
   return response.blob();

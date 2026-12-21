@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { BoardCardMeta } from "./board-data.js";
-import type { Task, TaskStatus } from "../../shared/contract.js";
-import { STATUS_LABELS } from "../list/lib.js";
+import type { Task } from "../../shared/contract.js";
+import { useTaskLanguage } from "../language.js";
 import { StatusIcon } from "./icons.js";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS } from "@/components/ui/coarse-pointer-sizing";
@@ -12,15 +12,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-
-const RUSSIAN_STATUS: Record<TaskStatus, string> = {
-  backlog: "Бэклог",
-  todo: "К выполнению",
-  in_progress: "В работе",
-  in_review: "На проверке",
-  done: "Готово",
-  canceled: "Отменено",
-};
 
 export function SubtaskAnchor({
   branch,
@@ -63,7 +54,7 @@ export function SubtaskAnchor({
               size="icon"
               className={cn(
                 COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
-                "touch-none cursor-grab bg-timeline-accent/10 text-timeline-accent hover:bg-timeline-accent/20 active:cursor-grabbing",
+                "relative touch-none cursor-grab bg-timeline-accent/10 text-timeline-accent hover:bg-timeline-accent/20 active:cursor-grabbing",
               )}
               aria-label={`${action} · ${task.key} · ${task.title}`}
               aria-description={hint}
@@ -91,7 +82,6 @@ export function SubtaskPreview({
   source,
   amount,
   ready,
-  russian,
 }: {
   tasks: readonly Task[];
   progress: Pick<BoardCardMeta, "subDone" | "subTotal">;
@@ -99,7 +89,6 @@ export function SubtaskPreview({
   source: Task;
   amount: number;
   ready: boolean;
-  russian: boolean;
 }) {
   const rows = useMemo(
     () =>
@@ -109,7 +98,7 @@ export function SubtaskPreview({
     [tasks, parent.id, source.id],
   );
   const { subDone: done, subTotal: total } = progress;
-  const status = (russian ? RUSSIAN_STATUS : STATUS_LABELS)[source.status];
+  const status = useTaskLanguage().statuses[source.status];
   const list = useRef<HTMLUListElement>(null);
   const future = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {

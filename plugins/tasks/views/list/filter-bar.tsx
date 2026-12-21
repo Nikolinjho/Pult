@@ -16,12 +16,8 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PriorityIcon, StatusIcon } from "./icons.js";
-import {
-  PRIORITY_LABELS,
-  SORT_LABELS,
-  STATUS_LABELS,
-  type LabelFilterOption,
-} from "./lib.js";
+import type { LabelFilterOption } from "./lib.js";
+import { useTaskLanguage } from "../language.js";
 import { isNonImeKey } from "@/lib/ime-keyboard";
 
 function toggled<T>(values: readonly T[], value: T, checked: boolean): T[] {
@@ -31,7 +27,7 @@ function toggled<T>(values: readonly T[], value: T, checked: boolean): T[] {
 
 function chipTriggerClass(active: boolean): string {
   return cn(
-    "flex h-6 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs max-md:pointer-coarse:h-8",
+    "flex h-6 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:pointer-coarse:h-8",
     active
       ? "border-border bg-secondary text-foreground"
       : "border-dashed border-border text-muted-foreground hover:border-input hover:text-foreground",
@@ -77,22 +73,23 @@ function SortChip({
   sort: TaskSort;
   onChange: (sort: TaskSort) => void;
 }) {
+  const { sorts, russian } = useTaskLanguage();
   const active = sort !== "manual";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className={chipTriggerClass(active)}>
           <Icon name="Sort" className="size-3" />
-          Sort
-          {active ? (
-            <span className="font-medium">{SORT_LABELS[sort]}</span>
-          ) : null}
+          <span className={active ? "@max-md:sr-only" : undefined}>
+            {russian ? "Сортировка" : "Sort"}
+          </span>
+          {active ? <span className="font-medium">{sorts[sort]}</span> : null}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="min-w-44"
-        mobileTitle="Sort tasks"
+        mobileTitle={russian ? "Сортировка задач" : "Sort tasks"}
       >
         {TASK_SORTS.map((option) => (
           <DropdownMenuCheckboxItem
@@ -102,7 +99,7 @@ function SortChip({
               if (checked === true) onChange(option);
             }}
           >
-            {SORT_LABELS[option]}
+            {sorts[option]}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
@@ -137,16 +134,17 @@ function SearchInput({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { russian } = useTaskLanguage();
   return (
-    <div className="relative w-56 min-w-24">
+    <div className="relative col-span-full w-full min-w-24 @xl:w-56">
       <Icon
         name="Search"
         className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground"
       />
       <Input
         type="search"
-        aria-label="Search tasks"
-        placeholder="Search"
+        aria-label={russian ? "Поиск задач" : "Search tasks"}
+        placeholder={russian ? "Поиск" : "Search"}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -180,19 +178,19 @@ export function ListFilterBar({
   labelOptions: readonly LabelFilterOption[];
   taskCount: number | undefined;
 }) {
+  const language = useTaskLanguage();
+  const { russian, priorities, statuses } = language;
   const keepOpen = (event: Event) => event.preventDefault();
   const showLabelChip =
     labelOptions.length > 0 || filters.labelNames.length > 0;
   return (
-    <div className="flex shrink-0 items-center gap-1.5 border-b border-border-hairline px-3.5 py-1.5">
+    <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 border-b border-border-hairline px-3.5 py-1.5 @xl:flex">
       <SearchInput value={search} onChange={onSearchChange} />
-      <div className="flex min-w-32 flex-1 items-center gap-1.5 overflow-x-auto">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto @xl:min-w-32">
         <FilterChip
           icon="Circle"
-          label="Status"
-          selectedNames={filters.statuses.map(
-            (status) => STATUS_LABELS[status],
-          )}
+          label={language.status}
+          selectedNames={filters.statuses.map((status) => statuses[status])}
         >
           {TASK_STATUSES.map((status) => (
             <DropdownMenuCheckboxItem
@@ -208,16 +206,16 @@ export function ListFilterBar({
             >
               <span className="flex items-center gap-2">
                 <StatusIcon status={status} className="size-3" />
-                {STATUS_LABELS[status]}
+                {statuses[status]}
               </span>
             </DropdownMenuCheckboxItem>
           ))}
         </FilterChip>
         <FilterChip
           icon="ArrowUpDown"
-          label="Priority"
+          label={language.priority}
           selectedNames={filters.priorities.map(
-            (priority) => PRIORITY_LABELS[priority],
+            (priority) => priorities[priority],
           )}
         >
           {TASK_PRIORITIES.map((priority) => (
@@ -238,7 +236,7 @@ export function ListFilterBar({
             >
               <span className="flex items-center gap-2">
                 <PriorityIcon priority={priority} className="size-3" />
-                {PRIORITY_LABELS[priority]}
+                {priorities[priority]}
               </span>
             </DropdownMenuCheckboxItem>
           ))}
@@ -246,7 +244,7 @@ export function ListFilterBar({
         {showLabelChip ? (
           <FilterChip
             icon="ListTodo"
-            label="Label"
+            label={russian ? "Метка" : "Label"}
             selectedNames={filters.labelNames}
           >
             {labelOptions.map((option) => (
@@ -301,7 +299,9 @@ export function ListFilterBar({
                       className="size-2 rounded-full bg-muted-foreground/40"
                     />
                     {name}
-                    <span className="text-xs">(unavailable)</span>
+                    <span className="text-xs">
+                      {russian ? "(недоступна)" : "(unavailable)"}
+                    </span>
                   </span>
                 </DropdownMenuCheckboxItem>
               ))}
@@ -317,7 +317,7 @@ export function ListFilterBar({
             className="flex h-6 shrink-0 items-center gap-1 rounded-md border border-dashed border-border px-2.5 text-xs text-muted-foreground hover:border-input hover:text-foreground max-md:pointer-coarse:h-8"
           >
             <Icon name="X" className="size-3" />
-            Clear
+            {russian ? "Сбросить" : "Clear"}
           </button>
         ) : null}
       </div>
@@ -325,7 +325,9 @@ export function ListFilterBar({
       <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-subtle-foreground">
         {taskCount === undefined
           ? ""
-          : `${taskCount} ${taskCount === 1 ? "task" : "tasks"}`}
+          : russian
+            ? `Задачи · ${taskCount}`
+            : `${taskCount} ${taskCount === 1 ? "task" : "tasks"}`}
       </span>
     </div>
   );

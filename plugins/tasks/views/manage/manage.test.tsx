@@ -396,6 +396,90 @@ describe("NewTaskDialog", () => {
   });
 });
 
+describe("Метки задачи", () => {
+  it.each([
+    ["ru", "Название метки", "Добавить метку"],
+    ["en", "Label name", "Add label"],
+  ] as const)(
+    "сохраняет название после ошибки и очищает поле после повтора (%s)",
+    async (language, name, add) => {
+      const createLabel = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue({ label: {} });
+      const slot = renderSlot(
+        app.navPanels[0]!,
+        { subPath: "manage" },
+        {
+          uiPreferences: { "appearance.language": language },
+          rpc: {
+            listProjects: () => ({ projects: [project] }),
+            listLabels: () => ({ labels: [] }),
+            createLabel,
+          },
+        },
+      );
+      const input = await slot.findByRole("textbox", { name });
+      fireEvent.change(input, { target: { value: "Проверка" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect((await slot.findByRole("alert")).textContent).toContain("offline");
+      expect(input).toHaveProperty("value", "Проверка");
+      fireEvent.click(slot.getByRole("button", { name: add }));
+      await waitFor(() => expect(input).toHaveProperty("value", ""));
+      expect(createLabel).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("добавляет новую метку по Enter в окне создания задачи и сохраняет черновик", async () => {
+    const slot = renderSlot(
+      app.navPanels[0]!,
+      { subPath: PROJECT_ID },
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: {
+          listProjects: () => ({ projects: [project] }),
+          listLabels: () => ({ labels: [] }),
+          listAllTasks: () => ({ tasks: [makeTask()] }),
+          labelsByProject: labelsByProject([]),
+          createLabel: () => ({
+            label: {
+              id: "01HZZZZZZZZZZZZZZZZZZZZZL1",
+              projectId: PROJECT_ID,
+              name: "Макет",
+              color: "blue",
+            },
+          }),
+        },
+      },
+    );
+    fireEvent.click(await slot.findByRole("button", { name: "Новая задача" }));
+    const title = await slot.findByRole("textbox", { name: "Название задачи" });
+    fireEvent.change(title, { target: { value: "Проверка" } });
+    expect(
+      await slot.findByRole("textbox", { name: "Описание задачи" }),
+    ).toBeDefined();
+    fireEvent.click(slot.getByRole("button", { name: "Метки" }));
+    const search = await slot.findByRole("combobox", {
+      name: "Добавить метки",
+    });
+    fireEvent.change(search, { target: { value: " Макет " } });
+    await slot.findByRole("button", { name: "Создать «Макет»" });
+    fireEvent.keyDown(search, { key: "Enter", keyCode: 229 });
+    expect(slot.rpcCalls.some(({ method }) => method === "createLabel")).toBe(
+      false,
+    );
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(search).toHaveProperty("value", ""));
+    expect(
+      slot.rpcCalls.filter(({ method }) => method === "createLabel"),
+    ).toHaveLength(1);
+    expect(slot.rpcCalls.some(({ method }) => method === "createTask")).toBe(
+      false,
+    );
+    expect(title).toHaveProperty("value", "Проверка");
+  });
+});
+
 describe("NewTaskDialog drafts", () => {
   function draftRpc(createCalls: Array<Record<string, unknown>>) {
     return {
@@ -1065,9 +1149,9 @@ describe("PresetDialog environment section", () => {
     expect(
       slot.getByTestId("pult-provider-model-picker").dataset.routingKind,
     ).toBe("host");
-    expect(slot.getByTestId("pult-provider-model-picker").dataset.routingId).toBe(
-      "mach_1",
-    );
+    expect(
+      slot.getByTestId("pult-provider-model-picker").dataset.routingId,
+    ).toBe("mach_1");
     expect(slot.getByTestId("pult-permission-mode-picker").dataset.align).toBe(
       "start",
     );

@@ -15,20 +15,11 @@ import {
   useTasksQuery,
   useTasksRpc,
 } from "../../shell/data.js";
-import {
-  PriorityIcon,
-  StatusIcon,
-  formatDueDate,
-  isActiveThread,
-} from "./meta.js";
-import {
-  DUE_DATE_PRESETS,
-  localIsoDate,
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-} from "../list/lib.js";
+import { PriorityIcon, StatusIcon, isActiveThread } from "./meta.js";
+import { localIsoDate } from "../list/lib.js";
 import { DispatchControl } from "./threads.js";
-import { DEFAULT_COLOR } from "../manage/shared.js";
+import { LabelPicker } from "../label-picker.js";
+import { useTaskLanguage } from "../language.js";
 import { PultProjectLinkPicker } from "../manage/pult-project-link.js";
 import type { PultProjectOption } from "../../shared/contract.js";
 import { Button } from "@/components/ui/button";
@@ -73,13 +64,13 @@ interface TaskPropertiesProps {
 
 function LabelChip({ label }: { label: Label }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-2xs text-muted-foreground">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
       <span
         aria-hidden
-        className="size-1.5 rounded-full"
+        className="size-1.5 shrink-0 rounded-full"
         style={{ backgroundColor: label.color }}
       />
-      {label.name}
+      <span className="wrap-anywhere">{label.name}</span>
     </span>
   );
 }
@@ -93,19 +84,20 @@ function StatusMenu({
   onUpdate: (update: TaskPropertyUpdate) => void;
   triggerClassName: string;
 }) {
+  const { statuses } = useTaskLanguage();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className={triggerClassName}>
           <StatusIcon status={task.status} />
-          {STATUS_LABELS[task.status]}
+          {statuses[task.status]}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {TASK_STATUSES.map((status) => (
           <DropdownMenuItem key={status} onSelect={() => onUpdate({ status })}>
             <StatusIcon status={status} />
-            {STATUS_LABELS[status]}
+            {statuses[status]}
             {status === task.status ? (
               <Icon name="Check" className="ml-auto size-3.5" />
             ) : null}
@@ -125,12 +117,13 @@ function PriorityMenu({
   onUpdate: (update: TaskPropertyUpdate) => void;
   triggerClassName: string;
 }) {
+  const { priorities } = useTaskLanguage();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className={triggerClassName}>
           <PriorityIcon priority={task.priority} />
-          {PRIORITY_LABELS[task.priority]}
+          {priorities[task.priority]}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -140,7 +133,7 @@ function PriorityMenu({
             onSelect={() => onUpdate({ priority })}
           >
             <PriorityIcon priority={priority} />
-            {PRIORITY_LABELS[priority]}
+            {priorities[priority]}
             {priority === task.priority ? (
               <Icon name="Check" className="ml-auto size-3.5" />
             ) : null}
@@ -161,6 +154,7 @@ function DueDateMenu({
   triggerClassName: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { russian, dates, dueDate, formatDate } = useTaskLanguage();
   const pick = (dueDate: string | null) => {
     onUpdate({ dueDate });
     setOpen(false);
@@ -170,12 +164,16 @@ function DueDateMenu({
       <PopoverTrigger asChild>
         <button type="button" className={triggerClassName}>
           <Icon name="Clock" className="size-3.5 shrink-0" />
-          {task.dueDate ? formatDueDate(task.dueDate) : "Set due date"}
+          {task.dueDate
+            ? formatDate(task.dueDate)
+            : russian
+              ? "Указать срок"
+              : "Set due date"}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-52 p-2">
         <div className="flex flex-col">
-          {DUE_DATE_PRESETS.map(([label, days]) => (
+          {dates.map(([label, days]) => (
             <button
               key={label}
               type="button"
@@ -184,13 +182,13 @@ function DueDateMenu({
             >
               {label}
               <span className="text-xs text-muted-foreground">
-                {formatDueDate(localIsoDate(days))}
+                {formatDate(localIsoDate(days))}
               </span>
             </button>
           ))}
           <input
             type="date"
-            aria-label="Due date"
+            aria-label={dueDate}
             className="mt-1 h-7 rounded-md border border-input bg-transparent px-2 text-sm text-foreground"
             value={task.dueDate ?? ""}
             onChange={(event) => {
@@ -204,7 +202,7 @@ function DueDateMenu({
               onClick={() => pick(null)}
             >
               <Icon name="X" className="size-3.5" />
-              Remove due date
+              {russian ? "Убрать срок" : "Remove due date"}
             </button>
           ) : null}
         </div>
@@ -222,103 +220,24 @@ function LabelsMenu({
   task: Task;
   labels: Label[] | undefined;
   onUpdate: (update: TaskPropertyUpdate) => void;
-  children: React.ReactNode;
+  children: React.ReactElement;
 }) {
-  const rpc = useTasksRpc();
-  const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState(false);
-
-  const toggle = (labelId: string) => {
-    const next = task.labelIds.includes(labelId)
-      ? task.labelIds.filter((id) => id !== labelId)
-      : [...task.labelIds, labelId];
-    onUpdate({ labelIds: next });
-  };
-
-  const createLabel = async (name: string) => {
-    if (!name || creating) return;
-    setCreating(true);
-    try {
-      const { label } = await rpc.call("createLabel", {
-        projectId: task.projectId,
-        name,
-        color: DEFAULT_COLOR,
-      });
-      onUpdate({ labelIds: [...task.labelIds, label.id] });
-      setQuery("");
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const labelList = labels ?? [];
+  if (!labels) return null;
   return (
-    <Popover onOpenChange={(open) => open || setQuery("")}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent className="w-56 p-0" align="start">
-        <Command>
-          <CommandInput
-            placeholder="Add labels…"
-            value={query}
-            onValueChange={setQuery}
-          />
-          <CommandList>
-            <CommandEmpty
-              className={query.trim() !== "" ? "p-1 text-left" : undefined}
-            >
-              {query.trim() !== "" ? (
-                <button
-                  type="button"
-                  disabled={creating}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                  onClick={() => void createLabel(query.trim())}
-                >
-                  <Icon name="Plus" className="size-3.5" />
-                  Create “{query.trim()}”
-                </button>
-              ) : (
-                "No labels in this project."
-              )}
-            </CommandEmpty>
-            {labels !== undefined && labelList.length === 0 ? (
-              <CommandGroup>
-                <CommandItem
-                  disabled={creating}
-                  onSelect={() => {
-                    const name = query.trim();
-                    if (name) void createLabel(name);
-                  }}
-                >
-                  <Icon name="Plus" className="size-3.5" />
-                  New label{query.trim() ? ` “${query.trim()}”` : "…"}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {labelList.length > 0 ? (
-              <CommandGroup>
-                {labelList.map((label) => (
-                  <CommandItem
-                    key={label.id}
-                    value={label.name}
-                    onSelect={() => toggle(label.id)}
-                  >
-                    <span
-                      aria-hidden
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: label.color }}
-                    />
-                    <span className="flex-1">{label.name}</span>
-                    {task.labelIds.includes(label.id) ? (
-                      <Icon name="Check" className="size-3.5" />
-                    ) : null}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ) : null}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <LabelPicker
+      projectId={task.projectId}
+      labels={labels}
+      selected={task.labelIds}
+      onToggle={(id) =>
+        onUpdate({
+          labelIds: task.labelIds.includes(id)
+            ? task.labelIds.filter((current) => current !== id)
+            : [...task.labelIds, id],
+        })
+      }
+    >
+      {children}
+    </LabelPicker>
   );
 }
 
@@ -346,23 +265,26 @@ function ProjectMenu({
   triggerClassName: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { russian } = useTaskLanguage();
+  const move = russian ? "Перенести в проект" : "Move to project";
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label="Move to project"
-          className={triggerClassName}
-        >
+        <button type="button" aria-label={move} className={triggerClassName}>
           <ProjectSwatch project={project} />
           <span className="truncate">{project?.name ?? "…"}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-56 p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Move to project…" />
+        <Command label={move}>
+          <CommandInput
+            className="focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+            placeholder={`${move}…`}
+          />
           <CommandList>
-            <CommandEmpty>No matching projects.</CommandEmpty>
+            <CommandEmpty>
+              {russian ? "Нет подходящих проектов." : "No matching projects."}
+            </CommandEmpty>
             <CommandGroup>
               {(projects ?? []).map((candidate) => (
                 <CommandItem
@@ -511,15 +433,20 @@ export function PropertiesRail({
   onError: (message: string) => void;
   className?: string;
 }) {
+  const language = useTaskLanguage();
   const taskLabels = (labels ?? []).filter((label) =>
     task.labelIds.includes(label.id),
   );
   const active = threads.filter(isActiveThread);
-  const pultProjects = useTasksQuery("listPultProjects", null, selectPultProjects);
+  const pultProjects = useTasksQuery(
+    "listPultProjects",
+    null,
+    selectPultProjects,
+  );
   return (
     <aside className={cn("w-56 shrink-0 py-10 pl-2 pr-6", className)}>
       <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">
-        Properties
+        {language.russian ? "Свойства" : "Properties"}
       </h2>
       <StatusMenu
         task={task}
@@ -537,8 +464,8 @@ export function PropertiesRail({
         triggerClassName={RAIL_ROW_CLASS}
       />
 
-      <div className="mb-1 mt-3 text-2xs font-semibold text-muted-foreground">
-        Labels
+      <div className="mb-1 mt-3 text-xs font-semibold text-muted-foreground">
+        {language.labels}
       </div>
       <div className="flex flex-wrap items-center gap-1 py-0.5">
         {taskLabels.map((label) => (
@@ -547,16 +474,16 @@ export function PropertiesRail({
         <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
           <button
             type="button"
-            aria-label="Edit labels"
-            className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-muted-foreground hover:border-input hover:text-foreground"
+            aria-label={language.russian ? "Изменить метки" : "Edit labels"}
+            className="inline-flex size-6 items-center justify-center rounded-md bg-secondary text-muted-foreground hover:bg-state-hover hover:text-foreground"
           >
             <Icon name="Plus" className="size-3" />
           </button>
         </LabelsMenu>
       </div>
 
-      <div className="mb-1 mt-3 text-2xs font-semibold text-muted-foreground">
-        Project
+      <div className="mb-1 mt-3 text-xs font-semibold text-muted-foreground">
+        {language.project}
       </div>
       <ProjectMenu
         task={task}
@@ -566,8 +493,8 @@ export function PropertiesRail({
         triggerClassName={RAIL_ROW_CLASS}
       />
 
-      <div className="mb-1 mt-3 text-2xs font-semibold text-muted-foreground">
-        Dispatch target
+      <div className="mb-1 mt-3 text-xs font-semibold text-muted-foreground">
+        {language.russian ? "Проект для запуска" : "Dispatch target"}
       </div>
       {project !== undefined ? (
         <DispatchTargetMenu
@@ -590,28 +517,36 @@ export function PropertiesRail({
         />
       </div>
 
-      <div className="mb-1 mt-3 text-2xs font-semibold text-muted-foreground">
-        Agents
+      <div className="mb-1 mt-3 text-xs font-semibold text-muted-foreground">
+        {language.russian ? "Агенты" : "Agents"}
       </div>
       <div className="flex flex-col gap-1 py-0.5 text-xs">
         {active.length > 0 ? (
           active.map((thread) => (
             <span
               key={thread.id}
-              className="flex items-center gap-1.5 font-medium text-success"
+              className="flex items-center gap-1.5 font-medium text-success-foreground"
             >
               <span
                 aria-hidden
-                className="size-1.5 shrink-0 animate-pulse rounded-full bg-success"
+                className="size-1.5 shrink-0 motion-safe:animate-pulse rounded-full bg-success"
               />
               <span className="truncate">
                 {thread.presetName}{" "}
-                {thread.liveStatus === "starting" ? "starting" : "working"}
+                {thread.liveStatus === "starting"
+                  ? language.russian
+                    ? "запускается"
+                    : "starting"
+                  : language.russian
+                    ? "работает"
+                    : "working"}
               </span>
             </span>
           ))
         ) : (
-          <span className="text-muted-foreground">none active</span>
+          <span className="text-muted-foreground">
+            {language.russian ? "Нет активных агентов" : "none active"}
+          </span>
         )}
       </div>
     </aside>
@@ -619,7 +554,7 @@ export function PropertiesRail({
 }
 
 const CHIP_CLASS =
-  "inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-0.5 text-xs text-foreground hover:border-input";
+  "inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-0.5 text-xs text-foreground hover:bg-state-hover";
 
 export function InlineProperties({
   task,
@@ -636,6 +571,7 @@ export function InlineProperties({
   onError: (message: string) => void;
   className?: string;
 }) {
+  const language = useTaskLanguage();
   const taskLabels = (labels ?? []).filter((label) =>
     task.labelIds.includes(label.id),
   );
@@ -669,8 +605,8 @@ export function InlineProperties({
       <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
         <button
           type="button"
-          aria-label="Edit labels"
-          className="inline-flex items-center rounded-md border border-dashed border-border px-2 py-1 text-muted-foreground hover:border-input hover:text-foreground"
+          aria-label={language.russian ? "Изменить метки" : "Edit labels"}
+          className="inline-flex size-6 items-center justify-center rounded-md bg-secondary text-muted-foreground hover:bg-state-hover hover:text-foreground"
         >
           <Icon name="Plus" className="size-3" />
         </button>

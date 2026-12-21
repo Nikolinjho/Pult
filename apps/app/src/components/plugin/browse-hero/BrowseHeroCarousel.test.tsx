@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "@/lib/i18n";
 import { CREATE_PLUGIN_PROMPT } from "@pult/client-core";
 import {
   BROWSE_ARCHETYPES,
@@ -28,6 +35,186 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 afterEach(() => {
   cleanup();
   openComposer.mockClear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function expectMotion(state: "running" | "paused") {
+  const chips = document.querySelectorAll<HTMLElement>(".pult-hero-chip");
+  expect(chips).toHaveLength(BROWSE_ARCHETYPES.length);
+  for (const chip of chips) expect(chip.style.animationPlayState).toBe(state);
+}
+
+describe("Управление показом примеров", () => {
+  it("останавливает все значки и продолжает показ с оставшегося времени", () => {
+    vi.useFakeTimers();
+    render(<BrowseHeroCarousel />);
+    expectMotion("running");
+    advance(2000);
+    const pause = screen.getByRole("button", { name: "Pause slideshow" });
+    fireEvent.pointerOver(pause);
+    fireEvent.focus(pause);
+    fireEvent.click(pause);
+    fireEvent.pointerOut(pause);
+    fireEvent.blur(pause);
+    advance(10000);
+    expectMotion("paused");
+    expect(screen.getByRole("tabpanel", { name: "Kanban board" })).toBeTruthy();
+    const resume = screen.getByRole("button", { name: "Resume slideshow" });
+    fireEvent.pointerOver(resume);
+    fireEvent.focus(resume);
+    fireEvent.click(resume);
+    expectMotion("running");
+    advance(2999);
+    expect(
+      screen.getByRole("tab", { name: "Kanban board", selected: true }),
+    ).toBeTruthy();
+    advance(1);
+    expect(
+      screen.getByRole("tab", { name: "Live dashboard", selected: true }),
+    ).toBeTruthy();
+    advance(5000);
+    expect(
+      screen.getByRole("tab", { name: "Chief of staff", selected: true }),
+    ).toBeTruthy();
+  });
+
+  it("сохраняет паузу при ручном выборе, смене языка и открытии редактора", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <LanguageContext.Provider value="en">
+        <BrowseHeroCarousel />
+      </LanguageContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pause slideshow" }));
+    const last = screen.getByRole("tab", { name: "Support inbox" });
+    fireEvent.keyDown(screen.getByRole("tab", { selected: true }), {
+      key: "End",
+    });
+    expect(document.activeElement).toBe(last);
+    fireEvent.keyDown(last, { key: "Home" });
+    expect(document.activeElement).toBe(
+      screen.getByRole("tab", { name: "Kanban board" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Video editor" }));
+    expect(screen.getByRole("tabpanel", { name: "Video editor" })).toBeTruthy();
+    rerender(
+      <LanguageContext.Provider value="ru">
+        <BrowseHeroCarousel openRequest={{ nonce: 1 }} />
+      </LanguageContext.Provider>,
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expectMotion("paused");
+    rerender(
+      <LanguageContext.Provider value="ru">
+        <BrowseHeroCarousel openRequest={{ nonce: 2, close: true }} />
+      </LanguageContext.Provider>,
+    );
+    advance(11000);
+    expect(
+      screen.getByRole("button", { name: "Продолжить показ слайдов" }),
+    ).toBeTruthy();
+    const current = screen.getByRole("tab", {
+      name: "Видеоредактор",
+      selected: true,
+    });
+    const panel = screen.getByRole("tabpanel", { name: "Видеоредактор" });
+    expect(current.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(current.id);
+    expect(panel.textContent).toContain("Титры");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Продолжить показ слайдов" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Приостановить показ слайдов" }),
+    ).toBeTruthy();
+    advance(5000);
+    expect(screen.getByRole("tabpanel", { name: "Прототипы" })).toBeTruthy();
+  });
+
+  it("учитывает фокус и наведение независимо", () => {
+    vi.useFakeTimers();
+    render(<BrowseHeroCarousel />);
+    const tab = screen.getByRole("tab", { selected: true });
+    fireEvent.pointerOver(tab);
+    fireEvent.focus(tab);
+    fireEvent.pointerOut(tab);
+    advance(5000);
+    expectMotion("paused");
+    fireEvent.pointerOver(tab);
+    fireEvent.blur(tab);
+    advance(5000);
+    expectMotion("paused");
+    expect(screen.getByRole("tab", { selected: true })).toBe(tab);
+    fireEvent.pointerOut(tab);
+    advance(5000);
+    expect(screen.getByRole("tab", { selected: true })).not.toBe(tab);
+    expectMotion("running");
+  });
+
+  it("при скрытии документа приостанавливает показ и движение значков", () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    render(<BrowseHeroCarousel />);
+    advance(1000);
+    hidden.mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    advance(12000);
+    expectMotion("paused");
+    expect(screen.getByRole("tabpanel", { name: "Kanban board" })).toBeTruthy();
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event("visibilitychange"));
+    expectMotion("running");
+    advance(4000);
+    expect(
+      screen.getByRole("tabpanel", { name: "Live dashboard" }),
+    ).toBeTruthy();
+  });
+
+  it("при уменьшении движения останавливает автопоказ и оставляет ручной выбор", () => {
+    vi.useFakeTimers();
+    const media = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal("matchMedia", () => media);
+    render(<BrowseHeroCarousel />);
+    expectMotion("running");
+    act(() => {
+      media.matches = true;
+      media.dispatchEvent(new Event("change"));
+    });
+    expectMotion("paused");
+    expect(
+      screen.queryByRole("button", { name: "Pause slideshow" }),
+    ).toBeNull();
+    const chosen = screen.getByRole("tab", { name: "Live dashboard" });
+    fireEvent.click(chosen);
+    advance(10000);
+    expect(screen.getByRole("tab", { selected: true })).toBe(chosen);
+    expect(document.querySelector(".pult-hero-progress-fill")).toBeNull();
+  });
+
+  it("при отключённом автопоказе не запускает движение и не рисует вложенные рамки", () => {
+    render(<BrowseHeroCarousel autoplay={false} />);
+    expectMotion("paused");
+    expect(
+      screen.queryByRole("button", { name: "Pause slideshow" }),
+    ).toBeNull();
+    for (const tab of screen.getAllByRole("tab")) {
+      fireEvent.click(tab);
+      const panel = screen.getByRole("tabpanel");
+      expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+      const frame = panel.closest(".border");
+      expect(frame).not.toBeNull();
+      expect(frame?.querySelector(".border, .border-dashed")).toBeNull();
+    }
+  });
 });
 
 describe("BrowseHeroCarousel", () => {
@@ -175,6 +362,23 @@ describe("BrowseHeroCarousel", () => {
 });
 
 describe("BrowseArchetypeCards", () => {
+  it("показывает русские подписи и сохраняет исходные запросы обоих типов", () => {
+    const onCreate = vi.fn();
+    render(
+      <LanguageContext.Provider value="ru">
+        <BrowseArchetypeCards onCreate={onCreate} />
+      </LanguageContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Канбан-доска/ }));
+    expect(onCreate).toHaveBeenLastCalledWith(
+      briefPrompt(BROWSE_ARCHETYPES[0]!),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Панель Сохраняй/ }));
+    expect(onCreate).toHaveBeenLastCalledWith(
+      briefPrompt(UTILITY_EXAMPLES[0]!),
+    );
+  });
+
   it("seeds a use-case card's full prompt through onCreate", () => {
     const onCreate = vi.fn();
     render(

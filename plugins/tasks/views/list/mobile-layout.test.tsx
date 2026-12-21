@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup } from "@testing-library/react";
+import { cleanup, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 import type { Label, Task, TaskThread } from "../../shared/contract.js";
@@ -58,11 +58,12 @@ const workerThread: TaskThread = {
   updatedAt: "2026-07-15T00:00:00.000Z",
 };
 
-function renderList() {
+function renderList(language: "ru" | "en" = "en") {
   return renderSlot(
     app.navPanels[0]!,
     { subPath: PROJECT_ID },
     {
+      uiPreferences: { "appearance.language": language },
       rpc: {
         listProjects: () => ({ projects: [project] }),
         listFolders: () => ({ folders: [] }),
@@ -91,6 +92,22 @@ function renderList() {
 }
 
 describe("responsive list structure", () => {
+  it("показывает статус и число задач, сбрасывает поиск и открывает задачу в русской версии", async () => {
+    const slot = renderList("ru");
+    await slot.findByText("Задачи · 1");
+    expect(slot.getByText("К выполнению")).toBeDefined();
+    const search = slot.getByRole("searchbox", { name: "Поиск задач" });
+    fireEvent.change(search, { target: { value: "000000" } });
+    expect(slot.getByText("Задачи · 0")).toBeDefined();
+    fireEvent.click(slot.getByRole("button", { name: "Сбросить фильтры" }));
+    fireEvent.click(slot.getByRole("button", { name: /^Открыть TSK-1/ }));
+    expect(slot.navigateCalls).toContainEqual({
+      method: "toPluginPanel",
+      path: "tasks",
+      options: { subPath: "task/TSK-1" },
+    });
+  });
+
   it("pins the task count outside the filter-chip scroller so it cannot wrap or scroll away", async () => {
     const slot = renderList();
     const count = await slot.findByText("1 task");

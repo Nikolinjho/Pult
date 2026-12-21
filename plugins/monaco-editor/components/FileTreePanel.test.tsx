@@ -7,7 +7,15 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { FileTreePanel } from "./FileTreePanel";
 
 class NoopResizeObserver {
@@ -26,7 +34,10 @@ afterAll(() => {
   Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const ENTRIES = [
   { path: "src", kind: "directory" as const },
@@ -39,6 +50,8 @@ const ENTRIES = [
 function renderTree(activePath: string, onOpenFile = vi.fn()) {
   render(
     <FileTreePanel
+      ru={false}
+      onRetry={() => {}}
       entries={ENTRIES}
       root="/work/sample"
       isLoading={false}
@@ -74,9 +87,9 @@ describe("FileTreePanel", () => {
       ["notes.md", "1", null],
     ]);
     expect(
-      tree.getByRole("treeitem", { name: "panel.ts" }).getAttribute(
-        "aria-selected",
-      ),
+      tree
+        .getByRole("treeitem", { name: "panel.ts" })
+        .getAttribute("aria-selected"),
     ).toBe("true");
   });
 
@@ -103,10 +116,52 @@ describe("FileTreePanel", () => {
     fireEvent.keyDown(src, { key: "ArrowRight" });
     fireEvent.keyDown(src, { key: "ArrowRight" });
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
-    expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "index.ts",
-    );
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("index.ts");
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
     expect(onOpenFile).toHaveBeenCalledWith("src/index.ts");
   });
+});
+
+it("вызывает меню с клавиатуры и возвращает фокус на исходный файл по Escape", () => {
+  const tree = renderTree("notes.md");
+  const file = tree.getByRole("treeitem", { name: "notes.md" });
+  file.focus();
+  fireEvent.keyDown(file, { key: "F10", shiftKey: true });
+  const first = screen.getByRole("menuitem", { name: "Copy absolute path" });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(first, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(
+    screen.getByRole("menuitem", { name: "Copy filename" }),
+  );
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(file);
+});
+
+it("сохраняет новую высоту панели с первого нажатия стрелки", () => {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+  const save = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {});
+  renderTree("notes.md");
+  const handle = screen.getByRole("separator");
+  const before = Number(handle.getAttribute("aria-valuenow"));
+  fireEvent.keyDown(handle, { key: "ArrowDown" });
+  expect(handle.getAttribute("aria-valuenow")).toBe(String(before + 24));
+  expect(save).toHaveBeenLastCalledWith(
+    expect.any(String),
+    String(before + 24),
+  );
+});
+
+it("сворачивает найденную папку, сохраняя исходную глубину дерева после сброса фильтра", () => {
+  const tree = renderTree("notes.md");
+  const input = screen.getByRole("textbox", { name: "Filter files" });
+  fireEvent.change(input, { target: { value: "panel" } });
+  expect(tree.getByText("panel.ts")).toBeTruthy();
+  fireEvent.click(tree.getByText("widgets"));
+  expect(tree.queryByText("panel.ts")).toBeNull();
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(tree.queryByText("widgets")).toBeNull();
+  expect(tree.getByText("notes.md")).toBeTruthy();
 });

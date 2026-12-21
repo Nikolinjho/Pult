@@ -198,6 +198,101 @@ describe("Настройки уведомлений устройства", () =>
     );
   });
 
+  it.each([
+    [
+      "ru",
+      "Ждём подключения",
+      "Отправить тестовое уведомление",
+      "Проверь подключение",
+      "Тест отправлен",
+    ],
+    [
+      "en",
+      "Waiting for the server",
+      "Send test notification",
+      "Check your connection",
+      "Test sent",
+    ],
+  ] as const)(
+    "отличает переподключение от ошибки отправки и сбрасывает ошибку после повтора (%s)",
+    async (language, waiting, test, error, sent) => {
+      vi.stubGlobal("Notification", { permission: "granted" });
+      vi.stubGlobal("isSecureContext", true);
+      let fail = true;
+      const view = renderSlot(
+        app.settingsSections[0]!,
+        {},
+        {
+          uiPreferences: { "appearance.language": language },
+          realtimeConnectionState: "reconnecting",
+          settings: { webEnabled: true },
+          rpc: {
+            "notifications.test": () => {
+              if (fail) throw new Error("offline");
+              return { ok: true };
+            },
+          },
+        },
+      );
+      expect(view.getByText(waiting, { exact: false })).toBeTruthy();
+      await view.behavior.setRealtimeConnectionState("connected");
+      expect(view.queryByText(waiting, { exact: false })).toBeNull();
+      const button = view.getByRole("button", { name: test });
+      fireEvent.click(button);
+      expect((await view.findByRole("alert")).textContent).toContain(error);
+      fail = false;
+      fireEvent.click(button);
+      await view.findByText(sent, { exact: false });
+      expect(view.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("не выдаёт недоступные настройки за отключённый канал", () => {
+    const view = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        uiPreferences: { "appearance.language": "ru" },
+      },
+    );
+    expect(view.getByRole("alert").textContent).toContain(
+      "Настройки уведомлений недоступны",
+    );
+    expect(view.queryByRole("button")).toBeNull();
+    expect(view.queryByText(/Включи/)).toBeNull();
+  });
+
+  it("сообщает об ошибке запроса и обновляет разрешение после возврата в окно", async () => {
+    const permission = {
+      permission: "default",
+      requestPermission: vi.fn().mockRejectedValue(new Error("denied")),
+    };
+    vi.stubGlobal("Notification", permission);
+    vi.stubGlobal("isSecureContext", true);
+    const view = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        settings: { webEnabled: true },
+      },
+    );
+    fireEvent.click(
+      view.getByRole("button", { name: "Разрешить уведомления" }),
+    );
+    expect((await view.findByRole("alert")).textContent).toContain(
+      "Не удалось запросить разрешение",
+    );
+    permission.permission = "denied";
+    fireEvent.focus(window);
+    expect(view.getByRole("status").textContent).toContain(
+      "Уведомления заблокированы",
+    );
+    expect(view.queryByRole("alert")).toBeNull();
+    expect(view.queryByRole("button")).toBeNull();
+    expect(permission.requestPermission).toHaveBeenCalledOnce();
+  });
+
   it("объясняет запрет без повторного запроса", async () => {
     const requestPermission = vi.fn();
     vi.stubGlobal("Notification", { permission: "denied", requestPermission });
@@ -275,6 +370,7 @@ function Probe({
 function renderNotifications(
   stored: Record<string, ThreadNotificationInputs>,
   threadIds: readonly string[],
+  options: { ru?: boolean; offline?: () => boolean } = {},
 ) {
   let itemFor: ItemFor | null = null;
   let bulkItemFor: BulkItemFor | null = null;
@@ -296,8 +392,10 @@ function renderNotifications(
           pushNotificationsRpcContract["threadNotifications.set"],
       },
       settings: { defaultLevel: "all", childLevel: "input-only" },
+      uiPreferences: { "appearance.language": options.ru ? "ru" : "en" },
       rpc: {
         "threadNotifications.keyed": async (input) => {
+          if (options.offline?.()) throw new Error("offline");
           const threads = Object.fromEntries(
             listInput
               .parse(input)
@@ -352,6 +450,37 @@ function renderNotifications(
 }
 
 describe("Действие с уведомлениями треда", () => {
+  it("не выдаёт настройку по умолчанию за сохранённую при загрузке и ошибке", async () => {
+    let offline = true;
+    const { item, summary, bulkItem } = renderNotifications(
+      { thr_top: { own: "muted", ancestorCap: null } },
+      ["thr_top"],
+      { ru: true, offline: () => offline },
+    );
+    expect(summary()).toMatchObject({
+      detail: "Загрузка…",
+      icon: "BellDot",
+      selected: null,
+    });
+    await waitFor(() =>
+      expect(summary()?.detail).toBe("Уведомления недоступны"),
+    );
+    expect(item()?.choices?.items).toEqual([
+      { id: "retry", label: "Повторить" },
+    ]);
+    expect(bulkItem([{ id: "thr_top" }])?.icon).toBe("BellDot");
+    offline = false;
+    await act(() => item()!.run({ value: "retry", requestRename: () => {} }));
+    await waitFor(() =>
+      expect(summary()).toMatchObject({
+        detail: "Выключены",
+        icon: "push-notifications/off",
+        selected: "muted",
+      }),
+    );
+    expect(item()?.choices?.items.some(({ id }) => id === "retry")).toBe(false);
+  });
+
   it("показывает уровень выборки и применяет выбор ко всем активным тредам", async () => {
     const { bulkItem, stored } = renderNotifications(
       {

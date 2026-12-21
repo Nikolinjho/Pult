@@ -136,14 +136,14 @@ describe("AppToastContent", () => {
       const line = container.querySelector("[data-toast-countdown]");
       expect(line).not.toBeNull();
       const undo = screen.getByRole("button", { name: "Undo" });
-      act(() => vi.advanceTimersByTime(5_000));
+      await act(() => vi.advanceTimersByTime(5_000));
       act(() => undo.focus());
-      act(() => vi.advanceTimersByTime(7_000));
+      await act(() => vi.advanceTimersByTime(7_000));
       expect(onDismiss).not.toHaveBeenCalled();
       await act(async () => undo.blur());
-      act(() => vi.advanceTimersByTime(1_999));
+      await act(() => vi.advanceTimersByTime(1_999));
       expect(onDismiss).not.toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(1));
+      await act(() => vi.advanceTimersByTime(1));
       expect(onDismiss).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
@@ -168,9 +168,9 @@ describe("AppToastContent", () => {
       const undo = screen.getByRole("button", { name: "Undo" });
       act(() => undo.focus());
       expect(undo.textContent).toContain("3s");
-      act(() => vi.advanceTimersByTime(1500));
+      await act(() => vi.advanceTimersByTime(1500));
       expect(undo.textContent).toContain("1s");
-      act(() => vi.advanceTimersByTime(1000));
+      await act(() => vi.advanceTimersByTime(1000));
       expect(onDismiss).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();

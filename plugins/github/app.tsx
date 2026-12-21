@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   definePluginApp,
+  experimental_useUiPreference as useUiPreference,
   Markdown,
   experimental_Diff as Diff,
   experimental_FileLink as FileLink,
@@ -26,7 +36,7 @@ import {
 } from "./app-logic.js";
 import type { githubRpcContract } from "./server.js";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import {
@@ -48,9 +58,16 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  TreeItem,
+  TreeView,
+  treeLevelTextClass,
+} from "@/components/ui/tree-view";
+import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "./components/empty-state.js";
-import { isNonImeKey } from "@/lib/ime-keyboard";
+import { isImeComposing, isNonImeKey } from "@/lib/ime-keyboard";
 
 type IssueDetail = PluginRpcResult<
   (typeof githubRpcContract)["getIssue"]
@@ -68,17 +85,50 @@ type LinksMap = PluginRpcResult<
 >["links"];
 type ThreadLink = LinksMap[string][number];
 
+const Russian = createContext(false);
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, ru: boolean) {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return "";
   const seconds = Math.max(0, (Date.now() - then) / 1000);
-  if (seconds < 3600) return `${Math.max(1, Math.floor(seconds / 60))}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 3600)
+    return `${Math.max(1, Math.floor(seconds / 60))}${ru ? " мин назад" : "m ago"}`;
+  if (seconds < 86400)
+    return `${Math.floor(seconds / 3600)}${ru ? " ч назад" : "h ago"}`;
+  return `${Math.floor(seconds / 86400)}${ru ? " дн назад" : "d ago"}`;
+}
+
+function RequestError({
+  message,
+  onRetry,
+  onBack,
+}: {
+  message: string;
+  onRetry: () => void;
+  onBack?: () => void;
+}) {
+  const ru = useContext(Russian);
+  return (
+    <div className="flex flex-col items-center gap-3 p-4">
+      <p className="text-sm wrap-anywhere text-destructive-text" role="alert">
+        {message}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {onBack ? (
+          <Button size="sm" variant="ghost" onClick={onBack}>
+            {ru ? "Назад" : "Back"}
+          </Button>
+        ) : null}
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          {ru ? "Повторить" : "Retry"}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 const PANEL_PATH = "github";
@@ -96,6 +146,7 @@ function useSubPathRoute(subPath: string): [Route, (route: Route) => void] {
 }
 
 function useItems(kind: "issue" | "pr"): {
+  refetch: () => void;
   items: Item[] | null;
   error: string | null;
 } {
@@ -117,7 +168,7 @@ function useItems(kind: "issue" | "pr"): {
     refetch();
   }, [refetch]);
   useRealtime("data-changed", refetch);
-  return state;
+  return { ...state, refetch };
 }
 
 function useLinks(): LinksMap {
@@ -219,7 +270,7 @@ function ChevronDownIcon() {
   );
 }
 
-function RefreshIcon({ className }: { className?: string }) {
+function RefreshIcon() {
   return (
     <svg
       width="14"
@@ -230,7 +281,6 @@ function RefreshIcon({ className }: { className?: string }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
       aria-hidden="true"
     >
       <path d="M21 12a9 9 0 0 0-15.2-6.5L3 8" />
@@ -242,10 +292,20 @@ function RefreshIcon({ className }: { className?: string }) {
 }
 
 function stateDotClass(kind: "issue" | "pr", state: string): string {
-  if (state === "OPEN") return "bg-green-500";
-  if (kind === "pr" && state === "MERGED") return "bg-purple-500";
-  if (kind === "pr") return "bg-red-500";
-  return "bg-purple-500";
+  if (state === "OPEN") return "bg-success";
+  if (state === "DRAFT") return "bg-muted-foreground";
+  if (state === "MERGED" || kind === "issue") return "bg-pr-merged";
+  return "bg-destructive";
+}
+
+function stateLabel(kind: "issue" | "pr", state: string, ru: boolean) {
+  if (ru) {
+    if (state === "OPEN") return kind === "pr" ? "Открыт" : "Открыта";
+    if (state === "CLOSED") return kind === "pr" ? "Закрыт" : "Закрыта";
+    if (state === "MERGED") return "Влит";
+    if (state === "DRAFT") return "Черновик";
+  }
+  return state.toLowerCase();
 }
 
 function StateDot({ kind, state }: { kind: "issue" | "pr"; state: string }) {
@@ -257,32 +317,42 @@ function StateDot({ kind, state }: { kind: "issue" | "pr"; state: string }) {
 }
 
 function StateBadge({ kind, state }: { kind: "issue" | "pr"; state: string }) {
+  const ru = useContext(Russian);
   return (
-    <Badge variant="outline" className="gap-1.5 font-normal">
+    <Badge variant="secondary" className="gap-1.5 font-normal">
       <StateDot kind={kind} state={state} />
-      {state.toLowerCase()}
+      {stateLabel(kind, state, ru)}
     </Badge>
   );
 }
 
 function ThreadPills({ links }: { links: ThreadLink[] | undefined }) {
+  const ru = useContext(Russian);
   const navigate = usePultNavigate();
   if (links === undefined || links.length === 0) return null;
   return (
-    <span className="flex shrink-0 items-center gap-1">
+    <span className="flex min-w-0 flex-wrap items-center gap-1">
       {links.map((link, index) => (
-        <Badge
+        <button
+          type="button"
           key={link.threadId}
-          title={`Open Pult thread ${link.threadId}`}
+          title={
+            ru
+              ? `Открыть тред ${link.threadId}`
+              : `Open Pult thread ${link.threadId}`
+          }
           onClick={(event) => {
             event.stopPropagation();
             navigate.toThread(link.threadId);
           }}
-          variant="secondary"
-          className="cursor-pointer whitespace-nowrap hover:bg-accent"
+          className={cn(
+            badgeVariants({ variant: "secondary" }),
+            "relative min-h-6 cursor-pointer whitespace-nowrap hover:bg-state-hover",
+          )}
         >
-          ⚡ agent{links.length > 1 ? ` ${index + 1}` : ""}
-        </Badge>
+          ⚡ {ru ? "агент" : "agent"}
+          {links.length > 1 ? ` ${index + 1}` : ""}
+        </button>
       ))}
     </span>
   );
@@ -302,7 +372,7 @@ function LabelChips({
         <Badge
           key={label}
           variant="secondary"
-          className="font-normal text-muted-foreground"
+          className="min-w-0 font-normal wrap-anywhere text-muted-foreground"
         >
           {label}
         </Badge>
@@ -312,6 +382,7 @@ function LabelChips({
 }
 
 function useIssueMutations() {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const setIssueState = useCallback(
     (repo: string, number: number, state: "open" | "closed") =>
@@ -319,10 +390,16 @@ function useIssueMutations() {
         .call("setIssueState", { repo, number, state })
         .then(() =>
           toast.success(
-            state === "closed" ? `#${number} closed` : `#${number} reopened`,
+            ru
+              ? state === "closed"
+                ? `Задача #${number} закрыта`
+                : `Задача #${number} снова открыта`
+              : state === "closed"
+                ? `#${number} closed`
+                : `#${number} reopened`,
           ),
         ),
-    [rpc],
+    [rpc, ru],
   );
   const setAssignees = useCallback(
     (repo: string, number: number, assignees: string[]) =>
@@ -357,6 +434,8 @@ function FilterBar({
   repos: RepoInfo[];
   kind: "issue" | "pr";
 }) {
+  const ru = useContext(Russian);
+  const listId = useId();
   const viewer = useViewer();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -382,10 +461,25 @@ function FilterBar({
   const tokenStart = upToCaret.lastIndexOf(" ") + 1;
   const token = upToCaret.slice(tokenStart);
   const suggestions = useMemo(
-    () => buildSuggestions(token, vocab, kind, viewer).slice(0, 8),
-    [token, vocab, kind, viewer],
+    () => buildSuggestions(token, vocab, kind, viewer, ru).slice(0, 8),
+    [token, vocab, kind, viewer, ru],
   );
   const active = Math.min(highlight, Math.max(0, suggestions.length - 1));
+
+  const expanded = open && suggestions.length > 0;
+  const activeId = expanded ? `${listId}-${active}` : undefined;
+  const label =
+    kind === "pr"
+      ? ru
+        ? "Фильтр PR"
+        : "Filter pull requests"
+      : ru
+        ? "Фильтр задач"
+        : "Filter issues";
+  useEffect(() => {
+    if (activeId)
+      document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId]);
 
   const syncCaret = () =>
     setCaret(inputRef.current?.selectionStart ?? value.length);
@@ -398,18 +492,29 @@ function FilterBar({
     setCaret(position);
     setHighlight(0);
     requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(position, position);
+      if (document.activeElement === inputRef.current) {
+        inputRef.current?.setSelectionRange(position, position);
+      }
     });
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (isNonImeKey(event, "Escape")) {
+    if (isImeComposing(event)) return;
+    if (isNonImeKey(event, "Escape") && expanded) {
+      event.preventDefault();
+      event.stopPropagation();
       setOpen(false);
       return;
     }
-    if (!open || suggestions.length === 0) {
-      if (event.key === "ArrowDown") setOpen(true);
+    if (!expanded) {
+      if (
+        suggestions.length &&
+        (event.key === "ArrowDown" || event.key === "ArrowUp")
+      ) {
+        event.preventDefault();
+        setHighlight(event.key === "ArrowDown" ? 0 : suggestions.length - 1);
+        setOpen(true);
+      }
       return;
     }
     if (event.key === "ArrowDown") {
@@ -418,7 +523,7 @@ function FilterBar({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setHighlight((active - 1 + suggestions.length) % suggestions.length);
-    } else if (isNonImeKey(event, "Enter") || event.key === "Tab") {
+    } else if (isNonImeKey(event, "Enter")) {
       event.preventDefault();
       accept(suggestions[active]);
     }
@@ -426,8 +531,14 @@ function FilterBar({
 
   return (
     <div className="relative">
-      <input
+      <Input
         ref={inputRef}
+        role="combobox"
+        aria-label={label}
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
+        aria-activedescendant={activeId}
         value={value}
         onChange={(event) => {
           onChange(event.target.value);
@@ -439,53 +550,66 @@ function FilterBar({
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        placeholder="Filter — is:open assignee:@me label:bug, or plain text"
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        placeholder={
+          ru
+            ? "Фильтр по тексту или is:open assignee:@me label:bug"
+            : "Filter by text or is:open assignee:@me label:bug"
+        }
+        className="h-9 pr-9"
         spellCheck={false}
         autoComplete="off"
       />
       {value.length > 0 ? (
         <button
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-          onMouseDown={(event) => {
-            event.preventDefault();
+          type="button"
+          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+          onClick={() => {
             onChange("");
             setCaret(0);
+            setHighlight(0);
             inputRef.current?.focus();
           }}
-          aria-label="Clear filter"
+          aria-label={ru ? "Очистить фильтр" : "Clear filter"}
         >
-          ✕
+          <Icon name="X" className="size-4" aria-hidden />
         </button>
       ) : null}
-      {open && suggestions.length > 0 ? (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-popover py-1 shadow-md">
+      {expanded ? (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover py-1 shadow-md"
+        >
           {suggestions.map((suggestion, index) => (
-            <button
+            <div
               key={suggestion.insert}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === active}
+              className={`flex w-full cursor-pointer flex-wrap items-center gap-2 px-3 py-1.5 text-left text-sm ${
                 index === active
                   ? "bg-accent text-accent-foreground"
                   : "text-popover-foreground"
               }`}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                accept(suggestion);
-              }}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => accept(suggestion)}
               onMouseEnter={() => setHighlight(index)}
             >
               {suggestion.icon !== undefined ? (
-                <FilterSuggestionIcon icon={suggestion.icon} />
+                <span aria-hidden>
+                  <FilterSuggestionIcon icon={suggestion.icon} />
+                </span>
               ) : null}
-              <span className="min-w-0 truncate font-medium">
+              <span className="min-w-0 font-medium wrap-anywhere">
                 {suggestion.label}
               </span>
               {suggestion.hint !== undefined ? (
-                <span className="ml-auto shrink-0 pl-4 text-xs text-muted-foreground">
+                <span className="ml-auto min-w-0 text-xs text-muted-foreground">
                   {suggestion.hint}
                 </span>
               ) : null}
-            </button>
+            </div>
           ))}
         </div>
       ) : null}
@@ -495,16 +619,16 @@ function FilterBar({
 
 const COL = {
   id: "shrink-0 @[48rem]:w-12",
-  assignee: "shrink-0 @[48rem]:w-20",
+  assignee: "shrink-0 @[48rem]:w-24",
   status: "shrink-0 @[48rem]:w-24",
-  updated: "hidden w-14 shrink-0 text-right @[48rem]:block",
+  updated: "hidden w-20 shrink-0 text-right tabular-nums @[48rem]:block",
   actions:
-    "ml-auto flex shrink-0 items-center justify-end gap-1 @[48rem]:ml-0 @[48rem]:w-24",
+    "ml-auto flex shrink-0 items-center justify-end gap-1 @[48rem]:ml-0 @[48rem]:w-28",
 } as const;
 
 function AssigneeCell({ assignees }: { assignees: string[] }) {
   if (assignees.length === 0) {
-    return <span className="text-muted-foreground/50">—</span>;
+    return <span className="text-muted-foreground">—</span>;
   }
   return (
     <span
@@ -524,6 +648,7 @@ function AssigneeCell({ assignees }: { assignees: string[] }) {
 }
 
 function StatusCell({ item }: { item: Item }) {
+  const ru = useContext(Russian);
   const { setIssueState } = useIssueMutations();
   const [pending, setPending] = useState(false);
   if (item.kind === "pr") {
@@ -544,22 +669,26 @@ function StatusCell({ item }: { item: Item }) {
           variant="ghost"
           className="h-7 gap-1.5 px-2 text-xs font-normal"
           onClick={(event) => event.stopPropagation()}
-          aria-label={`Change issue #${item.number} state, currently ${item.state.toLowerCase()}`}
+          aria-label={
+            ru
+              ? `Изменить статус задачи #${item.number}, сейчас ${stateLabel(item.kind, item.state, ru)}`
+              : `Change issue #${item.number} state, currently ${item.state.toLowerCase()}`
+          }
           aria-busy={pending}
         >
           <StateDot kind="issue" state={item.state} />
-          <span>{pending ? "…" : item.state.toLowerCase()}</span>
+          <span>{pending ? "…" : stateLabel(item.kind, item.state, ru)}</span>
           <ChevronDownIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem onSelect={() => change("open")}>
           <StateDot kind="issue" state="OPEN" />
-          Open
+          {ru ? "Открыта" : "Open"}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => change("closed")}>
           <StateDot kind="issue" state="CLOSED" />
-          Closed
+          {ru ? "Закрыта" : "Closed"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -567,6 +696,7 @@ function StatusCell({ item }: { item: Item }) {
 }
 
 function RowMenu({ item }: { item: Item }) {
+  const ru = useContext(Russian);
   const navigate = usePultNavigate();
   const viewer = useViewer();
   const { setIssueState, setAssignees } = useIssueMutations();
@@ -580,9 +710,13 @@ function RowMenu({ item }: { item: Item }) {
     setAssignees(item.repo, item.number, next)
       .then(() =>
         toast.success(
-          assignedToMe
-            ? `Unassigned from #${item.number}`
-            : `Assigned to #${item.number}`,
+          ru
+            ? assignedToMe
+              ? `Задача #${item.number} снята с тебя`
+              : `Задача #${item.number} назначена тебе`
+            : assignedToMe
+              ? `Unassigned from #${item.number}`
+              : `Assigned to #${item.number}`,
         ),
       )
       .catch((error: unknown) => toast.error(errorText(error)));
@@ -593,17 +727,28 @@ function RowMenu({ item }: { item: Item }) {
       <DropdownMenuTrigger asChild>
         <Button
           size="icon"
+          aria-label={
+            ru
+              ? `Действия с ${item.repo} #${item.number}`
+              : `Actions for ${item.repo} #${item.number}`
+          }
           variant="ghost"
           className="size-7 text-muted-foreground"
           onClick={(event) => event.stopPropagation()}
         >
-          ⋮
+          <Icon name="MoreHorizontal" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {item.kind === "issue" && viewer !== null ? (
           <DropdownMenuItem onSelect={toggleSelfAssign}>
-            {assignedToMe ? "Unassign me" : "Assign to me"}
+            {ru
+              ? assignedToMe
+                ? "Снять с меня"
+                : "Назначить мне"
+              : assignedToMe
+                ? "Unassign me"
+                : "Assign to me"}
           </DropdownMenuItem>
         ) : null}
         {item.kind === "issue" ? (
@@ -616,7 +761,13 @@ function RowMenu({ item }: { item: Item }) {
               ).catch((error: unknown) => toast.error(errorText(error)));
             }}
           >
-            {item.state === "OPEN" ? "Close issue" : "Reopen issue"}
+            {ru
+              ? item.state === "OPEN"
+                ? "Закрыть задачу"
+                : "Открыть заново"
+              : item.state === "OPEN"
+                ? "Close issue"
+                : "Reopen issue"}
           </DropdownMenuItem>
         ) : null}
         {item.kind === "issue" ? <DropdownMenuSeparator /> : null}
@@ -625,19 +776,25 @@ function RowMenu({ item }: { item: Item }) {
             navigate.openUrl(item.url);
           }}
         >
-          Open on GitHub ↗
+          {ru ? "Открыть на GitHub ↗" : "Open on GitHub ↗"}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
             void experimental_copyToClipboard({ text: item.url }).then(
               (copied) => {
-                if (copied) toast.success("Link copied");
-                else toast.error("Could not copy the link");
+                if (copied)
+                  toast.success(ru ? "Ссылка скопирована" : "Link copied");
+                else
+                  toast.error(
+                    ru
+                      ? "Не удалось скопировать ссылку. Открой страницу на GitHub и скопируй адрес."
+                      : "Could not copy the link. Open the page on GitHub and copy the address.",
+                  );
               },
             );
           }}
         >
-          Copy link
+          {ru ? "Скопировать ссылку" : "Copy link"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -653,24 +810,32 @@ function ItemRow({
   links: ThreadLink[] | undefined;
   onOpen: () => void;
 }) {
+  const ru = useContext(Russian);
   const { spawn, spawningKey } = useSpawn();
   const busy = spawningKey === `${item.repo}#${item.number}`;
   return (
-    <div
-      className="grid cursor-pointer grid-cols-1 gap-y-2 px-3 py-3 hover:bg-accent/50 @[48rem]:flex @[48rem]:items-center @[48rem]:gap-3 @[48rem]:py-2"
-      onClick={onOpen}
-    >
+    <div className="relative grid grid-cols-1 gap-y-2 px-3 py-3 hover:bg-accent/50 @[48rem]:flex @[48rem]:items-center @[48rem]:gap-3 @[48rem]:py-2">
       <span className="flex min-w-0 flex-col items-start gap-1.5 @[48rem]:order-2 @[48rem]:flex-1 @[48rem]:flex-row @[48rem]:items-center @[48rem]:gap-2">
-        <span className="min-w-0 flex-1 line-clamp-3 text-sm font-medium leading-snug text-foreground @[48rem]:line-clamp-1 @[48rem]:leading-normal">
-          {item.title}
-        </span>
+        <button
+          type="button"
+          className="min-w-0 max-w-full cursor-pointer text-left after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring @[48rem]:flex-1"
+          aria-label={`${item.title} · ${item.repo} #${item.number}`}
+          onClick={onOpen}
+        >
+          <span className="line-clamp-3 text-sm font-medium wrap-anywhere text-foreground @[48rem]:line-clamp-1">
+            {item.title}
+          </span>
+          <span className="block text-xs wrap-anywhere text-muted-foreground">
+            {item.repo}
+          </span>
+        </button>
         <LabelChips
           labels={item.labels}
-          className="hidden shrink-0 @[60rem]:flex"
+          className="hidden min-w-0 max-w-1/3 flex-wrap @[60rem]:flex"
         />
         <ThreadPills links={links} />
       </span>
-      <span className="flex min-w-0 items-center gap-2 @[48rem]:contents">
+      <span className="flex min-w-0 flex-wrap items-center gap-2 @[48rem]:contents">
         <span
           className={`${COL.id} font-mono text-xs text-muted-foreground @[48rem]:order-1`}
         >
@@ -681,15 +846,17 @@ function ItemRow({
         >
           <AssigneeCell assignees={item.assignees} />
         </span>
-        <span className={`${COL.status} @[48rem]:order-4`}>
+        <span
+          className={`${COL.status} ${item.kind === "issue" ? "relative" : ""} @[48rem]:order-4`}
+        >
           <StatusCell item={item} />
         </span>
         <span
           className={`${COL.updated} text-xs text-muted-foreground @[48rem]:order-5`}
         >
-          {relativeTime(item.updatedAt)}
+          {relativeTime(item.updatedAt, ru)}
         </span>
-        <span className={`${COL.actions} @[48rem]:order-6`}>
+        <span className={`relative ${COL.actions} @[48rem]:order-6`}>
           <Button
             size="sm"
             variant="outline"
@@ -704,7 +871,15 @@ function ItemRow({
               );
             }}
           >
-            {busy ? "…" : item.kind === "issue" ? "Start" : "Review"}
+            {busy
+              ? "…"
+              : item.kind === "issue"
+                ? ru
+                  ? "Начать"
+                  : "Start"
+                : ru
+                  ? "Ревью"
+                  : "Review"}
           </Button>
           <RowMenu item={item} />
         </span>
@@ -764,28 +939,39 @@ function ItemsTable({
   items,
   error,
   hasFilter,
+  onRetry,
   onOpenItem,
 }: {
   kind: "issue" | "pr";
   items: Item[] | null;
   error: string | null;
   hasFilter: boolean;
+  onRetry: () => void;
   onOpenItem: (repo: string, number: number) => void;
 }) {
+  const ru = useContext(Russian);
   const links = useLinks();
 
   let body: React.ReactNode;
   if (error !== null) {
-    body = <EmptyState message={error} />;
+    body = <RequestError message={error} onRetry={onRetry} />;
   } else if (items === null) {
     body = <TableSkeleton />;
   } else if (items.length === 0) {
     body = (
       <EmptyState
         message={
-          hasFilter
-            ? `No ${kind === "issue" ? "issues" : "pull requests"} match this filter.`
-            : `No ${kind === "issue" ? "issues" : "pull requests"} in the tracked repos.`
+          ru
+            ? hasFilter
+              ? kind === "issue"
+                ? "Нет задач по этому фильтру. Измени или очисти фильтр."
+                : "Нет PR по этому фильтру. Измени или очисти фильтр."
+              : kind === "issue"
+                ? "В отслеживаемых репозиториях нет задач."
+                : "В отслеживаемых репозиториях нет PR."
+            : hasFilter
+              ? `No ${kind === "issue" ? "issues" : "pull requests"} match. Change or clear the filter.`
+              : `No ${kind === "issue" ? "issues" : "pull requests"} in the tracked repos.`
         }
       />
     );
@@ -805,13 +991,13 @@ function ItemsTable({
   }
 
   return (
-    <div className="@container overflow-hidden rounded-lg border border-border bg-card">
-      <div className="hidden items-center gap-3 border-b border-border bg-muted/50 px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground @[48rem]:flex">
+    <div className="@container overflow-hidden rounded-lg bg-card">
+      <div className="hidden items-center gap-3 border-b border-border bg-muted/50 px-3 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground @[48rem]:flex">
         <span className={COL.id}>ID</span>
-        <span className="min-w-0 flex-1">Title</span>
-        <span className={COL.assignee}>Assignee</span>
-        <span className={COL.status}>Status</span>
-        <span className={COL.updated}>Updated</span>
+        <span className="min-w-0 flex-1">{ru ? "Заголовок" : "Title"}</span>
+        <span className={COL.assignee}>{ru ? "Исполнитель" : "Assignee"}</span>
+        <span className={COL.status}>{ru ? "Статус" : "Status"}</span>
+        <span className={COL.updated}>{ru ? "Обновлено" : "Updated"}</span>
         <span className={COL.actions} />
       </div>
       {body}
@@ -821,7 +1007,7 @@ function ItemsTable({
 
 function SidebarHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
       {children}
     </h3>
   );
@@ -836,6 +1022,7 @@ function AssigneePicker({
   assignees: string[];
   onToggle: (login: string, assigned: boolean) => void;
 }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const viewer = useViewer();
   const [users, setUsers] = useState<string[] | null>(null);
@@ -843,6 +1030,7 @@ function AssigneePicker({
 
   const load = useCallback(() => {
     if (users !== null) return;
+    setLoadError(null);
     rpc.call("assignableUsers", { repo }).then(
       (result) => setUsers(result.users),
       (error: unknown) => setLoadError(errorText(error)),
@@ -860,22 +1048,36 @@ function AssigneePicker({
         <Button
           size="sm"
           variant="ghost"
+          aria-label={ru ? "Изменить исполнителей" : "Edit assignees"}
           className="h-6 px-2 text-xs text-muted-foreground"
         >
-          Edit
+          {ru ? "Изменить" : "Edit"}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="max-h-72 w-56 overflow-y-auto"
+        className="max-h-72 w-56 overflow-y-auto overscroll-contain"
       >
-        <DropdownMenuLabel>Assignees</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {ru ? "Исполнители" : "Assignees"}
+        </DropdownMenuLabel>
         {loadError !== null ? (
-          <DropdownMenuItem disabled>{loadError}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              load();
+            }}
+          >
+            {ru ? "Повторить" : "Retry"} · {loadError}
+          </DropdownMenuItem>
         ) : ordered === null ? (
-          <DropdownMenuItem disabled>Loading…</DropdownMenuItem>
+          <DropdownMenuItem disabled>
+            {ru ? "Загрузка…" : "Loading…"}
+          </DropdownMenuItem>
         ) : ordered.length === 0 ? (
-          <DropdownMenuItem disabled>No assignable users</DropdownMenuItem>
+          <DropdownMenuItem disabled>
+            {ru ? "Нет доступных исполнителей" : "No assignable users"}
+          </DropdownMenuItem>
         ) : (
           ordered.map((login) => (
             <DropdownMenuCheckboxItem
@@ -886,9 +1088,9 @@ function AssigneePicker({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Avatar login={login} size="size-4" />
-                <span className="truncate">
+                <span className="min-w-0 wrap-anywhere">
                   {login}
-                  {login === viewer ? " (you)" : ""}
+                  {login === viewer ? (ru ? " (ты)" : " (you)") : ""}
                 </span>
               </span>
             </DropdownMenuCheckboxItem>
@@ -908,12 +1110,14 @@ function LabelPicker({
   labels: string[];
   onToggle: (label: string, enabled: boolean) => void;
 }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const [available, setAvailable] = useState<string[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (available !== null) return;
+    setLoadError(null);
     rpc.call("repositoryLabels", { repo }).then(
       (result) => setAvailable(result.labels),
       (error: unknown) => setLoadError(errorText(error)),
@@ -933,22 +1137,34 @@ function LabelPicker({
         <Button
           size="sm"
           variant="ghost"
+          aria-label={ru ? "Изменить метки" : "Edit labels"}
           className="h-6 px-2 text-xs text-muted-foreground"
         >
-          Edit
+          {ru ? "Изменить" : "Edit"}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="max-h-72 w-56 overflow-y-auto"
+        className="max-h-72 w-56 overflow-y-auto overscroll-contain"
       >
-        <DropdownMenuLabel>Labels</DropdownMenuLabel>
+        <DropdownMenuLabel>{ru ? "Метки" : "Labels"}</DropdownMenuLabel>
         {loadError !== null ? (
-          <DropdownMenuItem disabled>{loadError}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              load();
+            }}
+          >
+            {ru ? "Повторить" : "Retry"} · {loadError}
+          </DropdownMenuItem>
         ) : ordered === null ? (
-          <DropdownMenuItem disabled>Loading…</DropdownMenuItem>
+          <DropdownMenuItem disabled>
+            {ru ? "Загрузка…" : "Loading…"}
+          </DropdownMenuItem>
         ) : ordered.length === 0 ? (
-          <DropdownMenuItem disabled>No labels in repo</DropdownMenuItem>
+          <DropdownMenuItem disabled>
+            {ru ? "В репозитории нет меток" : "No labels in repo"}
+          </DropdownMenuItem>
         ) : (
           ordered.map((label) => (
             <DropdownMenuCheckboxItem
@@ -957,7 +1173,7 @@ function LabelPicker({
               onCheckedChange={(checked) => onToggle(label, checked === true)}
               onSelect={(event) => event.preventDefault()}
             >
-              <span className="min-w-0 truncate">{label}</span>
+              <span className="min-w-0 wrap-anywhere">{label}</span>
             </DropdownMenuCheckboxItem>
           ))
         )}
@@ -975,6 +1191,7 @@ function IssueDetailView({
   number: number;
   onBack: () => void;
 }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const links = useLinks();
   const { spawn, spawningKey } = useSpawn();
@@ -994,7 +1211,6 @@ function IssueDetailView({
     );
   }, [rpc, repo, number]);
   useEffect(() => {
-    setDetail(null);
     load();
   }, [load]);
 
@@ -1015,38 +1231,32 @@ function IssueDetailView({
 
   const toggleAssignee = useCallback(
     (login: string, assigned: boolean) => {
-      let next: string[] = [];
-      setDetail((prev) => {
-        if (prev === null) return prev;
-        next = assigned
-          ? [...new Set([...prev.assignees, login])]
-          : prev.assignees.filter((entry) => entry !== login);
-        return { ...prev, assignees: next };
-      });
+      if (!detail) return;
+      const next = assigned
+        ? [...new Set([...detail.assignees, login])]
+        : detail.assignees.filter((entry) => entry !== login);
+      setDetail({ ...detail, assignees: next });
       setAssignees(repo, number, next).catch((err: unknown) => {
         toast.error(errorText(err));
         load();
       });
     },
-    [setAssignees, repo, number, load],
+    [detail, setAssignees, repo, number, load],
   );
 
   const toggleLabel = useCallback(
     (label: string, enabled: boolean) => {
-      let next: string[] = [];
-      setDetail((prev) => {
-        if (prev === null) return prev;
-        next = enabled
-          ? [...new Set([...prev.labels, label])]
-          : prev.labels.filter((entry) => entry !== label);
-        return { ...prev, labels: next };
-      });
+      if (!detail) return;
+      const next = enabled
+        ? [...new Set([...detail.labels, label])]
+        : detail.labels.filter((entry) => entry !== label);
+      setDetail({ ...detail, labels: next });
       setLabels(repo, number, next).catch((err: unknown) => {
         toast.error(errorText(err));
         load();
       });
     },
-    [setLabels, repo, number, load],
+    [detail, setLabels, repo, number, load],
   );
 
   const postComment = useCallback(() => {
@@ -1062,7 +1272,8 @@ function IssueDetailView({
       .finally(() => setPosting(false));
   }, [rpc, repo, number, comment, load]);
 
-  if (error !== null) return <EmptyState message={error} />;
+  if (error !== null)
+    return <RequestError message={error} onRetry={load} onBack={onBack} />;
   if (detail === null) {
     return <DetailSkeleton />;
   }
@@ -1070,21 +1281,21 @@ function IssueDetailView({
   const issueLinks = links[`issue:${repo}#${number}`];
   return (
     <div className="@container/github-detail flex flex-col gap-4">
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
         <Button size="sm" variant="ghost" className="h-7 px-2" onClick={onBack}>
-          ← Issues
+          ← {ru ? "Задачи" : "Issues"}
         </Button>
-        <span>
+        <span className="min-w-0 wrap-anywhere">
           {repo} · #{number}
         </span>
         <span className="flex-1" />
         <UrlLink href={detail.url} className="underline hover:text-foreground">
-          Open on GitHub ↗
+          {ru ? "Открыть на GitHub ↗" : "Open on GitHub ↗"}
         </UrlLink>
       </div>
 
-      <div className="flex items-start gap-3">
-        <h2 className="min-w-0 flex-1 text-xl font-semibold text-foreground">
+      <div className="flex flex-wrap items-start gap-3">
+        <h2 className="min-w-0 flex-1 basis-48 text-base font-semibold wrap-anywhere text-foreground">
           {detail.title}{" "}
           <span className="font-normal text-muted-foreground">
             #{detail.number}
@@ -1095,26 +1306,33 @@ function IssueDetailView({
           disabled={spawningKey !== null}
           onClick={() => spawn("startWork", repo, number)}
         >
-          {spawningKey !== null ? "Starting…" : "Send agent"}
+          {ru
+            ? spawningKey !== null
+              ? "Запуск…"
+              : "Передать агенту"
+            : spawningKey !== null
+              ? "Starting…"
+              : "Send agent"}
         </Button>
       </div>
 
       <div className="flex flex-col gap-6 @min-[56rem]/github-detail:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+          <div className="overflow-hidden rounded-lg bg-card">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
               <Avatar login={detail.author} />
               <span className="font-medium text-foreground">
                 {detail.author}
               </span>
-              opened this issue · updated {relativeTime(detail.updatedAt)}
+              {ru ? "· задача обновлена" : "opened this issue · updated"}{" "}
+              {relativeTime(detail.updatedAt, ru)}
             </div>
             <div className="p-4">
               {detail.body.length > 0 ? (
                 <Markdown content={detail.body} className="text-sm" />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  (no description)
+                  {ru ? "Нет описания" : "(no description)"}
                 </p>
               )}
             </div>
@@ -1123,19 +1341,16 @@ function IssueDetailView({
           {detail.comments.length > 0 ? (
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold text-muted-foreground">
-                Activity · {detail.comments.length}
+                {ru ? "Активность" : "Activity"} · {detail.comments.length}
               </h3>
               {detail.comments.map((entry, index) => (
-                <div
-                  key={index}
-                  className="rounded-lg border border-border bg-card p-3"
-                >
-                  <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                <div key={index} className="rounded-lg bg-muted/40 p-3">
+                  <p className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <Avatar login={entry.author} />
                     <span className="font-medium text-foreground">
                       {entry.author}
                     </span>{" "}
-                    · {relativeTime(entry.createdAt)}
+                    · {relativeTime(entry.createdAt, ru)}
                   </p>
                   <Markdown content={entry.body} className="text-sm" />
                 </div>
@@ -1147,7 +1362,9 @@ function IssueDetailView({
             <Textarea
               value={comment}
               onChange={(event) => setComment(event.target.value)}
-              placeholder="Leave a comment…"
+              disabled={posting}
+              aria-label={ru ? "Комментарий" : "Comment"}
+              placeholder={ru ? "Оставить комментарий…" : "Leave a comment…"}
               rows={3}
             />
             <div className="flex justify-end">
@@ -1156,7 +1373,13 @@ function IssueDetailView({
                 disabled={posting || comment.trim().length === 0}
                 onClick={postComment}
               >
-                {posting ? "Posting…" : "Comment"}
+                {ru
+                  ? posting
+                    ? "Отправка…"
+                    : "Отправить"
+                  : posting
+                    ? "Posting…"
+                    : "Comment"}
               </Button>
             </div>
           </div>
@@ -1164,25 +1387,30 @@ function IssueDetailView({
 
         <aside className="flex w-full shrink-0 flex-col gap-5 @min-[56rem]/github-detail:w-56">
           <div className="flex flex-col gap-2">
-            <SidebarHeading>Status</SidebarHeading>
+            <SidebarHeading>{ru ? "Статус" : "Status"}</SidebarHeading>
             <Select
               value={detail.state === "OPEN" ? "open" : "closed"}
               onValueChange={(value) =>
                 changeState(value === "closed" ? "closed" : "open")
               }
             >
-              <SelectTrigger className="h-8 w-full text-sm">
+              <SelectTrigger
+                aria-label={ru ? "Статус задачи" : "Issue status"}
+                className="h-8 w-full text-sm"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="open">
                   <span className="flex items-center gap-2">
-                    <StateDot kind="issue" state="OPEN" /> Open
+                    <StateDot kind="issue" state="OPEN" />{" "}
+                    {ru ? "Открыта" : "Open"}
                   </span>
                 </SelectItem>
                 <SelectItem value="closed">
                   <span className="flex items-center gap-2">
-                    <StateDot kind="issue" state="CLOSED" /> Closed
+                    <StateDot kind="issue" state="CLOSED" />{" "}
+                    {ru ? "Закрыта" : "Closed"}
                   </span>
                 </SelectItem>
               </SelectContent>
@@ -1191,7 +1419,9 @@ function IssueDetailView({
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <SidebarHeading>Assignees</SidebarHeading>
+              <SidebarHeading>
+                {ru ? "Исполнители" : "Assignees"}
+              </SidebarHeading>
               <AssigneePicker
                 repo={repo}
                 assignees={detail.assignees}
@@ -1199,7 +1429,9 @@ function IssueDetailView({
               />
             </div>
             {detail.assignees.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No one assigned</p>
+              <p className="text-sm text-muted-foreground">
+                {ru ? "Нет исполнителей" : "No one assigned"}
+              </p>
             ) : (
               detail.assignees.map((login) => (
                 <p
@@ -1207,7 +1439,7 @@ function IssueDetailView({
                   className="flex items-center gap-2 text-sm text-foreground"
                 >
                   <Avatar login={login} />
-                  <span className="truncate">{login}</span>
+                  <span className="min-w-0 wrap-anywhere">{login}</span>
                 </p>
               ))
             )}
@@ -1215,7 +1447,7 @@ function IssueDetailView({
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <SidebarHeading>Labels</SidebarHeading>
+              <SidebarHeading>{ru ? "Метки" : "Labels"}</SidebarHeading>
               <LabelPicker
                 repo={repo}
                 labels={detail.labels}
@@ -1223,7 +1455,9 @@ function IssueDetailView({
               />
             </div>
             {detail.labels.length === 0 ? (
-              <p className="text-sm text-muted-foreground">None yet</p>
+              <p className="text-sm text-muted-foreground">
+                {ru ? "Нет меток" : "None yet"}
+              </p>
             ) : (
               <LabelChips labels={detail.labels} className="flex flex-wrap" />
             )}
@@ -1231,31 +1465,13 @@ function IssueDetailView({
 
           {issueLinks !== undefined && issueLinks.length > 0 ? (
             <div className="flex flex-col gap-1.5">
-              <SidebarHeading>Agents</SidebarHeading>
+              <SidebarHeading>{ru ? "Агенты" : "Agents"}</SidebarHeading>
               <ThreadPills links={issueLinks} />
             </div>
           ) : null}
         </aside>
       </div>
     </div>
-  );
-}
-
-function pullStateBadgeParts(state: string): { dot: string; label: string } {
-  if (state === "DRAFT")
-    return { dot: "bg-muted-foreground/60", label: "draft" };
-  if (state === "OPEN") return { dot: "bg-green-500", label: "open" };
-  if (state === "MERGED") return { dot: "bg-purple-500", label: "merged" };
-  return { dot: "bg-red-500", label: "closed" };
-}
-
-function PullStateBadge({ state }: { state: string }) {
-  const { dot, label } = pullStateBadgeParts(state);
-  return (
-    <Badge variant="outline" className="gap-1.5 font-normal">
-      <span className={`size-2 shrink-0 rounded-full ${dot}`} />
-      {label}
-    </Badge>
   );
 }
 
@@ -1267,93 +1483,115 @@ const REVIEW_STATE_LABELS: Record<string, string> = {
   PENDING: "review requested",
 };
 
+const REVIEW_STATE_LABELS_RU: Record<string, string> = {
+  APPROVED: "одобрено",
+  CHANGES_REQUESTED: "нужны изменения",
+  COMMENTED: "комментарий",
+  DISMISSED: "ревью отклонено",
+  PENDING: "запрошено ревью",
+};
+
 function reviewStateClass(state: string): string {
-  if (state === "APPROVED") return "text-green-600 dark:text-green-400";
-  if (state === "CHANGES_REQUESTED") return "text-red-600 dark:text-red-400";
+  if (state === "APPROVED") return "text-success-foreground";
+  if (state === "CHANGES_REQUESTED") return "text-destructive-text";
   return "text-muted-foreground";
 }
 
 function ReviewDecisionBadge({ decision }: { decision: string }) {
+  const ru = useContext(Russian);
   if (decision === "APPROVED") {
     return (
-      <Badge className="bg-green-600 text-white hover:bg-green-600">
-        approved
+      <Badge variant="secondary" className="text-success-foreground">
+        {ru ? "Одобрено" : "approved"}
       </Badge>
     );
   }
   if (decision === "CHANGES_REQUESTED") {
-    return <Badge variant="destructive">changes requested</Badge>;
+    return (
+      <Badge variant="secondary" className="text-destructive-text">
+        {ru ? "Нужны изменения" : "changes requested"}
+      </Badge>
+    );
   }
   if (decision === "REVIEW_REQUIRED") {
-    return <Badge variant="secondary">review required</Badge>;
+    return (
+      <Badge variant="secondary">
+        {ru ? "Нужно ревью" : "review required"}
+      </Badge>
+    );
   }
   return null;
 }
 
-function checkDotClass(status: PullCheck["status"]): string {
-  if (status === "success") return "bg-green-500";
-  if (status === "failure") return "bg-red-500";
-  if (status === "pending") return "animate-pulse bg-yellow-500";
-  return "bg-muted-foreground/50";
-}
+const CHECK_STATES = {
+  success: { en: "Passed", ru: "Успешно", color: "text-success-foreground" },
+  failure: { en: "Failed", ru: "Ошибка", color: "text-destructive-text" },
+  pending: { en: "Pending", ru: "В процессе", color: "text-warning-text" },
+  neutral: { en: "Neutral", ru: "Нейтрально", color: "text-muted-foreground" },
+} satisfies Record<
+  PullCheck["status"],
+  { en: string; ru: string; color: string }
+>;
 
 function ChecksSection({ checks }: { checks: PullCheck[] }) {
+  const ru = useContext(Russian);
   const [open, setOpen] = useState(() =>
     checks.some((check) => check.status === "failure"),
   );
   if (checks.length === 0) return null;
-  const passing = checks.filter((check) => check.status === "success").length;
-  const failing = checks.filter((check) => check.status === "failure").length;
+  const title = ru ? "Проверки" : "Checks";
+  const summary = Object.entries(CHECK_STATES)
+    .flatMap(([status, state]) => {
+      const count = checks.filter((check) => check.status === status).length;
+      return count ? [`${ru ? state.ru : state.en} · ${count}`] : [];
+    })
+    .join(" · ");
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <button
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent/50"
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span
-          className={`size-2 shrink-0 rounded-full ${
-            failing > 0
-              ? "bg-red-500"
-              : passing === checks.length
-                ? "bg-green-500"
-                : "animate-pulse bg-yellow-500"
-          }`}
-        />
-        <span className="font-medium text-foreground">Checks</span>
-        <span className="text-xs text-muted-foreground">
-          {passing}/{checks.length} passing
-          {failing > 0 ? ` · ${failing} failing` : ""}
-        </span>
-        <span className="ml-auto text-xs text-muted-foreground">
-          {open ? "▾" : "▸"}
-        </span>
-      </button>
-      {open ? (
-        <div className="divide-y divide-border border-t border-border">
-          {checks.map((check, index) => (
-            <div
-              key={`${check.name}-${index}`}
-              className="flex items-center gap-2 px-3 py-1.5 text-xs"
+    <TreeView label={title}>
+      <TreeItem
+        id="checks"
+        level={1}
+        label={`${title}, ${summary}`}
+        expanded={open}
+        onExpandedChange={setOpen}
+        className={treeLevelTextClass(1)}
+        group={checks.map((check, index) => {
+          const state = CHECK_STATES[check.status];
+          const status = ru ? state.ru : state.en;
+          const id = `check-${index}`;
+          return (
+            <TreeItem
+              key={id}
+              id={id}
+              level={2}
+              label={`${check.name}, ${status}`}
+              className={treeLevelTextClass(2)}
             >
-              <span
-                className={`size-2 shrink-0 rounded-full ${checkDotClass(check.status)}`}
-              />
-              <span className="min-w-0 flex-1 truncate text-foreground">
-                {check.name}
-              </span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{check.name}</span>
+              <span className={cn("text-xs", state.color)}>{status}</span>
               {check.url.length > 0 ? (
                 <UrlLink
                   href={check.url}
-                  className="shrink-0 text-muted-foreground underline hover:text-foreground"
+                  aria-label={
+                    ru
+                      ? `Подробности проверки ${check.name}`
+                      : `Details for ${check.name}`
+                  }
+                  className="shrink-0 text-xs text-muted-foreground underline hover:text-foreground"
                 >
-                  details ↗
+                  {ru ? "Подробности" : "Details"} ↗
                 </UrlLink>
               ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
+            </TreeItem>
+          );
+        })}
+      >
+        {title}
+        <span className="min-w-0 text-xs font-normal text-muted-foreground tabular-nums">
+          {summary}
+        </span>
+      </TreeItem>
+    </TreeView>
   );
 }
 
@@ -1366,26 +1604,35 @@ function FileDiffCard({
   file: PullFile;
   url: string;
 }) {
+  const ru = useContext(Russian);
   const [open, setOpen] = useState(false);
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <div className="relative flex w-full select-none items-center gap-2 px-3 py-2 hover:bg-accent/50">
         <button
           type="button"
           className="shrink-0 text-xs text-muted-foreground after:absolute after:inset-0 after:content-['']"
-          aria-label={`${open ? "Collapse" : "Expand"} ${file.path} diff`}
+          aria-label={
+            ru
+              ? `${open ? "Свернуть" : "Развернуть"} изменения в ${file.path}`
+              : `${open ? "Collapse" : "Expand"} ${file.path} diff`
+          }
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
         >
-          {open ? "▾" : "▸"}
+          <Icon
+            name="ChevronRight"
+            aria-hidden
+            className={cn("size-3.5", open && "rotate-90")}
+          />
         </button>
         {environmentId === null || file.status === "removed" ? (
-          <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+          <span className="min-w-0 flex-1 font-mono text-xs wrap-anywhere text-foreground">
             {file.path}
           </span>
         ) : (
           <FileLink
-            className="relative min-w-0 flex-1 truncate font-mono text-xs text-foreground hover:underline"
+            className="relative min-w-0 flex-1 font-mono text-xs wrap-anywhere text-foreground hover:underline"
             target={{
               kind: "workspace",
               environmentId,
@@ -1403,10 +1650,10 @@ function FileDiffCard({
             {file.status}
           </Badge>
         ) : null}
-        <span className="shrink-0 text-xs text-green-600 dark:text-green-400">
+        <span className="shrink-0 text-xs text-diff-added tabular-nums">
           +{file.additions}
         </span>
-        <span className="shrink-0 text-xs text-red-600 dark:text-red-400">
+        <span className="shrink-0 text-xs text-diff-removed tabular-nums">
           −{file.deletions}
         </span>
       </div>
@@ -1417,9 +1664,9 @@ function FileDiffCard({
           </div>
         ) : (
           <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
-            Diff too large to inline —{" "}
+            {ru ? "Слишком много изменений." : "Diff too large to inline."}{" "}
             <UrlLink href={`${url}/files`} className="underline">
-              view on GitHub ↗
+              {ru ? "Открыть на GitHub ↗" : "View on GitHub ↗"}
             </UrlLink>
           </p>
         )
@@ -1429,10 +1676,11 @@ function FileDiffCard({
 }
 
 function ReviewThreadCard({ thread }: { thread: ReviewThread }) {
+  const ru = useContext(Russian);
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <p className="flex items-center gap-2 border-b border-border bg-muted/50 px-3 py-1.5 font-mono text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">{thread.path}</span>
+        <span className="min-w-0 wrap-anywhere">{thread.path}</span>
         {thread.line !== null ? (
           <span className="shrink-0">:{thread.line}</span>
         ) : null}
@@ -1445,12 +1693,12 @@ function ReviewThreadCard({ thread }: { thread: ReviewThread }) {
       <div className="flex flex-col gap-3 p-3">
         {thread.comments.map((entry, index) => (
           <div key={index}>
-            <p className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+            <p className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Avatar login={entry.author} size="size-4" />
               <span className="font-medium text-foreground">
                 {entry.author}
               </span>{" "}
-              · {relativeTime(entry.createdAt)}
+              · {relativeTime(entry.createdAt, ru)}
             </p>
             <Markdown content={entry.body} className="text-sm" />
           </div>
@@ -1471,6 +1719,7 @@ type PullTimelineEntry =
     };
 
 function PullTimeline({ pull }: { pull: PullDetail }) {
+  const ru = useContext(Russian);
   const entries = useMemo<PullTimelineEntry[]>(() => {
     const merged: PullTimelineEntry[] = [
       ...pull.comments.map((comment) => ({
@@ -1489,22 +1738,22 @@ function PullTimeline({ pull }: { pull: PullDetail }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-xs font-semibold text-muted-foreground">
-        Activity · {entries.length + pull.reviewThreads.length}
+        {ru ? "Активность" : "Activity"} ·{" "}
+        {entries.length + pull.reviewThreads.length}
       </h3>
       {entries.map((entry, index) => (
-        <div
-          key={index}
-          className="rounded-lg border border-border bg-card p-3"
-        >
-          <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+        <div key={index} className="rounded-lg bg-muted/40 p-3">
+          <p className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Avatar login={entry.author} />
             <span className="font-medium text-foreground">{entry.author}</span>
             {entry.type === "review" ? (
               <span className={`font-medium ${reviewStateClass(entry.state)}`}>
-                {REVIEW_STATE_LABELS[entry.state] ?? entry.state.toLowerCase()}
+                {(ru ? REVIEW_STATE_LABELS_RU : REVIEW_STATE_LABELS)[
+                  entry.state
+                ] ?? entry.state.toLowerCase()}
               </span>
             ) : null}
-            · {relativeTime(entry.createdAt)}
+            · {relativeTime(entry.createdAt, ru)}
           </p>
           {entry.body.length > 0 ? (
             <Markdown content={entry.body} className="text-sm" />
@@ -1519,6 +1768,7 @@ function PullTimeline({ pull }: { pull: PullDetail }) {
 }
 
 function PullReviewersList({ pull }: { pull: PullDetail }) {
+  const ru = useContext(Russian);
   const rows = useMemo(() => {
     const latest = new Map<string, { login: string; state: string }>();
     for (const review of pull.reviews) {
@@ -1535,7 +1785,11 @@ function PullReviewersList({ pull }: { pull: PullDetail }) {
     return [...latest.values()];
   }, [pull]);
   if (rows.length === 0)
-    return <p className="text-sm text-muted-foreground">No reviewers</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {ru ? "Нет ревьюеров" : "No reviewers"}
+      </p>
+    );
   return (
     <>
       {rows.map((row) => (
@@ -1544,11 +1798,12 @@ function PullReviewersList({ pull }: { pull: PullDetail }) {
           className="flex items-center gap-2 text-sm text-foreground"
         >
           <Avatar login={row.login} />
-          <span className="min-w-0 truncate">{row.login}</span>
+          <span className="min-w-0 wrap-anywhere">{row.login}</span>
           <span
             className={`ml-auto shrink-0 text-xs ${reviewStateClass(row.state)}`}
           >
-            {REVIEW_STATE_LABELS[row.state] ?? row.state.toLowerCase()}
+            {(ru ? REVIEW_STATE_LABELS_RU : REVIEW_STATE_LABELS)[row.state] ??
+              row.state.toLowerCase()}
           </span>
         </p>
       ))}
@@ -1565,6 +1820,7 @@ function PullCommentBox({
   number: number;
   onPosted: () => void;
 }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const [comment, setComment] = useState("");
   const [posting, setPosting] = useState(false);
@@ -1585,7 +1841,9 @@ function PullCommentBox({
       <Textarea
         value={comment}
         onChange={(event) => setComment(event.target.value)}
-        placeholder="Leave a comment…"
+        disabled={posting}
+        aria-label={ru ? "Комментарий" : "Comment"}
+        placeholder={ru ? "Оставить комментарий…" : "Leave a comment…"}
         rows={3}
       />
       <div className="flex justify-end">
@@ -1594,7 +1852,13 @@ function PullCommentBox({
           disabled={posting || comment.trim().length === 0}
           onClick={post}
         >
-          {posting ? "Posting…" : "Comment"}
+          {ru
+            ? posting
+              ? "Отправка…"
+              : "Отправить"
+            : posting
+              ? "Posting…"
+              : "Comment"}
         </Button>
       </div>
     </div>
@@ -1605,7 +1869,7 @@ function PullDetailView({
   repo,
   number,
   onBack,
-  backLabel = "Pull requests",
+  backLabel,
   compact = false,
   workspaceEnvironmentId = null,
 }: {
@@ -1616,6 +1880,7 @@ function PullDetailView({
   compact?: boolean;
   workspaceEnvironmentId?: string | null;
 }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const links = useLinks();
   const { spawn, spawningKey } = useSpawn();
@@ -1632,11 +1897,11 @@ function PullDetailView({
     );
   }, [rpc, repo, number]);
   useEffect(() => {
-    setPull(null);
     load();
   }, [load]);
 
-  if (error !== null) return <EmptyState message={error} />;
+  if (error !== null)
+    return <RequestError message={error} onRetry={load} onBack={onBack} />;
   if (pull === null) {
     return <DetailSkeleton />;
   }
@@ -1646,17 +1911,20 @@ function PullDetailView({
     <div className="flex min-w-0 flex-1 flex-col gap-4">
       <ChecksSection checks={pull.checks} />
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+      <div className="overflow-hidden rounded-lg bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
           <Avatar login={pull.author} />
           <span className="font-medium text-foreground">{pull.author}</span>
-          opened this pull request · updated {relativeTime(pull.updatedAt)}
+          {ru ? "· PR обновлён" : "opened this pull request · updated"}{" "}
+          {relativeTime(pull.updatedAt, ru)}
         </div>
         <div className="p-4">
           {pull.body.length > 0 ? (
             <Markdown content={pull.body} className="text-sm" />
           ) : (
-            <p className="text-sm text-muted-foreground">(no description)</p>
+            <p className="text-sm text-muted-foreground">
+              {ru ? "Нет описания" : "(no description)"}
+            </p>
           )}
         </div>
       </div>
@@ -1666,12 +1934,12 @@ function PullDetailView({
       {pull.files.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold text-muted-foreground">
-            Files changed · {pull.files.length}
+            {ru ? "Изменённые файлы" : "Files changed"} · {pull.files.length}
             <span className="ml-2 font-normal">
-              <span className="text-green-600 dark:text-green-400">
+              <span className="text-diff-added tabular-nums">
                 +{pull.additions}
               </span>{" "}
-              <span className="text-red-600 dark:text-red-400">
+              <span className="text-diff-removed tabular-nums">
                 −{pull.deletions}
               </span>
             </span>
@@ -1693,7 +1961,7 @@ function PullDetailView({
 
   return (
     <div className="@container/github-detail flex flex-col gap-4">
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
         {onBack !== undefined ? (
           <Button
             size="sm"
@@ -1701,10 +1969,10 @@ function PullDetailView({
             className="h-7 px-2"
             onClick={onBack}
           >
-            ← {backLabel}
+            ← {backLabel ?? (ru ? "PR" : "Pull requests")}
           </Button>
         ) : null}
-        <span className="min-w-0 truncate">
+        <span className="min-w-0 wrap-anywhere">
           {repo} · #{number}
         </span>
         <span className="flex-1" />
@@ -1712,14 +1980,12 @@ function PullDetailView({
           href={pull.url}
           className="shrink-0 underline hover:text-foreground"
         >
-          Open on GitHub ↗
+          {ru ? "Открыть на GitHub ↗" : "Open on GitHub ↗"}
         </UrlLink>
       </div>
 
-      <div className="flex items-start gap-3">
-        <h2
-          className={`min-w-0 flex-1 font-semibold text-foreground ${compact ? "text-base" : "text-xl"}`}
-        >
+      <div className="flex flex-wrap items-start gap-3">
+        <h2 className="min-w-0 flex-1 basis-48 text-base font-semibold wrap-anywhere text-foreground">
           {pull.title}{" "}
           <span className="font-normal text-muted-foreground">
             #{pull.number}
@@ -1730,24 +1996,33 @@ function PullDetailView({
           disabled={spawningKey !== null}
           onClick={() => spawn("startReview", repo, number)}
         >
-          {spawningKey !== null ? "Starting…" : "Review with agent"}
+          {ru
+            ? spawningKey !== null
+              ? "Запуск…"
+              : "Ревью с агентом"
+            : spawningKey !== null
+              ? "Starting…"
+              : "Review with agent"}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <PullStateBadge state={pull.state} />
+        <StateBadge kind="pr" state={pull.state} />
         <ReviewDecisionBadge decision={pull.reviewDecision} />
-        <span className="font-mono">
+        <span className="min-w-0 font-mono wrap-anywhere">
           {pull.baseRefName} ← {pull.headRefName}
         </span>
         <span>
-          <span className="text-green-600 dark:text-green-400">
+          <span className="text-diff-added tabular-nums">
             +{pull.additions}
           </span>{" "}
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-diff-removed tabular-nums">
             −{pull.deletions}
           </span>{" "}
-          · {pull.changedFiles} file{pull.changedFiles === 1 ? "" : "s"}
+          ·{" "}
+          {ru
+            ? `Файлов — ${pull.changedFiles}`
+            : `${pull.changedFiles} ${pull.changedFiles === 1 ? "file" : "files"}`}
         </span>
         <LabelChips labels={pull.labels} className="flex flex-wrap" />
         <ThreadPills links={pullLinks} />
@@ -1760,13 +2035,17 @@ function PullDetailView({
           {mainColumn}
           <aside className="flex w-full shrink-0 flex-col gap-5 @min-[56rem]/github-detail:w-56">
             <div className="flex flex-col gap-1">
-              <SidebarHeading>Reviewers</SidebarHeading>
+              <SidebarHeading>{ru ? "Ревьюеры" : "Reviewers"}</SidebarHeading>
               <PullReviewersList pull={pull} />
             </div>
             <div className="flex flex-col gap-1">
-              <SidebarHeading>Assignees</SidebarHeading>
+              <SidebarHeading>
+                {ru ? "Исполнители" : "Assignees"}
+              </SidebarHeading>
               {pull.assignees.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No one assigned</p>
+                <p className="text-sm text-muted-foreground">
+                  {ru ? "Нет исполнителей" : "No one assigned"}
+                </p>
               ) : (
                 pull.assignees.map((login) => (
                   <p
@@ -1774,22 +2053,24 @@ function PullDetailView({
                     className="flex items-center gap-2 text-sm text-foreground"
                   >
                     <Avatar login={login} />
-                    <span className="truncate">{login}</span>
+                    <span className="min-w-0 wrap-anywhere">{login}</span>
                   </p>
                 ))
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              <SidebarHeading>Labels</SidebarHeading>
+              <SidebarHeading>{ru ? "Метки" : "Labels"}</SidebarHeading>
               {pull.labels.length === 0 ? (
-                <p className="text-sm text-muted-foreground">None yet</p>
+                <p className="text-sm text-muted-foreground">
+                  {ru ? "Нет меток" : "None yet"}
+                </p>
               ) : (
                 <LabelChips labels={pull.labels} className="flex flex-wrap" />
               )}
             </div>
             {pullLinks !== undefined && pullLinks.length > 0 ? (
               <div className="flex flex-col gap-1.5">
-                <SidebarHeading>Agents</SidebarHeading>
+                <SidebarHeading>{ru ? "Агенты" : "Agents"}</SidebarHeading>
                 <ThreadPills links={pullLinks} />
               </div>
             ) : null}
@@ -1805,8 +2086,9 @@ function PullPickerList({
 }: {
   onPick: (repo: string, number: number) => void;
 }) {
-  const { items, error } = useItems("pr");
-  if (error !== null) return <EmptyState message={error} />;
+  const ru = useContext(Russian);
+  const { items, error, refetch } = useItems("pr");
+  if (error !== null) return <RequestError message={error} onRetry={refetch} />;
   if (items === null) {
     return (
       <DelayedLoading>
@@ -1820,26 +2102,34 @@ function PullPickerList({
   }
   const open = items.filter((item) => item.state === "OPEN");
   if (open.length === 0) {
-    return <EmptyState message="No open pull requests in the tracked repos." />;
+    return (
+      <EmptyState
+        message={
+          ru
+            ? "В отслеживаемых репозиториях нет открытых PR."
+            : "No open pull requests in the tracked repos."
+        }
+      />
+    );
   }
   return (
-    <div className="@container/github-picker overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <div className="divide-y divide-border">
         {open.map((item) => (
           <button
             key={`${item.repo}#${item.number}`}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-accent/50"
+            type="button"
+            className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-state-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             onClick={() => onPick(item.repo, item.number)}
           >
-            <StateDot kind="pr" state={item.state} />
             <span className="shrink-0 font-mono text-xs text-muted-foreground">
               #{item.number}
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+            <span className="min-w-0 flex-1 wrap-anywhere text-sm text-foreground">
               {item.title}
-            </span>
-            <span className="hidden shrink-0 text-xs text-muted-foreground @min-[32rem]/github-picker:block">
-              {item.repo}
+              <span className="block text-xs text-muted-foreground">
+                {item.repo}
+              </span>
             </span>
           </button>
         ))}
@@ -1849,6 +2139,16 @@ function PullPickerList({
 }
 
 function PullPanelTab({ threadId }: ExperimentalThreadActionTabProps) {
+  const ru = useUiPreference("appearance.language") === "ru";
+  return (
+    <Russian.Provider value={ru}>
+      <ThreadPull key={threadId} threadId={threadId} />
+    </Russian.Provider>
+  );
+}
+
+function ThreadPull({ threadId }: { threadId: string }) {
+  const ru = useContext(Russian);
   const rpc = useRpc<typeof githubRpcContract>();
   const [resolved, setResolved] = useState(false);
   const [selected, setSelected] = useState<{
@@ -1881,7 +2181,9 @@ function PullPanelTab({ threadId }: ExperimentalThreadActionTabProps) {
     return (
       <div className="flex flex-col gap-3">
         <p className="text-xs text-muted-foreground">
-          No pull request is linked to this thread yet — pick one:
+          {ru
+            ? "Выбери PR для этого треда."
+            : "Choose a pull request for this thread."}
         </p>
         <PullPickerList
           onPick={(repo, number) =>
@@ -1897,7 +2199,7 @@ function PullPanelTab({ threadId }: ExperimentalThreadActionTabProps) {
       number={selected.number}
       compact
       workspaceEnvironmentId={selected.environmentId}
-      backLabel="All PRs"
+      backLabel={ru ? "Все PR" : "All PRs"}
       onBack={() => setSelected(null)}
     />
   );
@@ -1913,7 +2215,17 @@ function NewIssueForm({
   onCancel: () => void;
 }) {
   const rpc = useRpc<typeof githubRpcContract>();
-  const [repo, setRepo] = useState(repos[0]?.repo ?? "");
+  const ru = useContext(Russian);
+  const [selectedRepo, setRepo] = useState<string | null>(null);
+  const repo =
+    selectedRepo === null
+      ? (repos[0]?.repo ?? "")
+      : repos.some((entry) => entry.repo === selectedRepo)
+        ? selectedRepo
+        : "";
+  const repository = ru ? "Репозиторий" : "Repository";
+  const titleLabel = ru ? "Заголовок" : "Title";
+  const description = ru ? "Описание (Markdown)" : "Description (Markdown)";
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [creating, setCreating] = useState(false);
@@ -1923,19 +2235,21 @@ function NewIssueForm({
     rpc
       .call("createIssue", { repo, title, body })
       .then((result) => {
-        toast.success("Issue created");
+        toast.success(ru ? "Задача создана" : "Issue created");
         onCreated(repo, result.number);
       })
       .catch((err: unknown) => toast.error(errorText(err)))
       .finally(() => setCreating(false));
-  }, [rpc, repo, title, body, onCreated]);
+  }, [rpc, repo, title, body, onCreated, ru]);
 
   return (
     <div className="flex max-w-2xl flex-col gap-3">
-      <h2 className="text-lg font-semibold text-foreground">New issue</h2>
+      <h2 className="text-base font-semibold text-foreground">
+        {ru ? "Новая задача" : "New issue"}
+      </h2>
       <Select value={repo} onValueChange={setRepo}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder="Repository" />
+        <SelectTrigger aria-label={repository} className="w-full">
+          <SelectValue placeholder={repository} />
         </SelectTrigger>
         <SelectContent>
           {repos.map((entry) => (
@@ -1948,12 +2262,14 @@ function NewIssueForm({
       <Input
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Title"
+        aria-label={titleLabel}
+        placeholder={titleLabel}
       />
       <Textarea
         value={body}
         onChange={(event) => setBody(event.target.value)}
-        placeholder="Description (markdown)"
+        aria-label={description}
+        placeholder={description}
         rows={8}
       />
       <div className="flex gap-2">
@@ -1962,10 +2278,16 @@ function NewIssueForm({
           disabled={creating || title.trim().length === 0 || repo.length === 0}
           onClick={create}
         >
-          {creating ? "Creating…" : "Create issue"}
+          {ru
+            ? creating
+              ? "Создание…"
+              : "Создать задачу"
+            : creating
+              ? "Creating…"
+              : "Create issue"}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
+          {ru ? "Отмена" : "Cancel"}
         </Button>
       </div>
     </div>
@@ -1989,6 +2311,7 @@ function useStatus(): { status: Status | null; refetch: () => void } {
 }
 
 function PanelHeader() {
+  const ru = useUiPreference("appearance.language") === "ru";
   const rpc = useRpc<typeof githubRpcContract>();
   const { status } = useStatus();
   const [syncing, setSyncing] = useState(false);
@@ -1998,26 +2321,47 @@ function PanelHeader() {
     setFailed(false);
     rpc
       .call("refresh")
-      .catch(() => setFailed(true))
+      .catch(() => {
+        setFailed(true);
+        toast.error(
+          ru
+            ? "Ошибка синхронизации. Проверь gh auth status."
+            : "Sync failed. Check gh auth status.",
+        );
+      })
       .finally(() => setSyncing(false));
-  }, [rpc]);
+  }, [rpc, ru]);
   return (
     <>
       <span className="hidden text-xs text-muted-foreground @min-[40rem]/page-header:inline">
         {failed ? (
-          "Sync failed — check `gh auth status`"
+          ru ? (
+            "Ошибка синхронизации. Проверь gh auth status."
+          ) : (
+            "Sync failed — check gh auth status"
+          )
         ) : status === null ? (
-          <DelayedLoading>Loading…</DelayedLoading>
+          <DelayedLoading>{ru ? "Загрузка…" : "Loading…"}</DelayedLoading>
         ) : status.ghOk ? (
-          `${status.repos.length} repo${status.repos.length === 1 ? "" : "s"} · synced ${
-            status.lastSyncedAt !== null
-              ? relativeTime(status.lastSyncedAt)
-              : "never"
-          }`
+          ru ? (
+            `Репозиториев — ${status.repos.length} · ${status.lastSyncedAt ? `обновлено ${relativeTime(status.lastSyncedAt, ru)}` : "нет обновлений"}`
+          ) : (
+            `${status.repos.length} repo${status.repos.length === 1 ? "" : "s"} · synced ${
+              status.lastSyncedAt !== null
+                ? relativeTime(status.lastSyncedAt, ru)
+                : "never"
+            }`
+          )
         ) : status.ghState === "unavailable" ? (
-          "GitHub CLI unavailable — retrying"
+          ru ? (
+            "GitHub CLI недоступен. Повторяем попытку…"
+          ) : (
+            "GitHub CLI unavailable — retrying"
+          )
+        ) : ru ? (
+          "Войди через gh auth login"
         ) : (
-          "GitHub CLI not authenticated"
+          "Sign in with gh auth login"
         )}
       </span>
       <Button
@@ -2025,12 +2369,35 @@ function PanelHeader() {
         variant="outline"
         className="size-8 gap-1.5 px-0 @min-[32rem]/page-header:h-8 @min-[32rem]/page-header:w-auto @min-[32rem]/page-header:px-3"
         disabled={syncing}
+        aria-busy={syncing}
         onClick={refresh}
-        aria-label={syncing ? "Syncing GitHub data" : "Refresh GitHub data"}
+        aria-label={
+          ru
+            ? syncing
+              ? "Обновление данных GitHub"
+              : "Обновить данные GitHub"
+            : syncing
+              ? "Syncing GitHub data"
+              : "Refresh GitHub data"
+        }
       >
-        <RefreshIcon className={syncing ? "animate-spin" : undefined} />
+        {syncing ? (
+          <Icon
+            name="Spinner"
+            aria-hidden
+            className="motion-safe:animate-spin"
+          />
+        ) : (
+          <RefreshIcon />
+        )}
         <span className="hidden @min-[32rem]/page-header:inline">
-          {syncing ? "Syncing…" : "Refresh"}
+          {ru
+            ? syncing
+              ? "Обновление…"
+              : "Обновить"
+            : syncing
+              ? "Syncing…"
+              : "Refresh"}
         </span>
       </Button>
     </>
@@ -2041,6 +2408,7 @@ const QUERY_KEY = "pult-plugin-github:query";
 const DEFAULT_QUERY = "is:open ";
 
 function GithubPanel({ subPath }: PluginNavPanelProps) {
+  const ru = useUiPreference("appearance.language") === "ru";
   const [route, navigate] = useSubPathRoute(subPath);
   const { status } = useStatus();
   const [query, setQueryState] = useState<string>(() => {
@@ -2058,17 +2426,19 @@ function GithubPanel({ subPath }: PluginNavPanelProps) {
   }, []);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
-      <div className="mx-auto w-full max-w-5xl space-y-4">
-        <GithubPanelBody
-          route={route}
-          navigate={navigate}
-          status={status}
-          query={query}
-          setQuery={setQuery}
-        />
+    <Russian.Provider value={ru}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
+        <div className="mx-auto w-full max-w-5xl space-y-4">
+          <GithubPanelBody
+            route={route}
+            navigate={navigate}
+            status={status}
+            query={query}
+            setQuery={setQuery}
+          />
+        </div>
       </div>
-    </div>
+    </Russian.Provider>
   );
 }
 
@@ -2085,7 +2455,7 @@ function ListView({
   repos: RepoInfo[];
   onOpenItem: (repo: string, number: number) => void;
 }) {
-  const { items, error } = useItems(kind);
+  const { items, error, refetch } = useItems(kind);
   const viewer = useViewer();
   const parsed = useMemo(() => parseQuery(query), [query]);
   const filtered = useMemo(
@@ -2108,6 +2478,7 @@ function ListView({
         kind={kind}
         items={filtered}
         error={error}
+        onRetry={refetch}
         hasFilter={query.trim().length > 0}
         onOpenItem={onOpenItem}
       />
@@ -2128,6 +2499,7 @@ function GithubPanelBody({
   query: string;
   setQuery: (query: string) => void;
 }) {
+  const ru = useContext(Russian);
   const openItem = useCallback(
     (itemKind: "issue" | "pr", repo: string, number: number) => {
       navigate(
@@ -2141,26 +2513,41 @@ function GithubPanelBody({
   if (status !== null && status.ghState === "unavailable") {
     return (
       <EmptyState
-        message={`GitHub CLI could not reach GitHub. Check your network or keychain; the plugin retries by itself. (${status.ghError ?? ""})`}
+        message={
+          ru
+            ? `GitHub CLI не смог подключиться к GitHub. Проверь сеть и связку ключей. Плагин повторит попытку. ${status.ghError ?? ""}`
+            : `GitHub CLI could not reach GitHub. Check your network or keychain; the plugin retries by itself. (${status.ghError ?? ""})`
+        }
       />
     );
   }
   if (status !== null && !status.ghOk) {
     return (
       <EmptyState
-        message={`GitHub CLI is not available or not authenticated. Install it from cli.github.com, run \`gh auth login\`, then reload the plugin. (${status.ghError ?? ""})`}
+        message={
+          ru
+            ? `Установи GitHub CLI с cli.github.com, выполни gh auth login и перезагрузи плагин. ${status.ghError ?? ""}`
+            : `GitHub CLI is not available or not authenticated. Install it from cli.github.com, run \`gh auth login\`, then reload the plugin. (${status.ghError ?? ""})`
+        }
       />
     );
   }
   if (status !== null && status.repos.length === 0) {
     return (
-      <EmptyState message="No GitHub repos tracked yet. Create a Pult project whose checkout has a GitHub origin remote, or add repos via the extraRepos plugin setting." />
+      <EmptyState
+        message={
+          ru
+            ? "Пока нет репозиториев GitHub. Создай проект с origin на GitHub или добавь репозитории в настройку extraRepos."
+            : "No GitHub repos tracked yet. Create a Pult project whose checkout has a GitHub origin remote, or add repos via the extraRepos plugin setting."
+        }
+      />
     );
   }
 
   if (route.view === "issue") {
     return (
       <IssueDetailView
+        key={route.repo + "#" + route.number}
         repo={route.repo}
         number={route.number}
         onBack={() => navigate({ view: "issues" })}
@@ -2170,6 +2557,7 @@ function GithubPanelBody({
   if (route.view === "pull") {
     return (
       <PullDetailView
+        key={route.repo + "#" + route.number}
         repo={route.repo}
         number={route.number}
         onBack={() => navigate({ view: "pulls" })}
@@ -2195,7 +2583,7 @@ function GithubPanelBody({
   const kind = route.view === "pulls" ? "pr" : "issue";
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Tabs
           value={route.view}
           onValueChange={(value) => {
@@ -2204,20 +2592,25 @@ function GithubPanelBody({
             );
           }}
         >
-          <TabsList>
-            <TabsTrigger value="issues">Issues</TabsTrigger>
-            <TabsTrigger value="pulls">Pull requests</TabsTrigger>
+          <TabsList aria-label="GitHub" className="h-auto min-h-9 flex-wrap">
+            <TabsTrigger value="issues" className="transition-colors">
+              {ru ? "Задачи" : "Issues"}
+            </TabsTrigger>
+            <TabsTrigger value="pulls" className="transition-colors">
+              {ru ? "PR" : "Pull requests"}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="flex-1" />
         {route.view === "issues" ? (
           <Button size="sm" onClick={() => navigate({ view: "new" })}>
-            New issue
+            {ru ? "Новая задача" : "New issue"}
           </Button>
         ) : null}
       </div>
 
       <ListView
+        key={kind}
         kind={kind}
         query={query}
         setQuery={setQuery}

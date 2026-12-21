@@ -5,7 +5,11 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { providerUsageRpcContract } from "./server.js";
 import type { UsageSample, UsageWindow } from "./usage-schema.js";
-import { formatMeasurementTime, usageLabel } from "./usage-format.js";
+import {
+  formatMeasurementTime,
+  formatUsagePercent,
+  usageLabel,
+} from "./usage-format.js";
 import { useRussian } from "./usage-language.js";
 
 export function UsageHistory({
@@ -88,6 +92,7 @@ export function HistoryContent({
           variant="outline"
           type="button"
           onClick={() => {
+            setSamples(null);
             setError(false);
             setRetry(retry + 1);
           }}
@@ -145,7 +150,10 @@ export function UsageChart({ samples }: { samples: UsageSample[] }) {
       }) + (ru ? " п. п." : " pp"),
     );
   }
-  const value = format(current.observedAt) + " · " + current.usedPercent + "%";
+  const value =
+    format(current.observedAt) +
+    " · " +
+    formatUsagePercent(current.usedPercent, ru);
   const move = (next: number) =>
     setSelectedTime(samples[Math.max(0, Math.min(last, next))]!.observedAt);
   const lines: string[] = [];
@@ -166,7 +174,7 @@ export function UsageChart({ samples }: { samples: UsageSample[] }) {
       );
   });
   return (
-    <div className="space-y-2 rounded-md border border-border p-3 text-xs tabular-nums">
+    <div className="space-y-2 px-1 py-3 text-xs tabular-nums">
       <div
         className="flex flex-wrap items-center justify-between gap-1"
         aria-live="polite"

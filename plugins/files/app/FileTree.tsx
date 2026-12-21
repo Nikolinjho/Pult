@@ -83,6 +83,7 @@ function Folder({
   ancestor: DepthPreview | null;
 }) {
   const { expanded, setExpanded, searching, ru, reducedMotion } = state;
+  const [collapsedResult, setCollapsedResult] = useState<TreeNode | null>(null);
   const gesture = useFolderDepth(
     node,
     expanded,
@@ -101,7 +102,7 @@ function Folder({
   const step = preview?.plan.levels.get(node.path) ?? Infinity;
   const fraction = preview
     ? Math.max(0, Math.min(1, preview.depth - step + 1))
-    : Number(searching || expanded.has(node.path));
+    : Number(searching ? collapsedResult !== node : expanded.has(node.path));
   const open = fraction >= 0.5;
   const mounted = open || (preview && preview.peak > step - 1);
   const group = useMemo(
@@ -119,7 +120,10 @@ function Folder({
       disclosure={gesture.disclosure(reducedMotion ? Number(open) : fraction)}
       expanded={open}
       onExpandedChange={(next) => {
-        if (searching) return;
+        if (searching) {
+          setCollapsedResult(next ? null : node);
+          return;
+        }
         setExpanded((current) => {
           const changed = new Set(current);
           if (next) changed.add(node.path);
@@ -161,6 +165,7 @@ export function FileTree({
 }) {
   const [expanded, setExpanded] = useState(new Set<string>());
   const reducedMotion = usePrefersReducedMotion();
+  if (nodes.length === 0) return null;
   const state = { expanded, setExpanded, searching, reducedMotion, ru, onOpen };
   return (
     <TreeView label={ru ? "Файлы" : "Files"}>

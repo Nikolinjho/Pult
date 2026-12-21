@@ -93,7 +93,7 @@ function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
       />
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground">
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 wrap-anywhere">
             <span className="font-medium text-foreground">
               {authorName(event.author)}
             </span>{" "}
@@ -113,7 +113,7 @@ function EventRow({ event, now }: { event: ActivityEvent; now: number }) {
                 <code className="shrink-0 font-mono text-subtle-foreground">
                   {commit.sha}
                 </code>
-                <span className="min-w-0 truncate text-foreground">
+                <span className="min-w-0 wrap-anywhere text-foreground">
                   {commit.title}
                 </span>
               </li>
@@ -147,7 +147,7 @@ function ReplyItem({
       className="items-start"
     >
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-1 text-xs text-muted-foreground">
+        <span className="flex items-baseline gap-1 text-xs wrap-anywhere text-muted-foreground">
           <span className="font-medium text-foreground">
             {authorName(note.author)}
           </span>
@@ -187,21 +187,21 @@ function CommentCard({
     ? `Ещё на сайте — ${hiddenReplies}`
     : `${hiddenReplies} more on the site`;
   return (
-    <li className="rounded-lg border border-border">
+    <li className="rounded-lg bg-muted/40">
       <button
         type="button"
         onClick={() => onOpen(comment)}
-        className="flex w-full min-w-0 items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground hover:text-foreground"
+        className="flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground hover:text-foreground"
       >
         <Icon
           name="MessageSquare"
           className="size-3.5 shrink-0 text-subtle-foreground"
         />
-        <span className="shrink-0 font-medium text-foreground">
+        <span className="min-w-0 font-medium wrap-anywhere text-foreground">
           {authorName(comment.note.author)}
         </span>
         {comment.position !== null ? (
-          <code className="min-w-0 truncate font-mono text-subtle-foreground">
+          <code className="min-w-0 font-mono wrap-anywhere text-subtle-foreground">
             {comment.position.path}:{comment.position.line}
           </code>
         ) : null}

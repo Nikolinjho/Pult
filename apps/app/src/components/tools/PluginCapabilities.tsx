@@ -4,6 +4,7 @@ import { pluginCliCall } from "@pult/domain/plugin-cli";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@pult/shared-ui/button";
+import { usePrefersReducedMotion } from "@pult/shared-ui/hooks/use-media-query";
 import type { PluginCapability } from "@pult/server-contract";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
 import {
@@ -46,22 +47,20 @@ import { getPluginHomepageSectionAnchor } from "@/lib/plugin-homepage-section";
 import { projectSkillsQueryKey } from "@/hooks/queries/query-keys";
 import { sdk } from "@/lib/sdk";
 
-function pluginActivityIcon(state: "running" | "ok" | "error" | null): {
+function pluginActivityIcon(
+  state: "running" | "ok" | "error" | null,
+  reducedMotion: boolean,
+): {
   name: IconName;
   className: string;
   label: string;
 } {
-  if (state === null) {
-    return {
-      name: "Clock",
-      className: "text-muted-foreground",
-      label: "Scheduled",
-    };
-  }
   if (state === "running") {
     return {
-      name: "Clock",
-      className: "animate-shine-icon text-muted-foreground",
+      name: reducedMotion ? "Play" : "Clock",
+      className: reducedMotion
+        ? "text-foreground"
+        : "animate-shine-icon text-muted-foreground",
       label: "Running",
     };
   }
@@ -85,7 +84,6 @@ function pluginActivityIcon(state: "running" | "ok" | "error" | null): {
 function pluginServiceStatus(state: "running" | "backoff" | "stopped"): {
   label: string;
   labelClassName?: string;
-  statusClassName?: string;
   tone: ResourceStatusTone;
 } {
   if (state === "running") {
@@ -104,7 +102,6 @@ function pluginServiceStatus(state: "running" | "backoff" | "stopped"): {
   }
   return {
     label: "Stopped",
-    statusClassName: "opacity-50",
     tone: "muted",
   };
 }
@@ -114,7 +111,7 @@ function PluginActivityState({
 }: {
   state: "running" | "ok" | "error" | null;
 }) {
-  const icon = pluginActivityIcon(state);
+  const icon = pluginActivityIcon(state, usePrefersReducedMotion());
   return (
     <PluginDetailGlyph
       icon={icon.name}
@@ -765,12 +762,7 @@ export function PluginServices({ plugin }: { plugin: PluginListItem }) {
             const status = pluginServiceStatus(service.state);
             return (
               <tr key={service.name}>
-                <td
-                  className={cn(
-                    "px-4 py-1.5 align-middle text-left",
-                    status.statusClassName,
-                  )}
-                >
+                <td className="px-4 py-1.5 align-middle text-left">
                   <ResourceStatus tone={status.tone}>
                     <span className={status.labelClassName}>
                       {status.label}

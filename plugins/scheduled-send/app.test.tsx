@@ -24,14 +24,30 @@ function fakeComposer(fields: Partial<PluginComposerApi>): PluginComposerApi {
 }
 
 function openPicker(
-  options: { scope?: PluginComposerScope; text?: string } = {},
+  options: {
+    scope?: PluginComposerScope;
+    text?: string;
+    language?: "en" | "ru";
+    submittingBlockedReason?: string;
+  } = {},
 ) {
   const scope: PluginComposerScope = options.scope ?? {
     kind: "thread",
     threadId: "thr_scope",
   };
   const text = options.text ?? "ship the release notes";
-  const slot = renderSlot(picker, {}, { composer: { scope, text } });
+  const slot = renderSlot(
+    picker,
+    {},
+    {
+      composer: {
+        scope,
+        text,
+        submittingBlockedReason: options.submittingBlockedReason,
+      },
+      uiPreferences: { "appearance.language": options.language ?? "en" },
+    },
+  );
   act(() => {
     openSendLater(fakeComposer({ isEmpty: false, key: slot.composer.key }));
   });
@@ -107,6 +123,85 @@ describe("picker visibility", () => {
 });
 
 describe("scheduling", () => {
+  it("показывает время отправки и ошибку даты на русском, сохраняет черновик при отмене", async () => {
+    const slot = openPicker({
+      language: "ru",
+      scope: { kind: "new-thread", projectId: "prj_1" },
+    });
+    expect(slot.getByRole("dialog", { name: "Отправить позже" })).toBeTruthy();
+    expect(slot.getByText(/время запуска треда/)).toBeTruthy();
+    const when = slot.getByRole("combobox", { name: "Когда отправить" });
+    expect(when.textContent).toContain("Через час");
+    expect(slot.getByText(/^Отправка /)).toBeTruthy();
+    expect(slot.getByText(/^Местное время/)).toBeTruthy();
+    fireEvent.click(when);
+    fireEvent.click(
+      await slot.findByRole("option", { name: "Указать дату и время" }),
+    );
+    fireEvent.change(slot.getByLabelText("Дата"), { target: { value: "" } });
+    expect(slot.getByRole("alert").textContent).toBe("Выбери дату.");
+    expect(slot.queryByText(/^Отправка /)).toBeNull();
+    expect(
+      slot
+        .getByRole("button", { name: "Запланировать" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    fireEvent.click(slot.getByRole("button", { name: "Отмена" }));
+    expect(slot.inspection.composer.submits).toHaveLength(0);
+    expect(slot.inspection.composer.text).toBe("ship the release notes");
+  });
+
+  it.each(["en", "ru"] as const)(
+    "сохраняет выбор и черновик после ошибки отправки (%s)",
+    async (language) => {
+      const slot = openPicker({ language, submittingBlockedReason: "offline" });
+      const ru = language === "ru";
+      fireEvent.click(
+        slot.getByRole("button", {
+          name: ru ? "Запланировать" : "Schedule send",
+        }),
+      );
+      const alert = await slot.findByRole("alert");
+      expect(alert.textContent).toContain(
+        ru ? "Попробуй ещё раз" : "Try again",
+      );
+      expect(alert.textContent).toContain("offline");
+      expect(slot.getByRole("combobox").textContent).toContain(
+        ru ? "Через час" : "In 1 hour",
+      );
+      expect(slot.inspection.composer.text).toBe("ship the release notes");
+      expect(slot.inspection.composer.submits).toHaveLength(0);
+    },
+  );
+
+  it.each(["en", "ru"] as const)(
+    "сразу убирает предпросмотр, если время прошло до подтверждения (%s)",
+    async (language) => {
+      const ru = language === "ru";
+      const slot = openPicker({ language });
+      fireEvent.click(slot.getByRole("combobox"));
+      fireEvent.click(
+        await slot.findByRole("option", {
+          name: ru ? "Указать дату и время" : "Custom date and time",
+        }),
+      );
+      const label = ru ? /^Отправка / : /^Sends /;
+      expect(slot.getByText(label)).toBeTruthy();
+      const button = slot.getByRole("button", {
+        name: ru ? "Запланировать" : "Schedule send",
+      });
+      vi.spyOn(Date, "now").mockReturnValue(Date.now() + 48 * HOUR_MS);
+      fireEvent.click(button);
+      expect(slot.getByRole("alert").textContent).toContain(
+        ru ? "Выбери время в будущем" : "Choose a future time",
+      );
+      expect(slot.queryByText(label)).toBeNull();
+      expect(button).toHaveProperty("disabled", true);
+      expect(slot.inspection.composer.submits).toHaveLength(0);
+      expect(slot.inspection.composer.text).toBe("ship the release notes");
+    },
+  );
+
   it("previews a preset, then submits only after confirmation", async () => {
     const before = Date.now();
     const slot = openPicker();

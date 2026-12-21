@@ -1,8 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { observeSharedResize } from "@/lib/shared-resize-observer";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/icon";
 import {
   definePluginApp,
+  experimental_useUiPreference,
   Markdown,
   ThreadChat,
   useSdk,
@@ -170,50 +173,74 @@ function ReplyingTo({ anchorText }: { anchorText: string }) {
   const trimmed = anchorText.trim();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
-  const measureRef = useCallback((node: HTMLDivElement | null) => {
-    if (node !== null) {
-      setOverflows(node.scrollHeight > node.clientHeight + 1);
-    }
-  }, []);
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const quoteId = useId();
+  const quote = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = quote.current;
+    if (!node || expanded) return;
+    const read = () => node.scrollHeight > node.clientHeight + 1;
+    setOverflows(read());
+    return observeSharedResize(
+      node.firstElementChild ? [node, node.firstElementChild] : node,
+      { read, write: setOverflows },
+    );
+  }, [expanded, trimmed]);
   if (trimmed.length === 0) {
     return null;
   }
-  const clamped = !expanded;
   return (
     <div className="mx-1 mb-2 flex flex-col items-start gap-1">
       <span className="text-xs leading-none text-muted-foreground">
         <Icon
           name="CornerDownRight"
           className="mr-1 inline-block size-3 align-middle"
+          aria-hidden
         />
-        Replying to
+        {ru ? "В ответ на сообщение" : "Replying to"}
       </span>
-      <div
-        className={`max-w-full rounded-md bg-surface-recessed p-1.5 text-xs leading-5 text-foreground ${
-          overflows ? "cursor-pointer" : ""
-        }`}
-        role={overflows ? "button" : undefined}
-        title={
-          overflows ? (expanded ? "Collapse" : "Show full message") : undefined
-        }
-        onClick={overflows ? () => setExpanded((value) => !value) : undefined}
-      >
+      <div className="max-w-full rounded-md bg-surface-recessed p-1.5 text-xs leading-5 text-foreground">
         <div
-          ref={measureRef}
-          className={
-            clamped
-              ? "max-h-20 overflow-hidden break-words " +
-                (overflows
-                  ? "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)]"
-                  : "")
-              : "break-words"
-          }
+          id={quoteId}
+          ref={quote}
+          className={`wrap-anywhere ${expanded ? "" : "max-h-20 overflow-hidden"} ${overflows ? "cursor-pointer" : ""}`}
+          onClick={(event) => {
+            if (!overflows || event.defaultPrevented) return;
+            if (
+              event.target instanceof Element &&
+              event.target.closest("a, button, input, [role=button]")
+            )
+              return;
+            setExpanded((value) => !value);
+          }}
+          onFocusCapture={() => {
+            if (overflows) setExpanded(true);
+          }}
         >
           <Markdown
             content={trimmed}
             className="text-xs leading-5 [&_blockquote]:my-1 [&_h1]:mb-1 [&_h1]:mt-0 [&_h1]:text-sm [&_h2]:mb-1 [&_h2]:mt-0 [&_h2]:text-sm [&_h3]:mb-1 [&_h3]:mt-0 [&_h3]:text-xs [&_li]:mb-0 [&_ol]:mb-1 [&_p]:mb-1 [&_ul]:mb-1"
           />
         </div>
+        {overflows ? (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto min-h-6 max-w-full whitespace-normal px-0 text-start"
+            aria-expanded={expanded}
+            aria-controls={quoteId}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded
+              ? ru
+                ? "Свернуть"
+                : "Collapse"
+              : ru
+                ? "Показать сообщение целиком"
+                : "Show full message"}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -221,6 +248,7 @@ function ReplyingTo({ anchorText }: { anchorText: string }) {
 
 function SideChatPanel({ params }: ExperimentalThreadActionTabProps) {
   const sdk = useSdk();
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
   const parsed = parsePanelParams(params);
   const sideChatThreadId = parsed?.threadId ?? null;
   const sourceThreadId = parsed?.sourceThreadId ?? null;
@@ -237,22 +265,29 @@ function SideChatPanel({ params }: ExperimentalThreadActionTabProps) {
           input: [{ type: "text", text, mentions: [] }],
           senderThreadId: sideChatThreadId,
         });
-        toast.success("Sent to main thread");
+        toast.success(
+          ru ? "Сообщение отправлено в основной тред" : "Sent to main thread",
+        );
       } catch (error) {
         toast.error(
-          `Failed to send to main thread: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          ru
+            ? "Не удалось отправить сообщение в основной тред. Повтори отправку."
+            : "Could not send to the main thread. Try sending again.",
+          {
+            description: error instanceof Error ? error.message : String(error),
+          },
         );
       }
     },
-    [sdk, sideChatThreadId, sourceThreadId],
+    [ru, sdk, sideChatThreadId, sourceThreadId],
   );
 
   if (parsed === null) {
     return (
       <div className="p-3 text-sm text-muted-foreground" role="alert">
-        This side chat tab is missing its thread reference.
+        {ru
+          ? "Вкладка потеряла связь с тредом. Открой боковой чат заново из исходного треда."
+          : "This side chat tab is missing its thread reference. Reopen the side chat from the original thread."}
       </div>
     );
   }
@@ -260,7 +295,7 @@ function SideChatPanel({ params }: ExperimentalThreadActionTabProps) {
   const messageActions: ThreadChatMessageAction[] = [
     {
       id: "send-to-main",
-      title: "Send to main thread",
+      title: ru ? "Отправить в основной тред" : "Send to main thread",
       icon: "ArrowTurnBackward",
       roles: ["assistant"],
       run: (message) => sendToMain(message),

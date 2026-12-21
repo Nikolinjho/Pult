@@ -1,30 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   definePluginApp,
+  experimental_useUiPreference,
   experimental_Icon as Icon,
   type PluginFileOpenerProps,
 } from "@pult/plugin-sdk/app";
-import { loadPdfBlob, resolvePdfUrl } from "./pdf-source.js";
+import { loadPdfBlob, PdfLoadError, resolvePdfUrl } from "./pdf-source.js";
 
 type PreviewState =
   | { status: "loading" }
   | { status: "ready"; frameLoaded: boolean; url: string }
-  | { status: "error"; message: string };
+  | { status: "error"; error: Error };
 
 function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [state, setState] = useState<PreviewState>({ status: "loading" });
-  const url = useMemo(
-    () => resolvePdfUrl(path, source),
-    // oxlint-disable-next-line react/exhaustive-deps
-    [
-      path,
-      source.environmentId,
-      source.kind,
-      source.projectId,
-      source.threadId,
-    ],
-  );
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const url = resolvePdfUrl(path, source);
 
   useEffect(() => {
     if (url === null) return;
@@ -43,7 +35,7 @@ function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
         if (controller.signal.aborted) return;
         setState({
           status: "error",
-          message: error instanceof Error ? error.message : String(error),
+          error: error instanceof Error ? error : new Error(String(error)),
         });
       });
 
@@ -57,17 +49,23 @@ function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
 
   if (state.status === "error") {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center p-6">
-        <div className="max-w-md space-y-3 text-center" role="alert">
-          <p className="text-sm text-destructive">
-            Failed to load PDF: {state.message}
+      <div className="flex h-full min-h-0 overflow-y-auto overscroll-contain p-6">
+        <div
+          className="m-auto min-w-0 max-w-md space-y-3 text-center"
+          role="alert"
+        >
+          <p className="break-words text-sm text-destructive-text">
+            {ru ? "Не удалось загрузить PDF. " : "Failed to load PDF: "}
+            {ru && state.error instanceof PdfLoadError
+              ? state.error.russianMessage
+              : state.error.message}
           </p>
           <button
             type="button"
-            className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex h-8 items-center justify-center rounded-md bg-muted px-3 text-sm font-medium text-foreground hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={() => setReloadNonce((current) => current + 1)}
           >
-            Retry
+            {ru ? "Повторить" : "Retry"}
           </button>
         </div>
       </div>
@@ -79,10 +77,14 @@ function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
       <div
         className="flex h-full min-h-0 items-center justify-center gap-2 text-sm text-muted-foreground"
         role="status"
-        aria-label={`Loading ${path}`}
+        aria-label={ru ? `Загрузка ${path}` : `Loading ${path}`}
       >
-        <Icon name="Spinner" className="size-4 animate-spin" aria-hidden />
-        Loading PDF…
+        <Icon
+          name="Spinner"
+          className="size-4 motion-safe:animate-spin"
+          aria-hidden
+        />
+        {ru ? "Загрузка PDF…" : "Loading PDF…"}
       </div>
     );
   }
@@ -93,10 +95,14 @@ function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
         <div
           className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background text-sm text-muted-foreground"
           role="status"
-          aria-label={`Rendering ${path}`}
+          aria-label={ru ? `Открытие ${path}` : `Rendering ${path}`}
         >
-          <Icon name="Spinner" className="size-4 animate-spin" aria-hidden />
-          Rendering PDF…
+          <Icon
+            name="Spinner"
+            className="size-4 motion-safe:animate-spin"
+            aria-hidden
+          />
+          {ru ? "Открытие PDF…" : "Rendering PDF…"}
         </div>
       )}
       <iframe
@@ -113,7 +119,10 @@ function PdfFileOpener({ path, source, Original }: PluginFileOpenerProps) {
         onError={() => {
           setState({
             status: "error",
-            message: "The browser could not open the PDF viewer.",
+            error: new PdfLoadError(
+              "The browser could not open the PDF viewer.",
+              "Браузер не смог открыть PDF.",
+            ),
           });
         }}
       />

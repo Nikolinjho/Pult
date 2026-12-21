@@ -47,10 +47,16 @@ export function useMergeRequestSegmentVisible(
 export function entryRepositoryName(entry: ThreadMergeRequestEntry): string {
   const path = entry.repositoryPath;
   if (path !== null) {
-    const name = path.split(/[\\/]/u).filter((part) => part.length > 0).at(-1);
+    const name = path
+      .split(/[\\/]/u)
+      .filter((part) => part.length > 0)
+      .at(-1);
     if (name !== undefined) return name;
   }
-  return entry.mergeRequest.projectPath.split("/").at(-1) ?? entry.mergeRequest.projectPath;
+  return (
+    entry.mergeRequest.projectPath.split("/").at(-1) ??
+    entry.mergeRequest.projectPath
+  );
 }
 
 function isDimmed(mergeRequest: MergeRequest): boolean {
@@ -78,12 +84,14 @@ export function MergeRequestChip({
       className={cn(
         "flex h-5 shrink-0 items-center gap-1 rounded-full border px-1.5 text-xs tabular-nums transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         selected
-          ? "border-border bg-background text-foreground shadow-xs"
+          ? "border-border bg-background text-foreground"
           : "border-transparent text-muted-foreground",
         isDimmed(mergeRequest) && !selected && "opacity-60",
       )}
     >
-      <span className={MERGE_REQUEST_STATE_DISPLAY[mergeRequest.state].className}>
+      <span
+        className={MERGE_REQUEST_STATE_DISPLAY[mergeRequest.state].className}
+      >
         !{mergeRequest.iid}
       </span>
       {glyph === null ? null : <MergeRequestGlyphMark glyph={glyph} />}
@@ -121,7 +129,10 @@ export function MergeRequestChips({
     <span
       role="group"
       aria-label="Merge requests of this thread"
-      className={cn("flex min-w-0 items-center gap-0.5", CONTEXT_CARD_SEGMENT_CLASS)}
+      className={cn(
+        "flex min-w-0 items-center gap-0.5",
+        CONTEXT_CARD_SEGMENT_CLASS,
+      )}
     >
       <Icon
         name="GitMerge"
@@ -268,24 +279,24 @@ function WatchToggleControl({
   onToggle: () => void;
 }) {
   return (
-      <PromptBannerActionButton
-        aria-pressed={state.watching}
-        aria-label={
-          state.watching
-            ? "Stop watching this merge request"
-            : "Watch this merge request and post its updates to this thread"
-        }
-        disabled={isPending}
-        onClick={onToggle}
-        className="inline-flex items-center gap-1"
-      >
-        <Icon
-          name={state.watching ? "Eye" : "EyeOff"}
-          className="size-3"
-          aria-hidden="true"
-        />
-        {state.watching ? "Watching" : "Watch"}
-      </PromptBannerActionButton>
+    <PromptBannerActionButton
+      aria-pressed={state.watching}
+      aria-label={
+        state.watching
+          ? "Stop watching this merge request"
+          : "Watch this merge request and post its updates to this thread"
+      }
+      disabled={isPending}
+      onClick={onToggle}
+      className="inline-flex items-center gap-1 border-0 bg-muted shadow-none"
+    >
+      <Icon
+        name={state.watching ? "Eye" : "EyeOff"}
+        className="size-3"
+        aria-hidden="true"
+      />
+      {state.watching ? "Watching" : "Watch"}
+    </PromptBannerActionButton>
   );
 }
 
@@ -293,7 +304,8 @@ export function MergeRequestSegmentSummary({
   threadId,
   segments,
 }: ExperimentalThreadContextSegmentProps) {
-  const { entries, selected, select } = useThreadMergeRequestSelection(threadId);
+  const { entries, selected, select } =
+    useThreadMergeRequestSelection(threadId);
   const openInDashboard = useOpenInDashboard();
   const only = entries.length === 1 ? entries[0] : undefined;
   if (only !== undefined)
@@ -306,7 +318,11 @@ export function MergeRequestSegmentSummary({
     );
   if (entries.length === 0) return null;
   return (
-    <MergeRequestChips entries={entries} selected={selected} onSelect={select} />
+    <MergeRequestChips
+      entries={entries}
+      selected={selected}
+      onSelect={select}
+    />
   );
 }
 
@@ -338,28 +354,31 @@ export function MergeRequestSegmentAction({
   const several = entries.length > 1;
   return (
     <BannerActionSlot>
+      <PromptBannerActionButton
+        data-promptbox-hide-compact=""
+        aria-label={`Show the changes of !${selected.mergeRequest.iid} in the Diff tab`}
+        onClick={() => openDiff(selected)}
+        className="inline-flex items-center gap-1 border-0 bg-muted shadow-none"
+      >
+        <Icon name="FileDiff" className="size-3" aria-hidden="true" />
+        Diff
+      </PromptBannerActionButton>
+      {several ? (
         <PromptBannerActionButton
           data-promptbox-hide-compact=""
-          aria-label={`Show the changes of !${selected.mergeRequest.iid} in the Diff tab`}
-          onClick={() => openDiff(selected)}
-          className="inline-flex items-center gap-1"
+          aria-label={`Open !${selected.mergeRequest.iid} in MR dashboard`}
+          onClick={() => openInDashboard(selected.mergeRequest.key)}
+          className="inline-flex items-center gap-1 border-0 bg-muted shadow-none"
         >
-          <Icon name="FileDiff" className="size-3" aria-hidden="true" />
-          Diff
+          <Icon name="GitMerge" className="size-3" aria-hidden="true" />
+          Open
         </PromptBannerActionButton>
-        {several ? (
-          <PromptBannerActionButton
-            data-promptbox-hide-compact=""
-            aria-label={`Open !${selected.mergeRequest.iid} in MR dashboard`}
-            onClick={() => openInDashboard(selected.mergeRequest.key)}
-            className="inline-flex items-center gap-1"
-          >
-            <Icon name="GitMerge" className="size-3" aria-hidden="true" />
-            Open
-          </PromptBannerActionButton>
-        ) : null}
+      ) : null}
       {isLive(selected.mergeRequest) ? (
-        <SegmentWatch mergeRequest={selected.mergeRequest} threadId={threadId} />
+        <SegmentWatch
+          mergeRequest={selected.mergeRequest}
+          threadId={threadId}
+        />
       ) : null}
     </BannerActionSlot>
   );

@@ -81,9 +81,14 @@ export function selectedLabelIds(
     .flatMap((option) => option.labelIds);
 }
 
-export function formatDueDate(dueDate: string, today = new Date()): string {
+export function formatDueDate(
+  dueDate: string,
+  today = new Date(),
+  locale = "en-US",
+): string {
   const date = new Date(`${dueDate}T00:00:00`);
-  return date.toLocaleDateString("en-US", {
+  if (Number.isNaN(date.valueOf())) return dueDate;
+  return date.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),

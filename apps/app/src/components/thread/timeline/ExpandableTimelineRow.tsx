@@ -49,6 +49,7 @@ interface ExpandableTimelineRowProps {
   title: TimelineTitle;
   titleContent?: ReactNode;
   collapsedPreview?: ReactNode;
+  interactiveContent?: boolean;
   expandable?: boolean;
   horizontalPadding?: TimelineRowHorizontalPadding;
   leadingIcon?: IconName;
@@ -151,6 +152,7 @@ function ExpandableTimelineRowComponent({
   terminalAutoExpanded = false,
   title,
   titleContent,
+  interactiveContent = false,
 }: ExpandableTimelineRowProps) {
   const [manualExpansionOverride, setManualExpansionOverride] =
     useTimelineRowExpansion(reasoningExpansionKey, callExpansionKey);
@@ -186,12 +188,12 @@ function ExpandableTimelineRowComponent({
     },
     [setManualExpansionOverride],
   );
-  const summaryRef = useRef<HTMLSpanElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const returnFocusOnRemoval = useCallback((control: HTMLElement | null) => {
     if (!control) return;
     return () => {
       if (control.contains(control.ownerDocument.activeElement)) {
-        summaryRef.current?.closest("button")?.focus({ preventScroll: true });
+        toggleRef.current?.focus({ preventScroll: true });
       }
     };
   }, []);
@@ -265,6 +267,12 @@ function ExpandableTimelineRowComponent({
   return (
     <ExpandablePanel
       animate={manualExpansionOverride !== null || forceExpanded}
+      toggleRef={toggleRef}
+      interactiveSummary={
+        interactiveContent ||
+        title.action !== null ||
+        title.segments.some((segment) => segment.link)
+      }
       intentHandlers={intentHandlers}
       isExpanded={isExpanded}
       onToggle={expandable ? handleToggle : undefined}
@@ -292,9 +300,11 @@ function ExpandableTimelineRowComponent({
               expandable && "cursor-pointer",
               expandable && DISCLOSURE_FOCUS_CLASS,
             )}
-            role={expandable ? "button" : undefined}
-            tabIndex={expandable ? 0 : undefined}
-            aria-expanded={expandable ? isExpanded : undefined}
+            role={expandable && !interactiveContent ? "button" : undefined}
+            tabIndex={expandable && !interactiveContent ? 0 : undefined}
+            aria-expanded={
+              expandable && !interactiveContent ? isExpanded : undefined
+            }
             onClick={expandable ? handleCollapsedPreviewClick : undefined}
             onMouseEnter={
               expandable ? () => setCollapsedPreviewActive(true) : undefined
@@ -306,7 +316,11 @@ function ExpandableTimelineRowComponent({
               expandable ? () => setCollapsedPreviewActive(true) : undefined
             }
             onBlur={expandable ? handleCollapsedPreviewBlur : undefined}
-            onKeyDown={expandable ? handleCollapsedPreviewKeyDown : undefined}
+            onKeyDown={
+              expandable && !interactiveContent
+                ? handleCollapsedPreviewKeyDown
+                : undefined
+            }
           >
             {collapsedPreview}
           </div>
@@ -314,7 +328,6 @@ function ExpandableTimelineRowComponent({
       }
       summaryContent={
         <span
-          ref={summaryRef}
           className={cn(
             "inline-flex min-w-0 max-w-full items-center gap-1.5",
             summaryClassName,

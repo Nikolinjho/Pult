@@ -1054,8 +1054,43 @@ function MarkdownOrderedList({
   );
 }
 
-function MarkdownListItem({ children }: MarkdownListItemProps) {
-  return <li className="mb-1 text-foreground">{children}</li>;
+function labelTaskCheckbox(children: ReactNode, fallback: string): ReactNode {
+  return Children.map(children, (child) => {
+    if (!isValidElement<ComponentPropsWithoutRef<"input">>(child)) return child;
+    if (child.type === MarkdownParagraph) {
+      return cloneElement(
+        child,
+        {},
+        labelTaskCheckbox(child.props.children, fallback),
+      );
+    }
+    if (
+      child.type !== "input" ||
+      child.props.type !== "checkbox" ||
+      !child.props.disabled
+    )
+      return child;
+    const label = Children.toArray(children).filter(
+      (part) =>
+        !isValidElement(part) ||
+        (part.type !== MarkdownOrderedList &&
+          part.type !== MarkdownUnorderedList),
+    );
+    return cloneElement(child, {
+      "aria-label": flattenMarkdownLinkLabel(label).text.trim() || fallback,
+    });
+  });
+}
+
+function MarkdownListItem({ children, className }: MarkdownListItemProps) {
+  const t = useTranslate();
+  return (
+    <li className="mb-1 text-foreground">
+      {className?.split(" ").includes("task-list-item")
+        ? labelTaskCheckbox(children, t("Task"))
+        : children}
+    </li>
+  );
 }
 
 function MarkdownBlockquote({ children }: MarkdownBlockquoteProps) {

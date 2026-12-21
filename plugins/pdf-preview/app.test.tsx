@@ -83,3 +83,48 @@ describe("PDF file opener", () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 });
+
+it("при смене хоста повторно загружает тот же путь и позволяет повторить запрос после ошибки", async () => {
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(
+      new Response("", { headers: { "content-type": "application/pdf" } }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(
+      new Response("", { headers: { "content-type": "application/pdf" } }),
+    );
+  const registration = app.fileOpeners[0]!;
+  const props = {
+    path: "plan.pdf",
+    source: {
+      kind: "workspace" as const,
+      environmentId: null,
+      projectId: "bay",
+      threadId: null,
+      experimental_hostId: "north",
+    },
+    Original: () => null,
+  };
+  const slot = renderSlot(registration, props, {
+    uiPreferences: { "appearance.language": "ru" },
+  });
+  await slot.findByTitle("plan.pdf");
+  const Component = registration.component;
+  slot.lifecycle.rerender(
+    <Component
+      {...props}
+      source={{ ...props.source, experimental_hostId: "south" }}
+    />,
+  );
+  expect((await slot.findByRole("alert")).textContent).toContain(
+    "Сервер вернул код 503",
+  );
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:pdf-preview");
+  fireEvent.click(slot.getByRole("button", { name: "Повторить" }));
+  await slot.findByTitle("plan.pdf");
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+    "/api/v1/projects/bay/hosts/north/files/plan.pdf",
+    "/api/v1/projects/bay/hosts/south/files/plan.pdf",
+    "/api/v1/projects/bay/hosts/south/files/plan.pdf",
+  ]);
+});

@@ -291,7 +291,7 @@ export function createDocumentSession(options: {
       if (theirs) adopt(theirs);
     },
     retry() {
-      set({ error: null });
+      if (state.loaded) set({ error: null });
       void writer?.refetch();
       return flush();
     },

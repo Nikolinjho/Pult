@@ -80,7 +80,7 @@ export function useTextSettingDraft({
         size="sm"
         className="px-0"
         disabled={disabled}
-        onClick={commit}
+        onClick={() => void commit()}
       >
         {t("Retry")}
       </Button>

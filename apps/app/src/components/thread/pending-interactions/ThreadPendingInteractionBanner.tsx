@@ -226,9 +226,12 @@ function PlanReviewRequestBanner({
   threadId,
   collapsedByDefault,
 }: PlanReviewRequestBannerProps) {
+  const ru = useLanguage() === "ru";
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
-      fallbackMessage: "Failed to resolve plan review",
+      fallbackMessage: ru
+        ? "Не удалось отправить решение. Повтори попытку."
+        : "Failed to submit your review. Try again.",
       interaction,
       threadId,
     });
@@ -236,8 +239,10 @@ function PlanReviewRequestBanner({
   const { plan, planFilePath } = request.review;
   return (
     <PendingInteractionShell
-      label="Plan review"
-      title={approval.reason ?? "Ready to code?"}
+      label={ru ? "Проверка плана" : "Plan review"}
+      title={
+        approval.reason ?? (ru ? "Перейти к реализации?" : "Ready to code?")
+      }
       expandedByDefault={!collapsedByDefault}
       errorMessage={errorMessage}
       testId="plan-review-banner"
@@ -252,13 +257,13 @@ function PlanReviewRequestBanner({
     >
       {() => (
         <div
-          className="overflow-hidden rounded-lg border border-border bg-card"
+          className="overflow-hidden rounded-md bg-card"
           data-testid="plan-review-request"
         >
           <div
             className={cn(
               getDetailScrollMaxHeightClass("base"),
-              "overflow-auto px-3 py-2",
+              "overflow-auto overscroll-contain px-3 py-2",
             )}
           >
             <MarkdownPreview content={plan} className="text-xs" />
@@ -474,10 +479,11 @@ function ApprovalDetailList({
 }
 
 function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
+  const ru = useLanguage() === "ru";
   const iconUrl = usePluginIconUrl(ask.icon.glyph);
   return (
     <div
-      className="min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-card px-3 py-2"
+      className="min-w-0 max-w-full overflow-hidden rounded-md bg-card px-3 py-2"
       data-testid="tool-use-ask"
     >
       <div className="flex min-w-0 items-center gap-2 text-xs text-foreground">
@@ -495,12 +501,14 @@ function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
             style={presentationTintStyle(ask)}
           />
         )}
-        <span className="min-w-0 truncate font-mono">
+        <span className="min-w-0 wrap-anywhere font-mono">
           {ask.headline ?? ask.tool}
         </span>
       </div>
       {ask.headline !== null ? (
-        <p className="mt-1 text-xs text-muted-foreground">Tool: {ask.tool}</p>
+        <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
+          {ru ? `Инструмент: ${ask.tool}` : `Tool: ${ask.tool}`}
+        </p>
       ) : null}
       {ask.detail !== null ? (
         <MarkdownPreview
@@ -520,6 +528,7 @@ function CommandPreview({
   command: string;
   detailLines: readonly string[];
 }) {
+  const ru = useLanguage() === "ru";
   const [showsAllLines, setShowsAllLines] = useState(false);
   const displayCommand = formatShellCommandForDisplay(command);
   const lines = displayCommand.split("\n");
@@ -533,13 +542,13 @@ function CommandPreview({
       : lines.slice(0, COMMAND_PREVIEW_LINE_COUNT).join("\n");
   return (
     <div
-      className="min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-card"
+      className="min-w-0 max-w-full overflow-hidden rounded-md bg-card"
       data-testid="command-preview"
     >
       <pre
         className={cn(
           getDetailScrollMaxHeightClass("base"),
-          "max-w-full overflow-auto whitespace-pre px-3 py-2 font-mono text-xs leading-relaxed text-foreground",
+          "max-w-full overflow-auto overscroll-contain whitespace-pre-wrap wrap-anywhere px-3 py-2 font-mono text-xs leading-relaxed text-foreground",
         )}
       >
         $ {visibleCommand}
@@ -547,14 +556,19 @@ function CommandPreview({
       {hiddenLineCount > 0 ? (
         <button
           type="button"
+          aria-expanded={showsAllLines}
           onClick={() => setShowsAllLines((value) => !value)}
-          className="block w-full border-t border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
+          className="block w-full border-t border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          {showsAllLines
-            ? "Show less"
-            : hiddenLineCount === 1
-              ? "Show 1 more line"
-              : `Show ${hiddenLineCount} more lines`}
+          {ru
+            ? showsAllLines
+              ? "Свернуть команду"
+              : "Показать команду целиком"
+            : showsAllLines
+              ? "Show less"
+              : hiddenLineCount === 1
+                ? "Show 1 more line"
+                : `Show ${hiddenLineCount} more lines`}
         </button>
       ) : null}
       {detailLines.length > 0 ? (
@@ -619,7 +633,7 @@ function buildApprovalSubject({
         body:
           detailLines.length > 0 ? (
             <ApprovalDetailList
-              className="rounded-lg border border-border bg-card px-3 py-2"
+              className="rounded-md bg-card px-3 py-2"
               lines={detailLines}
             />
           ) : null,

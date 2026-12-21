@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n";
 import { Button } from "@pult/shared-ui/button";
 import {
   Dialog,
@@ -20,21 +21,27 @@ export function TerminalLinkOpenDialog({
   onOpenChange,
   target,
 }: TerminalLinkOpenDialogProps) {
+  const ru = useLanguage() === "ru";
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent>
         {target ? (
           <>
             <DialogHeader>
-              <DialogTitle>Open terminal link?</DialogTitle>
+              <DialogTitle>
+                {ru ? "Открыть ссылку из терминала?" : "Open terminal link?"}
+              </DialogTitle>
               <DialogDescription>
-                Terminal output can disguise a link destination. Check the
-                address before opening it.
+                {ru
+                  ? "Текст в терминале может скрывать настоящий адрес. Проверь его перед переходом."
+                  : "Terminal output can disguise a link destination. Check the address before opening it."}
               </DialogDescription>
             </DialogHeader>
             <div
-              aria-label="Link target"
-              className="max-h-40 overflow-y-auto break-all rounded-md border bg-muted/40 p-3 font-mono text-xs text-foreground"
+              role="region"
+              tabIndex={0}
+              aria-label={ru ? "Адрес ссылки" : "Link target"}
+              className="max-h-40 overflow-y-auto overscroll-contain break-all rounded-md bg-surface-recessed p-3 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               {target.uri}
             </div>
@@ -44,10 +51,10 @@ export function TerminalLinkOpenDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {ru ? "Отмена" : "Cancel"}
               </Button>
               <Button type="button" onClick={() => onConfirm(target)}>
-                Open
+                {ru ? "Открыть" : "Open"}
               </Button>
             </DialogFooter>
           </>

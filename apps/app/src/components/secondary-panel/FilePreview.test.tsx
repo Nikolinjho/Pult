@@ -17,6 +17,7 @@ import {
 import { SOURCE_CODE_MAX_LINES } from "@/components/code/source-code-budget";
 import { SecondaryPanelFilePreview } from "./ThreadStorageFilePreview";
 import { FilePreviewRenderPreviewContext } from "./filePreviewRenderPreviewContext";
+import { LanguageContext } from "@/lib/i18n";
 import { FilePreviewBackProvider } from "./FilePreviewBackProvider";
 import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { HttpError } from "@/lib/api";
@@ -236,24 +237,32 @@ describe("FilePreview", () => {
     expect(screen.queryByRole("textbox", { name: "Find in file" })).toBeNull();
   });
 
-  it("возвращается в дерево файлов независимо от предыдущей вкладки", () => {
-    const openTree = vi.fn();
-    const previous = { tab: { id: "notes" }, onSelect: vi.fn() };
-    const reader = (activeTabId: string) => (
-      <FilePreviewBackProvider
-        activeTabId={activeTabId}
-        tabs={[previous]}
-        onShowFiles={openTree}
-      >
-        <FilePreview path="draft.md" state={{ kind: "empty" }} />
-      </FilePreviewBackProvider>
-    );
-    const view = render(reader("notes"));
-    view.rerender(reader("draft"));
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(openTree).toHaveBeenCalledOnce();
-    expect(previous.onSelect).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["en", "Back to files"],
+    ["ru", "Назад к файлам"],
+  ] as const)(
+    "возвращается в дерево файлов независимо от предыдущей вкладки (%s)",
+    (language, label) => {
+      const openTree = vi.fn();
+      const previous = { tab: { id: "notes" }, onSelect: vi.fn() };
+      const reader = (activeTabId: string) => (
+        <LanguageContext.Provider value={language}>
+          <FilePreviewBackProvider
+            activeTabId={activeTabId}
+            tabs={[previous]}
+            onShowFiles={openTree}
+          >
+            <FilePreview path="draft.md" state={{ kind: "empty" }} />
+          </FilePreviewBackProvider>
+        </LanguageContext.Provider>
+      );
+      const view = render(reader("notes"));
+      view.rerender(reader("draft"));
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      expect(openTree).toHaveBeenCalledOnce();
+      expect(previous.onSelect).not.toHaveBeenCalled();
+    },
+  );
 
   it("возвращается к предыдущей вкладке, пропуская закрытые", () => {
     function ReaderTabs() {
@@ -631,7 +640,9 @@ describe("FilePreview", () => {
       />,
     );
 
+    const mode = screen.getByRole("group", { name: "HTML view mode" });
     const rawButton = screen.getByRole("button", { name: "Raw" });
+    expect(mode.contains(rawButton)).toBe(true);
     const previewButton = screen.getByRole("button", { name: "Preview" });
     expect(rawButton.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/larger than 5 MiB/)).toBeTruthy();

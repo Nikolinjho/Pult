@@ -1,6 +1,7 @@
 import {
   experimental_copyToClipboard as copyToClipboard,
   experimental_ThreadContextCardRow as ThreadContextCardRow,
+  experimental_useUiPreference as useUiPreference,
   usePultNavigate,
   useSettings,
   type ExperimentalThreadContextCardProps,
@@ -48,9 +49,11 @@ export interface PullRequestRowHandlers {
 function PullRequestRowMenu({
   pullRequest,
   handlers,
+  ru,
 }: {
   pullRequest: PullRequest;
   handlers: PullRequestRowHandlers;
+  ru: boolean;
 }) {
   const canMerge =
     pullRequest.state === "open" &&
@@ -74,7 +77,7 @@ function PullRequestRowMenu({
         <button
           ref={triggerRef}
           type="button"
-          aria-label="Pull request actions"
+          aria-label={ru ? "Действия с PR" : "Pull request actions"}
           className={THREAD_CONTEXT_CARD_MENU_TRIGGER_CLASS}
         >
           <Icon name="MoreHorizontal" />
@@ -87,13 +90,19 @@ function PullRequestRowMenu({
         className={THREAD_CONTEXT_CARD_MENU_CONTENT_CLASS}
         mobileTitle={`PR #${pullRequest.number}`}
       >
-        <DropdownMenuItem textValue="Open on GitHub" onSelect={handlers.onOpen}>
+        <DropdownMenuItem
+          textValue={ru ? "Открыть на GitHub" : "Open on GitHub"}
+          onSelect={handlers.onOpen}
+        >
           <Icon name="ExternalLink" />
-          Open on GitHub
+          {ru ? "Открыть на GitHub" : "Open on GitHub"}
         </DropdownMenuItem>
-        <DropdownMenuItem textValue="Copy link" onSelect={handlers.onCopyLink}>
+        <DropdownMenuItem
+          textValue={ru ? "Скопировать ссылку" : "Copy link"}
+          onSelect={handlers.onCopyLink}
+        >
           <Icon name="Link" />
-          Copy link
+          {ru ? "Скопировать ссылку" : "Copy link"}
         </DropdownMenuItem>
         {canMerge ? (
           <>
@@ -101,12 +110,12 @@ function PullRequestRowMenu({
             {MERGE_ACTIONS.map((action) => (
               <DropdownMenuItem
                 key={action.method}
-                textValue={action.label}
+                textValue={ru ? action.ru : action.label}
                 disabled={handlers.isPending}
                 onSelect={() => handlers.onMerge(action.method)}
               >
                 <Icon name="GitMerge" />
-                {action.label}
+                {ru ? action.ru : action.label}
               </DropdownMenuItem>
             ))}
           </>
@@ -116,21 +125,21 @@ function PullRequestRowMenu({
             <DropdownMenuSeparator />
             {pullRequest.state === "draft" ? (
               <DropdownMenuItem
-                textValue="Mark ready for review"
+                textValue={ru ? "Передать на ревью" : "Mark ready for review"}
                 disabled={handlers.isPending}
                 onSelect={handlers.onMarkReady}
               >
                 <Icon name="GitPullRequestArrow" />
-                Mark ready for review
+                {ru ? "Передать на ревью" : "Mark ready for review"}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
-                textValue="Convert to draft"
+                textValue={ru ? "Вернуть в черновики" : "Convert to draft"}
                 disabled={handlers.isPending}
                 onSelect={handlers.onMarkDraft}
               >
                 <Icon name="GitPullRequestDraft" />
-                Convert to draft
+                {ru ? "Вернуть в черновики" : "Convert to draft"}
               </DropdownMenuItem>
             )}
           </>
@@ -143,7 +152,9 @@ function PullRequestRowMenu({
 export function PullRequestContextCardRowView({
   pullRequest,
   handlers,
+  ru = false,
 }: {
+  ru?: boolean;
   pullRequest: PullRequest;
   handlers: PullRequestRowHandlers;
 }) {
@@ -167,7 +178,11 @@ export function PullRequestContextCardRowView({
       title={`${pullRequest.title} (${describePullRequestStatus(pullRequest)})`}
       onClick={handlers.onOpen}
       action={
-        <PullRequestRowMenu pullRequest={pullRequest} handlers={handlers} />
+        <PullRequestRowMenu
+          pullRequest={pullRequest}
+          handlers={handlers}
+          ru={ru}
+        />
       }
     />
   );
@@ -182,8 +197,10 @@ function PullRequestRow({
 }) {
   const navigate = usePultNavigate();
   const actions = usePullRequestActions(environmentId);
+  const ru = useUiPreference("appearance.language") === "ru";
   return (
     <PullRequestContextCardRowView
+      ru={ru}
       pullRequest={pullRequest}
       handlers={{
         isPending: actions.isPending,

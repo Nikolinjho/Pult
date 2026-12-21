@@ -66,7 +66,7 @@ export function ProviderCliInstallLogDialogContent({
         <DialogDescription>{state.message}</DialogDescription>
       </DialogHeader>
 
-      <div className="relative overflow-hidden rounded-md border bg-background">
+      <div className="relative min-w-0 overflow-hidden rounded-md bg-surface-recessed">
         <CopyButton
           text={state.log}
           label="Copy setup log"
@@ -74,7 +74,7 @@ export function ProviderCliInstallLogDialogContent({
           className="absolute right-2 top-2 z-10 opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100"
           iconClassName="size-3"
         />
-        <pre className="max-h-80 min-h-32 overflow-auto p-3 pr-12 text-xs whitespace-pre-wrap break-words text-foreground">
+        <pre className="max-h-80 min-h-32 overflow-auto overscroll-contain p-3 pr-12 text-xs whitespace-pre-wrap wrap-anywhere text-foreground">
           {state.log}
         </pre>
       </div>

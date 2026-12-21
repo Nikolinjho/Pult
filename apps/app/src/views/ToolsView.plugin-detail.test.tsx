@@ -395,7 +395,9 @@ describe("PluginDetail official catalog lifecycle", () => {
     const link = screen.getByRole("link", {
       name: /github\.com\/acme\/pult-github/u,
     });
-    expect(link.getAttribute("href")).toBe("https://github.com/acme/pult-github");
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/acme/pult-github",
+    );
     expect(link.getAttribute("target")).toBe("_blank");
   });
 
@@ -1663,7 +1665,7 @@ describe("PluginDetail capability inventory", () => {
       "Adds a page to the app sidebar.",
       "enhance-prompt",
       "Adds an action beside the thread composer.",
-      "Pult capability",
+      "pult capability",
       "Inspect contributed capabilities.",
       "review",
       "Review repository changes.",
@@ -1931,7 +1933,9 @@ describe("plugin detail source and settings", () => {
       }),
     );
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith("/Users/you/src/pult-plugin-github");
+      expect(writeText).toHaveBeenCalledWith(
+        "/Users/you/src/pult-plugin-github",
+      );
     });
 
     fireEvent.pointerDown(

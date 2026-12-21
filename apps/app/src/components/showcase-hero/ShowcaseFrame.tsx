@@ -4,6 +4,7 @@ import type { ShowcaseArchetype, ShowcaseScenes } from "./showcase-archetype";
 import { accentInk, accentTint, neutral } from "./showcase-tokens";
 
 export function ShowcaseFrame({
+  idPrefix,
   archetypes,
   activeIndex,
   scenes,
@@ -13,6 +14,7 @@ export function ShowcaseFrame({
   reducedMotion,
   className,
 }: {
+  idPrefix: string;
   archetypes: readonly ShowcaseArchetype[];
   activeIndex: number;
   scenes: ShowcaseScenes;
@@ -29,7 +31,7 @@ export function ShowcaseFrame({
   return (
     <div
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-xl border shadow-lift",
+        "relative flex flex-col overflow-hidden rounded-xl border",
         className,
       )}
       style={{ background: "var(--canvas)", borderColor: neutral(16) }}
@@ -47,13 +49,7 @@ export function ShowcaseFrame({
             />
           ))}
         </div>
-        <span
-          className={cn(
-            "mx-auto truncate text-2xs font-medium",
-            !reducedMotion && "transition-colors duration-500",
-          )}
-          style={{ color: neutral(48) }}
-        >
+        <span className="mx-auto truncate text-2xs font-medium text-muted-foreground">
           {titlePrefix}
           {active.title}
         </span>
@@ -61,7 +57,7 @@ export function ShowcaseFrame({
           className="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
           style={{
             background: accentTint(accent, 14),
-            color: accentInk(accent, 60),
+            color: accentInk(accent),
           }}
         >
           {badge}
@@ -89,13 +85,12 @@ export function ShowcaseFrame({
           />
           <span
             className={cn(
-              "flex size-5 items-center justify-center rounded-md border",
-              !reducedMotion && "transition-all duration-500",
+              "flex size-5 items-center justify-center rounded-md",
+              !reducedMotion && "transition-colors duration-500",
             )}
             style={{
               background: accentTint(accent, 16),
-              borderColor: accentTint(accent, 42),
-              color: accentInk(accent, 62),
+              color: accentInk(accent),
             }}
           >
             <Icon name={active.icon} className="size-3" />
@@ -110,6 +105,9 @@ export function ShowcaseFrame({
             return (
               <div
                 key={archetype.id}
+                id={`${idPrefix}-panel-${index}`}
+                role="tabpanel"
+                aria-labelledby={`${idPrefix}-tab-${index}`}
                 aria-hidden={!isActive}
                 className={cn(
                   "absolute inset-0",

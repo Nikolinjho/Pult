@@ -46,7 +46,7 @@ function ThreadPullRequestPill({
         rel="noopener noreferrer"
         title={`${pullRequest.title} (${meta.label})`}
         aria-label={`Pull request #${pullRequest.number}: ${pullRequest.title} (${meta.label})`}
-        className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-medium shadow-2xs hover:border-input"
+        className="flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium hover:bg-state-hover"
       >
         <Icon name={meta.icon} className={cn("size-3", meta.textClassName)} />#
         {pullRequest.number}
@@ -82,7 +82,7 @@ function ThreadCard({
   const navigate = usePultNavigate();
   const meta = THREAD_STATUS_META[thread.liveStatus];
   return (
-    <div className="mb-2 flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 shadow-2xs">
+    <div className="mb-2 flex flex-wrap items-center gap-3 rounded-md bg-surface-recessed-solid px-3 py-2">
       <span
         className={cn(
           "flex shrink-0 items-center gap-1.5 text-xs font-medium",
@@ -95,8 +95,8 @@ function ThreadCard({
         />
         {meta.label}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{thread.title}</div>
+      <div className="min-w-0 flex-[1_1_10rem] wrap-anywhere">
+        <div className="text-sm font-medium">{thread.title}</div>
         <div className="text-xs text-muted-foreground">
           {thread.presetName} · attached {formatRelativeTime(thread.attachedAt)}
         </div>

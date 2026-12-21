@@ -23,7 +23,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fixture(subPath = "host_test") {
+function fixture(subPath = "host_test", language: "en" | "ru" = "en") {
+  const machine = makeHostResponse({
+    id: "host_test",
+    name: "Test machine",
+    status: "connected",
+  });
   let state: State = {
     policy: {
       archiveAfterDays: null,
@@ -128,6 +133,7 @@ function fixture(subPath = "host_test") {
     },
     { subPath },
     {
+      uiPreferences: { "appearance.language": language },
       rpc: {
         state: () => state,
         configure: (input) => configure(policySchema.parse(input)),
@@ -165,13 +171,7 @@ function fixture(subPath = "host_test") {
       },
       sdk: {
         hosts: {
-          list: async () => [
-            makeHostResponse({
-              id: "host_test",
-              name: "Test machine",
-              status: "connected",
-            }),
-          ],
+          list: async () => [machine],
         },
         system: {
           config: async () => makeSystemConfig({ primaryHostId: "host_test" }),
@@ -181,6 +181,7 @@ function fixture(subPath = "host_test") {
   );
   return {
     slot,
+    machine,
     configure,
     remove,
     start,
@@ -978,4 +979,169 @@ it("removes a whole development group from one confirmation", async () => {
       stopRunning: true,
     }),
   );
+});
+
+it("позволяет отменить очистку с клавиатуры даже после отключения машины", async () => {
+  const { slot, machine, start } = fixture();
+  const page = within(slot.container);
+  const trigger = await page.findByRole("button", { name: "Remove orphans" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.keyDown(cancel, { key: "Escape", keyCode: 229 });
+  expect(page.getByRole("region", { name: "Confirm cleanup" })).toBeTruthy();
+  fireEvent.keyDown(cancel, { key: "Escape" });
+  expect(document.activeElement).toBe(trigger);
+  fireEvent.click(trigger);
+  machine.status = "disconnected";
+  await slot.emitRealtime("changed", null);
+  const confirmation = within(
+    page.getByRole("region", { name: "Confirm cleanup" }),
+  );
+  await waitFor(() =>
+    expect(
+      confirmation
+        .getByRole("button", { name: "Remove orphans" })
+        .hasAttribute("disabled"),
+    ).toBe(true),
+  );
+  fireEvent.click(confirmation.getByRole("button", { name: "Cancel" }));
+  expect(page.queryByRole("region", { name: "Confirm cleanup" })).toBeNull();
+  expect(start).not.toHaveBeenCalled();
+});
+
+it("сбрасывает подтверждение при изменении списка выбранных экземпляров", async () => {
+  const { slot, hosts, remove } = fixture();
+  const entries = hosts[0]!.report!.developerStorage!.entries;
+  entries.push({
+    ...entries[0]!,
+    name: "second",
+    sourcePath: "/fixture/second",
+  });
+  const page = within(slot.container);
+  const first = await page.findByRole("checkbox", { name: "Select after" });
+  fireEvent.click(first);
+  fireEvent.click(page.getByRole("button", { name: "Remove selected" }));
+  expect(
+    page.getByRole("region", { name: "Confirm cleanup" }).textContent,
+  ).toContain("1 development instance");
+  fireEvent.click(page.getByRole("checkbox", { name: "Select second" }));
+  expect(page.queryByRole("region", { name: "Confirm cleanup" })).toBeNull();
+  fireEvent.click(page.getByRole("button", { name: "Remove selected" }));
+  expect(
+    page.getByRole("region", { name: "Confirm cleanup" }).textContent,
+  ).toContain("2 development instances");
+  fireEvent.click(page.getByRole("button", { name: "Clear selection" }));
+  fireEvent.click(first);
+  expect(page.queryByRole("region", { name: "Confirm cleanup" })).toBeNull();
+  expect(remove).not.toHaveBeenCalled();
+});
+
+it("учитывает автоматическое удаление файлов в состоянии политики", async () => {
+  const { slot } = fixture("", "ru");
+  const page = within(slot.container);
+  fireEvent.click(
+    await page.findByRole("switch", {
+      name: "Удалять файлы треда при архивации",
+    }),
+  );
+  expect(await page.findByText("Проверка каждый час")).toBeTruthy();
+});
+
+it("показывает в подтверждении только те рабочие копии, которые попадут в запрос", async () => {
+  const { slot, hosts, start } = fixture();
+  const report = hosts[0]!.report!;
+  report.externalWorktrees = Array.from({ length: 501 }, (_, index) => ({
+    projectId: "sample",
+    repositoryPath: "/fixture/repo",
+    path: "/fixture/tree-" + index,
+    branch: "topic-" + index,
+    locked: index === 500,
+    changedFileCount: 0,
+    unsavedCommitCount: 0,
+    lastActivityAt: null,
+    sizeBytes: 1024,
+    threads: [],
+    lastUsedAt: 1,
+    origin: "outsidePult",
+  }));
+  const page = within(slot.container);
+  fireEvent.click(
+    await page.findByRole("button", { name: "Remove worktrees" }),
+  );
+  const region = page.getByRole("region", { name: "Confirm cleanup" });
+  expect(region.textContent).toContain("500 KB");
+  fireEvent.click(
+    within(region).getByRole("button", { name: "Remove 500 worktrees" }),
+  );
+  expect(start).toHaveBeenCalledWith({
+    hostId: "host_test",
+    kind: "externalWorktrees",
+    paths: report.externalWorktrees.slice(0, 500).map((item) => item.path),
+    force: false,
+  });
+});
+
+it("показывает статистику и подтверждение на русском без вложенной рамки", async () => {
+  const { slot, hosts, start } = fixture("host_test", "ru");
+  hosts[0]!.report!.projectWorktrees = [
+    {
+      projectId: "proj_sample",
+      projectName: "North",
+      worktreeCount: 2,
+      externalCount: 0,
+      externalBytes: 0,
+      cleanupPendingCount: 1,
+    },
+  ];
+  const page = within(slot.container);
+  const projects = await page.findByRole("region", {
+    name: "Рабочие копии по проектам",
+  });
+  expect(projects.tabIndex).toBe(0);
+  expect(
+    within(projects).getByRole("rowheader", { name: "North" }),
+  ).toBeTruthy();
+  fireEvent.click(page.getByRole("button", { name: "Очистить файлы архива" }));
+  const confirmation = page.getByRole("region", {
+    name: "Подтверждение очистки",
+  });
+  expect(confirmation.classList.contains("border")).toBe(false);
+  expect(confirmation.textContent).toContain("100 B");
+  fireEvent.click(within(confirmation).getByRole("button", { name: "Отмена" }));
+  expect(start).not.toHaveBeenCalled();
+});
+
+it("не позволяет подтвердить старый состав группы после обновления отчёта", async () => {
+  const { slot, hosts, remove } = fixture();
+  const page = within(slot.container);
+  fireEvent.click(
+    await page.findByRole("button", { name: "Remove all other instances" }),
+  );
+  expect(page.getByRole("region", { name: "Confirm cleanup" })).toBeTruthy();
+  const entry = hosts[0]!.report!.developerStorage!.entries[0]!;
+  entry.name = "new-instance";
+  await act(async () => slot.emitRealtime("changed", null));
+  expect(page.queryByRole("region", { name: "Confirm cleanup" })).toBeNull();
+  expect(remove).not.toHaveBeenCalled();
+});
+
+it("при сбое очистки сохраняет подтверждение и называет действие на русском", async () => {
+  const { slot, start } = fixture("host_test", "ru");
+  start.mockRejectedValueOnce(new Error("Offline"));
+  const page = within(slot.container);
+  fireEvent.click(await page.findByRole("button", { name: "Удалить остатки" }));
+  const confirmation = page.getByRole("region", {
+    name: "Подтверждение очистки",
+  });
+  fireEvent.click(
+    within(confirmation).getByRole("button", { name: "Удалить остатки" }),
+  );
+  await waitFor(() =>
+    expect(
+      document.querySelector("[data-sonner-toast] [data-title]")?.textContent,
+    ).toBe("Не удалось очистить файлы удалённых тредов"),
+  );
+  expect(confirmation.isConnected).toBe(true);
 });

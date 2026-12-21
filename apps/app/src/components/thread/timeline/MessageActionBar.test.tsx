@@ -81,9 +81,7 @@ function mockMobileCoarsePointer() {
 }
 
 function openDesktopMenu(name = "Message actions") {
-  fireEvent.pointerDown(
-    screen.getByRole("button", { name }),
-  );
+  fireEvent.pointerDown(screen.getByRole("button", { name }));
   return screen.getByRole("menu");
 }
 
@@ -135,7 +133,7 @@ describe("Копирование сообщения", () => {
       expect(screen.getByRole("button", { name: partial })).toBe(button);
       expect(button.textContent).toBe(partial);
       expect(button.querySelector('[data-icon="Check"]')).toBeNull();
-      act(() => vi.advanceTimersByTime(2000));
+      await act(() => vi.advanceTimersByTime(2000));
       expect(screen.getByRole("button", { name: label })).toBe(button);
       expect(button.textContent).toBe("");
 
@@ -157,7 +155,7 @@ describe("Копирование сообщения", () => {
       expect(writeText).toHaveBeenCalledOnce();
       expect(button.textContent).toBe(full);
       expect(button.querySelector('[data-icon="Check"]')).not.toBeNull();
-      act(() => vi.advanceTimersByTime(2000));
+      await act(() => vi.advanceTimersByTime(2000));
       expect(screen.getByRole("button", { name: label })).toBe(button);
     },
   );
@@ -296,9 +294,7 @@ describe("MessageActionBar", () => {
         .map((item) => item.textContent),
     ).toEqual(["Copy link", "Add to chat", "Fork into new thread"]);
     expect(menu.getAttribute("data-side")).toBe("bottom");
-    fireEvent.click(
-      within(menu).getByRole("menuitem", { name: "Copy link" }),
-    );
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Copy link" }));
     expect(onCopyLink).toHaveBeenCalledTimes(1);
   });
 

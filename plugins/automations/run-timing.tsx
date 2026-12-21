@@ -63,10 +63,13 @@ export const runLabels = {
 };
 
 const visuals = {
-  running: { icon: "Loading", className: "animate-spin text-muted-foreground" },
-  failed: { icon: "CircleX", className: "text-destructive" },
+  running: {
+    icon: "Loading",
+    className: "animate-spin motion-reduce:animate-none text-muted-foreground",
+  },
+  failed: { icon: "CircleX", className: "text-destructive-text" },
   skipped: { icon: "ArrowTurnForward", className: "text-subtle-foreground" },
-  succeeded: { icon: "CircleCheck", className: "text-success" },
+  succeeded: { icon: "CircleCheck", className: "text-success-foreground" },
 };
 
 export function RunStatusIcon({
@@ -204,7 +207,9 @@ function describeTiming(run: AutomationRunResponse, language: Language) {
   }
   const label = [
     heading,
-    run.status === "running" || detail === status ? null : status,
+    (run.status === "running" && started !== null) || detail === status
+      ? null
+      : status,
     detail,
     delayText && `${t.delay} ${delayText}`,
     durationText && `${t.duration} ${durationText}`,
@@ -258,7 +263,7 @@ export function RunTimingChart({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {bars.some((bar) => bar.delay !== null) && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-warning" />
+            <span className="size-2 rounded-full bg-warning-text" />
             {t.delay}
           </span>
         )}
@@ -293,20 +298,23 @@ export function RunTimingChart({
           <button
             key={run.id}
             type="button"
-            aria-label={label}
+            aria-label={`${showDays ? day : `#${index + 1}`}, ${label}`}
             title={label}
             aria-pressed={run.id === selectedId}
             aria-controls={detailsId}
             onClick={() => onSelect(run.id)}
             className={cn(
-              "relative flex min-w-6 flex-1 cursor-pointer flex-col items-center rounded-md pb-1 tabular-nums hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-surface-selected aria-pressed:text-foreground",
+              "relative flex min-w-6 flex-1 cursor-pointer flex-col items-center rounded-md pb-1 tabular-nums hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-surface-selected aria-pressed:text-foreground aria-pressed:underline underline-offset-2",
               CONTROL_HOVER_TRANSITION,
             )}
           >
             <span aria-hidden className="flex h-5 items-center">
               {manualText && <Icon name="Play" className="size-3" />}
               {run.status === "running" && (
-                <Icon name="Loading" className="size-3 animate-spin" />
+                <Icon
+                  name="Loading"
+                  className="size-3 animate-spin motion-reduce:animate-none"
+                />
               )}
             </span>
             <span
@@ -326,7 +334,7 @@ export function RunTimingChart({
                   {delay !== null && delay > 0 && (
                     <span
                       className={cn(
-                        "min-h-px w-full bg-warning",
+                        "min-h-px w-full bg-warning-text",
                         !duration && "rounded-t-sm",
                       )}
                       style={{ height: `${(100 * delay) / max}%` }}
@@ -348,19 +356,21 @@ export function RunTimingChart({
         className="flex flex-wrap items-center gap-2 border-t border-border pt-2"
       >
         <RunStatusIcon status={selected.run.status} language={language} />
-        <div className="min-w-0 flex-auto break-words">
-          <div className="font-medium text-foreground">{selected.heading}</div>
+        <div className="min-w-0 flex-auto [overflow-wrap:anywhere]">
+          <div className="font-medium tabular-nums text-foreground">
+            {selected.heading}
+          </div>
           <div className="tabular-nums">{selected.detail}</div>
         </div>
         {selected.delayText && (
-          <span className="rounded bg-warning/10 px-1.5 py-1 font-medium text-warning-text">
-            <span className="sr-only">{t.delay} </span>
+          <span className="rounded bg-warning/10 px-1.5 py-1 font-medium tabular-nums text-warning-text">
+            <span>{t.delay} </span>
             {selected.delayText}
           </span>
         )}
         {selected.durationText && (
-          <span className="rounded bg-timeline-accent/10 px-1.5 py-1 font-medium text-timeline-accent">
-            <span className="sr-only">{t.duration} </span>
+          <span className="rounded bg-timeline-accent/10 px-1.5 py-1 font-medium tabular-nums text-foreground">
+            <span>{t.duration} </span>
             {selected.durationText}
           </span>
         )}

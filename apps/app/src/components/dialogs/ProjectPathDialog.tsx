@@ -337,7 +337,7 @@ export function ProjectPathDialogContent({
             disabled={pending || !selectedHostConnected}
           />
         ) : noMachineAvailable ? (
-          <p className="rounded-md border px-3 py-6 text-center text-sm text-muted-foreground">
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             Every machine is offline. Bring one online to browse its folders.
           </p>
         ) : (
@@ -359,7 +359,7 @@ export function ProjectPathDialogContent({
             {target.kind === "create" && derivedProjectName ? (
               <p className="flex min-w-0 gap-1 text-sm text-muted-foreground">
                 <span className="shrink-0">Project name:</span>
-                <span className="min-w-0 truncate font-medium text-foreground">
+                <span className="min-w-0 wrap-anywhere font-medium text-foreground">
                   {derivedProjectName}
                 </span>
               </p>

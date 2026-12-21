@@ -259,11 +259,12 @@ function AutomationThreadInfoRow({
   automation: AutomationReadResult;
 }) {
   const navigate = usePultNavigate();
+  const language = experimental_useUiPreference("appearance.language");
   const problem = "problem" in automation;
   const repairable = problem && automation.problem === "missing-agent-prompt";
   const status = problem
     ? automationProblemLabel(automation)
-    : formatScheduleStatusLabel(automation);
+    : formatScheduleStatusLabel(automation, language);
   return (
     <InfoListRow
       leading={
@@ -522,6 +523,7 @@ function OverviewView({
   onModeChange: (mode: AutomationCollectionMode) => void;
 }) {
   const navigate = usePultNavigate();
+  const language = experimental_useUiPreference("appearance.language");
   const { entries, error, refetch } = useOverview();
   const mutations = useMutations();
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
@@ -589,6 +591,7 @@ function OverviewView({
   return (
     <>
       <AutomationOverviewView
+        language={language}
         entries={entries}
         error={error}
         onRetry={refetch}

@@ -13,6 +13,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTaskLanguage } from "../language.js";
 import { TasksEditor } from "../../editor/tasks-editor.js";
 import { experimental_saveFile, usePultNavigate } from "@pult/plugin-sdk/app";
 import {
@@ -144,7 +145,7 @@ function FileAttachmentCard({ attachment }: { attachment: Attachment }) {
         });
       }}
       title={`${attachment.fileName} · ${formatFileSize(attachment.sizeBytes)}`}
-      className="inline-flex min-w-0 max-w-60 items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs shadow-2xs hover:border-input hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      className="inline-flex min-w-0 max-w-60 items-center gap-2 rounded-md bg-surface-recessed-solid px-2.5 py-1.5 text-xs hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-secondary text-muted-foreground">
         <HugeiconsIcon icon={File01Icon} className="size-3.5" />
@@ -178,12 +179,12 @@ function ImageAttachmentFigure({
         <img
           src={attachmentDownloadUrl(attachment.id)}
           alt={attachment.fileName}
-          className="h-24 w-auto min-w-15 max-w-full cursor-zoom-in rounded-md border border-border bg-muted object-cover hover:border-input @2xl:h-32 @2xl:min-w-20"
+          className="h-24 w-auto min-w-15 max-w-full cursor-zoom-in rounded-md bg-muted object-cover hover:opacity-90 @2xl:h-32 @2xl:min-w-20"
         />
       </button>
       <figcaption
         title={attachment.fileName}
-        className="mt-0.5 w-0 min-w-full truncate px-1 text-center text-2xs text-muted-foreground"
+        className="mt-0.5 w-0 min-w-full truncate px-1 text-center text-xs text-muted-foreground"
       >
         {attachment.fileName}
       </figcaption>
@@ -272,7 +273,7 @@ function CommentCard({ entry, nowMs }: { entry: FeedEntry; nowMs: number }) {
         <div className="mb-0.5 flex items-baseline gap-1.5 text-xs">
           <CommentAuthor comment={comment} onOpenThread={navigate.toThread} />
           {agent && comment.presetName ? (
-            <span className="rounded-sm bg-secondary px-1 py-px text-2xs font-semibold text-muted-foreground">
+            <span className="rounded-sm bg-secondary px-1 py-px text-xs font-semibold text-muted-foreground">
               {comment.presetName}
             </span>
           ) : null}
@@ -297,7 +298,7 @@ function CommentCard({ entry, nowMs }: { entry: FeedEntry; nowMs: number }) {
           <Lightbox attachment={lightbox} onClose={() => setLightbox(null)} />
         ) : null}
         {comment.kind === "user" && comment.notifiedCount > 0 ? (
-          <div className="mt-1 flex items-center gap-1 text-2xs font-medium text-success">
+          <div className="mt-1 flex items-center gap-1 text-xs font-medium text-success-foreground">
             <HugeiconsIcon icon={Notification02Icon} className="size-2.5" />
             notified the last responding agent
           </div>
@@ -368,7 +369,7 @@ export function CommentComposer({ taskId, notificationTarget }: ComposerProps) {
   };
 
   return (
-    <div className="mt-3.5 rounded-lg border border-border bg-card px-3.5 pb-2.5 pt-3 shadow-2xs transition-colors focus-within:border-input focus-within:ring-1 focus-within:ring-ring">
+    <div className="mt-3.5 rounded-lg border border-border bg-card px-3.5 pb-2.5 pt-3 transition-colors focus-within:border-input focus-within:ring-1 focus-within:ring-ring">
       <TasksEditor
         value={body}
         onChange={setBody}
@@ -396,7 +397,9 @@ export function CommentComposer({ taskId, notificationTarget }: ComposerProps) {
         </div>
       ) : null}
       {error ? (
-        <div className="mt-2 text-xs text-destructive">{error}</div>
+        <div role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </div>
       ) : null}
       <div className="mt-2 flex items-center gap-1.5">
         <AgentNotificationControl
@@ -497,6 +500,8 @@ interface TaskActivityProps {
 }
 
 export function TaskActivity({ taskId }: TaskActivityProps) {
+  const { russian } = useTaskLanguage();
+  const activity = russian ? "История" : "Activity";
   const feed = useActivityFeed(taskId);
   const nowMs = useNowTick();
   const entries = useMemo(() => feed.data ?? [], [feed.data]);
@@ -506,9 +511,9 @@ export function TaskActivity({ taskId }: TaskActivityProps) {
   );
 
   return (
-    <section aria-label="Activity">
+    <section aria-label={activity}>
       <div className="mt-6 border-t border-border-hairline" />
-      <h2 className="pb-3 pt-4 text-sm font-semibold">Activity</h2>
+      <h2 className="pb-3 pt-4 text-sm font-semibold">{activity}</h2>
       <div
         className={cn(
           "relative",
@@ -520,7 +525,9 @@ export function TaskActivity({ taskId }: TaskActivityProps) {
           <div className="text-xs text-destructive">{feed.error}</div>
         ) : null}
         {entries.length === 0 && !feed.isLoading && !feed.error ? (
-          <div className="text-xs text-muted-foreground">No activity yet.</div>
+          <div className="text-xs text-muted-foreground">
+            {russian ? "Здесь пока нет записей." : "No activity yet."}
+          </div>
         ) : null}
         {entries.map((entry) =>
           entry.comment.kind === "system" ? (

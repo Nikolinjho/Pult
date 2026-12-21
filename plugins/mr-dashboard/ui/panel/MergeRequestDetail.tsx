@@ -1,7 +1,10 @@
 import { usePanelLanguage } from "./language";
 import { useState } from "react";
 import { toast } from "sonner";
-import { experimental_Icon as Icon, usePultNavigate } from "@pult/plugin-sdk/app";
+import {
+  experimental_Icon as Icon,
+  usePultNavigate,
+} from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -49,11 +52,7 @@ import {
 import { ActivitySection } from "./ActivitySection";
 import { GitlabMarkdown } from "./GitlabMarkdown";
 import { SectionLabel, useAskAgent, type PanelNavigate } from "./parts";
-import {
-  JobRowAction,
-  PipelineActions,
-  RunJobCard,
-} from "./PipelineControls";
+import { JobRowAction, PipelineActions, RunJobCard } from "./PipelineControls";
 import { ViewedProgressMeter } from "./ReviewView";
 
 export interface JobControls {
@@ -121,8 +120,10 @@ export function MergeRequestDetail({
           {t("Merge requests")}
         </Button>
       ) : null}
-      <h2 className="text-sm font-medium text-foreground">{current.title}</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <h2 className="text-sm font-medium wrap-anywhere text-foreground">
+        {current.title}
+      </h2>
+      <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">
         {application?.name ?? current.projectPath}
         {" · "}
         <span
@@ -376,7 +377,7 @@ function JobItem({
       className={cn(treeLevelTextClass(level), quietClass(job.status))}
     >
       <StatusGlyph status={job.status} />
-      <span className="min-w-0 truncate">{job.name}</span>
+      <span className="min-w-0 wrap-anywhere">{job.name}</span>
       {allowedFailure ? (
         <span className="min-w-0 shrink truncate text-xs text-subtle-foreground">
           {t("allowed to fail")}
@@ -436,7 +437,7 @@ function GroupItem({
       ))}
     >
       <StatusGlyph status={group.status} />
-      <span className="min-w-0 truncate">{group.name}</span>
+      <span className="min-w-0 wrap-anywhere">{group.name}</span>
       <span className={ROW_META_CLASS}>×{group.jobs.length}</span>
       {failed > 0 ? (
         <span className={cn("ml-auto", ROW_META_CLASS)}>
@@ -498,7 +499,7 @@ function StageItem({
       )}
     >
       <StatusGlyph status={stage.status} />
-      <span className="min-w-0 truncate">{name}</span>
+      <span className="min-w-0 wrap-anywhere">{name}</span>
       <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
         {summary}
       </span>
@@ -552,7 +553,7 @@ function DescriptionSection({ mergeRequest }: { mergeRequest: MergeRequest }) {
           <Icon
             name="ChevronRight"
             className={cn(
-              "size-3 shrink-0 transition-transform",
+              "size-3 shrink-0 transition-transform motion-reduce:transition-none",
               open && "rotate-90",
             )}
           />
@@ -677,18 +678,18 @@ function DetailSections({
           {detail.discussions.map((discussion) => (
             <li
               key={discussion.id}
-              className="rounded-lg border border-border transition-colors hover:bg-state-hover"
+              className="rounded-lg bg-muted/40 transition-colors hover:bg-state-hover"
             >
               <button
                 type="button"
                 onClick={() => onOpenDiscussion(discussion)}
-                className="flex w-full min-w-0 items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground"
+                className="flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-t-lg px-2 pt-2 text-left text-xs text-muted-foreground"
               >
-                <span className="shrink-0 font-medium text-foreground">
+                <span className="min-w-0 font-medium wrap-anywhere text-foreground">
                   {discussion.author.name || discussion.author.username}
                 </span>
                 {discussion.position !== null ? (
-                  <code className="min-w-0 truncate font-mono text-subtle-foreground">
+                  <code className="min-w-0 font-mono wrap-anywhere text-subtle-foreground">
                     {discussion.position.path}:{discussion.position.line}
                   </code>
                 ) : null}

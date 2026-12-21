@@ -1,12 +1,14 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import { experimental_Icon as Icon } from "@pult/plugin-sdk/app";
+import { COARSE_POINTER_TEXT_BASE_CLASS } from "@/components/ui/coarse-pointer-sizing";
 import { HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS } from "@/components/ui/hover-reveal";
 import { observeSharedResize } from "@/lib/shared-resize-observer";
 import { cn } from "@/lib/utils";
@@ -14,6 +16,7 @@ import {
   definePluginApp,
   experimental_matchesShortcutKey as matchesShortcutKey,
   experimental_usePluginId,
+  experimental_useUiPreference,
   Markdown,
   usePultContext,
   useComposer,
@@ -32,7 +35,7 @@ import {
   type StarredPromptRow,
   type promptLibraryRpcContract,
 } from "./contract.js";
-import { isNonImeKey } from "@/lib/ime-keyboard";
+import { isImeComposing, isNonImeKey } from "@/lib/ime-keyboard";
 
 const POPUP_ID = "prompt-library";
 
@@ -57,6 +60,12 @@ const SCOPE_LABELS: Record<PromptScope, string> = {
   global: "All",
 };
 
+const RUSSIAN_SCOPES: Record<PromptScope, string> = {
+  thread: "Тред",
+  project: "Проект",
+  global: "Все",
+};
+
 function composerKind(scope: PluginComposerScope): ComposerKind {
   return scope.kind === "new-thread" ? "new-thread" : "follow-up";
 }
@@ -72,12 +81,16 @@ function scopeStorageKey(pluginId: string, kind: ComposerKind): string {
 }
 
 function readStickyScope(pluginId: string, kind: ComposerKind): PromptScope {
-  const stored = promptScopeSchema.safeParse(
-    window.localStorage.getItem(scopeStorageKey(pluginId, kind)),
-  );
-  return stored.success && scopesFor(kind).includes(stored.data)
-    ? stored.data
-    : "global";
+  try {
+    const stored = promptScopeSchema.safeParse(
+      window.localStorage.getItem(scopeStorageKey(pluginId, kind)),
+    );
+    return stored.success && scopesFor(kind).includes(stored.data)
+      ? stored.data
+      : "global";
+  } catch {
+    return "global";
+  }
 }
 
 function scopeTargets(
@@ -93,15 +106,28 @@ function scopeTargets(
   }
 }
 
-function formatAge(timestamp: number, now: number): string {
+const relativeRussian = new Intl.RelativeTimeFormat("ru", { style: "short" });
+const russianPlurals = new Intl.PluralRules("ru");
+
+function formatLength(length: number, ru: boolean) {
+  if (!ru)
+    return `${length.toLocaleString("en")} ${length === 1 ? "character" : "characters"}`;
+  const form = russianPlurals.select(length);
+  return `${length.toLocaleString("ru")} ${form === "one" ? "символ" : form === "few" ? "символа" : "символов"}`;
+}
+
+function formatAge(timestamp: number, now: number, ru: boolean): string {
   const minutes = Math.floor((now - timestamp) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1) return ru ? "только что" : "just now";
+  if (minutes < 60)
+    return ru ? relativeRussian.format(-minutes, "minute") : `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24)
+    return ru ? relativeRussian.format(-hours, "hour") : `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(timestamp).toLocaleDateString();
+  if (days < 30)
+    return ru ? relativeRussian.format(-days, "day") : `${days}d ago`;
+  return new Date(timestamp).toLocaleDateString(ru ? "ru" : "en");
 }
 
 function isStarShortcut(event: ReactKeyboardEvent): boolean {
@@ -167,9 +193,15 @@ function PromptTitleEditor({
   onSaved: () => void;
 }) {
   const rpc = useRpc<typeof promptLibraryRpcContract>();
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const errorId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(title ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (error !== null) inputRef.current?.focus();
+  }, [error]);
   const cancel = () => {
     setValue(title ?? "");
     setError(null);
@@ -196,12 +228,17 @@ function PromptTitleEditor({
         <div>
           <input
             autoFocus
-            aria-label="Prompt title"
+            ref={inputRef}
+            aria-label={ru ? "Название промпта" : "Prompt title"}
+            aria-describedby={error === null ? undefined : errorId}
             maxLength={120}
-            placeholder="Add title"
+            placeholder={ru ? "Добавить название" : "Add title"}
             value={value}
             disabled={saving}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => {
+              setError(null);
+              setValue(event.target.value);
+            }}
             onKeyDown={(event) => {
               event.stopPropagation();
               if (isNonImeKey(event, "Enter")) {
@@ -212,16 +249,25 @@ function PromptTitleEditor({
                 if (!saving) cancel();
               }
             }}
-            className="w-full rounded border border-border bg-transparent px-2 py-1 text-sm text-foreground outline-none focus:border-ring"
+            className={cn(
+              "w-full rounded border border-border bg-transparent px-2 py-1 text-foreground focus:border-ring focus-visible:ring-1 focus-visible:ring-ring",
+              COARSE_POINTER_TEXT_BASE_CLASS,
+            )}
           />
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void save()}
               disabled={saving}
               className="rounded px-2 py-1 text-xs hover:bg-state-hover"
             >
-              {saving ? "Saving…" : "Save title"}
+              {saving
+                ? ru
+                  ? "Сохранение…"
+                  : "Saving…"
+                : ru
+                  ? "Сохранить название"
+                  : "Save title"}
             </button>
             <button
               type="button"
@@ -229,23 +275,30 @@ function PromptTitleEditor({
               onClick={cancel}
               className="rounded px-2 py-1 text-xs hover:bg-state-hover"
             >
-              Cancel
+              {ru ? "Отмена" : "Cancel"}
             </button>
           </div>
           {error === null ? null : (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {error}
+            <p
+              id={errorId}
+              role="alert"
+              className="mt-1 wrap-anywhere text-xs text-destructive-text"
+            >
+              {ru
+                ? "Не удалось сохранить название. Попробуй ещё раз."
+                : "Couldn’t save the title. Try again."}{" "}
+              <span>{error}</span>
             </p>
           )}
         </div>
       ) : (
         <button
           type="button"
-          aria-label="Edit title"
+          aria-label={ru ? "Изменить название" : "Edit title"}
           onClick={() => onEditingChange(true)}
           className="flex w-full items-center gap-2 rounded text-left text-sm font-medium text-foreground hover:bg-state-hover"
         >
-          <span className="min-w-0 flex-1 truncate">{title}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
           <Icon
             name="Edit"
             className="size-3.5 shrink-0 text-muted-foreground"
@@ -259,6 +312,10 @@ function PromptTitleEditor({
 function PromptLibraryPopup() {
   const composer = useComposer();
   const rpc = useRpc<typeof promptLibraryRpcContract>();
+  const ru = experimental_useUiPreference("appearance.language") === "ru";
+  const resultsId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const pluginId = experimental_usePluginId();
   const context = usePultContext();
   const kind = composerKind(composer.scope);
@@ -277,6 +334,10 @@ function PromptLibraryPopup() {
     : "global";
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [starError, setStarError] = useState<{
+    message: string;
+    retry: () => void;
+  } | null>(null);
   const retryHistoryRef = useRef(false);
   const pendingHistoryQueryRef = useRef<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -298,7 +359,7 @@ function PromptLibraryPopup() {
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const [editingTitleKey, setEditingTitleKey] = useState<string | null>(null);
-  const [previewKey, setPreviewKey] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [twoPane, setTwoPane] = useState(true);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -327,7 +388,14 @@ function PromptLibraryPopup() {
       setError(null);
       setIsSearching(true);
       timeout = window.setTimeout(
-        () => finish(() => setError("Loading prompts timed out. Try again.")),
+        () =>
+          finish(() =>
+            setError(
+              ru
+                ? "Промпты не загрузились вовремя. Попробуй ещё раз."
+                : "Loading prompts timed out. Try again.",
+            ),
+          ),
         SEARCH_TIMEOUT_MS,
       );
       try {
@@ -346,7 +414,11 @@ function PromptLibraryPopup() {
           pendingHistoryQueryRef.current = next.loading ? query : null;
           setResult({ ...next, query });
           if (next.historyError !== null)
-            setError(`History unavailable: ${next.historyError}`);
+            setError(
+              ru
+                ? `История недоступна. ${next.historyError}`
+                : `History unavailable: ${next.historyError}`,
+            );
           if (next.loading)
             poll = window.setTimeout(
               () => setReloadCount((count) => count + 1),
@@ -354,8 +426,13 @@ function PromptLibraryPopup() {
             );
         });
       } catch (cause: unknown) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
         finish(() =>
-          setError(cause instanceof Error ? cause.message : String(cause)),
+          setError(
+            ru
+              ? `Не удалось загрузить промпты. ${reason}`
+              : `Couldn’t load prompts. ${reason}`,
+          ),
         );
       }
     };
@@ -374,6 +451,7 @@ function PromptLibraryPopup() {
     query,
     reloadCount,
     rpc,
+    ru,
     scope,
     targets.projectId,
     targets.threadId,
@@ -407,39 +485,48 @@ function PromptLibraryPopup() {
   if (highlightedKey !== activeKey) {
     setHighlightedKey(activeKey);
     setEditingTitleKey(null);
+    setPreviewOpen(false);
   }
-  const previewRow = twoPane
-    ? activeRow
-    : rows.find((row) => row.key === previewKey);
+  const previewRow = twoPane || previewOpen ? activeRow : undefined;
+  const showList = twoPane || previewRow === undefined;
+  useEffect(() => {
+    if (!showList) contentRef.current?.focus();
+  }, [showList]);
 
   useEffect(() => {
     rowRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex]);
+  }, [activeIndex, showList]);
 
   const reload = () => setReloadCount((count) => count + 1);
 
   const changeScope = (next: PromptScope) => {
+    setStarError(null);
     setPreferredScope(next);
     setHighlightedKey(null);
-    window.localStorage.setItem(scopeStorageKey(pluginId, kind), next);
+    try {
+      window.localStorage.setItem(scopeStorageKey(pluginId, kind), next);
+    } catch {}
+  };
+
+  const changeStar = async (request: () => Promise<unknown>) => {
+    setStarError(null);
+    try {
+      await request();
+      reload();
+    } catch (cause) {
+      setStarError({
+        message: cause instanceof Error ? cause.message : String(cause),
+        retry: () => void changeStar(request),
+      });
+    }
   };
 
   const starPrompt = ({ text, mentions }: ComposerDraft) => {
-    rpc
-      .call("star", { prompt: { text, mentions } })
-      .then(reload)
-      .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : String(cause)),
-      );
+    void changeStar(() => rpc.call("star", { prompt: { text, mentions } }));
   };
 
   const unstar = (id: string) => {
-    rpc
-      .call("unstar", { id })
-      .then(reload)
-      .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : String(cause)),
-      );
+    void changeStar(() => rpc.call("unstar", { id }));
   };
 
   const toggleStar = (row: Row) => {
@@ -484,11 +571,22 @@ function PromptLibraryPopup() {
     if (row.kind === "star-draft") {
       activate(row);
     } else {
-      setPreviewKey(row.key);
+      setPreviewOpen(!twoPane);
     }
   };
 
+  const moveScope = (step: number) => {
+    const index = availableScopes.indexOf(scope);
+    const next =
+      (index + step + availableScopes.length) % availableScopes.length;
+    changeScope(availableScopes[next]);
+    rootRef.current
+      ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      [next]?.focus();
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (isImeComposing(event)) return;
     const row = rows[activeIndex];
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -499,22 +597,9 @@ function PromptLibraryPopup() {
     } else if (isNonImeKey(event, "Enter")) {
       event.preventDefault();
       if (row !== undefined) activate(row);
-    } else if (isNonImeKey(event, "Escape")) {
+    } else if (event.key === "Tab" && rows.length > 0 && !error && !starError) {
       event.preventDefault();
-      if (previewKey !== null && !twoPane) {
-        setPreviewKey(null);
-      } else {
-        composer.experimental_closePopup();
-      }
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-      const index = availableScopes.indexOf(scope);
-      const step = event.shiftKey ? -1 : 1;
-      const next =
-        availableScopes[
-          (index + step + availableScopes.length) % availableScopes.length
-        ];
-      if (next !== undefined) changeScope(next);
+      moveScope(event.shiftKey ? -1 : 1);
     } else if (isStarShortcut(event)) {
       event.preventDefault();
       if (row !== undefined) toggleStar(row);
@@ -529,17 +614,24 @@ function PromptLibraryPopup() {
     row.kind === "recent"
       ? [
           row.row.projectId !== targets.projectId ? row.row.projectName : null,
-          formatAge(row.row.createdAt, now),
+          formatAge(row.row.createdAt, now, ru),
         ]
           .filter((part) => part !== null)
           .join(" · ")
       : row.kind === "starred"
         ? row.row.lastUsedAt === null
-          ? `Starred ${formatAge(row.row.createdAt, now)}`
-          : `Used ${formatAge(row.row.lastUsedAt, now)}`
+          ? `${ru ? "Добавлено в избранное" : "Starred"} ${formatAge(row.row.createdAt, now, ru)}`
+          : `${ru ? "Использовано" : "Used"} ${formatAge(row.row.lastUsedAt, now, ru)}`
         : null;
 
   const renderRow = (row: Row, index: number) => {
+    const starLabel = isStarred(row)
+      ? ru
+        ? "Убрать из избранного"
+        : "Unstar"
+      : ru
+        ? "Добавить в избранное"
+        : "Star prompt";
     const selected = index === activeIndex;
     const starred = isStarred(row);
     const meta = metaFor(row);
@@ -548,11 +640,12 @@ function PromptLibraryPopup() {
         ref={(element) => {
           rowRefs.current[index] = element;
         }}
+        id={`${resultsId}-${index}`}
         role="option"
         aria-selected={selected}
         className={cn(
           "group relative flex select-none items-center gap-1 rounded px-2 py-1.5 text-xs",
-          selected ? "bg-state-active" : "hover:bg-state-hover",
+          selected ? "bg-state-active font-medium" : "hover:bg-state-hover",
         )}
       >
         <button
@@ -564,7 +657,7 @@ function PromptLibraryPopup() {
           {row.kind === "star-draft" ? (
             <span className="flex items-center gap-1.5 text-foreground">
               <Icon name="Star" className="size-3.5 text-subtle-foreground" />
-              Star current draft
+              {ru ? "Добавить черновик в избранное" : "Star current draft"}
             </span>
           ) : (
             <>
@@ -585,13 +678,13 @@ function PromptLibraryPopup() {
         {row.kind === "star-draft" ? null : (
           <button
             type="button"
-            aria-label={starred ? "Unstar" : "Star prompt"}
+            aria-label={starLabel}
             aria-pressed={starred}
-            title={starred ? "Unstar" : "Star prompt"}
+            title={starLabel}
             className={cn(
               "relative flex size-6 shrink-0 items-center justify-center rounded text-subtle-foreground hover:text-foreground",
               !(selected || starred) && [
-                "opacity-0 group-hover:opacity-100",
+                "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
                 HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,
               ],
             )}
@@ -626,7 +719,7 @@ function PromptLibraryPopup() {
     return (
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col"
-        aria-label="Prompt preview"
+        aria-label={ru ? "Предпросмотр промпта" : "Prompt preview"}
         role="region"
       >
         {twoPane ? null : (
@@ -635,10 +728,10 @@ function PromptLibraryPopup() {
               type="button"
               className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setPreviewKey(null)}
+              onClick={() => setPreviewOpen(false)}
             >
               <Icon name="ArrowLeft" className="size-3.5" />
-              Back
+              {ru ? "Назад" : "Back"}
             </button>
           </div>
         )}
@@ -648,18 +741,37 @@ function PromptLibraryPopup() {
             id={row.row.id}
             title={row.row.title}
             editing={editingTitle}
-            onEditingChange={(editing) =>
-              setEditingTitleKey(editing ? titleKey : null)
-            }
+            onEditingChange={(editing) => {
+              setEditingTitleKey(editing ? titleKey : null);
+              if (!editing) (searchRef.current ?? contentRef.current)?.focus();
+            }}
             onSaved={reload}
           />
         ) : null}
-        <div key={row.key} className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <div
+          key={row.key}
+          ref={contentRef}
+          tabIndex={0}
+          role="group"
+          aria-label={ru ? "Текст промпта" : "Prompt text"}
+          className="min-h-24 flex-1 overflow-y-auto overscroll-contain wrap-anywhere px-3 py-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget || isImeComposing(event))
+              return;
+            if (isNonImeKey(event, "Enter")) {
+              event.preventDefault();
+              activate(row);
+            } else if (isStarShortcut(event)) {
+              event.preventDefault();
+              toggleStar(row);
+            }
+          }}
+        >
           <Markdown content={content} className="text-sm" />
         </div>
-        <div className="flex items-center gap-2 border-t border-border px-3 py-1.5">
-          <span className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">
-            {meta ?? `${content.length.toLocaleString()} characters`}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-3 py-1.5">
+          <span className="min-w-0 flex-auto wrap-anywhere text-xs tabular-nums text-subtle-foreground">
+            {meta ?? formatLength(content.length, ru)}
           </span>
           {row.kind === "starred" && row.row.title === null && !editingTitle ? (
             <button
@@ -667,7 +779,7 @@ function PromptLibraryPopup() {
               className="shrink-0 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
               onClick={() => setEditingTitleKey(titleKey)}
             >
-              Add title
+              {ru ? "Добавить название" : "Add title"}
             </button>
           ) : null}
           {row.kind === "star-draft" ? (
@@ -677,7 +789,7 @@ function PromptLibraryPopup() {
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => activate(row)}
             >
-              Star draft
+              {ru ? "Добавить черновик в избранное" : "Star draft"}
             </button>
           ) : (
             <>
@@ -692,7 +804,13 @@ function PromptLibraryPopup() {
                   name="Star"
                   className={cn("size-3.5", starred && "fill-current")}
                 />
-                {starred ? "Starred" : "Star"}
+                {starred
+                  ? ru
+                    ? "В избранном"
+                    : "Starred"
+                  : ru
+                    ? "В избранное"
+                    : "Star"}
               </button>
               <button
                 type="button"
@@ -700,7 +818,7 @@ function PromptLibraryPopup() {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => activate(row)}
               >
-                Insert
+                {ru ? "Вставить" : "Insert"}
               </button>
             </>
           )}
@@ -709,108 +827,197 @@ function PromptLibraryPopup() {
     );
   };
 
-  const showList = twoPane || previewRow === undefined;
+  const alert =
+    starError !== null || error !== null ? (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs"
+      >
+        <span className="min-w-0 flex-1 wrap-anywhere text-destructive-text">
+          {starError
+            ? ru
+              ? `Не удалось обновить избранное. ${starError.message}`
+              : `Couldn’t update favorites. ${starError.message}`
+            : error}
+        </span>
+        <button
+          type="button"
+          className="rounded px-2 py-1 text-foreground hover:bg-state-hover"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            (searchRef.current ?? contentRef.current)?.focus();
+            if (starError) {
+              starError.retry();
+              return;
+            }
+            retryHistoryRef.current = true;
+            reload();
+          }}
+        >
+          {ru ? "Повторить" : "Retry"}
+        </button>
+      </div>
+    ) : null;
 
   return (
-    <div ref={rootRef} className="flex flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
-        <Icon
-          name={isSlowSearch ? "Spinner" : "Search"}
-          aria-label={isSlowSearch ? "Searching prompts" : undefined}
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground",
-            isSlowSearch && "animate-spin",
-          )}
-        />
-        <input
-          autoFocus
-          aria-label="Search prompts"
-          aria-controls="prompt-library-results"
-          placeholder="Search prompts"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setHighlightedKey(null);
-          }}
-          onKeyDown={handleKeyDown}
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-        />
+    <div
+      ref={rootRef}
+      className="flex h-96 max-h-[75dvh] min-w-0"
+      onKeyDown={(event) => {
+        if (!isNonImeKey(event, "Escape") || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!showList) setPreviewOpen(false);
+        else composer.experimental_closePopup();
+      }}
+    >
+      {showList ? (
         <div
-          role="radiogroup"
-          aria-label="Search scope"
-          className="flex shrink-0 items-center gap-0.5"
+          className={cn(
+            "flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain",
+            twoPane && previewRow
+              ? "w-2/5 shrink-0 border-e border-border"
+              : "flex-1",
+          )}
         >
-          {availableScopes.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={option === scope}
-              className={cn(
-                "rounded px-1.5 py-0.5 text-xs",
-                option === scope
-                  ? "bg-state-active text-foreground"
-                  : "text-muted-foreground hover:bg-state-hover",
-              )}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => changeScope(option)}
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
+            <div className="flex min-w-0 flex-1 basis-32 items-center gap-2">
+              <Icon
+                name={isSlowSearch ? "Spinner" : "Search"}
+                aria-label={
+                  isSlowSearch
+                    ? ru
+                      ? "Ищем промпты"
+                      : "Searching prompts"
+                    : undefined
+                }
+                className={cn(
+                  "size-3.5 shrink-0 text-muted-foreground",
+                  isSlowSearch && "motion-safe:animate-spin",
+                )}
+              />
+              <input
+                autoFocus
+                ref={searchRef}
+                aria-label={ru ? "Поиск промптов" : "Search prompts"}
+                aria-controls={resultsId}
+                aria-activedescendant={
+                  activeRow ? `${resultsId}-${activeIndex}` : undefined
+                }
+                placeholder={ru ? "Поиск промптов" : "Search prompts"}
+                value={query}
+                onChange={(event) => {
+                  setStarError(null);
+                  setQuery(event.target.value);
+                  setHighlightedKey(null);
+                }}
+                onKeyDown={handleKeyDown}
+                className={cn(
+                  "min-w-0 flex-1 rounded bg-transparent text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring",
+                  COARSE_POINTER_TEXT_BASE_CLASS,
+                )}
+              />
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={ru ? "Область поиска" : "Search scope"}
+              className="flex flex-wrap items-center gap-0.5"
             >
-              {SCOPE_LABELS[option]}
-            </button>
-          ))}
-        </div>
-      </div>
-      {error !== null ? (
-        <div role="alert" className="flex items-center gap-2 px-3 py-2 text-xs">
-          <span className="flex-1 text-destructive">{error}</span>
-          <button
-            type="button"
-            className="rounded px-2 py-1 text-foreground hover:bg-state-hover"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              retryHistoryRef.current = true;
-              reload();
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      ) : null}
-      <div className="flex h-80 min-h-0">
-        {showList ? (
+              {availableScopes.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={option === scope}
+                  tabIndex={option === scope ? 0 : -1}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      moveScope(-1);
+                    } else if (
+                      event.key === "ArrowRight" ||
+                      event.key === "ArrowDown"
+                    ) {
+                      event.preventDefault();
+                      moveScope(1);
+                    }
+                  }}
+                  className={cn(
+                    "min-h-6 rounded px-1.5 py-0.5 text-xs",
+                    option === scope
+                      ? "bg-state-active font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-state-hover",
+                  )}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    changeScope(option);
+                    searchRef.current?.focus();
+                  }}
+                >
+                  {ru ? RUSSIAN_SCOPES[option] : SCOPE_LABELS[option]}
+                </button>
+              ))}
+            </div>
+          </div>
+          {alert}
           <div
-            id="prompt-library-results"
+            id={resultsId}
             role="listbox"
-            aria-label="Prompts"
+            aria-label={ru ? "Промпты" : "Prompts"}
             aria-busy={isLoading}
-            className={cn(
-              "min-h-0 overflow-y-auto p-1",
-              twoPane ? "w-2/5 shrink-0 border-r border-border" : "flex-1",
-            )}
+            className="min-h-24 flex-1 scroll-pt-8 overflow-y-auto overscroll-contain p-1"
           >
             {rows.length === 0 ? (
               result !== null && !isLoading && error === null ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground">
-                  No prompts found
+                <div
+                  role="status"
+                  className="space-y-1 px-3 py-2 text-xs text-muted-foreground"
+                >
+                  <p>{ru ? "Промпты не найдены" : "No prompts found"}</p>
+                  {query.length > 0 ? (
+                    <button
+                      type="button"
+                      className="rounded py-1 text-foreground underline underline-offset-2"
+                      onClick={() => {
+                        setQuery("");
+                        searchRef.current?.focus();
+                      }}
+                    >
+                      {ru ? "Очистить поиск" : "Clear search"}
+                    </button>
+                  ) : (
+                    <p>
+                      {ru
+                        ? "Здесь появятся отправленные сообщения и избранные промпты."
+                        : "Sent messages and starred prompts will appear here."}
+                    </p>
+                  )}
                 </div>
               ) : null
             ) : (
               rows.map((row, index) => (
                 <Fragment key={row.key}>
                   {index === starredStart ? (
-                    <SectionHeader>Starred</SectionHeader>
+                    <SectionHeader>
+                      {ru ? "Избранное" : "Starred"}
+                    </SectionHeader>
                   ) : null}
                   {index === recentStart ? (
-                    <SectionHeader>Recent</SectionHeader>
+                    <SectionHeader>{ru ? "Недавние" : "Recent"}</SectionHeader>
                   ) : null}
                   {renderRow(row, index)}
                 </Fragment>
               ))
             )}
           </div>
-        ) : null}
-        {previewRow !== undefined ? renderPreview(previewRow) : null}
-      </div>
+        </div>
+      ) : null}
+      {previewRow !== undefined ? (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          {!showList && alert}
+          {renderPreview(previewRow)}
+        </div>
+      ) : null}
     </div>
   );
 }

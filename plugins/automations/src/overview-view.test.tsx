@@ -117,6 +117,32 @@ describe("AutomationOverviewView", () => {
     },
   );
 
+  it("ищет расписание на языке интерфейса и сохраняет поиск по исходному тексту", () => {
+    render(
+      <AutomationOverviewView
+        entries={INSTALLED_AUTOMATIONS}
+        language="ru"
+        error={null}
+        onRetry={() => {}}
+        onOpenDetail={() => {}}
+        onEnabledChange={async () => {}}
+        onRunNow={async () => {}}
+        onDelete={() => {}}
+        onCreateViaChat={() => {}}
+        activeMode="installed"
+        onModeChange={() => {}}
+      />,
+    );
+    const input = screen.getByPlaceholderText("Search automations");
+    for (const query of ["В 09:00", "UTC", "9AM"]) {
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByText("В 09:00 UTC")).toBeTruthy();
+      expect(
+        screen.getByRole("img", { name: "Следующий запуск" }),
+      ).toBeTruthy();
+    }
+  });
+
   it("keeps lifecycle groups stable around the selected sort", () => {
     const baseEntry = INSTALLED_AUTOMATIONS[0]!;
     if ("problem" in baseEntry.automation) {
@@ -230,7 +256,7 @@ describe("AutomationOverviewView", () => {
     expect(screen.getByText("Needs a prompt")).toBeTruthy();
     expect(screen.getByText("Unreadable automation")).toBeTruthy();
     expect(screen.getByText("Nightly digest")).toBeTruthy();
-    expect(screen.getAllByText("9AM")).toHaveLength(2);
+    expect(screen.getAllByText("9AM UTC")).toHaveLength(2);
 
     fireEvent.pointerDown(
       screen.getByRole("button", { name: "Needs a prompt actions" }),

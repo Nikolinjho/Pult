@@ -166,8 +166,8 @@ export function AttachmentsGrid({
     const busy = pending.has(attachment.id);
     const base =
       variant === "image"
-        ? "absolute right-1 top-1 z-10 rounded-full bg-black/55 p-0.5 text-white transition-colors hover:bg-black/70 disabled:opacity-70"
-        : "shrink-0 rounded p-0.5 text-muted-foreground hover:bg-state-hover hover:text-foreground disabled:opacity-70";
+        ? "absolute right-1 top-1 z-10 rounded-full bg-popover p-1.5 text-popover-foreground transition-colors hover:bg-secondary disabled:opacity-70"
+        : "shrink-0 rounded p-1.5 text-muted-foreground hover:bg-state-hover hover:text-foreground disabled:opacity-70";
     return (
       <button
         type="button"
@@ -188,7 +188,7 @@ export function AttachmentsGrid({
   const fileCard = (attachment: Attachment) => (
     <div
       key={attachment.id}
-      className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm shadow-2xs"
+      className="flex min-w-0 max-w-full items-center gap-2 rounded-md bg-surface-recessed-solid px-2.5 py-1.5 text-sm"
     >
       <a
         href={attachmentDownloadUrl(attachment.id)}
@@ -219,11 +219,11 @@ export function AttachmentsGrid({
   const imageTile = (attachment: Attachment) => (
     <div
       key={attachment.id}
-      className="group relative overflow-hidden rounded-md border border-border shadow-2xs"
+      className="group relative overflow-hidden rounded-md bg-muted"
     >
       <button
         type="button"
-        className="block"
+        className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         title={`${attachment.fileName} · ${formatFileSize(attachment.sizeBytes)}`}
         onClick={() => setLightbox(attachment)}
       >
@@ -233,9 +233,9 @@ export function AttachmentsGrid({
           className="block h-24 w-36 object-cover transition-opacity group-hover:opacity-90"
         />
         <span
-          className="absolute inset-x-0 bottom-0 truncate px-1.5 py-0.5 text-left text-2xs opacity-0 transition-opacity group-hover:opacity-100"
+          className="absolute inset-x-0 bottom-0 truncate px-1.5 py-0.5 text-left text-xs opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
           style={{
-            background: "color-mix(in oklab, var(--ink) 55%, transparent)",
+            background: "var(--ink)",
             color: "var(--canvas)",
           }}
         >

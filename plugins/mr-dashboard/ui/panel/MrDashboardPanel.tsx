@@ -6,6 +6,7 @@ import {
   usePanelLanguage,
 } from "./language";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -18,6 +19,7 @@ import { EmptyStatePanel } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { observeSharedResize } from "@/lib/shared-resize-observer";
 import { toast } from "sonner";
 import type {
   Application,
@@ -118,6 +120,17 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
   const { view, setView } = useListView();
   const pane = usePaneWidth();
   const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const [detailMax, setDetailMax] = useState<number>(DETAIL_PANE_WIDTH.max);
+  const observePanel = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    return observeSharedResize(element, {
+      read: (entry) =>
+        detailPaneDragLimits(
+          entry?.contentRect ?? element.getBoundingClientRect(),
+        ).max,
+      write: setDetailMax,
+    });
+  }, []);
   const dashboard = useDashboard({
     relation,
     applicationIds:
@@ -155,7 +168,8 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
     route.view === "list" && route.key !== null
       ? (everything.data?.mergeRequests.find(
           (entry) =>
-            entry.key === route.key && (!hideMerged || entry.state !== "merged"),
+            entry.key === route.key &&
+            (!hideMerged || entry.state !== "merged"),
         ) ?? null)
       : null;
   const routeGroup =
@@ -229,9 +243,9 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
           olderThanDays,
           now,
         });
-  const detailWidth = dragWidth ?? pane.width;
+  const detailWidth = Math.min(dragWidth ?? pane.width, detailMax);
   return (
-    <div className="@container flex h-full min-h-0">
+    <div ref={observePanel} className="@container flex h-full min-h-0">
       <div
         data-testid="mr-list-column"
         className={cn(
@@ -244,6 +258,7 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
           className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-1.5"
         >
           <Tabs
+            className="min-w-0"
             value={relation}
             onValueChange={(value) => {
               const next = RELATION_FILTERS.find(
@@ -252,12 +267,15 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
               if (next !== undefined) setRelation(next.value);
             }}
           >
-            <TabsList className="h-7 p-0.5">
+            <TabsList
+              aria-label={t("Merge requests")}
+              className="h-auto min-h-7 max-w-full flex-wrap justify-start p-0.5"
+            >
               {RELATION_FILTERS.map((filter) => (
                 <TabsTrigger
                   key={filter.value}
                   value={filter.value}
-                  className="px-2 py-0.5 text-xs"
+                  className="px-2 py-0.5 text-xs transition-colors"
                 >
                   {t(filter.label)}
                 </TabsTrigger>
@@ -286,7 +304,9 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
                       if (setDisplay.isPending) return;
                       setDisplay
                         .mutate({ hideMerged: !hideMerged })
-                        .catch((cause: unknown) => toast.error(errorText(cause)));
+                        .catch((cause: unknown) =>
+                          toast.error(errorText(cause)),
+                        );
                     }
               }
             />
@@ -304,7 +324,7 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
             ))}
           </div>
         ) : null}
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 scroll-pt-10 overflow-y-auto">
           <ListBody
             dashboard={data}
             error={dashboard.error === null ? null : errorText(dashboard.error)}
@@ -333,7 +353,7 @@ function DashboardContent({ subPath }: PluginNavPanelProps) {
         axis="x"
         pane="after"
         size={detailWidth}
-        limits={DETAIL_PANE_WIDTH}
+        limits={{ min: DETAIL_PANE_WIDTH.min, max: detailMax }}
         dragLimits={detailPaneDragLimits}
         className="hidden @3xl:block"
         onPreview={setDragWidth}

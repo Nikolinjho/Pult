@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadPluginApp, renderSlot } from "@pult/plugin-sdk/testing/app";
 import type {
@@ -131,6 +137,7 @@ function render(
   accounts = [account()],
   extraRpc: Record<string, () => object | null | Promise<object | null>> = {},
   copyToClipboard?: () => Promise<boolean>,
+  language: "en" | "ru" = "en",
 ) {
   return renderSlot(
     app.settingsSections[0]!,
@@ -143,6 +150,7 @@ function render(
       },
       openUrl: () => true,
       experimental_copyToClipboard: copyToClipboard,
+      uiPreferences: { "appearance.language": language },
     },
   );
 }
@@ -230,7 +238,9 @@ describe("Account Pool settings", () => {
   it("renders cached accounts as refreshing until live status arrives, then caches it", async () => {
     window.localStorage.setItem(
       STATUS_CACHE_KEY,
-      JSON.stringify(status([account({ limitWindows: [claudeWindow("primary", 0.21)] })])),
+      JSON.stringify(
+        status([account({ limitWindows: [claudeWindow("primary", 0.21)] })]),
+      ),
     );
     const live = deferred<PoolStatus>();
     const slot = render([], { "status.get": () => live.promise });
@@ -240,7 +250,9 @@ describe("Account Pool settings", () => {
     expect(slot.getByText(/· refreshing…$/)).toBeTruthy();
     expect(slot.queryByText("Loading…")).toBeNull();
     expect(slot.queryByText("No accounts in the pool")).toBeNull();
-    live.resolve(status([account({ limitWindows: [claudeWindow("primary", 0.6)] })]));
+    live.resolve(
+      status([account({ limitWindows: [claudeWindow("primary", 0.6)] })]),
+    );
     expect(await slot.findByText("60%")).toBeTruthy();
     expect(slot.queryByText("refreshing usage…")).toBeNull();
     expect(slot.queryByText(/· refreshing…$/)).toBeNull();
@@ -907,4 +919,137 @@ describe("Account Pool settings", () => {
       ).toEqual(["Reorder First", "Reorder Second"]);
     },
   );
+
+  it("показывает сбой запуска входа в диалоге и позволяет повторить", async () => {
+    const start = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Service unavailable"))
+      .mockResolvedValueOnce({
+        sessionId: "22222222-2222-4222-8222-222222222222",
+        authorizeUrl: "https://example.test/authorize",
+      });
+    const slot = render([], { "login.start": start });
+    fireEvent.click(
+      await slot.findByRole("button", { name: "Sign in to Claude" }),
+    );
+    const dialog = within(await slot.findByRole("dialog"));
+    expect((await dialog.findByRole("alert")).textContent).toContain(
+      "Service unavailable",
+    );
+    expect(dialog.queryByText("Starting sign-in…")).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "Start again" }));
+    expect(
+      await dialog.findByLabelText("Claude authorization code"),
+    ).toBeTruthy();
+    expect(dialog.queryByRole("alert")).toBeNull();
+  });
+
+  it("при сетевом сбое проверки кода заменяет ожидание ошибкой с повтором входа", async () => {
+    const slot = render(
+      [],
+      {
+        "codexLogin.start": () => ({ ...codexLoginStart(), intervalMs: 1 }),
+        "codexLogin.poll": async () => {
+          throw new Error("Offline");
+        },
+      },
+      undefined,
+      "ru",
+    );
+    fireEvent.click(await slot.findByRole("button", { name: "Войти в Codex" }));
+    const dialog = within(await slot.findByRole("dialog"));
+    expect((await dialog.findByRole("alert")).textContent).toContain("Offline");
+    expect(dialog.getByRole("button", { name: "Начать заново" })).toBeTruthy();
+    expect(dialog.queryByText(/Ждём/)).toBeNull();
+  });
+
+  it("не сохраняет пустой приоритет как ноль и показывает ошибку сохранения внутри диалога", async () => {
+    const slot = render([account()], {
+      "account.setPriority": async () => {
+        throw new Error("Save failed");
+      },
+    });
+    fireEvent.pointerDown(
+      await slot.findByRole("button", { name: "person@example.com actions" }),
+    );
+    fireEvent.click(await slot.findByText("Set priority…"));
+    const dialog = within(await slot.findByRole("dialog"));
+    const field = dialog.getByLabelText("Account priority");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(
+      slot.rpcCalls.some((call) => call.method === "account.setPriority"),
+    ).toBe(false);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "0" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect((await dialog.findByRole("alert")).textContent).toContain(
+      "Save failed",
+    );
+    expect(slot.rpcCalls).toContainEqual({
+      method: "account.setPriority",
+      input: { accountId: account().id, priority: 0 },
+    });
+  });
+
+  it("по Enter связывает ошибку порога с полем и сохраняет фокус", async () => {
+    const slot = render([account()], {}, undefined, "ru");
+    fireEvent.click(await slot.findByRole("button", { name: "Дополнительно" }));
+    const field = await slot.findByRole("spinbutton", {
+      name: "Порог переключения аккаунтов",
+    });
+    field.focus();
+    fireEvent.change(field, { target: { value: "2" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    const alert = await slot.findByRole("alert");
+    expect(alert.textContent).toContain("больше 0");
+    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(
+      alert.id,
+    );
+    expect(document.activeElement).toBe(field);
+    expect(slot.rpcCalls.some((call) => call.method === "config.set")).toBe(
+      false,
+    );
+    fireEvent.change(field, { target: { value: "0.25" } });
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    expect(slot.rpcCalls.some((call) => call.method === "config.set")).toBe(
+      false,
+    );
+    expect(field.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("сохраняет ошибочный черновик URL при сохранении другого поля", async () => {
+    const slot = render([account()], {
+      "config.set": () => config({ switchThreshold: 0.75 }),
+    });
+    fireEvent.click(await slot.findByRole("button", { name: "Advanced" }));
+    const upstream = slot.getByLabelText("Codex upstream base URL");
+    fireEvent.change(upstream, { target: { value: "invalid" } });
+    fireEvent.blur(upstream);
+    const threshold = slot.getByLabelText("Quota switch threshold");
+    fireEvent.change(threshold, { target: { value: "0.75" } });
+    fireEvent.keyDown(threshold, { key: "Enter" });
+    await waitFor(() => expect(threshold.hasAttribute("readonly")).toBe(false));
+    expect(slot.rpcCalls).toContainEqual({
+      method: "config.set",
+      input: { switchThreshold: 0.75 },
+    });
+    expect(slot.getByDisplayValue("invalid")).toBe(upstream);
+    expect(upstream.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("не выдаёт сбой загрузки за отключённый пул и повторяет запрос", async () => {
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(status());
+    const slot = render([], { "status.get": load });
+    const alert = await slot.findByRole("alert");
+    expect(slot.queryByText(/Hub not accepting/)).toBeNull();
+    expect(slot.queryByText("Loading…")).toBeNull();
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(await slot.findByText("person@example.com")).toBeTruthy();
+    expect(slot.queryByRole("alert")).toBeNull();
+  });
 });

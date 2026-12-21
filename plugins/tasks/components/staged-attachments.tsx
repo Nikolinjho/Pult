@@ -127,7 +127,7 @@ function ChipThumbnail({ file }: { file: File }) {
       src={previewUrl}
       alt=""
       aria-hidden
-      className="size-5 shrink-0 rounded-sm border border-border object-cover"
+      className="size-5 shrink-0 rounded-sm object-cover"
     />
   );
 }
@@ -148,10 +148,10 @@ export function AttachmentChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs",
+        "inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs",
         broken
-          ? "border-destructive/50 bg-destructive/10 text-destructive"
-          : "border-border bg-background",
+          ? "border border-destructive/50 bg-destructive/10 text-destructive"
+          : "bg-secondary",
       )}
       title={entry.error}
     >
@@ -163,11 +163,11 @@ export function AttachmentChip({
           className={cn("size-3", broken ? undefined : "text-muted-foreground")}
         />
       )}
-      <span className="max-w-40 truncate">{entry.file.name}</span>
+      <span className="min-w-0 max-w-40 truncate">{entry.file.name}</span>
       <span
         className={cn(
-          "text-2xs",
-          broken ? "text-destructive/80" : "text-muted-foreground",
+          "shrink-0 text-2xs tabular-nums",
+          broken ? "text-destructive" : "text-muted-foreground",
         )}
       >
         {formatFileSize(entry.file.size)}

@@ -80,7 +80,9 @@ async function renderBoard({
       },
     },
   );
-  const handle = await slot.findByRole("button", { name: /TSK-2/ });
+  const handle = await slot.findByRole("button", {
+    name: /(?:Сделать подзадачей|Make a subtask).*TSK-2/,
+  });
   const card = (task: Task) =>
     slot.container.querySelector<HTMLElement>(`[data-task-key="${task.key}"]`)!;
   const target = card(parent);
@@ -115,10 +117,63 @@ async function renderBoard({
   return { slot, handle, target, card, preview, ghost, writes };
 }
 
+describe("Открытие карточки с доски", () => {
+  it("отсекает клик после перетаскивания и сохраняет клавиатурное открытие", async () => {
+    const { slot, card, ghost } = await renderBoard();
+    const open = within(card(source)).getByRole("button", {
+      name: /^Открыть TSK-2/,
+    });
+    fireEvent.pointerDown(open, start);
+    fireEvent.pointerMove(window, over);
+    expect(ghost()?.querySelector("button")).toBeNull();
+    fireEvent.keyDown(open, { key: "Enter" });
+    fireEvent.pointerCancel(window, over);
+    fireEvent.click(open, { detail: 1 });
+    expect(slot.inspection.navigateCalls).toEqual([]);
+    fireEvent.keyDown(open, { key: "Enter" });
+    expect(slot.inspection.navigateCalls).toHaveLength(1);
+  });
+
+  it.each([
+    ["ru", "Открыть", "К выполнению"],
+    ["en", "Open", "Todo"],
+  ] as const)(
+    "открывает задачу по Enter и по клику в интерфейсе %s",
+    async (language, action, status) => {
+      const { slot, target, card, writes } = await renderBoard({ language });
+      expect(slot.getByText(status)).toBeDefined();
+      const open = within(target).getByRole("button", {
+        name: `${action} ${parent.key}: ${parent.title}`,
+      });
+      expect(open.tabIndex).toBe(0);
+      act(() => open.focus());
+      fireEvent.keyDown(open, { key: "Enter", keyCode: 229 });
+      fireEvent.keyDown(open, { key: "Enter", repeat: true });
+      expect(slot.inspection.navigateCalls).toEqual([]);
+      fireEvent.keyDown(open, { key: "Enter" });
+      fireEvent.click(
+        within(card(source)).getByRole("button", {
+          name: `${action} ${source.key}: ${source.title}`,
+        }),
+      );
+      expect(slot.inspection.navigateCalls).toEqual(
+        [parent, source].map((task) => ({
+          method: "toPluginPanel",
+          path: "tasks",
+          options: { subPath: `task/${task.key}` },
+        })),
+      );
+      expect(writes()).toEqual([]);
+    },
+  );
+});
+
 describe("Перенос карточки в подзадачи", () => {
   it("уменьшает карточку у ветки, показывает будущий прогресс и возвращает исходный вид при отдалении", async () => {
     const { handle, target, preview, ghost, writes } = await renderBoard();
-    expect(within(target).queryByRole("button")).toBeNull();
+    expect(
+      within(target).queryByRole("button", { name: /Сделать подзадачей/ }),
+    ).toBeNull();
     fireEvent.pointerDown(handle, start);
     fireEvent.pointerMove(window, near);
     const partial = ghost()?.style.transform;
@@ -177,7 +232,7 @@ describe("Перенос карточки в подзадачи", () => {
   });
 
   it("учитывает завершённую задачу, даёт отменить выбор и перенести её с клавиатуры", async () => {
-    const { handle, target, preview, writes, card } = await renderBoard({
+    const { handle, target, preview, writes, card, slot } = await renderBoard({
       tasks: [{ ...source, status: "done" }, parent],
       language: "en",
     });
@@ -194,7 +249,10 @@ describe("Перенос карточки в подзадачи", () => {
     expect(writes()).toEqual([]);
     fireEvent.keyDown(handle, { key: "Enter" });
     await waitFor(() => expect(card(source)).toBeNull());
-    expect(document.activeElement).toBe(target);
+    expect(document.activeElement).toBe(
+      within(target).getByRole("button", { name: /^Open TSK-1/ }),
+    );
+    expect(slot.inspection.navigateCalls).toEqual([]);
     expect(writes()).toHaveLength(1);
   });
 
@@ -279,7 +337,9 @@ describe("Перенос карточки в подзадачи", () => {
     ]);
     await waitFor(() => expect(handle.isConnected).toBe(false));
     expect(preview()).toBeNull();
-    expect(await slot.findByRole("button", { name: /TSK-1/ })).toBeDefined();
+    expect(
+      await slot.findByRole("button", { name: /Сделать подзадачей.*TSK-1/ }),
+    ).toBeDefined();
     expect(writes()).toEqual([]);
   });
 

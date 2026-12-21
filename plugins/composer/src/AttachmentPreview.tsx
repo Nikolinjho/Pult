@@ -28,7 +28,7 @@ function resolveAttachmentPreviewSrc(
 }
 
 const FILE_ATTACHMENT_PILL_CLASS =
-  "inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-surface-recessed px-2 py-0.5 text-xs text-muted-foreground";
+  "inline-flex max-w-full items-center gap-1 rounded-md bg-surface-recessed px-2 py-0.5 text-xs text-muted-foreground";
 
 interface AttachmentPreviewProps {
   attachments: readonly ComposerAttachment[];
@@ -61,7 +61,7 @@ function ImageUploadPreview({ file }: { file: File }) {
     <div
       role="status"
       aria-label={t("Uploading {file}").replace("{file}", () => file.name)}
-      className="relative shrink-0 overflow-hidden rounded-md border border-border bg-surface-recessed"
+      className="relative shrink-0 overflow-hidden rounded-md bg-surface-recessed"
     >
       <span className="block h-16 w-24">
         {previewUrl ? (
@@ -102,12 +102,12 @@ function FileAttachmentName({
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={open}
-      className="truncate hover:underline focus-visible:outline-none focus-visible:underline"
+      className="min-w-0 wrap-anywhere text-left hover:underline focus-visible:outline-none focus-visible:underline"
     >
       {name}
     </button>
   ) : (
-    <span className="truncate">{name}</span>
+    <span className="min-w-0 wrap-anywhere">{name}</span>
   );
   if (
     !action ||
@@ -133,7 +133,7 @@ function FileUploadPreview({ file }: { file: File }) {
       aria-label={t("Uploading {file}").replace("{file}", () => file.name)}
       className={FILE_ATTACHMENT_PILL_CLASS}
     >
-      <span className="truncate">{file.name}</span>
+      <span className="min-w-0 wrap-anywhere">{file.name}</span>
       <span className="inline-flex size-4 shrink-0 items-center justify-center">
         <Icon
           name="Loading"
@@ -235,7 +235,7 @@ export function AttachmentPreview({
                 <div key={`${attachment.path}-${index}`} className="relative">
                   <button
                     type="button"
-                    className="block cursor-zoom-in overflow-hidden rounded-md border border-border bg-surface-recessed"
+                    className="block cursor-zoom-in overflow-hidden rounded-md bg-surface-recessed focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={() => onExpandedImageIndexChange(index)}
                     aria-label={attachment.name}
                   >
@@ -259,7 +259,7 @@ export function AttachmentPreview({
                         event.currentTarget.blur();
                         onRemoveAttachment(attachment.path);
                       }}
-                      className="group/attachment-remove-image absolute right-1 top-1 z-10 inline-flex size-4 items-center justify-center rounded-full text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:-right-1 max-md:pointer-coarse:-top-1 max-md:pointer-coarse:size-7"
+                      className="group/attachment-remove-image absolute right-0 top-0 z-10 inline-flex size-6 items-center justify-center rounded-full text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:-right-1 max-md:pointer-coarse:-top-1 max-md:pointer-coarse:size-7"
                       aria-label={t("Remove {file}").replace(
                         "{file}",
                         () => attachment.name,
@@ -290,7 +290,7 @@ export function AttachmentPreview({
                     action={mentionAction}
                   />
                   {onRemoveAttachment ? (
-                    <span className="relative size-4 shrink-0">
+                    <span className="relative size-6 shrink-0 max-md:pointer-coarse:size-7">
                       <button
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
@@ -298,7 +298,7 @@ export function AttachmentPreview({
                           event.currentTarget.blur();
                           onRemoveAttachment(attachment.path);
                         }}
-                        className="group/attachment-remove-file absolute left-1/2 top-1/2 inline-flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:size-7"
+                        className="group/attachment-remove-file absolute left-1/2 top-1/2 inline-flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:size-7"
                         aria-label={t("Remove {file}").replace(
                           "{file}",
                           () => attachment.name,

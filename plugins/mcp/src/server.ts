@@ -136,7 +136,10 @@ export default async function mcpPlugin(pult: PultPluginApi): Promise<void> {
     if (result.status !== 200) {
       throw new PluginCliError(
         `The Pult account service answered ${result.status}.`,
-        { code: "account_request_failed" },
+        {
+          code: "account_request_failed",
+          hint: "Check your connection to the account service and try again.",
+        },
       );
     }
     return schema.parse(result.body);
@@ -175,7 +178,15 @@ export default async function mcpPlugin(pult: PultPluginApi): Promise<void> {
                   ? `Remote: unavailable (${accountError ?? "sign in with `pult account login` and turn on cloud relay"})`
                   : `Remote: ${remoteUrl}`,
                 `Local:  ${localUrl}`,
-                "Add the remote address as a custom connector in ChatGPT or Claude; you approve access on a Pult account page.",
+                ...(remoteUrl !== null
+                  ? [
+                      "Add the remote address as a custom connector and approve access on your Pult account page.",
+                    ]
+                  : accountError !== null
+                    ? [
+                        "Check your connection to the account service and try again.",
+                      ]
+                    : []),
               ].join("\n"),
             };
           },
@@ -193,7 +204,7 @@ export default async function mcpPlugin(pult: PultPluginApi): Promise<void> {
               stdout: input.options.json
                 ? JSON.stringify(grants)
                 : grants.length === 0
-                  ? "No remote apps are connected."
+                  ? "No remote apps are connected. Run `pult mcp status` to find the address for a new connection."
                   : grants.map(formatGrant).join("\n"),
             };
           },

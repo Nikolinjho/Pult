@@ -251,3 +251,14 @@ describe("UsageSettingsContent", () => {
     expect(html).not.toContain("0% used");
   });
 });
+
+it("отличает сбой без замеров от обновления сохранённых данных", () => {
+  const failed = account("North");
+  failed.usage = { status: "error", message: "Usage could not be refreshed." };
+  const html = renderContent({
+    machines: [machine("source:pool", [failed])],
+    error: true,
+  });
+  expect(html).toContain("Couldn’t load usage.");
+  expect(html).not.toContain("Showing last update.");
+});

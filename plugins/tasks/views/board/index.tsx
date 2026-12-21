@@ -13,7 +13,7 @@ import {
   type TaskStatus,
   type TaskThread,
 } from "../../shared/contract.js";
-import { experimental_useUiPreference } from "@pult/plugin-sdk/app";
+import { useTaskLanguage } from "../language.js";
 import { useTasksRpc } from "../../shell/data.js";
 import { useTasksNavigation } from "../../shell/routes.js";
 import { NewTaskDialog } from "../manage/new-task-dialog.js";
@@ -34,7 +34,6 @@ import {
   type SubtaskDrop,
 } from "./subtask-drop.js";
 import { SubtaskAnchor, SubtaskPreview } from "./subtask-preview.js";
-import { STATUS_LABELS } from "../list/lib.js";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { usePrefersReducedMotion } from "@/components/ui/hooks/use-media-query";
@@ -80,17 +79,20 @@ interface DragState {
 }
 
 function WorkingAgentsChip({ threads }: { threads: TaskThread[] }) {
+  const { russian } = useTaskLanguage();
   if (threads.length === 0) return null;
   return (
-    <span className="flex min-w-0 items-center gap-1 font-medium text-success">
+    <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-success-foreground">
       <span
         aria-hidden
-        className="size-1.5 shrink-0 animate-pulse rounded-full bg-success"
+        className="size-1.5 shrink-0 motion-safe:animate-pulse rounded-full bg-success"
       />
       <span className="truncate">
         {threads.length === 1
           ? threads[0]!.presetName
-          : `${threads.length} agents`}
+          : russian
+            ? `Агенты · ${threads.length}`
+            : `${threads.length} agents`}
       </span>
     </span>
   );
@@ -108,7 +110,7 @@ interface TaskCardProps {
   dragging?: boolean;
   cardRef?: (element: HTMLDivElement | null) => void;
   onPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 function TaskCard({
@@ -125,6 +127,7 @@ function TaskCard({
   onPointerDown,
   onClick,
 }: TaskCardProps) {
+  const language = useTaskLanguage();
   const labels = task.labelIds
     .map((labelId) => labelsById.get(labelId))
     .filter((label): label is Label => label !== undefined);
@@ -132,11 +135,9 @@ function TaskCard({
     <div
       ref={cardRef}
       data-task-key={task.key}
-      tabIndex={ghost ? undefined : -1}
       onPointerDown={onPointerDown}
-      onClick={onClick}
       className={cn(
-        "shrink-0 rounded-lg border border-border bg-card px-2.5 py-2 shadow-2xs select-none",
+        "relative shrink-0 rounded-lg border border-border bg-card px-2.5 py-2 select-none",
         ghost
           ? "rotate-2 shadow-md motion-reduce:rotate-0"
           : "cursor-pointer touch-none hover:border-input",
@@ -144,6 +145,19 @@ function TaskCard({
         ready && "border-timeline-accent",
       )}
     >
+      {onClick && (
+        <button
+          type="button"
+          aria-label={language.openTask(task)}
+          className="absolute inset-0 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={onClick}
+          onKeyDown={(event) => {
+            if (!isNonImeKey(event, "Enter")) return;
+            event.preventDefault();
+            if (!event.repeat) event.currentTarget.click();
+          }}
+        />
+      )}
       <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
         {handle}
         <span className="shrink-0 tabular-nums">{task.key}</span>
@@ -154,29 +168,34 @@ function TaskCard({
           </span>
         )}
       </div>
-      <div className="mt-1 line-clamp-2 text-sm leading-snug font-medium">
+      <div className="mt-1 line-clamp-2 wrap-anywhere text-sm font-medium">
         {task.title}
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         <PriorityIcon priority={task.priority} />
+        <span className="sr-only">{language.priorities[task.priority]}</span>
         {labels.map((label) => (
           <span
             key={label.id}
-            className="flex items-center gap-1 rounded-md border border-border px-1.5 text-2xs text-muted-foreground"
+            className="flex min-w-0 max-w-full items-center gap-1 rounded-md bg-secondary px-1.5 text-xs text-muted-foreground"
           >
             <span
               aria-hidden
-              className="size-1.5 rounded-full"
+              className="size-1.5 shrink-0 rounded-full"
               style={{ backgroundColor: label.color }}
             />
-            {label.name}
+            <span className="wrap-anywhere">{label.name}</span>
           </span>
         ))}
         {meta.attachmentCount > 0 ? (
           <Icon
             name="Paperclip"
             className="size-3 text-muted-foreground"
-            aria-label={`${meta.attachmentCount} attachments`}
+            aria-label={
+              language.russian
+                ? `Вложения · ${meta.attachmentCount}`
+                : `${meta.attachmentCount} ${meta.attachmentCount === 1 ? "attachment" : "attachments"}`
+            }
           />
         ) : null}
       </div>
@@ -223,7 +242,7 @@ function ProjectBoard({ projectId }: BoardViewProps) {
   const navigation = useTasksNavigation();
   const board = useBoard(projectId);
   const dataRef = useRef(board.data);
-  const russian = experimental_useUiPreference("appearance.language") === "ru";
+  const { russian, statuses, retry } = useTaskLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const [saving, setSaving] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -343,7 +362,10 @@ function ProjectBoard({ projectId }: BoardViewProps) {
       if (!result.ok) {
         setFailure(taskId);
       } else if (keyboard) {
-        cardRefs.current.get(parentId)?.focus();
+        cardRefs.current
+          .get(parentId)
+          ?.querySelector<HTMLButtonElement>(":scope > button")
+          ?.focus();
       }
     } catch {
       setFailure(taskId);
@@ -548,8 +570,12 @@ function ProjectBoard({ projectId }: BoardViewProps) {
     }
   }, [keyboardParent]);
 
-  const openTask = (task: Task) => {
-    if (suppressClickRef.current) return;
+  const openTask = (task: Task, event: React.MouseEvent<HTMLButtonElement>) => {
+    if (
+      dragCleanupRef.current ||
+      (suppressClickRef.current && event.detail > 0)
+    )
+      return;
     navigation.go({ kind: "task", taskKey: task.key });
   };
 
@@ -557,9 +583,14 @@ function ProjectBoard({ projectId }: BoardViewProps) {
     if (board.error) {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground">
-          <p>Failed to load the board: {board.error}</p>
+          <p role="alert">
+            {russian
+              ? "Не удалось загрузить доску"
+              : "Failed to load the board"}
+            : {board.error}
+          </p>
           <Button variant="outline" size="sm" onClick={board.refresh}>
-            Retry
+            {retry}
           </Button>
         </div>
       );
@@ -663,7 +694,6 @@ function ProjectBoard({ projectId }: BoardViewProps) {
                 source={ghostTask}
                 amount={target.amount}
                 ready={target.ready}
-                russian={russian}
               />
             ) : null
           }
@@ -672,7 +702,7 @@ function ProjectBoard({ projectId }: BoardViewProps) {
             else cardRefs.current.delete(task.id);
           }}
           onPointerDown={(event) => handleCardPointerDown(event, task)}
-          onClick={() => openTask(task)}
+          onClick={(event) => openTask(task, event)}
         />,
       );
     }
@@ -682,15 +712,19 @@ function ProjectBoard({ projectId }: BoardViewProps) {
       <div key={status} className="flex max-h-full w-[230px] shrink-0 flex-col">
         <div className="flex items-center gap-1.5 px-1 pb-2 text-sm font-semibold">
           <StatusIcon status={status} />
-          <span>{STATUS_LABELS[status]}</span>
-          <span className="font-normal text-muted-foreground">
+          <span>{statuses[status]}</span>
+          <span className="font-normal tabular-nums text-muted-foreground">
             {cards.length}
           </span>
           <Button
             variant="ghost"
             size="icon"
             className="ml-auto size-6 text-muted-foreground"
-            aria-label={`New ${STATUS_LABELS[status]} task`}
+            aria-label={
+              russian
+                ? `Новая задача в колонке «${statuses[status]}»`
+                : `New ${statuses[status]} task`
+            }
             onClick={() => setQuickAddStatus(status)}
           >
             <Icon name="Plus" className="size-3.5" />
