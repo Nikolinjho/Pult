@@ -1147,6 +1147,7 @@ export const threadListQuerySchema = z.object({
   archived: z.enum(["true", "false"]).optional(),
   sectionId: z.string().min(1).optional(),
   unsectioned: z.enum(["true", "false"]).optional(),
+  pageByArchiveRoot: z.literal("true").optional(),
   hasParent: z.enum(["true", "false"]).optional(),
   originKind: threadOriginKindSchema.optional(),
   originPluginId: z.string().min(1).optional(),

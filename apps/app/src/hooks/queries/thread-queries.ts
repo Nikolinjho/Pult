@@ -291,12 +291,20 @@ export interface UseArchivedThreadsFilters {
   kind?: ArchivedThreadsKindFilter;
 }
 
+function countArchiveRoots(page: ThreadListResponse): number {
+  const ids = new Set(page.map((thread) => thread.id));
+  let roots = 0;
+  for (const { parentThreadId } of page) {
+    if (parentThreadId === null || !ids.has(parentThreadId)) roots++;
+  }
+  return roots;
+}
+
 export function archivedThreadsQueryOptions(
   filters: UseArchivedThreadsFilters,
   options?: QueryOptions,
 ) {
   const { projectId, kind = "all" } = filters;
-  const hasParent = kind === "all" ? undefined : kind === "child";
   return infiniteQueryOptions<
     ThreadListResponse,
     Error,
@@ -311,18 +319,19 @@ export function archivedThreadsQueryOptions(
     queryFn: ({ pageParam, signal }) =>
       sdk.threads.list({
         ...(projectId ? { projectId } : {}),
-        ...(hasParent !== undefined ? { hasParent } : {}),
+        ...(kind === "all"
+          ? { experimental_pageByArchiveRoot: true }
+          : { hasParent: kind === "child" }),
         archived: true,
         limit: ARCHIVED_THREADS_PAGE_SIZE,
         offset: pageParam,
         signal,
       }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      if (lastPage.length < ARCHIVED_THREADS_PAGE_SIZE) {
-        return undefined;
-      }
-      return allPages.reduce((sum, page) => sum + page.length, 0);
+    getNextPageParam: (lastPage, _pages, offset) => {
+      const count =
+        kind === "all" ? countArchiveRoots(lastPage) : lastPage.length;
+      return count < ARCHIVED_THREADS_PAGE_SIZE ? undefined : offset + count;
     },
     enabled: options?.enabled ?? true,
     staleTime: THREAD_LIST_STALE_TIME_MS,

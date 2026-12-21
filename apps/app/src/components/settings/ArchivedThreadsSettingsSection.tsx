@@ -1,5 +1,17 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  buildChronologicalThreadList,
+  getProjectThreadItemDescendants,
+  type ProjectThreadItem,
+  type ProjectThreadNode,
+} from "@pult/client-core";
+import {
+  TreeItem,
+  TreeView,
+  treeLevelTextClass,
+} from "@pult/shared-ui/tree-view";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import type { ThreadListEntry } from "@pult/domain";
 import { Button } from "@pult/shared-ui/button";
 import { ProjectSelector } from "@/components/pickers/ProjectSelector";
@@ -59,6 +71,7 @@ function ArchiveFilterMenu<T extends string>({
   options,
   value,
 }: ArchiveFilterMenuProps<T>) {
+  const t = useTranslate();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -69,7 +82,7 @@ function ArchiveFilterMenu<T extends string>({
         >
           <span className="flex min-w-0 items-center gap-2">
             <Icon name={icon} className="size-3.5 shrink-0" />
-            <span className="truncate">{label}</span>
+            <span className="truncate">{t(label)}</span>
           </span>
           <Icon name="ChevronDown" className="size-3.5 shrink-0" />
         </Button>
@@ -80,7 +93,7 @@ function ArchiveFilterMenu<T extends string>({
             key={option.value}
             onSelect={() => onChange(option.value)}
           >
-            <span className="min-w-0 flex-1 truncate">{option.label}</span>
+            <span className="min-w-0 flex-1 truncate">{t(option.label)}</span>
             {option.value === value ? (
               <Icon name="Check" className="size-3.5" />
             ) : null}
@@ -106,7 +119,102 @@ function filterArchivedThreadsBySearch(
   });
 }
 
+function ArchivedThreadRow({
+  node,
+  initiallyExpanded,
+  pendingId,
+  onUnarchive,
+}: {
+  node: ProjectThreadNode;
+  initiallyExpanded: boolean;
+  pendingId: string | undefined;
+  onUnarchive: (id: string) => void;
+}) {
+  const { thread, children, depth } = node;
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const t = useTranslate();
+  const [now] = useState(Date.now);
+  const language = useLanguage();
+  const navigate = useNavigate();
+  const resolveTitle = useResolveThreadTitle();
+  const title = getThreadDisplayTitle(thread);
+  const to = getThreadRoutePath({
+    projectId: thread.projectId,
+    threadId: thread.id,
+  });
+  return (
+    <TreeItem
+      id={thread.id}
+      level={depth + 1}
+      label={resolveTitle(title)}
+      expanded={children.length > 0 ? expanded : undefined}
+      onExpandedChange={setExpanded}
+      onActivate={() => navigate(to)}
+      className="min-h-14 gap-2 py-2.5 pr-3"
+      group={
+        expanded &&
+        children.map((child) => (
+          <ArchivedThreadRow
+            key={child.node.thread.id}
+            node={child.node}
+            initiallyExpanded={initiallyExpanded}
+            pendingId={pendingId}
+            onUnarchive={onUnarchive}
+          />
+        ))
+      }
+    >
+      <Link
+        className="min-w-0 flex-1"
+        to={to}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <ThreadTitle
+            title={title}
+            className={treeLevelTextClass(depth + 1)}
+          />
+          {depth === 0 && thread.parentThreadId !== null && (
+            <Pill variant="outline" className="shrink-0">
+              <span className="inline-flex items-center gap-1 align-middle">
+                <Icon name="ChildThread" className="size-3" aria-hidden />
+                <span className="max-md:sr-only">{t(CHILD_THREAD_NOUN)}</span>
+              </span>
+            </Pill>
+          )}
+          {children.length > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {children.length}
+            </span>
+          )}
+        </span>
+        {thread.archivedAt !== null && (
+          <span className="mt-0.5 block text-xs text-subtle-foreground">
+            {t("Archived {time}").replace(
+              "{time}",
+              formatRelativeTime({
+                timestamp: thread.archivedAt,
+                now,
+                language,
+              }),
+            )}
+          </span>
+        )}
+      </Link>
+      <ThreadUnarchiveButton
+        variant="secondary"
+        isPending={pendingId === thread.id}
+        onUnarchive={(event) => {
+          event.stopPropagation();
+          onUnarchive(thread.id);
+        }}
+      />
+    </TreeItem>
+  );
+}
+
 export function ArchivedThreadsSettingsSection() {
+  const t = useTranslate();
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<ArchivedThreadsKindFilter>("all");
   const [projectId, setProjectId] = useState(ALL_PROJECTS);
@@ -165,14 +273,21 @@ export function ArchivedThreadsSettingsSection() {
   ]);
 
   const groupedThreads = useMemo(() => {
-    const groups = new Map<string, ThreadListEntry[]>();
-    for (const thread of archivedThreads) {
-      const group = groups.get(thread.projectId);
-      if (group) group.push(thread);
-      else groups.set(thread.projectId, [thread]);
+    const groups = new Map<string, ProjectThreadItem[]>();
+    const roots = buildChronologicalThreadList(archivedThreads, () => 0);
+    for (const root of roots) {
+      const projectId = root.node.thread.projectId;
+      const group = groups.get(projectId);
+      if (group) group.push(root);
+      else groups.set(projectId, [root]);
     }
-    return [...groups.entries()];
+    return Array.from(groups, ([id, roots]) => ({
+      id,
+      roots,
+      count: getProjectThreadItemDescendants(roots).length,
+    }));
   }, [archivedThreads]);
+  const initiallyExpanded = search.trim().length > 0 || kind === "child";
 
   const selectedKindLabel =
     KIND_OPTIONS.find((option) => option.value === kind)?.label ??
@@ -186,10 +301,10 @@ export function ArchivedThreadsSettingsSection() {
     <section className="space-y-5">
       <div>
         <h2 className="text-lg font-semibold text-foreground">
-          Archived threads
+          {t("Archived threads")}
         </h2>
         <p className="mt-1 text-xs text-subtle-foreground">
-          Find and restore archived threads from across your projects.
+          {t("Find and restore archived threads from across your projects.")}
         </p>
       </div>
 
@@ -200,10 +315,10 @@ export function ArchivedThreadsSettingsSection() {
             className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle-foreground"
           />
           <Input
-            aria-label="Search archived threads"
+            aria-label={t("Search archived threads")}
             className="h-8 pl-8 text-xs"
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search archived threads…"
+            placeholder={t("Search archived threads…")}
             value={search}
           />
         </div>
@@ -227,80 +342,49 @@ export function ArchivedThreadsSettingsSection() {
 
       {isInitialLoading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          Loading archived threads…
+          {t("Loading archived threads…")}
         </p>
       ) : archivedThreads.length === 0 ? (
         <EmptyStatePanel className="py-8">
           {search.trim().length > 0
-            ? "No archived threads match your search."
-            : "No archived threads match these filters."}
+            ? t("No archived threads match your search.")
+            : t("No archived threads match these filters.")}
         </EmptyStatePanel>
       ) : (
         <div className="space-y-6">
-          {groupedThreads.map(([groupProjectId, threads]) => (
-            <section key={groupProjectId} className="space-y-2">
-              <div className="flex items-center gap-2 px-0.5 text-xs font-medium text-muted-foreground">
-                <Icon name="Folder" className="size-3.5" />
-                <h3 className="min-w-0 flex-1 truncate">
-                  {projectNames.get(groupProjectId) ?? "Unknown project"}
-                </h3>
-                <span>
-                  {threads.length} {threads.length === 1 ? "thread" : "threads"}
-                </span>
-              </div>
-              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                {threads.map((thread) => (
-                  <div
-                    key={thread.id}
-                    className="flex min-h-14 items-center gap-3 px-4 py-2.5"
-                  >
-                    <Link
-                      className="min-w-0 flex-1"
-                      to={getThreadRoutePath({
-                        projectId: thread.projectId,
-                        threadId: thread.id,
-                      })}
-                    >
-                      <span className="flex min-w-0 items-center gap-2 text-sm">
-                        <ThreadTitle title={getThreadDisplayTitle(thread)} />
-                        {thread.parentThreadId !== null ? (
-                          <Pill variant="outline" className="shrink-0">
-                            <span className="inline-flex items-center gap-1 align-middle">
-                              <Icon
-                                name="ChildThread"
-                                className="size-3"
-                                aria-hidden
-                              />
-                              {CHILD_THREAD_NOUN}
-                            </span>
-                          </Pill>
-                        ) : null}
-                      </span>
-                      {thread.archivedAt !== null ? (
-                        <span className="mt-0.5 block text-xs text-subtle-foreground">
-                          Archived{" "}
-                          {formatRelativeTime({
-                            timestamp: thread.archivedAt,
-                            now: Date.now(),
-                          })}
-                        </span>
-                      ) : null}
-                    </Link>
-                    <ThreadUnarchiveButton
-                      variant="secondary"
-                      isPending={
-                        unarchiveThread.isPending &&
-                        unarchiveThread.variables?.id === thread.id
+          {groupedThreads.map(({ id, roots, count }) => {
+            const name = projectNames.get(id) ?? t("Unknown project");
+            return (
+              <section key={id} className="space-y-2">
+                <div className="flex items-center gap-2 px-0.5 text-xs font-medium text-muted-foreground">
+                  <Icon name="Folder" className="size-3.5" />
+                  <h3 className="min-w-0 flex-1 truncate">{name}</h3>
+                  <span>
+                    {t("Threads")} · {count}
+                  </span>
+                </div>
+                <TreeView
+                  key={String(initiallyExpanded)}
+                  label={name}
+                  className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+                >
+                  {roots.map(({ node }) => (
+                    <ArchivedThreadRow
+                      key={node.thread.id}
+                      node={node}
+                      initiallyExpanded={initiallyExpanded}
+                      pendingId={
+                        unarchiveThread.isPending
+                          ? unarchiveThread.variables?.id
+                          : undefined
                       }
-                      onUnarchive={() =>
-                        unarchiveThread.mutate({ id: thread.id })
-                      }
+                      onUnarchive={(id) => unarchiveThread.mutate({ id })}
                     />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
+                  ))}
+                </TreeView>
+              </section>
+            );
+          })}
         </div>
       )}
 
@@ -312,7 +396,9 @@ export function ArchivedThreadsSettingsSection() {
           disabled={archivedThreadsQuery.isFetchingNextPage}
           onClick={() => void archivedThreadsQuery.fetchNextPage()}
         >
-          {archivedThreadsQuery.isFetchingNextPage ? "Loading…" : "Load more"}
+          {archivedThreadsQuery.isFetchingNextPage
+            ? t("Loading…")
+            : t("Load more")}
         </Button>
       ) : null}
     </section>

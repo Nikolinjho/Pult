@@ -723,6 +723,50 @@ describe("threads", () => {
     expect(rootThreads.map((thread) => thread.id)).toContain(parent.id);
   });
 
+  it("делит архив по корневым тредам и сохраняет всю ветку на одной странице", () => {
+    const { db, project, host } = setup();
+    const { project: other } = createProject(db, noopNotifier, {
+      name: "Meadow",
+      source: { type: "local_path", hostId: host.id, path: "/tmp/meadow" },
+    });
+    const create = (parentThreadId?: string, projectId = project.id) =>
+      createThread(db, noopNotifier, {
+        projectId,
+        providerId: "test",
+        parentThreadId,
+      });
+    const active = create();
+    const separate = create(active.id);
+    const root = create();
+    const child = create(root.id, other.id);
+    const grandchild = create(child.id, other.id);
+    const now = vi.spyOn(Date, "now");
+    try {
+      const archived = [separate, root, child, grandchild];
+      for (const [index, thread] of archived.entries()) {
+        now.mockReturnValue(1000 + index);
+        archiveThread(db, noopNotifier, thread.id);
+      }
+      const page = (offset: number, projectId?: string) =>
+        listThreadsWithPendingInteractionState(db, {
+          archived: true,
+          pageByArchiveRoot: true,
+          limit: 1,
+          offset,
+          projectId,
+        }).map((thread) => thread.id);
+
+      expect(page(0)).toEqual([grandchild.id, child.id, root.id]);
+      expect(page(1)).toEqual([separate.id]);
+      expect(page(2)).toEqual([]);
+      expect(page(0, project.id)).toEqual([root.id]);
+      expect(page(0, other.id)).toEqual([grandchild.id, child.id]);
+    } finally {
+      now.mockRestore();
+      db.$client.close();
+    }
+  });
+
   it("paginates archived threads ordered by archive recency", () => {
     const { db, project } = setup();
     const created: { id: string }[] = [];

@@ -1023,6 +1023,26 @@ describe("@pult/sdk", () => {
     ]);
   });
 
+  it("передаёт постраничную загрузку архива по веткам", async () => {
+    const queue = createFetchQueue([{ body: [] }]);
+    const sdk = createPultSdk({
+      transport: createHttpTransport({
+        baseUrl: "http://pult.test",
+        fetch: queue.fetch,
+        runtime: "node",
+      }),
+    });
+    await sdk.threads.list({
+      archived: true,
+      experimental_pageByArchiveRoot: true,
+      offset: 50,
+      limit: 50,
+    });
+    expect(queue.requests[0]?.url).toBe(
+      "http://pult.test/api/v1/threads?archived=true&limit=50&offset=50&pageByArchiveRoot=true",
+    );
+  });
+
   it("still lists when a plugin built before limit was required passes no arguments", async () => {
     const queue = createFetchQueue([{ body: [] }, { body: [] }]);
     const sdk = createPultSdk({

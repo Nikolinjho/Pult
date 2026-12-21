@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import {
+  archiveThread,
   claimQueuedThreadMessageGroup,
   createQueuedThreadMessageId,
   createThreadSection,
@@ -547,6 +548,39 @@ describe("public thread data routes", () => {
       await expect(readJson(missingResponse)).resolves.toMatchObject({
         code: "section_not_found",
       });
+    });
+  });
+
+  it("загружает архив целыми ветками с учётом видимости и фильтра хоста", async () => {
+    await withTestHarness(async (harness) => {
+      const { thread, project, environment, host } = seedThreadFixture(harness);
+      const child = seedThread(harness.deps, {
+        projectId: project.id,
+        environmentId: environment.id,
+        parentThreadId: thread.id,
+      });
+      const hidden = seedThread(harness.deps, {
+        projectId: project.id,
+        environmentId: environment.id,
+        parentThreadId: thread.id,
+        visibility: "hidden",
+      });
+      const other = seedThread(harness.deps, {
+        projectId: project.id,
+        parentThreadId: thread.id,
+      });
+      for (const row of [thread, child, hidden, other]) {
+        archiveThread(harness.db, harness.deps.hub, row.id);
+      }
+      const path = `/api/v1/threads?hostId=${host.id}&limit=1&pageByArchiveRoot=true`;
+      const invalid = await harness.app.request(path);
+      expect(invalid.status).toBe(400);
+      const response = await harness.app.request(`${path}&archived=true`);
+      expect(response.status).toBe(200);
+      const rows = z.array(threadSchema).parse(await readJson(response));
+      expect(rows.map((row) => row.id).sort()).toEqual(
+        [thread.id, child.id].sort(),
+      );
     });
   });
 

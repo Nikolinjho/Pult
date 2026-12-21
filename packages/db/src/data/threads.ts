@@ -499,6 +499,7 @@ export interface ListThreadsOptions {
   sectionId?: string;
   unsectioned?: boolean;
   parentThreadId?: string;
+  pageByArchiveRoot?: boolean;
   hasParent?: boolean;
   sourceThreadId?: string;
   originKind?: ThreadOriginKind;
@@ -1639,11 +1640,40 @@ export function listArchivedThreadsPendingTeardown(
     .all();
 }
 
+function archivedTreePageIds(options: ListThreadsOptions): SQL {
+  const filters = and(...buildListThreadsFilters(options));
+  const hostJoin = options.hostId
+    ? sql`LEFT JOIN ${environments} ON ${threads.environmentId} = ${environments.id}`
+    : sql.empty();
+  return sql`(WITH RECURSIVE eligible(id, parent_id, archived_at) AS NOT MATERIALIZED (
+    SELECT ${threads.id}, ${threads.parentThreadId}, ${threads.archivedAt}
+    FROM ${threads} ${hostJoin} WHERE ${filters}
+  ), roots(id) AS (
+    SELECT t.id FROM eligible t
+    WHERE t.parent_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM eligible p WHERE p.id = t.parent_id
+    )
+    ORDER BY t.archived_at DESC, t.id DESC
+    LIMIT ${options.limit ?? -1} OFFSET ${options.offset ?? 0}
+  ), tree(id) AS (
+    SELECT id FROM roots
+    UNION
+    SELECT child.id FROM eligible child JOIN tree ON child.parent_id = tree.id
+  ) SELECT id FROM tree)`;
+}
+
 export function listThreadsWithPendingInteractionState(
   db: DbConnection,
   options: ListThreadsOptions,
 ): ThreadWithPendingInteractionState[] {
   if (options.threadIds?.length === 0) return [];
+  if (options.pageByArchiveRoot) {
+    return threadWithPendingInteractionBaseQuery(db)
+      .where(inArray(threads.id, archivedTreePageIds(options)))
+      .orderBy(...buildListThreadsOrderBy(options))
+      .all()
+      .map(toThreadWithPendingInteractionState);
+  }
   let query = threadWithPendingInteractionBaseQuery(db)
     .where(and(...buildListThreadsFilters(options)))
     .orderBy(...buildListThreadsOrderBy(options))

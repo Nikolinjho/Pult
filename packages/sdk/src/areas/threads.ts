@@ -107,14 +107,10 @@ export interface ThreadListArgs {
   environmentId?: string;
   hostId?: string;
   sectionId?: string;
+  experimental_pageByArchiveRoot?: boolean;
   hasParent?: boolean;
   includeHidden?: boolean;
-  /**
-   * Page size. A caller that needs every row pages with `offset` until a
-   * page comes back shorter than its `limit`.
-   */
   limit: number;
-  /** Rows to skip, in the list's own order; defaults to 0. */
   offset?: number;
   originKind?: ThreadListQuery["originKind"];
   originPluginId?: string;
@@ -895,6 +891,9 @@ function listQuery(args: ThreadListArgs | undefined): ThreadListQuery {
       : { includeHidden: args.includeHidden ? "true" : "false" }),
     ...(args?.limit === undefined ? {} : { limit: String(args.limit) }),
     ...(args?.offset === undefined ? {} : { offset: String(args.offset) }),
+    ...(args?.experimental_pageByArchiveRoot
+      ? { pageByArchiveRoot: "true" }
+      : {}),
     ...(args?.hasParent === undefined
       ? {}
       : { hasParent: args.hasParent ? "true" : "false" }),

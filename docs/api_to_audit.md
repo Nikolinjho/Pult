@@ -1582,6 +1582,19 @@ Docs: `backend-sdk.md`, `docs/timeline-pagination.md`.
    about 15 community plugins (amrtawfik160/pult-plugin-firstmate,
    cristoslc/pult-plugin-focus-board, gpambrozio/pult-plugins among them).
 
+## `pult.sdk.threads.list` and `experimental_pageByArchiveRoot`
+
+With `archived: true` and `experimental_pageByArchiveRoot: true`, `limit` and
+`offset` count roots in the filtered archive. A thread is a root if its
+parent is absent from that result set. The response includes all matching
+descendants of those roots. Rows retain archive order, so a child can precede
+its parent. The sidebar and the archive in Settings share this query.
+The default call still counts rows.
+
+The Plugin Guide covers the option in `plugins/plugin-api-docs/src/surfaces.ts`.
+Stabilization depends on measuring response sizes for large branches and
+checking whether callers need a separate count of roots or a cursor.
+
 ## `pult.sdk.threads.experimental_listAncestors`
 
 `POST /threads/ancestors` with `{ threadIds }` (1–200 ids) returns

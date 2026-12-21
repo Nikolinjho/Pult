@@ -1,3 +1,5 @@
+import type { MouseEvent } from "react";
+import { useTranslate } from "@/lib/i18n";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 
@@ -7,16 +9,17 @@ export function ThreadUnarchiveButton({
   variant = "icon",
 }: {
   isPending?: boolean;
-  onUnarchive: () => void;
+  onUnarchive: (event: MouseEvent<HTMLButtonElement>) => void;
   variant?: "icon" | "secondary";
 }) {
+  const t = useTranslate();
   const isSecondary = variant === "secondary";
   return (
     <Button
       type="button"
       variant={isSecondary ? "secondary" : "ghost"}
       size={isSecondary ? undefined : "icon"}
-      aria-label="Unarchive thread"
+      aria-label={t("Unarchive thread")}
       onClick={onUnarchive}
       disabled={Boolean(isPending)}
       className={
@@ -25,9 +28,9 @@ export function ThreadUnarchiveButton({
     >
       {isSecondary ? (
         isPending ? (
-          "Restoring…"
+          t("Restoring…")
         ) : (
-          "Unarchive"
+          t("Unarchive")
         )
       ) : isPending ? (
         <Icon name="Spinner" className="size-3 animate-spin" />

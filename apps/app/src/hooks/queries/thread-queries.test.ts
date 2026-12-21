@@ -469,6 +469,41 @@ describe("useArchivedThreads", () => {
     expect(sdk.threads.list).toHaveBeenCalledTimes(2);
   });
 
+  it("считает смещение и конец архива по веткам, включая детей активных родителей", async () => {
+    const { queryClient } = createQueryClientTestHarness();
+    const entry = (id: string, parentThreadId: string | null = null) =>
+      makeThreadListEntry({ id, parentThreadId, archivedAt: 1 });
+    const branch = (id: string) => [
+      entry(id),
+      ...Array.from({ length: ARCHIVED_THREADS_PAGE_SIZE }, (_, index) =>
+        entry(`${id}-${index}`, id),
+      ),
+    ];
+    vi.mocked(sdk.threads.list)
+      .mockResolvedValueOnce([
+        entry("separate", "active"),
+        ...branch("parent"),
+        entry("nested", "parent-0"),
+        ...Array.from({ length: ARCHIVED_THREADS_PAGE_SIZE - 2 }, (_, index) =>
+          entry(`root-${index}`),
+        ),
+      ])
+      .mockResolvedValueOnce(branch("last"));
+    const observer = new InfiniteQueryObserver(
+      queryClient,
+      archivedThreadsQueryOptions({}),
+    );
+    unsubscribes.push(observer.subscribe(() => {}));
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().hasNextPage).toBe(true),
+    );
+    const next = await observer.fetchNextPage();
+    expect(vi.mocked(sdk.threads.list).mock.calls[1]?.[0]?.offset).toBe(
+      ARCHIVED_THREADS_PAGE_SIZE,
+    );
+    expect(next.hasNextPage).toBe(false);
+  });
+
   it("loads archived threads across all projects when no scope is selected", async () => {
     const { queryClient } = createQueryClientTestHarness();
 
@@ -484,6 +519,7 @@ describe("useArchivedThreads", () => {
     });
     expect(vi.mocked(sdk.threads.list).mock.calls[0]?.[0]).toEqual({
       archived: true,
+      experimental_pageByArchiveRoot: true,
       limit: ARCHIVED_THREADS_PAGE_SIZE,
       offset: 0,
       signal: expect.any(AbortSignal),
@@ -527,6 +563,7 @@ describe("useArchivedThreads", () => {
     });
     expect(vi.mocked(sdk.threads.list).mock.calls[0]?.[0]).toEqual({
       archived: true,
+      experimental_pageByArchiveRoot: true,
       limit: ARCHIVED_THREADS_PAGE_SIZE,
       offset: 0,
       projectId: "proj_1",

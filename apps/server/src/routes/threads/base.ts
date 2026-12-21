@@ -328,6 +328,13 @@ export function registerThreadBaseRoutes(
     if (query.projectId) {
       requirePublicProject(deps.db, query.projectId);
     }
+    if (query.pageByArchiveRoot && query.archived !== "true") {
+      throw new ApiError(
+        400,
+        "invalid_request",
+        "pageByArchiveRoot requires archived=true",
+      );
+    }
     if (query.sectionId && query.unsectioned === "true") {
       throw new ApiError(
         400,
@@ -354,6 +361,7 @@ export function registerThreadBaseRoutes(
       includeHidden: query.includeHidden === "true",
       archived:
         query.archived === undefined ? undefined : query.archived === "true",
+      pageByArchiveRoot: query.pageByArchiveRoot === "true",
       hasParent:
         query.hasParent === undefined ? undefined : query.hasParent === "true",
       ...(limit !== undefined ? { limit } : {}),
