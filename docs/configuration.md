@@ -1093,7 +1093,7 @@ list|get|set|reset` or `sdk.system.uiPreferences` (see
 | Key                                   | Value                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sidebar.threadListProvider`          | Plugin key or `__automatic__` (default): the first installed thread list plugin other than the bundled `thread-list/thread-list`, else the bundled one                                                                                                                                                      |
-| `sidebar.attentionSections`           | `false` keeps manual order. `true` (default) shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) above Idle. Pinned and archived threads keep their place                                                                   |
+| `sidebar.attentionSections`           | `false` keeps manual order. `true` (default) shows Needs you (threads waiting on an answer or approval, with a one-line preview) and Working (running threads) above Idle. Pinned and archived threads keep their place                                                                                     |
 | `sidebar.navigationProvider`          | Plugin key or `__automatic__` (default): the first navigation from a plugin other than the bundled Navigation plugin, else its `navigation/rail`                                                                                                                                                            |
 | `sidebar.pluginPanelOrder`            | Navigation destination order                                                                                                                                                                                                                                                                                |
 | `sidebar.visiblePluginPanels`         | Navigation destinations shown, or `null` for every destination                                                                                                                                                                                                                                              |
@@ -1421,8 +1421,10 @@ identity, branding, entry points, or engine ranges. Select an entry with
 
 ### Pult guide
 
-Pult guide is installed and enabled by default. Its boolean settings, all
-default `true`, are `introduction` (the Pult introduction), `skills` (all four
+Pult guide is installed and enabled by default. `sharedChildEnvironment`,
+default `false`, tells agents to run delegated code work in the parent thread's
+environment, so the parent's Diff tab shows every change. It is sent even when
+`introduction` is off. The other boolean settings, all default `true`, are `introduction` (the Pult introduction), `skills` (all four
 bundled skills), and `pultCli`, `pluginAuthoring`, `skillCreator`, and
 `submitPlugin` (individual skills). They apply the next time agent
 configuration is assembled. Disabling the plugin removes its introduction and
@@ -1717,7 +1719,7 @@ a string). See the `thread-list` skill.
 | `sortDirection`        | `default`                         | `default`, `ascending`, or `descending`                                                                                                     |
 | `sectionOrder`         | `["pinned","projects","threads"]` | Top-level order by project; `manualSectionOrder` and `machineSectionOrder` cover the other modes                                            |
 | `hiddenGroups`         | `[]`                              | Groups moved into More: `threads`, `project:<id>`, `section:<id>`, `machine:<hostId>` (`machine:no-machine`); `set` replaces the whole list |
-| `queueFilter`          | `all`                             | `all` – все треды, `waiting` – в очереди, `failed` – ошибка отправки. Фильтр учитывает дочерние треды и загруженные страницы архива.       |
+| `queueFilter`          | `all`                             | `all` – все треды, `waiting` – в очереди, `failed` – ошибка отправки. Фильтр учитывает дочерние треды и загруженные страницы архива.        |
 | `threadLifecycles`     | `["active","archived"]`           | `["active"]`, `["archived"]`, or both; archived rows appear at the bottom of the list                                                       |
 | `rowActions`           | `["pult--core/archive"]`          | Up to three thread action keys in display order; see below                                                                                  |
 | `showProviderIcons`    | `true`                            | Shows the provider icon before each thread title                                                                                            |

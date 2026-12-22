@@ -1,8 +1,8 @@
 # Pult guide
 
 Shows What's in Pult and controls the Pult introduction and bundled agent
-skills in Settings → Installed plugins → Pult guide. The plugin and all five
-settings default to enabled.
+skills in Settings → Installed plugins → Pult guide. The plugin and
+its settings default to enabled, except `sharedChildEnvironment`.
 
 ## What's in Pult
 
@@ -27,6 +27,9 @@ catalog (`--new` and `--section` narrow it), and
 ## Introduction and skills
 
 - `introduction`: send the CLI, thread, and link instructions.
+- `sharedChildEnvironment`: tell agents to start child threads for code work in
+  the parent thread's environment, so the parent's Diff tab shows every change.
+  Off by default. It works independently of `introduction`.
 - `skills`: make the selected bundled skills available.
 - `pultCli`: include `pult-cli`.
 - `pluginAuthoring`: include `pult-plugin-authoring`.
@@ -37,7 +40,7 @@ Use `pult plugin config pult-guide set <key> true|false` from the CLI, or
 through the SDK. Changes apply when agent configuration is next assembled;
 they do not erase instructions from an existing conversation.
 
-Disabling the plugin removes its introduction and all three skills. The
+Disabling the plugin removes its instructions and all three skills. The
 settings affect this plugin's copies, not independently installed user or
 provider skills. Other plugins keep their own skills. The generated
 `plugin-commands` skill continues to describe enabled plugin commands.

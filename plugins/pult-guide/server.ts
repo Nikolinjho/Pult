@@ -1,5 +1,5 @@
 import type { PultPluginApi } from "@pult/plugin-sdk";
-import { introduction } from "./introduction.js";
+import { introduction, sharedChildEnvironment } from "./introduction.js";
 
 export default async function plugin(pult: PultPluginApi) {
   const settings = pult.settings.define({
@@ -9,6 +9,13 @@ export default async function plugin(pult: PultPluginApi) {
       description:
         "Tell agents about the CLI, threads, and clickable links. Applies to new agent sessions.",
       default: true,
+    },
+    sharedChildEnvironment: {
+      type: "boolean",
+      label: "Keep child thread changes in the parent's diff",
+      description:
+        "Tell agents to run delegated code work in the parent thread's environment, so its Diff tab shows every change. Applies to new agent sessions.",
+      default: false,
     },
     skills: {
       type: "boolean",
@@ -39,9 +46,13 @@ export default async function plugin(pult: PultPluginApi) {
   settings.onChange((next) => {
     current = next;
   });
-  pult.agents.contributeInstructions(() =>
-    current.introduction ? introduction : null,
-  );
+  pult.agents.contributeInstructions(() => {
+    const sections = [
+      ...(current.introduction ? [introduction] : []),
+      ...(current.sharedChildEnvironment ? [sharedChildEnvironment] : []),
+    ];
+    return sections.length > 0 ? sections.join("\n\n") : null;
+  });
   pult.agents.configure(() => ({
     tools: [],
     skills: current.skills

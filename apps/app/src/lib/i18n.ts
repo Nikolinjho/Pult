@@ -9,6 +9,10 @@ const russian: Readonly<Record<string, string>> = {
   "Add to chat": "Добавить в чат",
   Image: "Изображение",
   "Choose a subagent reply": "Выбрать ответ subagent",
+  "Keep child thread changes in the parent's diff":
+    "Показывать правки дочерних тредов в диффе родителя",
+  "Tell agents to run delegated code work in the parent thread's environment, so its Diff tab shows every change. Applies to new agent sessions.":
+    "Агенты запускают дочерние треды с кодом в environment родительского треда, и вкладка Diff показывает все правки. Действует для новых сессий агента.",
   "Drag up or down. Move right for finer control. Use the arrow keys to choose, Enter to jump, or Esc to cancel.":
     "Тяни вверх или вниз. Для точного выбора сдвинь вправо. Стрелки выбирают ответ, Enter открывает его, Esc отменяет выбор.",
   "Reply {index} of {total}": "Ответ {index} из {total}",

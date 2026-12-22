@@ -12,3 +12,12 @@ export const introduction = [
   "- Use Markdown links for files, artifacts, and URLs you want the user to open; Pult is a visual IDE and renders them as clickable links.",
   "- To understand an attached audio file, such as a voice memo, run `pult voice transcribe <path>`; it transcribes with the voice service the user configured in Pult, so do not install or look for another transcription tool.",
 ].join("\n");
+
+export const sharedChildEnvironment = [
+  "The user reviews code changes in the Diff tab of the parent thread. That tab shows only the environment of the parent thread. When the user authorizes code work in child threads, follow these steps.",
+  "",
+  "1. Before you delegate the work, run `pult status`.",
+  "2. If this thread is not in the target project, do not start the child threads yet. Suggest that the user moves this thread to a checkout or worktree of that project. Or suggest a new thread in that project.",
+  "3. Start each child thread with `--environment <environment ID of this thread>`. Use a separate worktree only if the user asks for one.",
+  "4. If child threads change the same files, run them one after another.",
+].join("\n");

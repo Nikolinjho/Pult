@@ -81,9 +81,12 @@ Pult guide plugin:
 
   The enabled-by-default Pult guide plugin owns the Pult introduction and the
   pult-cli, pult-plugin-authoring, and skill-creator skills. Settings → Installed
-  plugins → Pult guide exposes introduction, a master skills switch, and one
-  switch per skill. All default to true. Use:
+  plugins → Pult guide exposes introduction, sharedChildEnvironment, a master
+  skills switch, and one switch per skill. All default to true except
+  sharedChildEnvironment, which tells agents to run delegated code work in the
+  parent thread's environment so its Diff tab shows every change. Use:
 
+    pult plugin config pult-guide set sharedChildEnvironment true
     pult plugin config pult-guide set introduction false
     pult plugin config pult-guide set skills false
     pult plugin config pult-guide set pultCli false

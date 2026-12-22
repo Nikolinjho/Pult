@@ -78,6 +78,33 @@ it("keeps the introduction and skill switches independent across reloads", async
   }
 });
 
+it("sends the shared child environment rule only when enabled, with or without the introduction", async () => {
+  const { pult, harness } = createFakePluginHost({
+    pluginId: "pult-guide",
+    agentSkillIds: bundledSkills,
+  });
+  try {
+    await plugin(pult);
+    const instructions = () =>
+      harness.registrations.instructionProvider?.({
+        threadId: "thr_test",
+        projectId: "proj_test",
+      });
+    const rule = "`--environment <environment ID of this thread>`";
+    expect(instructions()).not.toContain(rule);
+    await harness.behavior.setSettings({ sharedChildEnvironment: true });
+    expect(instructions()).toContain("You are working inside Pult");
+    expect(instructions()).toContain(rule);
+    await harness.behavior.setSettings({ introduction: false });
+    expect(instructions()).not.toContain("You are working inside Pult");
+    expect(instructions()).toContain(rule);
+    await harness.behavior.setSettings({ sharedChildEnvironment: false });
+    expect(instructions()).toBeNull();
+  } finally {
+    await harness.lifecycle.dispose();
+  }
+});
+
 describe("individual skill selection", () => {
   it.each([
     ["pultCli", ["pult-plugin-authoring", "skill-creator"]],
