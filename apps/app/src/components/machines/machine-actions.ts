@@ -9,7 +9,11 @@ import { hostCanRetryUpdate } from "@/lib/host-update-status";
 import { english, type Translate } from "@/lib/i18n";
 
 export type MachineActionId =
-  "rename" | "reconnect" | "retry-update" | "lifecycle" | "remove";
+  | "rename"
+  | "reconnect"
+  | "retry-update"
+  | "lifecycle"
+  | "remove";
 
 export type MachineAction = Extract<
   ResourceOverflowMenuItem,
