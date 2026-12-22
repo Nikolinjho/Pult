@@ -44,7 +44,6 @@ import {
   type ContractStateSink,
 } from "@/test/panel-controller-contract";
 import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
-import { sidebarNavigationQueryKey } from "@/hooks/queries/query-keys";
 import { RootComposeView } from "./RootComposeView";
 
 const probe = vi.hoisted(
@@ -144,7 +143,10 @@ vi.mock("@/lib/pult-desktop", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pult-desktop")>()),
   isDesktopBrowserAvailable: () => true,
 }));
-const navigationLoad = vi.hoisted(() => ({ failed: false }));
+const navigationLoad = vi.hoisted(() => ({
+  failed: false,
+  refetch: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
   useSidebarNavigation: () => ({
     data: navigationLoad.failed
@@ -167,6 +169,7 @@ vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
           }),
         },
     isError: navigationLoad.failed,
+    refetch: navigationLoad.refetch,
     isLoading: false,
     isPending: false,
     isSuccess: !navigationLoad.failed,
@@ -323,7 +326,7 @@ function HomepageProjectProbe({ projectId }: PluginHomepageSectionProps) {
 
 it("на сбое загрузки проектов повторяет запрос навигации", async () => {
   navigationLoad.failed = true;
-  const refetch = vi.spyOn(QueryClient.prototype, "refetchQueries");
+  navigationLoad.refetch.mockClear();
   try {
     renderNewThreadScreen({ current: null });
 
@@ -331,12 +334,9 @@ it("на сбое загрузки проектов повторяет запр�
       "Failed to load projects.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(refetch).toHaveBeenCalledWith({
-      queryKey: sidebarNavigationQueryKey(),
-    });
+    expect(navigationLoad.refetch).toHaveBeenCalledTimes(1);
   } finally {
     navigationLoad.failed = false;
-    refetch.mockRestore();
   }
 });
 

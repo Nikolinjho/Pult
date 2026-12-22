@@ -68,9 +68,7 @@ import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { LoadErrorState } from "@/components/ui/load-error-state";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslate } from "@/lib/i18n";
-import { sidebarNavigationQueryKey } from "@/hooks/queries/query-keys";
 import { Button } from "@pult/shared-ui/button";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
@@ -477,7 +475,6 @@ function RootComposeSurface({
   const location = useLocation();
   const navigate = useNavigate();
   const t = useTranslate();
-  const queryClient = useQueryClient();
   const [, setPlacement] = useRootComposePlacement();
   const isPointerCoarse = usePointerCoarse();
   const quickCreateProject = useQuickCreateProjectController();
@@ -487,6 +484,7 @@ function RootComposeSurface({
     projects,
     sidebarNavigation,
     sidebarNavigationError,
+    refetchSidebarNavigation,
     currentProject,
     projectSources,
     connectedHostIds,
@@ -1385,11 +1383,7 @@ function RootComposeSurface({
         <Button
           type="button"
           size="sm"
-          onClick={() =>
-            void queryClient.refetchQueries({
-              queryKey: sidebarNavigationQueryKey(),
-            })
-          }
+          onClick={() => void refetchSidebarNavigation()}
         >
           {t("Retry")}
         </Button>

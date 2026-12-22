@@ -230,6 +230,19 @@ describe("searchSettings", () => {
     ).toEqual(["Plugin settings › Tracker"]);
   });
 
+  it("переводит раздел плагина в результатах поиска", () => {
+    const items = buildSettingsSearchItems({
+      conditions: new Set(),
+      pluginEntries: [linearPlugin],
+      pluginSettings: [],
+      sections: [],
+      translate: translateRussian,
+    });
+    expect(searchTitles("linear", items)).toEqual([
+      "Настройки плагинов › Linear",
+    ]);
+  });
+
   it("finds a setting inside a plugin's page by its label, key or description", () => {
     expect(searchTitles("default team")).toEqual(["Linear › Default team"]);
     expect(searchTitles("apikey")).toEqual(["Linear › API key"]);

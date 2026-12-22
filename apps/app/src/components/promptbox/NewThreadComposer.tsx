@@ -229,6 +229,7 @@ export interface NewThreadComposerState {
   projects: readonly SidebarProject[] | undefined;
   sidebarNavigation: SidebarBootstrapResponse | undefined;
   sidebarNavigationError: boolean;
+  refetchSidebarNavigation: () => Promise<unknown>;
   currentProject: SidebarProject | undefined;
   projectSources: SidebarProject["sources"];
   connectedHostIds: ReadonlySet<string>;
@@ -2303,6 +2304,7 @@ export function NewThreadComposer({
         projects,
         sidebarNavigation: sidebarNavigationQuery.data,
         sidebarNavigationError: sidebarNavigationQuery.isError,
+        refetchSidebarNavigation: sidebarNavigationQuery.refetch,
         currentProject,
         projectSources,
         connectedHostIds,

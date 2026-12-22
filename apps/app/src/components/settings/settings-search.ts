@@ -751,7 +751,7 @@ export function buildSettingsSearchItems(
             const target =
               setting.to && anchor !== null
                 ? `${setting.to}:${anchor}`
-                : setting.to ?? anchor ?? setting.title;
+                : (setting.to ?? anchor ?? setting.title);
             return [
               {
                 anchor,
@@ -792,7 +792,7 @@ export function buildSettingsSearchItems(
       return [
         {
           anchor: null,
-          context: "Plugin settings",
+          context: t("Plugin settings"),
           icon,
           id: `plugin:${plugin.id}`,
           keywords: [plugin.id],

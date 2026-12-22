@@ -30,7 +30,5 @@ export function useThreadListEntryStatus(
     hasUnsubmittedDraft: hasDraft || hidden.haveDraft,
     rowStatus,
   });
-  return status.indicator === "waiting-for-host" && status.label
-    ? { ...status, label: t(status.label) }
-    : status;
+  return status.label ? { ...status, label: t(status.label) } : status;
 }

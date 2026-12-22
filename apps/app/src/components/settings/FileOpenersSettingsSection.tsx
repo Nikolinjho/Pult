@@ -96,9 +96,12 @@ function ExtensionOpenerControl({
   const options = [
     {
       key: AUTOMATIC_FILE_OPENER_PREFERENCE,
-      label: `Automatic (${automaticOpener.title})`,
+      label: t("Automatic ({opener})").replace(
+        "{opener}",
+        automaticOpener.title,
+      ),
     },
-    { key: BUILT_IN_FILE_OPENER_PREFERENCE, label: BUILTIN_LABEL },
+    { key: BUILT_IN_FILE_OPENER_PREFERENCE, label: t(BUILTIN_LABEL) },
     ...openers.map((opener) => ({
       key: buildFileOpenerRef(opener),
       label: `${opener.title} (${opener.pluginId})`,
@@ -109,7 +112,9 @@ function ExtensionOpenerControl({
   if (selected === undefined) return null;
 
   return (
-    <SettingsWithControl label={`.${extension} files`}>
+    <SettingsWithControl
+      label={t(".{extension} files").replace("{extension}", extension)}
+    >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

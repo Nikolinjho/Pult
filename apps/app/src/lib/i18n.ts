@@ -371,6 +371,7 @@ const russian: Readonly<Record<string, string>> = {
   "Window and layout": "Окно и расположение панелей",
   "Composer and models": "Поле ввода и модели",
   "Plugin commands": "Команды плагинов",
+  "Plugin settings": "Настройки плагинов",
   "Plugin: {id}": "Плагин {id}",
   Workspace: "Рабочая папка",
   Desktop: "Приложение",
@@ -1307,6 +1308,9 @@ const russian: Readonly<Record<string, string>> = {
   "Thread has unsubmitted draft": "В треде есть неотправленный черновик",
   "Unread thread succeeded": "Непрочитанный тред завершился успешно",
   "Archived thread": "Тред в архиве",
+  "Automatic ({opener})": "Автоматически ({opener})",
+  "Built-in preview": "Встроенный просмотр",
+  ".{extension} files": "Файлы .{extension}",
   "Default opener for .{extension} files":
     "Приложение по умолчанию для файлов .{extension}",
   "Thread not found": "Тред не найден",

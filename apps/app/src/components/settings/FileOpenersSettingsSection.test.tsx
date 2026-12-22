@@ -6,6 +6,7 @@ import {
   resetPluginSlotStoreForTest,
   setPluginSlotRegistrations,
 } from "@/lib/plugin-slots";
+import { LanguageContext } from "@/lib/i18n";
 import { BUILT_IN_FILE_OPENER_PREFERENCE } from "@/lib/file-opener-preference";
 import { FileOpenersSettingsSection } from "./FileOpenersSettingsSection";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
@@ -69,6 +70,18 @@ describe("FileOpenersSettingsSection", () => {
 
     await selectOption(trigger, /Automatic/u);
     expect(storedPreference()).toEqual({});
+  });
+
+  it("показывает варианты по-русски", () => {
+    registerNotesOpener();
+    render(
+      <LanguageContext.Provider value="ru">
+        <FileOpenersSettingsSection />
+      </LanguageContext.Provider>,
+    );
+
+    expect(screen.getByText("Файлы .md")).toBeDefined();
+    expect(screen.getAllByText("Автоматически (Notes editor)").length).toBe(2);
   });
 });
 
