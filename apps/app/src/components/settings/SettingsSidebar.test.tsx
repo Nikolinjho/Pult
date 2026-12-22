@@ -461,3 +461,18 @@ describe("Переход из поиска к настройке", () => {
     expect(document.activeElement).toBe(input);
   });
 });
+
+describe("поле поиска настроек", () => {
+  afterEach(cleanup);
+
+  it("показывает лупу в русском интерфейсе", () => {
+    renderSidebar({ language: "ru" });
+
+    const field = screen.getByRole("combobox", { name: "Поиск по настройкам" });
+    expect(
+      field.parentElement
+        ?.querySelector("[data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("Search");
+  });
+});

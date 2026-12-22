@@ -1168,7 +1168,9 @@ describe("PluginNewThreadComposer seeding", () => {
       if (count === 2)
         expect(controls().provider.selectedId).not.toBe(target.value);
       fireEvent.click(
-        screen.getByRole("button", { name: `Models for ${target.label}` }),
+        screen.getByRole("button", {
+          name: new RegExp(`^Models for ${target.label}`),
+        }),
       );
       await waitFor(() =>
         expect(controls().provider.selectedId).toBe(target.value),

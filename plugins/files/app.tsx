@@ -68,7 +68,7 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
           disabled={tree.isFetching}
           onClick={() => void tree.refetch()}
         >
-          <Icon name="RefreshCw" aria-hidden />
+          <Icon name="RotateCcw" aria-hidden />
         </Button>
       </div>
       {tree.data?.root && (

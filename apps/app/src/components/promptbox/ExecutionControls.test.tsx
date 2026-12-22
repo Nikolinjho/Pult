@@ -75,7 +75,7 @@ describe("ExecutionControls", () => {
     });
 
     const picker = screen.getByRole("button", {
-      name: "Models for Luma",
+      name: /^Models for Luma/,
     });
     expect(
       screen
@@ -86,6 +86,14 @@ describe("ExecutionControls", () => {
       "size-6",
     );
     expect(picker.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(picker.getAttribute("aria-label")).toBe(
+      "Models for Luma: Select model",
+    );
+    const card = picker.parentElement!;
+    expect(card.classList).toContain("w-fit");
+    expect(card.classList).toContain("min-w-40");
+    expect(card.classList).toContain("max-w-[min(16rem,100%)]");
+    expect(card.classList).not.toContain("w-40");
   });
 
   it("выбирает провайдера без меню и открывает список моделей по стрелке", async () => {
@@ -141,19 +149,19 @@ describe("ExecutionControls", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: "Models for Nori", expanded: false }),
+      screen.getByRole("button", { name: /^Models for Nori/, expanded: false }),
     );
     expect(
       screen.getByRole("button", {
-        name: "Models for Nori",
+        name: /^Models for Nori/,
         expanded: true,
       }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Models for Luma", expanded: false }),
+      screen.getByRole("button", { name: /^Models for Luma/, expanded: false }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: "Provider, model and reasoning" }),
+      screen.queryByRole("button", { name: /^Provider, model and reasoning/ }),
     ).toBeNull();
     expect(
       screen.getByRole("dialog").querySelector('[aria-label="Luma"]'),
@@ -170,7 +178,7 @@ describe("ExecutionControls", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
 
@@ -183,7 +191,7 @@ describe("ExecutionControls", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
 
@@ -206,7 +214,7 @@ describe("ExecutionControls", () => {
     });
 
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
 
     expect(trigger.textContent).toContain("o4-mini");

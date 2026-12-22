@@ -1307,6 +1307,9 @@ const russian: Readonly<Record<string, string>> = {
   "Archived thread": "Тред в архиве",
   "Default opener for .{extension} files":
     "Приложение по умолчанию для файлов .{extension}",
+  "Thread not found": "Тред не найден",
+  "Failed to load thread.": "Не удалось загрузить тред.",
+  "Failed to load projects.": "Не удалось загрузить проекты.",
 };
 
 export type Translate = (text: string) => string;

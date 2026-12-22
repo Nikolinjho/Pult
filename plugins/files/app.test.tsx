@@ -28,6 +28,12 @@ it("открывает файл из вложенной папки в окруж
     },
   );
   fireEvent.click(await screen.findByText("src"));
+  expect(
+    screen
+      .getByRole("button", { name: "Обновить дерево файлов" })
+      .querySelector("[data-icon]")
+      ?.getAttribute("data-icon"),
+  ).toBe("RotateCcw");
   fireEvent.click(screen.getByText("total.ts"));
   expect(view.navigateCalls).toContainEqual({
     method: "experimental_openFilePreview",

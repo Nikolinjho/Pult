@@ -998,8 +998,8 @@ export function ModelReasoningPicker({
       size="sm"
       aria-label={
         toggleShortcut
-          ? `${triggerLabel} (${toggleShortcut.label})`
-          : triggerLabel
+          ? `${triggerLabel}: ${triggerTitle} (${toggleShortcut.label})`
+          : `${triggerLabel}: ${triggerTitle}`
       }
       aria-keyshortcuts={toggleShortcut?.ariaKeyshortcuts}
       disabled={disabled}
@@ -1094,7 +1094,7 @@ export function ModelReasoningPicker({
           name="ChevronDown"
           className={cn(
             "size-3.5 shrink-0",
-            muted ? "text-subtle-foreground/75" : "text-muted-foreground",
+            muted ? "text-subtle-foreground" : "text-muted-foreground",
           )}
         />
       )}
@@ -1332,7 +1332,7 @@ export function ModelReasoningPicker({
                         : undefined
                     }
                     className={cn(
-                      "provider-choice flex h-11 w-40 min-w-11 max-w-full items-stretch rounded-md border border-input",
+                      "provider-choice flex h-11 w-fit min-w-40 max-w-[min(16rem,100%)] items-stretch rounded-md border border-input",
                       className,
                     )}
                   >
@@ -1389,10 +1389,17 @@ export function ModelReasoningPicker({
                         ref={selected ? triggerRef : undefined}
                         type="button"
                         variant="ghost"
-                        aria-label={t("Models for {provider}").replace(
-                          "{provider}",
-                          option.label,
-                        )}
+                        aria-label={
+                          selected
+                            ? `${t("Models for {provider}").replace(
+                                "{provider}",
+                                option.label,
+                              )}: ${triggerModelLabel}`
+                            : t("Models for {provider}").replace(
+                                "{provider}",
+                                option.label,
+                              )
+                        }
                         aria-keyshortcuts={
                           selected
                             ? toggleShortcut?.ariaKeyshortcuts

@@ -346,7 +346,7 @@ describe("Доступность и язык выбора модели", () => {
   it.each([
     {
       language: "en",
-      trigger: "Provider, model and reasoning",
+      trigger: /^Provider, model and reasoning/,
       dialog: "Model",
       fast: "Fast mode",
       handoff: "Hand off to new thread",
@@ -356,7 +356,7 @@ describe("Доступность и язык выбора модели", () => {
     },
     {
       language: "ru",
-      trigger: "Провайдер, модель и рассуждение",
+      trigger: /^Провайдер, модель и рассуждение/,
       dialog: "Модель",
       fast: "Быстрый режим",
       handoff: "Продолжить в новом треде",
@@ -415,7 +415,7 @@ describe("Доступность и язык выбора модели", () => {
       modelOptions: models.slice(0, 2),
     });
     const opener = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.keyDown(opener, { key: "Enter" });
     fireEvent.click(opener);
@@ -455,7 +455,9 @@ describe("Доступность и язык выбора модели", () => {
         modelOptions: models,
       });
       fireEvent.click(
-        screen.getByRole("button", { name: "Провайдер, модель и рассуждение" }),
+        screen.getByRole("button", {
+          name: /^Провайдер, модель и рассуждение/,
+        }),
       );
       expect(
         await screen.findByRole("dialog", { name: "Модель" }),
@@ -485,7 +487,7 @@ describe("Доступность и язык выбора модели", () => {
       moreModelOptions: [{ value: "legacy", label: "Model" }],
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Провайдер, модель и рассуждение" }),
+      screen.getByRole("button", { name: /^Провайдер, модель и рассуждение/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Ещё модели" }));
     const submenu = screen.getByRole("dialog", { name: "Ещё модели" });
@@ -509,7 +511,7 @@ describe("Доступность и язык выбора модели", () => {
       },
     });
     const opener = screen.getByRole("button", {
-      name: "Провайдер, модель и рассуждение",
+      name: /^Провайдер, модель и рассуждение/,
     });
     expect(opener.textContent).toContain("Выбрать модель");
     expect(opener.querySelector("[title]")?.getAttribute("title")).toContain(
@@ -522,7 +524,7 @@ describe("Доступность и язык выбора модели", () => {
   it("при Escape дожидается перехода из текущего состояния без новой анимации", async () => {
     renderPicker();
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.pointerDown(trigger);
     fireEvent.click(trigger);
@@ -594,7 +596,7 @@ describe("Подсказка при смене модели", () => {
 
   function open() {
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
   }
 
@@ -711,7 +713,7 @@ describe("ModelReasoningPicker", () => {
     (key, value, next) => {
       const { onReasoningChange } = renderPicker({ reasoningValue: value });
       const trigger = screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       });
       trigger.focus();
       fireEvent.keyDown(trigger, { key });
@@ -727,7 +729,7 @@ describe("ModelReasoningPicker", () => {
     const { onReasoningChange } = renderPicker({ reasoningValue: value });
     fireEvent.keyDown(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
       { key },
     );
@@ -737,7 +739,7 @@ describe("ModelReasoningPicker", () => {
   it("keeps the page interactive and closes when focus leaves", async () => {
     renderPicker();
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     await expectNonmodalPicker({
       trigger,
@@ -752,7 +754,7 @@ describe("ModelReasoningPicker", () => {
     });
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
     const search = screen.getByPlaceholderText("Search models");
@@ -768,7 +770,7 @@ describe("ModelReasoningPicker", () => {
     const { onReasoningChange, onModelChange } = renderPicker();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
     const model = screen.getByRole("button", { name: "5.5" });
@@ -787,7 +789,7 @@ describe("ModelReasoningPicker", () => {
       });
       fireEvent.click(
         screen.getByRole("button", {
-          name: "Provider, model and reasoning",
+          name: /^Provider, model and reasoning/,
         }),
       );
       const moreModels = screen.getByRole("button", { name: "More models" });
@@ -820,7 +822,7 @@ describe("ModelReasoningPicker", () => {
         moreModelOptions: [{ value: "legacy", label: "Legacy" }],
       });
       fireEvent.click(
-        screen.getByRole("button", { name: "Provider, model and reasoning" }),
+        screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
       );
       const search = screen.getByPlaceholderText("Search models");
       await waitFor(() => {
@@ -858,7 +860,7 @@ describe("ModelReasoningPicker", () => {
       ],
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     const moreModels = screen.getByRole("button", { name: "More models" });
     act(() => moreModels.focus());
@@ -884,7 +886,7 @@ describe("ModelReasoningPicker", () => {
       moreModelOptions: [{ value: "legacy", label: "Legacy" }],
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     const search = screen.getByPlaceholderText("Search models");
     await waitFor(() => {
@@ -910,7 +912,7 @@ describe("ModelReasoningPicker", () => {
       moreModelOptions: [{ value: "legacy", label: "Legacy" }],
     });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.click(trigger);
     const moreModels = screen.getByRole("button", { name: "More models" });
@@ -926,7 +928,7 @@ describe("ModelReasoningPicker", () => {
       moreModelOptions: [{ value: "legacy", label: "Legacy" }],
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     const moreModels = screen.getByRole("button", { name: "More models" });
     fireEvent.pointerEnter(moreModels);
@@ -955,7 +957,7 @@ describe("ModelReasoningPicker", () => {
     });
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
     fireEvent.pointerEnter(screen.getByRole("button", { name: "More models" }));
@@ -972,7 +974,7 @@ describe("ModelReasoningPicker", () => {
   it("leaves modified arrows and models without reasoning alone", () => {
     const { onReasoningChange } = renderPicker();
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
       fireEvent.keyDown(trigger, { key: "ArrowRight", [modifier]: true });
@@ -982,7 +984,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker({ pickerReasoningOptions: [], onReasoningChange });
     fireEvent.keyDown(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
       { key: "ArrowRight" },
     );
@@ -1002,7 +1004,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.getByRole("button", { name: "Codex" })).not.toBeNull();
@@ -1033,7 +1035,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.getByText("Could not load models for Codex.")).not.toBeNull();
@@ -1059,7 +1061,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.getByText("Not signed in")).not.toBeNull();
@@ -1079,7 +1081,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.getByText("Could not load models for Codex.")).not.toBeNull();
@@ -1103,7 +1105,7 @@ describe("ModelReasoningPicker", () => {
         pickerReasoningOptions: cache === "cached" ? reasoningOptions : [],
       });
       const trigger = screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       });
 
       expect(trigger.textContent).toContain("5.5");
@@ -1126,7 +1128,7 @@ describe("ModelReasoningPicker", () => {
       modelIsLoading: true,
     });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
 
     expect(
@@ -1172,7 +1174,7 @@ describe("ModelReasoningPicker", () => {
       reasoningValue: "low",
     });
     const target = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
 
     expect(
@@ -1184,7 +1186,7 @@ describe("ModelReasoningPicker", () => {
   it("swallows the provider cycle chord when provider switching is locked", () => {
     renderPicker({ onSelectedProviderChange: null });
     const lockedTarget = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     expect(
       commandHandlers.get("modelPicker.cycleProvider")?.({
@@ -1221,7 +1223,7 @@ describe("ModelReasoningPicker", () => {
   it("cycles the provider while the picker popover is open", () => {
     const { onSelectedProviderChange } = renderPicker();
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.click(trigger);
 
@@ -1251,7 +1253,7 @@ describe("ModelReasoningPicker", () => {
       alternateProviderModels,
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     const search = screen.getByPlaceholderText("Search models");
     search.focus();
@@ -1280,7 +1282,7 @@ describe("ModelReasoningPicker", () => {
       ],
     });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.click(trigger);
 
@@ -1298,7 +1300,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(screen.getByText("5.2"));
 
@@ -1315,7 +1317,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(
@@ -1327,7 +1329,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker({ modelOptions: manyCodexModels });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     const menu = screen.getByRole("dialog");
@@ -1353,7 +1355,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker({ compact: true, modelOptions: manyCodexModels });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.getByRole("dialog").className).not.toContain("100dvh");
@@ -1367,7 +1369,7 @@ describe("ModelReasoningPicker", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
     expect(screen.getAllByText("5.5")).toHaveLength(2);
@@ -1400,7 +1402,7 @@ describe("ModelReasoningPicker", () => {
         },
       });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
@@ -1434,7 +1436,7 @@ describe("ModelReasoningPicker", () => {
       },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     fireEvent.click(await screen.findByText("Opus 4.7"));
@@ -1466,7 +1468,7 @@ describe("ModelReasoningPicker", () => {
       },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Hand off to new thread" }),
@@ -1502,7 +1504,7 @@ describe("ModelReasoningPicker", () => {
       },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Hand off to new thread" }),
@@ -1552,7 +1554,7 @@ describe("ModelReasoningPicker", () => {
           ],
         });
       fireEvent.click(
-        screen.getByRole("button", { name: "Provider, model and reasoning" }),
+        screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
       );
       fireEvent.click(
         screen.getByRole("button", { name: "Hand off to new thread" }),
@@ -1601,7 +1603,7 @@ describe("ModelReasoningPicker", () => {
         ],
       });
       fireEvent.click(
-        screen.getByRole("button", { name: "Provider, model and reasoning" }),
+        screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
       );
       fireEvent.click(
         screen.getByRole("button", { name: "Hand off to new thread" }),
@@ -1639,7 +1641,7 @@ describe("ModelReasoningPicker", () => {
       },
     });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     fireEvent.click(trigger);
     fireEvent.click(
@@ -1671,7 +1673,7 @@ describe("ModelReasoningPicker", () => {
         .mock.calls.map(([args]) => `${args?.hostId}/${args?.providerId}`);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.pointerEnter(screen.getByRole("button", { name: "Codex" }));
     await act(async () => {
@@ -1689,7 +1691,7 @@ describe("ModelReasoningPicker", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Provider, model and reasoning",
+        name: /^Provider, model and reasoning/,
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
@@ -1716,7 +1718,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     expect(trigger.textContent).toContain(modelLabel);
     expect(trigger.textContent).not.toContain("openai-codex");
@@ -1748,7 +1750,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.change(screen.getByPlaceholderText("Search models"), {
       target: { value: "gpt4" },
@@ -1768,7 +1770,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker({ modelOptions: manyCodexModels });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     const search = screen.getByPlaceholderText("Search models");
@@ -1788,7 +1790,7 @@ describe("ModelReasoningPicker", () => {
     });
     renderPicker({ compact: true, modelOptions: manyCodexModels });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
 
     fireEvent.click(trigger);
@@ -1822,7 +1824,7 @@ describe("ModelReasoningPicker", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     const search = screen.getByPlaceholderText("Search models");
@@ -1845,7 +1847,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker({ compact: true, modelOptions: manyCodexModels });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     act(() => frames.splice(0).forEach((callback) => callback(0)));
     act(() => frames.splice(0).forEach((callback) => callback(16)));
@@ -1880,7 +1882,7 @@ describe("ModelReasoningPicker", () => {
     renderPicker();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
 
     expect(screen.queryByPlaceholderText("Search models")).toBeNull();
@@ -1981,7 +1983,7 @@ describe("ModelReasoningPicker service tiers", () => {
 
   function openPicker(): void {
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
   }
 
@@ -2081,7 +2083,7 @@ describe("ModelReasoningPicker service tiers", () => {
     });
 
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     const icons = [...trigger.querySelectorAll("[data-icon]")].map((node) =>
       node.getAttribute("data-icon"),
@@ -2208,7 +2210,7 @@ describe("ModelReasoningPicker service tiers", () => {
       ],
     });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     commandHandlers.get("modelPicker.cycleModel")?.({ target: trigger });
     expect(onModelChange).toHaveBeenLastCalledWith("o3");

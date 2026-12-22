@@ -173,7 +173,7 @@ describe("PluginProviderModelPicker", () => {
     }
     render(<Picker />, { wrapper });
     const trigger = screen.getByRole("button", {
-      name: "Провайдер, модель и рассуждение",
+      name: /^Провайдер, модель и рассуждение/,
     });
     fireEvent.click(trigger);
     const target = screen.getByRole("button", { name: "Ridge" });
@@ -262,7 +262,7 @@ describe("PluginProviderModelPicker", () => {
 
     render(<ControlledPicker />, { wrapper });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     expect(trigger.classList.contains("plugin-picker")).toBe(true);
     expect(trigger.getAttribute("aria-keyshortcuts")).toBeNull();
@@ -327,7 +327,7 @@ describe("PluginProviderModelPicker", () => {
     }
     render(<ControlledPicker />, { wrapper });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
     await waitFor(() =>
@@ -378,7 +378,7 @@ describe("PluginProviderModelPicker", () => {
 
     render(<ControlledPicker />, { wrapper });
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "GPT Light" }));
     await waitFor(() =>
@@ -477,7 +477,7 @@ describe("PluginProviderModelPicker", () => {
     );
 
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     expect(trigger.textContent).toContain("GPT Retired");
     expect(trigger.querySelector("[title]")?.getAttribute("title")).toContain(
@@ -532,7 +532,7 @@ describe("PluginProviderModelPicker", () => {
       { wrapper },
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
     await waitFor(() =>
@@ -611,7 +611,7 @@ describe("PluginProviderModelPicker", () => {
 
     render(<RehydratingPicker />, { wrapper });
     const trigger = screen.getByRole("button", {
-      name: "Provider, model and reasoning",
+      name: /^Provider, model and reasoning/,
     });
     const rehydrate = screen.getByRole("button", { name: "Rehydrate" });
     fireEvent.click(trigger);
@@ -668,7 +668,7 @@ describe("PluginProviderModelPicker", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Provider, model and reasoning" }),
+      screen.getByRole("button", { name: /^Provider, model and reasoning/ }),
     );
     expect(screen.queryByRole("button", { name: "Cursor" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "GPT Light" }));

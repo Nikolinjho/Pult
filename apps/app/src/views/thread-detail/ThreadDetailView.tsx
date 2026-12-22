@@ -55,8 +55,8 @@ import {
   useThread,
   type ProjectThreadSubsetFilters,
 } from "../../hooks/queries/thread-queries";
-import { isTransientReadError } from "@/hooks/queries/query-helpers";
-import { PageShell } from "@/components/ui/page-shell.js";
+import { LoadErrorState } from "@/components/ui/load-error-state";
+import { asHttpError, getLoadErrorReason } from "@/lib/http-error";
 import { RouteLoadingSkeleton } from "@/components/ui/route-loading-skeleton";
 import { ThreadTimelineLoadingSkeleton } from "@/components/thread/timeline/ThreadTimelineLoadingSkeleton";
 import { HEADER_ICON_BUTTON_CLASS } from "@/components/layout/AppPageHeader";
@@ -101,6 +101,7 @@ import { resolveAbsoluteFilePath } from "@pult/shared-ui/lib/absolute-file-path"
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {
   getProjectComposeRoutePath,
+  getRootComposeRoutePath,
   type ThreadRoutePathArgs,
 } from "@/lib/route-paths";
 import { THREAD_INFO_FIXED_TAB_REFERENCE } from "@/components/secondary-panel/thread-info-fixed-tab-navigation";
@@ -244,11 +245,48 @@ function buildOpenTargetMenuItemLabel(target: WorkspaceOpenTarget): string {
   return `Open in ${target.label}`;
 }
 
-function ThreadDetailNotFound() {
+function NewThreadButton({ variant }: { variant: "default" | "outline" }) {
+  const t = useTranslate();
+  const navigate = useImmediateRouteNavigate();
   return (
-    <PageShell contentClassName="min-h-full items-center justify-center">
-      <p className="py-12 text-center text-sm text-destructive">Not found</p>
-    </PageShell>
+    <Button
+      type="button"
+      size="sm"
+      variant={variant}
+      onClick={() => void navigate(getRootComposeRoutePath())}
+    >
+      {t("New thread")}
+    </Button>
+  );
+}
+
+function ThreadDetailNotFound() {
+  const t = useTranslate();
+  return (
+    <LoadErrorState title={t("Thread not found")}>
+      <NewThreadButton variant="default" />
+    </LoadErrorState>
+  );
+}
+
+function ThreadDetailLoadError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const t = useTranslate();
+  return (
+    <LoadErrorState
+      title={t("Failed to load thread.")}
+      reason={getLoadErrorReason(error)}
+    >
+      <Button type="button" size="sm" onClick={onRetry}>
+        {t("Retry")}
+      </Button>
+      <NewThreadButton variant="outline" />
+    </LoadErrorState>
   );
 }
 
@@ -301,7 +339,13 @@ function ThreadDetailViewInternal(
   const {
     hasThreadDetailBootstrapSettled,
     threadDetailBootstrapQuery,
-    threadQuery: { data: thread, isFetching, isLoadingError, error },
+    threadQuery: {
+      data: thread,
+      isFetching,
+      isLoadingError,
+      error,
+      refetch: refetchThread,
+    },
     unreadDividerState,
   } = useThreadDetailThread(threadId, timelineEnabled && isFocused);
   const environmentQuery = useEnvironment(thread?.environmentId, {
@@ -377,7 +421,6 @@ function ThreadDetailViewInternal(
     hasResolvedData: thread !== undefined,
     isFetching: threadDetailBootstrapQuery.isFetching || isFetching,
     isLoadingError,
-    isRecoverableLoadingError: isTransientReadError(error),
   });
   const { data: parentThread } = useThread(thread?.parentThreadId ?? "");
   const [tocTriggerHost, setTocTriggerHost] = useState<HTMLSpanElement | null>(
@@ -1330,13 +1373,18 @@ function ThreadDetailViewInternal(
     );
   }
   if (!thread || thread.projectId !== projectId) {
-    return (
-      <PageShell contentClassName="min-h-full items-center justify-center">
-        <p className="py-12 text-center text-sm text-destructive">
-          {error ? "Failed to load thread." : "Not found"}
-        </p>
-      </PageShell>
-    );
+    if (!thread && error && asHttpError(error)?.status !== 404) {
+      return (
+        <ThreadDetailLoadError
+          error={error}
+          onRetry={() => {
+            void threadDetailBootstrapQuery.refetch();
+            void refetchThread();
+          }}
+        />
+      );
+    }
+    return <ThreadDetailNotFound />;
   }
   const canAssignToParent = isThreadRoot;
   const canTakeOverThread = Boolean(thread.parentThreadId);

@@ -28,3 +28,10 @@ export function getHttpErrorMessage(
   );
   return strippedMessage.length > 0 ? strippedMessage : null;
 }
+
+export function getLoadErrorReason(error: unknown): string | null {
+  const httpError = asHttpError(error);
+  return httpError === null
+    ? extractErrorMessage(error)
+    : getHttpErrorMessage(httpError);
+}

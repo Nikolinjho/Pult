@@ -158,7 +158,7 @@ function SettingsSearchField({
       )}
     >
       <Icon
-        name={t("Search")}
+        name="Search"
         aria-hidden
         className={cn("shrink-0", COARSE_POINTER_ICON_SIZE_CLASS)}
       />

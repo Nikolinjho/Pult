@@ -44,6 +44,7 @@ import {
   type ContractStateSink,
 } from "@/test/panel-controller-contract";
 import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
+import { sidebarNavigationQueryKey } from "@/hooks/queries/query-keys";
 import { RootComposeView } from "./RootComposeView";
 
 const probe = vi.hoisted(
@@ -143,29 +144,32 @@ vi.mock("@/lib/pult-desktop", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pult-desktop")>()),
   isDesktopBrowserAvailable: () => true,
 }));
+const navigationLoad = vi.hoisted(() => ({ failed: false }));
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
   useSidebarNavigation: () => ({
-    data: {
-      sections: [],
-      projects: [
-        makeProjectWithThreadsResponse({
-          id: "proj_alpha",
-          name: "Alpha",
-          sources: [],
-        }),
-      ],
-      personalProject: makeProjectWithThreadsResponse({
-        id: "personal",
-        kind: "personal",
-        name: "Personal",
-        sources: [],
-        threads: [],
-      }),
-    },
-    isError: false,
+    data: navigationLoad.failed
+      ? undefined
+      : {
+          sections: [],
+          projects: [
+            makeProjectWithThreadsResponse({
+              id: "proj_alpha",
+              name: "Alpha",
+              sources: [],
+            }),
+          ],
+          personalProject: makeProjectWithThreadsResponse({
+            id: "personal",
+            kind: "personal",
+            name: "Personal",
+            sources: [],
+            threads: [],
+          }),
+        },
+    isError: navigationLoad.failed,
     isLoading: false,
     isPending: false,
-    isSuccess: true,
+    isSuccess: !navigationLoad.failed,
     isPlaceholderData: false,
   }),
 }));
@@ -316,6 +320,25 @@ function renderNewThreadScreen(sink: ContractStateSink) {
 function HomepageProjectProbe({ projectId }: PluginHomepageSectionProps) {
   return <div data-testid="homepage-project">{projectId ?? "no project"}</div>;
 }
+
+it("на сбое загрузки проектов повторяет запрос навигации", async () => {
+  navigationLoad.failed = true;
+  const refetch = vi.spyOn(QueryClient.prototype, "refetchQueries");
+  try {
+    renderNewThreadScreen({ current: null });
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Failed to load projects.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledWith({
+      queryKey: sidebarNavigationQueryKey(),
+    });
+  } finally {
+    navigationLoad.failed = false;
+    refetch.mockRestore();
+  }
+});
 
 it("показывает подсказки без тура и снова предлагает их после очистки черновика", async () => {
   const draft = getPromptDraftAccessor({ kind: "new-thread" });

@@ -37,7 +37,7 @@ export function UsageHistory({
         }
         onClick={() => setExpanded(!expanded)}
       >
-        <Icon name="ChartLine" />
+        <Icon name="ChartColumn" />
         {ru ? "История" : "History"}
       </Button>
       {expanded && (

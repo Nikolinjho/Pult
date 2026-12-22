@@ -9,7 +9,7 @@ import {
   MenuHoverProvider,
   useMenuItemHover,
 } from "./menu-item-hover.js";
-import { LIST_HOVER_TRANSITION } from "./motion.js";
+import { LIST_HOVER_TRANSITION, REDUCED_MOTION_FADE_ONLY } from "./motion.js";
 import { Icon } from "../../components/ui/icon.js";
 
 type ContextMenuSubTriggerElement = React.ComponentRef<
@@ -136,6 +136,7 @@ const ContextMenuSubContent = React.forwardRef<
     className={cn(
       CONTEXT_MENU_LAYER_CLASS,
       "min-w-28 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+      REDUCED_MOTION_FADE_ONLY,
       className,
     )}
     {...props}
@@ -154,6 +155,7 @@ const ContextMenuContent = React.forwardRef<
       className={cn(
         CONTEXT_MENU_LAYER_CLASS,
         "min-w-28 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        REDUCED_MOTION_FADE_ONLY,
         className,
       )}
       {...props}
@@ -346,7 +348,10 @@ function ContextMenuShortcut({
 }: ContextMenuShortcutProps) {
   return (
     <span
-      className={cn("ml-auto text-xs tracking-widest opacity-60", className)}
+      className={cn(
+        "ml-auto text-xs tracking-widest text-subtle-foreground",
+        className,
+      )}
       {...props}
     />
   );

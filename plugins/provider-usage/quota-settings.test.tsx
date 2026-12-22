@@ -167,9 +167,13 @@ it("различает ошибку, повторную загрузку и пу
     }))
     .mockRejectedValueOnce(new Error("Internal error"));
   const slot = await settings([account("North", 64, 42, null)], "ru", history);
-  fireEvent.click(
-    slot.getByRole("button", { name: "История расхода · Лимит за 5 часов" }),
+  const toggle = slot.getByRole("button", {
+    name: "История расхода · Лимит за 5 часов",
+  });
+  expect(toggle.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(
+    "ChartColumn",
   );
+  fireEvent.click(toggle);
   fireEvent.click(await slot.findByRole("button", { name: "Повторить" }));
   expect(await slot.findByText("Пока нет замеров.")).toBeTruthy();
   expect(slot.queryByText("Internal error")).toBeNull();

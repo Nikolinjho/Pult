@@ -67,7 +67,10 @@ import {
 import { EmptyStatePanel } from "@pult/shared-ui/empty-state";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { PageShell } from "@/components/ui/page-shell.js";
+import { LoadErrorState } from "@/components/ui/load-error-state";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslate } from "@/lib/i18n";
+import { sidebarNavigationQueryKey } from "@/hooks/queries/query-keys";
 import { Button } from "@pult/shared-ui/button";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
@@ -473,6 +476,8 @@ function RootComposeSurface({
   const isFocusedPane = paneContext?.isFocused ?? true;
   const location = useLocation();
   const navigate = useNavigate();
+  const t = useTranslate();
+  const queryClient = useQueryClient();
   const [, setPlacement] = useRootComposePlacement();
   const isPointerCoarse = usePointerCoarse();
   const quickCreateProject = useQuickCreateProjectController();
@@ -1376,11 +1381,19 @@ function RootComposeSurface({
 
   if (!projects && sidebarNavigationError) {
     return (
-      <PageShell contentClassName="min-h-full items-center justify-center">
-        <p className="py-12 text-center text-sm text-destructive">
-          Failed to load projects.
-        </p>
-      </PageShell>
+      <LoadErrorState title={t("Failed to load projects.")}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() =>
+            void queryClient.refetchQueries({
+              queryKey: sidebarNavigationQueryKey(),
+            })
+          }
+        >
+          {t("Retry")}
+        </Button>
+      </LoadErrorState>
     );
   }
 
