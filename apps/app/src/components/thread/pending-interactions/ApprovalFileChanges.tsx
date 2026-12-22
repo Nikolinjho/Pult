@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { getRenderablePatchText } from "@pult/client-core";
 import type { TimelineFileChange } from "@pult/server-contract";
+import { DiffLanguageContext } from "@pult/shared-ui/git-diff/diff-language";
 import { DiffFileCard } from "@pult/shared-ui/git-diff/file-card";
-import { DiffLanguageContext } from "@pult/shared-ui/git-diff/files-view";
 import type { DiffFilesViewEntry } from "@pult/shared-ui/git-diff/files-view-types";
 import type { GitDiffFileChangeKind } from "@pult/shared-ui/git-diff/parsing";
 import { cn } from "@pult/shared-ui/lib/utils";

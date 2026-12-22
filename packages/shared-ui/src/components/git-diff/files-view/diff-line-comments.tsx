@@ -27,6 +27,7 @@ export function DiffFileLineCommentsProvider({
 export function useDiffFileLineComments(
   path: string,
 ): ExperimentalDiffLineComments | undefined {
+  "use no memo";
   const useLineComments = useContext(DiffFileLineCommentsContext);
   return useLineComments(path);
 }

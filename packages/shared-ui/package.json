@@ -554,6 +554,11 @@
       "types": "./src/components/git-diff/renderers.tsx",
       "default": "./src/components/git-diff/renderers.tsx"
     },
+    "./git-diff/diff-language": {
+      "source": "./src/components/git-diff/diff-language.ts",
+      "types": "./src/components/git-diff/diff-language.ts",
+      "default": "./src/components/git-diff/diff-language.ts"
+    },
     "./git-diff/files-view": {
       "source": "./src/components/git-diff/files-view/DiffFilesView.tsx",
       "types": "./src/components/git-diff/files-view/DiffFilesView.tsx",
