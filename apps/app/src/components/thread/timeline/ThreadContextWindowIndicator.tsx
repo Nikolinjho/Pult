@@ -20,15 +20,16 @@ import { useHoverPopover } from "../../ui/hooks/use-hover-popover.js";
 import { cn } from "@pult/shared-ui/lib/utils";
 import {
   calculateContextWindowUsagePercent,
-  contextWindowFillPercent,
+  contextWindowTone,
   formatCompactTokenCount,
   formatUsageCost,
+  type ContextWindowTone,
 } from "./thread-context-window-usage.js";
 
 import {
   ContextWindowReveal,
   ThreadContextWindowDetails,
-  ThreadContextWindowSegments,
+  ThreadContextWindowMeter,
 } from "./ThreadContextWindowDetails.js";
 
 interface ThreadContextWindowCardProps {
@@ -43,6 +44,18 @@ interface ThreadContextWindowIndicatorProps {
 }
 
 const CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS = 60;
+const TONE_CLASS: Record<ContextWindowTone, string> = {
+  normal: "text-muted-foreground",
+  warning: "text-warning-text",
+  critical: "text-destructive-text",
+};
+
+function getUsageTone(usage: ThreadContextWindowUsage) {
+  const estimate = getAutoCompactEstimate(getCurrentContextSnapshot(usage));
+  const tone = contextWindowTone(usage, estimate?.thresholdTokens ?? null);
+  return { estimate, tone };
+}
+
 export function ThreadContextWindowCard({
   usage,
   className,
@@ -50,12 +63,12 @@ export function ThreadContextWindowCard({
 }: ThreadContextWindowCardProps) {
   const language = useLanguage();
   const t = useTranslate();
-  const currentSnapshot = getCurrentContextSnapshot(usage);
+  const cardRef = useRef<HTMLDivElement>(null);
   const details = usage.snapshot?.categories.length
     ? usage.snapshot
     : undefined;
-  const stale = !!details && !currentSnapshot;
-  const estimate = getAutoCompactEstimate(currentSnapshot);
+  const stale = !!details && !getCurrentContextSnapshot(usage);
+  const { estimate, tone } = getUsageTone(usage);
   const [detailsExpanded, setDetailsExpanded] = useState(pinned);
   const [wasPinned, setWasPinned] = useState(pinned);
   if (pinned !== wasPinned) {
@@ -64,158 +77,109 @@ export function ThreadContextWindowCard({
   }
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  const findCategory = (id: string | null) =>
-    id === null
-      ? undefined
-      : details?.categories.find(
-          (category) =>
-            category.id === id &&
-            category.kind === "used" &&
-            category.tokens > 0,
-        );
+  const expanded = !!details && detailsExpanded;
+  const isSelectable = (id: string | null) =>
+    id !== null &&
+    !!details?.categories.some(
+      (category) =>
+        category.id === id && category.kind === "used" && category.tokens > 0,
+    );
   const highlight = {
-    active: findCategory(hoveredId) ?? findCategory(focusedId),
+    activeId: isSelectable(hoveredId)
+      ? hoveredId
+      : isSelectable(focusedId)
+        ? focusedId
+        : null,
     onHover: setHoveredId,
     onFocus: setFocusedId,
   };
-  const expanded = !!details && detailsExpanded;
   const detailsId = useId();
   const usedPercent = calculateContextWindowUsagePercent(usage);
-  const toneClass =
-    usedPercent >= 90
-      ? "text-destructive-text"
-      : usedPercent >= 75
-        ? "text-warning-text"
-        : "text-muted-foreground";
-
   const count = (value: number) => formatCompactTokenCount(value, language);
-  const windowTokensLabel = count(usage.modelContextWindow);
-  const titleLabel = t(
-    usage.estimated ? "Estimated context" : "Context window",
+  const usedPercentLabel = t("Context window {percent}% used").replace(
+    "{percent}",
+    String(usedPercent),
   );
-  const tokenCounts = (
-    <span className="tabular-nums text-muted-foreground">
-      {t("Tokens")}{" "}
-      <span className={cn(expanded && "font-medium text-foreground")}>
-        {count(usage.usedTokens)}
-      </span>{" "}
-      / {windowTokensLabel}
-    </span>
-  );
-  const percentage = (
-    <span className={cn("shrink-0 font-medium tabular-nums", toneClass)}>
-      {t("{percent}% used").replace("{percent}", String(usedPercent))}
-    </span>
-  );
+  const thresholdPercent = estimate
+    ? (estimate.thresholdTokens / usage.modelContextWindow) * 100
+    : null;
+  const remainingLabel = estimate
+    ? t(
+        tone === "warning"
+          ? "Auto-compaction soon: ≈ {count} left"
+          : "Until auto-compaction ≈ {count}",
+      ).replace("{count}", count(estimate.remainingTokens))
+    : t("{percent}% left").replace("{percent}", String(100 - usedPercent));
 
   return (
     <div
+      ref={cardRef}
       className={cn(
-        "@container/context-window w-56 rounded-md border bg-popover p-2 text-popover-foreground shadow-md max-md:pointer-coarse:px-4",
+        "w-64 rounded-md border bg-popover p-3 text-popover-foreground shadow-md",
         (estimate || language === "ru") && "w-72",
         details &&
           "transition-[width] duration-200 ease-out motion-reduce:transition-none",
-        expanded && "w-90",
+        expanded && "w-85",
         className,
       )}
     >
-      <div className="flex flex-col gap-2 text-xs max-md:pointer-coarse:gap-3 max-md:pointer-coarse:text-sm">
-        <div className="flex items-baseline justify-between gap-2">
+      <div className="text-xs max-md:pointer-coarse:text-sm">
+        <div className="flex items-baseline justify-between gap-3">
           <span
             className={cn(
-              "text-muted-foreground",
-              expanded && "font-medium text-foreground",
+              "text-xl font-semibold tabular-nums",
+              tone !== "normal" && TONE_CLASS[tone],
             )}
           >
-            {titleLabel}
+            {usedPercent}%
           </span>
-          {estimate ? tokenCounts : percentage}
+          <span className="tabular-nums text-muted-foreground">
+            {t(
+              usage.estimated
+                ? "≈ {used} of {window} tokens"
+                : "{used} of {window} tokens",
+            )
+              .replace("{used}", count(usage.usedTokens))
+              .replace("{window}", count(usage.modelContextWindow))}
+          </span>
         </div>
-        {estimate ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <span className="font-medium tabular-nums">
-              {t("Until auto-compaction ≈ {count}").replace(
-                "{count}",
-                count(estimate.remainingTokens),
-              )}
-            </span>
-            {percentage}
-          </div>
-        ) : null}
-        <div className={cn("relative w-full", expanded && "order-2")}>
-          <div
-            className={cn(
-              "relative h-1.5 overflow-hidden rounded-full bg-border transition-[height] duration-200 motion-reduce:transition-none max-md:pointer-coarse:h-2",
-              expanded && "h-5 max-md:pointer-coarse:h-7",
-            )}
-          >
-            <div
-              className={cn(
-                "h-full rounded-full bg-current motion-safe:transition-[width,opacity] motion-safe:duration-300 motion-safe:ease-out",
-                toneClass,
-                expanded && "opacity-0",
-              )}
-              style={{ width: `${contextWindowFillPercent(usage)}%` }}
-            />
-            {details ? (
-              <ThreadContextWindowSegments
-                details={details}
-                modelContextWindow={details.contextWindowTokens}
-                visible={expanded}
-                highlight={highlight}
-              />
-            ) : null}
-          </div>
-          {estimate ? (
-            <div
-              aria-hidden="true"
+        <p className={cn("tabular-nums", TONE_CLASS[tone])}>{remainingLabel}</p>
+        <div className="mt-2">
+          <ThreadContextWindowMeter
+            label={usedPercentLabel}
+            usedTokens={usage.usedTokens}
+            capacity={
+              expanded ? details.contextWindowTokens : usage.modelContextWindow
+            }
+            thresholdTokens={estimate?.thresholdTokens ?? null}
+            toneClass={TONE_CLASS[tone]}
+            details={expanded ? details : null}
+            highlight={highlight}
+            onSelect={(id) => {
+              const row = Array.from(
+                cardRef.current?.querySelectorAll<HTMLElement>(
+                  "[data-context-row]",
+                ) ?? [],
+              ).find((element) => element.dataset.contextRow === id);
+              row?.focus();
+            }}
+          />
+          {thresholdPercent !== null ? (
+            <p
               data-context-threshold=""
-              className="pointer-events-none absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-warning-text"
-              style={{
-                left: `${(estimate.thresholdTokens / usage.modelContextWindow) * 100}%`,
-              }}
-            />
+              className="mt-1 min-w-fit text-right whitespace-nowrap text-muted-foreground"
+              style={{ width: `${thresholdPercent}%` }}
+            >
+              {t("auto-compaction")}
+            </p>
           ) : null}
         </div>
-        {estimate ? (
-          <div className="order-3 flex items-baseline gap-2 tabular-nums text-muted-foreground">
-            <span>0</span>
-            <span className="ml-auto text-warning-text">
-              {t("Threshold {count}").replace(
-                "{count}",
-                count(estimate.thresholdTokens),
-              )}
-            </span>
-            <span>{windowTokensLabel}</span>
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "flex items-baseline justify-between gap-2 tabular-nums text-muted-foreground",
-              expanded && "order-1",
-            )}
-          >
-            {tokenCounts}
-            <span>
-              {t("{percent}% left").replace(
-                "{percent}",
-                String(100 - usedPercent),
-              )}
-            </span>
-          </div>
-        )}
-        {usage.cost ? (
-          <div className="order-3 flex items-baseline justify-between gap-2 tabular-nums text-muted-foreground">
-            <span>{t("Session cost")}</span>
-            <span>{formatUsageCost(usage.cost, language)}</span>
-          </div>
-        ) : null}
       </div>
       {details ? (
-        <div className="-mx-2 max-md:pointer-coarse:-mx-4">
+        <div className="-mx-3">
           <ContextWindowReveal id={detailsId} open={detailsExpanded}>
             {stale ? (
-              <p className="mt-2 px-2 text-xs text-muted-foreground max-md:pointer-coarse:px-4">
+              <p className="mt-2 px-3 text-xs text-muted-foreground">
                 {t("Breakdown measured {time}. Shares of {window}.")
                   .replace(
                     "{time}",
@@ -238,19 +202,20 @@ export function ThreadContextWindowCard({
         </div>
       ) : null}
       {pinned && !details ? (
-        <p className="mt-2 border-t border-border-hairline pt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground max-md:pointer-coarse:text-sm">
           {t("No context breakdown yet. Not every provider reports it.")}
         </p>
       ) : null}
-      {estimate ? (
-        <p className="mt-2 border-t border-border-hairline pt-2 text-xs text-muted-foreground">
-          {t("Estimate at the last measurement")}
-        </p>
+      {usage.cost ? (
+        <div className="mt-2 flex items-baseline justify-between gap-2 text-xs tabular-nums text-muted-foreground max-md:pointer-coarse:text-sm">
+          <span>{t("Session cost")}</span>
+          <span>{formatUsageCost(usage.cost, language)}</span>
+        </div>
       ) : null}
-      {details ? (
+      {details && !pinned ? (
         <button
           type="button"
-          className="ml-auto mt-2 flex cursor-pointer items-center gap-1.5 rounded-xs text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:pointer-coarse:mt-3 max-md:pointer-coarse:py-1 max-md:pointer-coarse:text-sm"
+          className="ml-auto mt-2 block cursor-pointer rounded-xs text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-expanded={detailsExpanded}
           aria-controls={detailsId}
           onClick={() => {
@@ -260,20 +225,6 @@ export function ThreadContextWindowCard({
           }}
         >
           {t(detailsExpanded ? "Hide details" : "Show details")}
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            aria-hidden="true"
-            data-icon-root=""
-            className={cn(
-              "size-3 transition-transform duration-200 ease-out motion-reduce:transition-none",
-              detailsExpanded && "rotate-180",
-            )}
-          >
-            <path d="m4 6 4 4 4-4" />
-          </svg>
         </button>
       ) : null}
     </div>
@@ -328,12 +279,11 @@ export function ThreadContextWindowIndicator({
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - visualPercent / 100);
 
-  const toneClass =
-    usedPercent >= 90
-      ? "text-destructive-text"
-      : usedPercent >= 75
-        ? "text-warning-text"
-        : "text-muted-foreground";
+  const { estimate, tone } = getUsageTone(usage);
+  const toneClass = TONE_CLASS[tone];
+  const thresholdAngle = estimate
+    ? (estimate.thresholdTokens / usage.modelContextWindow) * 360
+    : null;
 
   const titleLabel = t(
     usage.estimated ? "Estimated context" : "Context window",
@@ -345,7 +295,10 @@ export function ThreadContextWindowIndicator({
         <button
           type="button"
           {...triggerHoverProps}
-          className="-m-1 inline-flex size-8 cursor-pointer max-md:pointer-coarse:my-0 max-md:pointer-coarse:-mr-3 max-md:pointer-coarse:-ml-1 max-md:pointer-coarse:h-11 max-md:w-auto max-md:gap-1.5 max-md:pointer-coarse:pl-2 max-md:pointer-coarse:pr-3.5 items-center justify-center rounded-full motion-safe:transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "-m-1 inline-flex size-8 cursor-pointer max-md:pointer-coarse:my-0 max-md:pointer-coarse:-mr-3 max-md:pointer-coarse:-ml-1 max-md:pointer-coarse:h-11 max-md:w-auto max-md:gap-1.5 max-md:pointer-coarse:pl-2 max-md:pointer-coarse:pr-3.5 items-center justify-center rounded-full motion-safe:transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            tone !== "normal" && "w-auto gap-1.5 px-2",
+          )}
           aria-label={t("Context window {percent}% used").replace(
             "{percent}",
             String(usedPercent),
@@ -354,7 +307,8 @@ export function ThreadContextWindowIndicator({
           <span
             aria-hidden="true"
             className={cn(
-              "hidden text-xs tabular-nums max-md:inline",
+              "text-xs tabular-nums",
+              tone === "normal" && "hidden max-md:inline",
               toneClass,
             )}
           >
@@ -386,6 +340,18 @@ export function ThreadContextWindowIndicator({
               className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-out"
               transform="rotate(-90 8 8)"
             />
+            {thresholdAngle !== null ? (
+              <line
+                data-context-ring-threshold=""
+                x1="8"
+                y1="0"
+                x2="8"
+                y2="3.25"
+                strokeWidth="1.25"
+                className="stroke-foreground"
+                transform={`rotate(${thresholdAngle} 8 8)`}
+              />
+            ) : null}
           </svg>
         </button>
       </PopoverTrigger>

@@ -189,21 +189,20 @@ const russian: Readonly<Record<string, string>> = {
   "Context window": "Окно контекста",
   "Estimated context": "Оценка контекста",
   "Context window {percent}% used": "Окно контекста заполнено на {percent}%",
-  "{percent}% used": "Занято {percent}%",
   "{percent}% left": "Свободно {percent}%",
   "Until auto-compaction ≈ {count}": "До автосжатия ≈ {count}",
-  "Threshold {count}": "Порог {count}",
-  "Estimate at the last measurement": "Оценка на момент последнего замера",
+  "Auto-compaction soon: ≈ {count} left":
+    "Скоро автосжатие: осталось ≈ {count}",
+  "auto-compaction": "автосжатие",
+  "{used} of {window} tokens": "{used} из {window} токенов",
+  "≈ {used} of {window} tokens": "≈ {used} из {window} токенов",
   "Breakdown measured {time}. Shares of {window}.":
     "Состав измерен {time}, доли считаются от окна {window}",
   "No context breakdown yet. Not every provider reports it.":
     "Состава контекста пока нет. Его передают не все провайдеры.",
-  Tokens: "Токены",
   "Session cost": "Стоимость сеанса",
   "In context": "В контексте",
-  "Available on demand": "Доступно по запросу",
-  "Loaded when needed. Excluded from current usage.":
-    "Загружаются по мере необходимости и пока не занимают место в контексте.",
+  "On demand, takes no space": "По запросу, не занимают место",
   Messages: "Сообщения",
   "Tool results": "Результаты инструментов",
   "Assistant messages": "Сообщения ассистента",

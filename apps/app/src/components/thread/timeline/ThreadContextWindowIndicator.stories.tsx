@@ -1,5 +1,6 @@
 import type { ContextSnapshot } from "@pult/domain";
 import type { ThreadContextWindowUsage } from "@pult/server-contract";
+import { LanguageContext } from "@/lib/i18n";
 import { StoryCard, StoryRow } from "../../../../.ladle/story-card";
 import {
   ThreadContextWindowCard,
@@ -194,6 +195,20 @@ const exactUsage: ThreadContextWindowUsage = {
   snapshot: claudeSnapshot,
 };
 
+const nearCompactionUsage: ThreadContextWindowUsage = {
+  ...exactUsage,
+  usedTokens: 208_000,
+  snapshot: {
+    ...claudeSnapshot,
+    usedTokens: 208_000,
+    categories: claudeSnapshot.categories.map((category) => {
+      if (category.id === "messages") return { ...category, tokens: 180_700 };
+      if (category.id === "free") return { ...category, tokens: 10_000 };
+      return category;
+    }),
+  },
+};
+
 const staleUsage: ThreadContextWindowUsage = {
   ...exactUsage,
   usedTokens: 104_000,
@@ -230,6 +245,8 @@ const indicatorVariants = [
   { label: "Approaching limit", percent: "83%", usage: approachingLimit },
   { label: "Critical", percent: "96%", usage: critical },
   { label: "Estimated", percent: "75%", usage: estimated },
+  { label: "With threshold", percent: "31%", usage: exactUsage },
+  { label: "Near compaction", percent: "81%", usage: nearCompactionUsage },
 ];
 
 export function Overview() {
@@ -275,6 +292,18 @@ export function Overview() {
         usage={exactUsage}
       />
       <SnapshotRow
+        label="Pinned — near compaction"
+        hint="Warning tone from 90% of the threshold"
+        usage={nearCompactionUsage}
+      />
+      <LanguageContext.Provider value="ru">
+        <SnapshotRow
+          label="Pinned — Russian"
+          hint="Longer labels and token counts"
+          usage={{ ...nearCompactionUsage, estimated: true }}
+        />
+      </LanguageContext.Provider>
+      <SnapshotRow
         label="Pinned — stale snapshot"
         hint="Totals moved on after the measurement"
         usage={staleUsage}
@@ -296,7 +325,7 @@ export function Overview() {
       />
       <UsageCardRow
         label="Usage menu — estimated (75%)"
-        hint='Header reads "Estimated context"'
+        hint="Token total is marked as approximate"
         usage={estimated}
       />
     </StoryCard>

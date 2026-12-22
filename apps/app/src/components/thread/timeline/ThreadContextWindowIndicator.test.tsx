@@ -6,7 +6,6 @@ import {
   fireEvent,
   render,
   screen,
-  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContextSnapshot } from "@pult/domain";
@@ -80,129 +79,151 @@ const usage: ThreadContextWindowUsage = {
 const marker = () =>
   document.querySelector<HTMLElement>("[data-context-threshold]");
 
-const preview = () =>
-  document.querySelector<HTMLElement>("[data-context-preview]");
+const cells = (id: string) =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      `[data-context-meter] [data-context-category="${id}"]`,
+    ),
+  );
+const isDimmed = (id: string) =>
+  cells(id).every((cell) =>
+    cell.firstElementChild!.classList.contains("opacity-20"),
+  );
+const row = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-context-row="${id}"]`)!;
+const isHighlighted = (id: string) =>
+  row(id).classList.contains("bg-state-hover");
+const plain = (element: Element | null) =>
+  element?.textContent?.replaceAll("\u00a0", " ");
 
-describe("Индикатор контекста", () => {
-  it("подсвечивает строку по сегменту и после наведения возвращает категорию в фокусе", () => {
-    render(<ThreadContextWindowCard usage={usage} />);
-    expect(screen.queryByRole("group", { name: "In context" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    const scale = within(screen.getByRole("group", { name: "In context" }));
-    const messages = scale.getByRole("button", { name: "Messages" });
-    const tools = scale.getByRole("button", { name: "Built-in tools" });
-    const row = screen.getByRole("button", {
-      name: /Messages/,
-      expanded: false,
-    });
-    expect(parseFloat(messages.style.width)).toBeCloseTo(20.43);
-    expect(messages.getAttribute("aria-description")).toBe(
-      "Tokens 52,700 · 20.4%",
-    );
-
-    expect(
-      tools.firstElementChild?.classList.contains(
-        "motion-reduce:transition-none",
-      ),
-    ).toBe(true);
-    fireEvent.focus(tools);
-    expect(preview()?.textContent).toContain("Built-in tools");
-    fireEvent.pointerEnter(messages);
-    expect(row.classList.contains("bg-state-hover")).toBe(true);
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    expect(preview()?.textContent).toContain("Messages");
-    expect(preview()?.textContent).toContain("52,700 · 20.4%");
-    expect(tools.classList.contains("opacity-20")).toBe(true);
-    fireEvent.pointerLeave(messages);
-    expect(row.classList.contains("bg-state-hover")).toBe(false);
-    expect(preview()?.textContent).toContain("27,300 · 10.6%");
-    fireEvent.blur(tools);
-    expect(preview()).toBeNull();
-  });
-
-  it("сохраняет выбор после касания и убирает сегменты из навигации при сворачивании", () => {
-    render(
+describe("Карточка контекста", () => {
+  it("показывает процент, расход и остаток до автосжатия в обеих локалях", () => {
+    const view = render(<ThreadContextWindowCard usage={usage} />);
+    expect(screen.getByText("31%")).toBeTruthy();
+    expect(screen.getByText("≈ 80k of 258k tokens")).toBeTruthy();
+    expect(screen.getByText("Until auto-compaction ≈ 138k")).toBeTruthy();
+    expect(parseFloat(marker()!.style.width)).toBeCloseTo(84.496);
+    view.rerender(
       <LanguageContext.Provider value="ru">
         <ThreadContextWindowCard usage={usage} />
       </LanguageContext.Provider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Подробнее" }));
-    const segment = screen.getByRole("button", { name: "Сообщения" });
-    fireEvent.pointerEnter(segment, { pointerType: "touch" });
-    fireEvent.click(segment);
-    fireEvent.pointerLeave(segment, { pointerType: "touch" });
-    expect(document.activeElement).toBe(segment);
-    expect(preview()?.textContent).toContain("Сообщения");
-    expect(preview()?.textContent?.replaceAll("\u00a0", " ")).toContain(
-      "52 700 · 20,4%",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Скрыть подробности" }));
-    expect(segment).toHaveProperty("disabled", true);
-    expect(screen.queryByRole("button", { name: "Сообщения" })).toBeNull();
-    expect(preview()).toBeNull();
+    expect(screen.getByText("≈ 80 тыс. из 258 тыс. токенов")).toBeTruthy();
+    expect(screen.getByText("До автосжатия ≈ 138 тыс.")).toBeTruthy();
+    expect(marker()!.textContent).toBe("автосжатие");
   });
 
-  it("не даёт выбрать пустую категорию и обновляет данные по новому замеру", () => {
-    const view = render(<ThreadContextWindowCard usage={usage} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    const messages = screen.getByRole("button", { name: "Messages" });
-    fireEvent.focus(messages);
-    fireEvent.pointerEnter(
-      screen.getByRole("button", { name: "Built-in tools" }),
-    );
-    expect(preview()?.textContent).toContain("Built-in tools");
-    const categories = snapshot.categories.map((category) => {
-      if (category.id === "tools") return { ...category, tokens: 0 };
-      if (category.id === "messages")
-        return { ...category, tokens: usage.usedTokens };
-      return category;
-    });
-    view.rerender(
+  it("сортирует категории по размеру и раскрашивает шкалу только в раскрытой карточке", () => {
+    const categories = [...snapshot.categories].reverse();
+    render(
       <ThreadContextWindowCard
         usage={{ ...usage, snapshot: { ...snapshot, categories } }}
       />,
     );
-    const scale = within(screen.getByRole("group", { name: "In context" }));
-    expect(scale.getAllByRole("button")).toHaveLength(1);
-    expect(preview()?.textContent).toContain("80,000 · 31.0%");
-    expect(screen.getByText("Built-in tools")).toBeTruthy();
+    expect(document.querySelector("[data-context-category]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(
+      Array.from(document.querySelectorAll("[data-context-row]")).map((item) =>
+        item.getAttribute("data-context-row"),
+      ),
+    ).toEqual(["messages", "tools"]);
+    expect(cells("messages")).toHaveLength(11);
+    expect(cells("tools")).toHaveLength(5);
+    expect(
+      document.querySelectorAll("[data-context-meter] [data-context-reserve]"),
+    ).toHaveLength(8);
+    expect(screen.queryByText("Free space")).toBeNull();
+    expect(screen.queryByText("Compaction reserve")).toBeNull();
   });
 
-  it("отмечает порог в долях окна и показывает остаток до него в обеих локалях", () => {
-    const view = render(<ThreadContextWindowCard usage={usage} />);
-    expect(screen.getByText("Until auto-compaction ≈ 138k")).toBeTruthy();
-    expect(screen.getByText("Threshold 218k")).toBeTruthy();
-    expect(screen.getByText("31% used")).toBeTruthy();
-    expect(parseFloat(marker()!.style.left)).toBeCloseTo(84.496);
-    view.rerender(
+  it("показывает токены, доли, вложенные записи и данные по запросу", () => {
+    render(
       <LanguageContext.Provider value="ru">
-        <ThreadContextWindowCard usage={usage} />
+        <ThreadContextWindowCard usage={usage} pinned />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByText("До автосжатия ≈ 138 тыс.")).toBeTruthy();
-    expect(screen.getByText("Порог 218 тыс.")).toBeTruthy();
-    expect(screen.getByText("Занято 31%")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Подробнее" }));
-    expect(screen.getByText("Оценка на момент последнего замера")).toBeTruthy();
-    expect(screen.getByText("Доступно по запросу")).toBeTruthy();
-    expect(screen.getByText("Системные инструменты")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Сообщения/, expanded: false }),
-    );
+    expect(plain(row("messages"))).toBe("Сообщения52,7 тыс.20%");
+    fireEvent.click(row("messages"));
+    expect(row("messages").getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Результаты инструментов")).toBeTruthy();
-    expect(screen.getByText("52 700")).toBeTruthy();
-    expect(screen.getByText("20,4%")).toBeTruthy();
+    const deferred = screen.getByRole("button", {
+      name: /По запросу, не занимают место/,
+    });
+    expect(plain(deferred)).toContain("4 тыс.");
+    fireEvent.click(deferred);
+    expect(deferred.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Системные инструменты")).toBeTruthy();
+    expect(screen.getByText("Explore")).toBeTruthy();
   });
 
-  it("локализует доступное имя кнопки индикатора", () => {
+  it("связывает подсветку строк и шкалы и возвращает категорию в фокусе после наведения", () => {
+    render(<ThreadContextWindowCard usage={usage} pinned />);
+    fireEvent.focus(row("tools"));
+    expect(isHighlighted("tools")).toBe(true);
+    expect(isDimmed("messages")).toBe(true);
+    fireEvent.pointerEnter(cells("messages")[0]!);
+    expect(isHighlighted("messages")).toBe(true);
+    expect(isDimmed("tools")).toBe(true);
+    fireEvent.pointerLeave(cells("messages")[0]!);
+    expect(isHighlighted("tools")).toBe(true);
+    fireEvent.blur(row("tools"));
+    expect(isDimmed("messages")).toBe(false);
+    expect(isDimmed("tools")).toBe(false);
+  });
+
+  it("касание штриха переводит фокус на строку категории", () => {
+    render(<ThreadContextWindowCard usage={usage} pinned />);
+    const cell = cells("messages")[0]!;
+    fireEvent.pointerEnter(cell, { pointerType: "touch" });
+    expect(isHighlighted("messages")).toBe(false);
+    fireEvent.click(cell);
+    expect(document.activeElement).toBe(row("messages"));
+    expect(isHighlighted("messages")).toBe(true);
+    expect(row("messages").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("снимает подсветку, когда категория исчезает или становится пустой", () => {
+    const view = render(<ThreadContextWindowCard usage={usage} pinned />);
+    fireEvent.pointerEnter(row("messages"));
+    expect(isDimmed("tools")).toBe(true);
+    const categories = snapshot.categories.map((category) =>
+      category.id === "messages" ? { ...category, tokens: 0 } : category,
+    );
+    view.rerender(
+      <ThreadContextWindowCard
+        usage={{ ...usage, snapshot: { ...snapshot, categories } }}
+        pinned
+      />,
+    );
+    expect(cells("messages")).toHaveLength(0);
+    expect(isHighlighted("messages")).toBe(false);
+    expect(isDimmed("tools")).toBe(false);
+  });
+
+  it("предупреждает о скором автосжатии", () => {
+    render(
+      <ThreadContextWindowCard
+        usage={{
+          ...usage,
+          usedTokens: 200_000,
+          snapshot: { ...snapshot, usedTokens: 200_000 },
+        }}
+      />,
+    );
+    const warning = screen.getByText("Auto-compaction soon: ≈ 18k left");
+    expect(warning.classList.contains("text-warning-text")).toBe(true);
+  });
+
+  it("локализует доступное имя кнопки индикатора и отмечает на кружке порог", () => {
     render(
       <LanguageContext.Provider value="ru">
         <ThreadContextWindowIndicator usage={usage} />
       </LanguageContext.Provider>,
     );
-    expect(
-      screen.getByRole("button", { name: "Окно контекста заполнено на 31%" }),
-    ).toBeTruthy();
+    const button = screen.getByRole("button", {
+      name: "Окно контекста заполнено на 31%",
+    });
+    expect(button.querySelector("[data-context-ring-threshold]")).toBeTruthy();
   });
 
   it.each([null, 0, 259_000])(
@@ -211,29 +232,28 @@ describe("Индикатор контекста", () => {
       render(
         <ThreadContextWindowCard
           usage={{ ...usage, snapshot: { ...snapshot, autoCompactAtTokens } }}
+          pinned
         />,
       );
       expect(marker()).toBeNull();
-      expect(screen.queryByText(/auto-compaction/)).toBeNull();
+      expect(document.querySelector("[data-context-reserve]")).toBeNull();
+      expect(screen.queryByText(/auto-compaction/i)).toBeNull();
       expect(screen.getByText("69% left")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-      expect(
-        screen.getByRole("button", { name: /Messages/, expanded: false }),
-      ).toBeTruthy();
+      expect(row("messages")).toBeTruthy();
     },
   );
 
-  it("удаляет порог и категории при обновлении без снимка или с чужими итогами", () => {
-    const view = render(<ThreadContextWindowCard usage={usage} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    for (const update of [{ snapshot: undefined }]) {
-      view.rerender(
-        <ThreadContextWindowCard usage={{ ...usage, ...update }} />,
-      );
-      expect(marker()).toBeNull();
-      expect(screen.queryByText(/auto-compaction/)).toBeNull();
-      expect(screen.queryByText("Messages")).toBeNull();
-    }
+  it("удаляет порог и категории при обновлении без снимка", () => {
+    const view = render(<ThreadContextWindowCard usage={usage} pinned />);
+    view.rerender(
+      <ThreadContextWindowCard
+        usage={{ ...usage, snapshot: undefined }}
+        pinned
+      />,
+    );
+    expect(marker()).toBeNull();
+    expect(screen.queryByText(/auto-compaction/i)).toBeNull();
+    expect(screen.queryByText("Messages")).toBeNull();
   });
 
   it.each([218_000, 220_000])(
@@ -248,74 +268,17 @@ describe("Индикатор контекста", () => {
           }}
         />,
       );
-      expect(screen.getByText("Until auto-compaction ≈ 0")).toBeTruthy();
+      expect(screen.getByText("Auto-compaction soon: ≈ 0 left")).toBeTruthy();
       expect(marker()).toBeTruthy();
       expect(screen.queryByRole("button")).toBeNull();
     },
   );
-
-  it("снимает подсветку, когда в новом замере исчезает выбранная категория", () => {
-    const view = render(<ThreadContextWindowCard usage={usage} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    fireEvent.pointerEnter(
-      screen.getByRole("button", { name: /Messages/, expanded: false }),
-    );
-    const next = {
-      ...snapshot,
-      categories: snapshot.categories.filter(
-        (category) => category.id !== "messages",
-      ),
-    };
-    view.rerender(
-      <ThreadContextWindowCard usage={{ ...usage, snapshot: next }} />,
-    );
-    const segment = document.querySelector('[data-context-category="tools"]')!;
-    expect(segment.classList.contains("opacity-20")).toBe(false);
-    expect(preview()).toBeNull();
-  });
-
-  it("связывает фокус и наведение только с занятыми сегментами и сохраняет раскрытие", () => {
-    render(<ThreadContextWindowCard usage={usage} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    const messages = screen.getByRole("button", {
-      name: /Messages/,
-      expanded: false,
-    });
-    const tools = screen.getByText("Built-in tools").closest("[tabindex]")!;
-    expect(tools.getAttribute("tabindex")).toBe("0");
-    const segments = document.querySelectorAll("[data-context-category]");
-    const dimmed = () =>
-      Array.from(segments)
-        .filter((segment) => segment.classList.contains("opacity-20"))
-        .map((segment) => segment.getAttribute("data-context-category"));
-    expect(segments).toHaveLength(2);
-    fireEvent.click(tools);
-    expect(document.activeElement).toBe(tools);
-    expect(dimmed()).toEqual(["messages"]);
-    fireEvent.pointerEnter(messages);
-    expect(dimmed()).toEqual(["tools"]);
-    fireEvent.pointerLeave(messages);
-    expect(dimmed()).toEqual(["messages"]);
-    fireEvent.blur(tools);
-    expect(dimmed()).toEqual([]);
-    fireEvent.focus(messages);
-    fireEvent.click(messages);
-    expect(messages.getAttribute("aria-expanded")).toBe("true");
-    expect(dimmed()).toEqual(["tools"]);
-    fireEvent.blur(messages);
-    fireEvent.focus(screen.getByRole("button", { name: /System tools/ }));
-    expect(dimmed()).toEqual([]);
-    fireEvent.pointerEnter(tools);
-    fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    expect(dimmed()).toEqual([]);
-  });
 });
 
 const ring = () =>
   screen.getByRole("button", { name: "Context window 31% used" });
 const card = () => screen.queryByRole("dialog");
-const composition = () => screen.queryByRole("group", { name: "In context" });
+const composition = () => document.querySelector("[data-context-category]");
 const settle = () =>
   act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
@@ -446,14 +409,14 @@ describe("Устаревший снимок", () => {
 
   it("показывает состав с временем измерения и долями от окна снимка без порога", () => {
     render(<ThreadContextWindowCard usage={stale} pinned />);
-    expect(screen.getByText("30% used")).toBeTruthy();
-    expect(screen.getByText("90k")).toBeTruthy();
-    expect(screen.getByText("20.4%")).toBeTruthy();
+    expect(screen.getByText("30%")).toBeTruthy();
+    expect(screen.getByText("≈ 90k of 300k tokens")).toBeTruthy();
+    expect(row("messages").textContent).toBe("Messages52.7k20%");
     expect(
       screen.getByText(/^Breakdown measured .*Shares of 258k\.$/),
     ).toBeTruthy();
     expect(marker()).toBeNull();
-    expect(screen.queryByText(/auto-compaction/)).toBeNull();
+    expect(screen.queryByText(/auto-compaction/i)).toBeNull();
   });
 
   it("не подписывает точный снимок временем измерения", () => {
