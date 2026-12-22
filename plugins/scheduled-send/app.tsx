@@ -225,7 +225,7 @@ function SendLaterPicker() {
           <DialogDescription>
             {composer.scope.kind === "new-thread"
               ? ru
-                ? "Выбери время запуска треда. Он запустится с моделью и окружением, которые ты выбрал для сообщения."
+                ? "Выбери время запуска треда. Он запустится с моделью и environment, которые ты выбрал для сообщения."
                 : "Choose when this thread should start. It will use the model and environment selected in the composer."
               : ru
                 ? "Выбери время отправки сообщения."

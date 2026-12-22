@@ -196,7 +196,7 @@ function parentBannerBody(
       return (
         "На " +
         host +
-        " нет доступных аккаунтов. Провайдеры используют свои данные для входа."
+        " нет доступных аккаунтов. Providers используют свои данные для входа."
       );
     return `${host} has no accounts available right now, so nothing is being sent there. Requests fall back to each provider's own credentials.`;
   }
@@ -213,7 +213,7 @@ function parentBannerBody(
       (missing.length
         ? "Для " +
           missing.join(" и ") +
-          " там нет аккаунтов. Провайдер использует свои данные для входа."
+          " там нет аккаунтов. Provider использует свои данные для входа."
         : "Локальные аккаунты не используются.")
     );
   const routed = `${served.join(" and ")} requests are sent to the pool on ${host}.`;
@@ -1554,7 +1554,7 @@ function AccountPoolSettings() {
     switchThreshold: ru
       ? [
           "Порог переключения аккаунтов",
-          "Пул предпочитает аккаунты с расходом ниже порога. Выше порога аккаунт работает, пока провайдер принимает запросы.",
+          "Пул предпочитает аккаунты с расходом ниже порога. Выше порога аккаунт работает, пока provider принимает запросы.",
         ]
       : [
           "Quota switch threshold",

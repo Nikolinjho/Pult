@@ -309,7 +309,7 @@ function MemorySettings() {
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         {ru
-          ? "Плагин хранит общую память для всех провайдеров. Чтобы избежать дубликатов и противоречий, отключи встроенную память Claude Code и Codex в настройках плагинов."
+          ? "Плагин хранит общую память для всех providers. Чтобы избежать дубликатов и противоречий, отключи встроенную память Claude Code и Codex в настройках плагинов."
           : "This plugin shares memory across providers. We recommend disabling provider-native memory under Settings → Plugins → Claude Code provider and Codex provider to avoid duplicate or conflicting stores."}
       </p>
       {error !== null ? (

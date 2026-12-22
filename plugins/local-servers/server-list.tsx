@@ -357,7 +357,7 @@ export function ServerList({
     }
     const groups = [
       { source: "thread", label: ru ? "Этот тред" : "This thread" },
-      { source: "workspace", label: ru ? "Рабочая папка" : "Workspace" },
+      { source: "workspace", label: "Workspace" },
     ]
       .map((group) => ({
         ...group,

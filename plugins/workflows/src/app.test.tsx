@@ -517,7 +517,7 @@ describe("workflow-preview directive", () => {
       },
     );
     const toggle = await slot.findByRole("button", {
-      name: `Процесс «${run.name}»`,
+      name: `Workflow «${run.name}»`,
     });
     const card = toggle.closest("section")!;
     expect(card.classList.contains("border")).toBe(true);
@@ -899,10 +899,10 @@ describe("workflow thread panel", () => {
     expect(
       slot.getByRole("heading", { name: "Сведения о запуске" }),
     ).toBeTruthy();
-    const stop = slot.getByRole("button", { name: "Остановить процесс" });
+    const stop = slot.getByRole("button", { name: "Остановить workflow" });
     fireEvent.click(stop);
     expect((await slot.findByRole("alert")).textContent).toContain(
-      "Не удалось остановить процесс. busy",
+      "Не удалось остановить workflow. busy",
     );
     expect(stop.hasAttribute("disabled")).toBe(false);
     expect(slot.rpcCalls.map(({ method }) => method)).toEqual([

@@ -413,9 +413,7 @@ describe("Страница компьютера на русском", () => {
       await screen.findByRole("radiogroup", { name: "Ограничение разрешений" }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Компьютеры" })).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "CLI провайдеров" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "CLI providers" })).toBeTruthy();
     expect(screen.getByText(/подключён вчера/iu)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Удалить компьютер" }),

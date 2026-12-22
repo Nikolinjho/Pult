@@ -643,7 +643,7 @@ function ManagedBranchPrefixSetting(props: TextSettingProps) {
       description={
         valid ? (
           language === "ru" ? (
-            `Pult добавляет префикс к имени каждой новой ветки для рабочего дерева, например ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Оставь поле пустым, чтобы не использовать префикс.`
+            `Pult добавляет префикс к имени каждой новой ветки для worktree, например ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Оставь поле пустым, чтобы не использовать префикс.`
           ) : (
             `Pult puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
           )

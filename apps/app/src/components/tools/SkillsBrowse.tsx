@@ -109,7 +109,7 @@ function RegistrySkillSourceItem({
       description={skill.summary ?? undefined}
       openLabel={
         ru
-          ? `Подробнее о навыке «${skill.name}»`
+          ? `Подробнее о skill «${skill.name}»`
           : `View details for ${skill.name}`
       }
       onOpen={() => onSelect(skill)}
@@ -130,7 +130,7 @@ function RegistrySkillSourceItem({
 function RegistrySkillSourceItemSkeleton({ skillName }: { skillName: string }) {
   const loading =
     useLanguage() === "ru"
-      ? `Загрузка навыка «${skillName}»`
+      ? `Загрузка skill «${skillName}»`
       : `Loading ${skillName}`;
   return (
     <div
@@ -190,7 +190,7 @@ export function RegistrySkillsBrowsePage({
       toolbar={
         <ResourceToolbar
           searchValue={query}
-          searchPlaceholder={ru ? "Поиск навыков" : "Search skills"}
+          searchPlaceholder={ru ? "Поиск skills" : "Search skills"}
           onSearchChange={onQueryChange}
           action={action}
         />
@@ -202,7 +202,7 @@ export function RegistrySkillsBrowsePage({
             state="error"
             message={
               ru
-                ? "Не удалось загрузить навыки с skills.sh."
+                ? "Не удалось загрузить skills с skills.sh."
                 : "Couldn't load skills.sh."
             }
             onRetry={onRetry}
@@ -211,7 +211,7 @@ export function RegistrySkillsBrowsePage({
           <ResourceListState
             state="loading"
             message={
-              ru ? "Загрузка навыков с skills.sh" : "Loading skills.sh skills"
+              ru ? "Загрузка skills с skills.sh" : "Loading skills.sh skills"
             }
             loadingRows={REGISTRY_PAGE_SIZE}
           />
@@ -221,10 +221,10 @@ export function RegistrySkillsBrowsePage({
             message={
               query.trim().length === 0
                 ? ru
-                  ? "На skills.sh нет доступных навыков."
+                  ? "На skills.sh нет доступных skills."
                   : "No skills.sh resources available."
                 : ru
-                  ? `На skills.sh нет навыков по запросу «${query}»`
+                  ? `На skills.sh нет skills по запросу «${query}»`
                   : `No skills.sh resources match "${query}"`
             }
           />
@@ -253,7 +253,7 @@ export function RegistrySkillsBrowsePage({
                 state="error"
                 message={
                   ru
-                    ? "Не удалось загрузить остальные навыки с skills.sh."
+                    ? "Не удалось загрузить остальные skills с skills.sh."
                     : "Couldn't load more from skills.sh."
                 }
                 onRetry={onRetry}

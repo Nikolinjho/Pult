@@ -230,15 +230,13 @@ describe("Каталог и описания", () => {
       </LanguageContext.Provider>
     );
     const { rerender } = render(page(true, false));
-    expect(screen.getByRole("textbox", { name: "Поиск навыков" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain(
-      "Загрузка навыков",
-    );
+    expect(screen.getByRole("textbox", { name: "Поиск skills" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Загрузка skills");
     rerender(page(false, false));
     expect(screen.getByRole("status").textContent).toContain("«Крылья»");
     rerender(page(false, true));
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Не удалось загрузить навыки");
+    expect(alert.textContent).toContain("Не удалось загрузить skills");
     fireEvent.click(within(alert).getByRole("button"));
     expect(onRetry).toHaveBeenCalledOnce();
   });

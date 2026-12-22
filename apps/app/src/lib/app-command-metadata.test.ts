@@ -36,8 +36,12 @@ describe("localizeAppCommand", () => {
     );
   });
 
-  it("переводит названия групп", () => {
+  it("переводит названия групп, а термин Workspace оставляет английским", () => {
     for (const group of APP_COMMAND_GROUPS) {
+      if (group.label === "Workspace") {
+        expect(translateRussian(group.label)).toBe("Workspace");
+        continue;
+      }
       expect(translateRussian(group.label)).toMatch(CYRILLIC);
     }
   });

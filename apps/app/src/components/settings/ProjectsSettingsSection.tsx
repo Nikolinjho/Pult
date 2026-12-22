@@ -206,7 +206,7 @@ function SortableProjectRow({
                 >
                   {language === "ru"
                     ? needsSetup
-                      ? "Нет рабочих копий"
+                      ? "Нет checkouts"
                       : `Компьютеры ${summary.configuredMachineCount} из ${summary.totalMachineCount}`
                     : machineLabel(summary)}
                 </span>

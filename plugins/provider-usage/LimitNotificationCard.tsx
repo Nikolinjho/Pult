@@ -9,7 +9,7 @@ import { formatUsagePercent } from "./usage-format.js";
 function russianLimitLabel(label: string | null) {
   switch (label) {
     case null:
-      return "лимит провайдера";
+      return "лимит provider";
     case "Weekly limit":
       return "лимит за неделю";
     case "Five-hour limit":

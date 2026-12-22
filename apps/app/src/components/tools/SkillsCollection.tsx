@@ -322,12 +322,12 @@ function SkillsDescription({ mode }: { mode: SkillsCollectionMode }) {
   const ru = useLanguage() === "ru";
   if (mode === "library") {
     return ru
-      ? "Твои навыки и навыки из плагинов и от провайдеров доступны всем агентам на этом сервере Pult."
+      ? "Твои skills и skills из плагинов и от providers доступны всем агентам на этом сервере Pult."
       : "The skills on this Pult server — yours, your providers', and those bundled with plugins. They work with every agent you use in Pult.";
   }
   return (
     <>
-      {ru ? "Навыки агентов с " : "Agent skills from "}
+      {ru ? "Agent skills с " : "Agent skills from "}
       <a
         href="https://skills.sh"
         target="_blank"
@@ -337,7 +337,7 @@ function SkillsDescription({ mode }: { mode: SkillsCollectionMode }) {
         skills.sh
       </a>
       {ru
-        ? ". Создай свой навык по образцу из каталога."
+        ? ". Создай свой skill по образцу из каталога."
         : ". Use Fork to draft a new skill based on an example."}
     </>
   );

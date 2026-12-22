@@ -482,20 +482,20 @@ describe("панель MR dashboard: список", () => {
     host.language = "ru";
     view.rerender(<MrDashboardPanel subPath={subPath} />);
     const aside = within(
-      screen.getByRole("complementary", { name: "Сведения о мерж-реквесте" }),
+      screen.getByRole("complementary", { name: "Сведения о merge request" }),
     );
     aside.getByText(PAYMENT.title);
     aside.getByRole("button", { name: "Открыть тред" });
     aside.getByRole("button", { name: "Изменения" });
-    aside.getByRole("tree", { name: "Этапы пайплайна" });
+    aside.getByRole("tree", { name: "Этапы pipeline" });
     screen.getByRole("button", { name: "Фильтр по приложениям" });
-    screen.getByText("Ошибка пайплайна");
+    screen.getByText("Ошибка pipeline");
     fireEvent.mouseDown(screen.getByRole("tab", { name: "На ревью" }));
     host.language = "en";
     view.rerender(<MrDashboardPanel subPath={subPath} />);
     screen.getByRole("tab", { name: "To review", selected: true });
     screen.getByRole("complementary", { name: "Merge request details" });
-    expect(screen.queryByText("Ошибка пайплайна")).toBeNull();
+    expect(screen.queryByText("Ошибка pipeline")).toBeNull();
   });
 
   it("фильтр меняет отношение в запросе", () => {

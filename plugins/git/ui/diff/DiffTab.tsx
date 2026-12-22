@@ -125,7 +125,7 @@ function NoRepository() {
   return (
     <EmptyStatePanel role="status" className="m-4 rounded-lg text-center">
       {ru
-        ? "Открой тред в Git-репозитории или добавь в него ссылку на мерж-реквест GitLab, чтобы увидеть изменения."
+        ? "Открой тред в Git-репозитории или добавь в него ссылку на merge request GitLab, чтобы увидеть изменения."
         : "Open a thread in a Git repository or add a GitLab merge request link to this thread to see changes."}
     </EmptyStatePanel>
   );
@@ -400,7 +400,7 @@ function EnvironmentDiffTab({
             {
               value: MERGE_REQUEST_GIT_DIFF_SELECTION,
               label: ru
-                ? `Мерж-реквест: ${selectedMergeRequest.title}`
+                ? `Merge request: ${selectedMergeRequest.title}`
                 : `Merge request: ${selectedMergeRequest.title}`,
               monoPrefix: `!${selectedMergeRequest.iid}`,
             },

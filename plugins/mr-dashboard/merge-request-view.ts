@@ -266,8 +266,7 @@ export function describeNeedsMe(summary: NeedsMeSummary, ru = false): string {
   if (ru)
     return [
       summary.review && `На ревью — ${summary.review}`,
-      summary.failedPipelines &&
-        `Ошибки пайплайна — ${summary.failedPipelines}`,
+      summary.failedPipelines && `Ошибки pipeline — ${summary.failedPipelines}`,
       summary.conflicts && `Конфликты — ${summary.conflicts}`,
       summary.unresolvedDiscussions &&
         `Открытые обсуждения — ${summary.unresolvedDiscussions}`,
@@ -293,9 +292,7 @@ export function stageNeedsConfirmation(
   const name = stage.trim().toLowerCase();
   if (name.length === 0) return false;
   const words = name.split(/[^a-z0-9]+/).filter((word) => word.length > 0);
-  return confirmStages.some(
-    (entry) => entry === name || words.includes(entry),
-  );
+  return confirmStages.some((entry) => entry === name || words.includes(entry));
 }
 
 export function jobEnvironmentName(

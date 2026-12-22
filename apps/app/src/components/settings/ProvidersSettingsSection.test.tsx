@@ -362,7 +362,7 @@ describe("Провайдеры на русском", () => {
         />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByRole("heading", { name: "Провайдеры" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Providers" })).toBeTruthy();
     expect(screen.getByText("По умолчанию")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Действия: Codex" }),

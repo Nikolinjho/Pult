@@ -63,7 +63,7 @@ function startDrag() {
   const onSelect = vi.fn();
   const view = render(ruler(replies, onSelect));
   const handle = screen.getByRole("slider", {
-    name: "Выбрать ответ субагента",
+    name: "Выбрать ответ subagent",
   });
   prepareDrag(handle);
   fireEvent.pointerDown(handle, pointer);

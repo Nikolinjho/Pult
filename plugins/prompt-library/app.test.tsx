@@ -163,7 +163,7 @@ describe("prompt library popup", () => {
       const { slot, search } = render({ language });
       const ru = language === "ru";
       const input = slot.getByRole("textbox", {
-        name: ru ? "Поиск промптов" : "Search prompts",
+        name: ru ? "Поиск prompts" : "Search prompts",
       });
       const selected = await slot.findByRole("option", { selected: true });
       expect(input.getAttribute("aria-controls")).toBe(
@@ -211,7 +211,7 @@ describe("prompt library popup", () => {
       });
       fireEvent.change(input, { target: { value: "nothing" } });
       expect((await slot.findByRole("status")).textContent).toContain(
-        ru ? "Промпты не найдены" : "No prompts found",
+        ru ? "Prompts не найдены" : "No prompts found",
       );
       expect(input.hasAttribute("aria-activedescendant")).toBe(false);
       expect(fireEvent.keyDown(input, { key: "Tab" })).toBe(true);
@@ -268,18 +268,18 @@ describe("prompt library popup", () => {
     pickerWidth = 320;
     const { slot, markUsed } = render({ language: "ru" });
     fireEvent.click(await slot.findByText("recent prompt"));
-    const preview = slot.getByRole("group", { name: "Текст промпта" });
+    const preview = slot.getByRole("group", { name: "Текст prompt" });
     expect(document.activeElement).toBe(preview);
     expect(slot.queryByRole("textbox")).toBeNull();
     expect(preview.textContent).toContain("recent prompt");
     fireEvent.keyDown(preview, { key: "Escape" });
-    const search = slot.getByRole("textbox", { name: "Поиск промптов" });
+    const search = slot.getByRole("textbox", { name: "Поиск prompts" });
     expect(document.activeElement).toBe(search);
     expect(slot.getByRole("option", { selected: true }).textContent).toContain(
       "recent prompt",
     );
     fireEvent.click(slot.getByText("recent prompt"));
-    const content = slot.getByRole("group", { name: "Текст промпта" });
+    const content = slot.getByRole("group", { name: "Текст prompt" });
     fireEvent.keyDown(content, { key: "Enter", keyCode: 229 });
     expect(slot.composer.draft.text).toBe("");
     fireEvent.keyDown(content, { key: "ArrowUp" });
@@ -333,7 +333,7 @@ describe("prompt library popup", () => {
     });
     fireEvent.click(await slot.findByText("starred prompt"));
     fireEvent.click(slot.getByRole("button", { name: "Добавить название" }));
-    const input = slot.getByRole("textbox", { name: "Название промпта" });
+    const input = slot.getByRole("textbox", { name: "Название prompt" });
     fireEvent.change(input, { target: { value: "Набросок" } });
     fireEvent.click(slot.getByRole("button", { name: "Сохранить название" }));
     const alert = await slot.findByRole("alert");
@@ -343,7 +343,7 @@ describe("prompt library popup", () => {
     expect(input).toHaveProperty("value", "Набросок");
     fireEvent.keyDown(input, { key: "Escape" });
     expect(document.activeElement).toBe(
-      slot.getByRole("group", { name: "Текст промпта" }),
+      slot.getByRole("group", { name: "Текст prompt" }),
     );
     expect(slot.composer.draft.text).toBe("");
   });

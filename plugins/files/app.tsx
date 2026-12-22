@@ -38,7 +38,7 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
         : "Loading files…"
       : tree.data?.root === null
         ? ru
-          ? "У треда пока нет рабочей папки."
+          ? "У треда пока нет workspace."
           : "This thread has no workspace folder yet."
         : filtered.nodes.length === 0
           ? query.trim()
@@ -121,7 +121,7 @@ export function FilesTab({ environment }: ExperimentalThreadTabProps) {
     return (
       <p role="status" className="p-4 text-sm text-muted-foreground">
         {ru
-          ? "У треда пока нет рабочей папки."
+          ? "У треда пока нет workspace."
           : "This thread has no workspace folder yet."}
       </p>
     );

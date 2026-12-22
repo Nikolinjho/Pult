@@ -160,7 +160,7 @@ export function MergeRequestMark({
         />
       ) : mergeRequest.pipelineRunning ? (
         <span
-          aria-label={ru ? "Пайплайн выполняется" : "Pipeline running"}
+          aria-label={ru ? "Pipeline выполняется" : "Pipeline running"}
           className="flex size-3 shrink-0 items-center justify-center"
         >
           <span className="size-1.5 rounded-full bg-attention" />
@@ -348,19 +348,19 @@ export function RepositoryPicker({
   const label =
     repositories.length === 0
       ? ru
-        ? "Мерж-реквест"
+        ? "Merge request"
         : "Merge request"
       : mergeRequests.length === 0
         ? ru
           ? "Репозиторий"
           : "Repository"
         : ru
-          ? "Репозиторий и мерж-реквест"
+          ? "Репозиторий и merge request"
           : "Repository and merge request";
   const search =
     repositories.length === 0
       ? ru
-        ? "Поиск мерж-реквестов"
+        ? "Поиск merge requests"
         : "Search merge requests"
       : ru
         ? "Поиск репозиториев"
@@ -433,7 +433,7 @@ export function RepositoryPicker({
                   <div className="px-2 py-1.5 text-xs text-muted-foreground">
                     {repositories.length === 0
                       ? ru
-                        ? "Нет мерж-реквестов"
+                        ? "Нет merge requests"
                         : "No merge requests"
                       : ru
                         ? "Нет репозиториев"
@@ -459,7 +459,7 @@ export function RepositoryPicker({
                         repositories.length === 0 ? null : (
                           <div className="px-2 pb-1 pt-2 text-2xs text-muted-foreground">
                             {ru
-                              ? "Другие мерж-реквесты"
+                              ? "Другие merge requests"
                               : "Other merge requests"}
                           </div>
                         )

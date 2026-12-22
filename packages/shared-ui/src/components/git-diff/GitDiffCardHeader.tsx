@@ -219,7 +219,7 @@ export function GitDiffCardHeader({
             className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={
               ru
-                ? `Открыть файл ${model.path} в рабочей области`
+                ? `Открыть файл ${model.path} в workspace`
                 : `Open file ${model.path} in workspace`
             }
             onClick={() => onOpenFilePreview(openablePath)}

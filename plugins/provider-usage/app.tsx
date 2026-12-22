@@ -814,7 +814,7 @@ export function ProviderUsageStatusContent({
         ) : (
           <div
             role="tablist"
-            aria-label={ru ? "Провайдер" : "Usage provider"}
+            aria-label={ru ? "Provider" : "Usage provider"}
             className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto p-0.5"
           >
             {showAllTab ? (
@@ -942,7 +942,7 @@ export function ProviderUsageStatusContent({
         aria-label={
           activeMachine === null
             ? ru
-              ? "Квоты провайдеров"
+              ? "Квоты providers"
               : "Provider usage"
             : ru
               ? [

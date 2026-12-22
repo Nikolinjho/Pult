@@ -67,7 +67,7 @@ describe("agent annotations page script", () => {
     const text = requireElement(root.querySelector("textarea"));
     expect(text.getAttribute("aria-label")).toBe("Текст аннотации");
     expect(root.activeElement).toBe(text);
-    expect(root.querySelector(".save")?.textContent).toBe("Добавить в промпт");
+    expect(root.querySelector(".save")?.textContent).toBe("Добавить в prompt");
     text.value = "Пример";
     text.dispatchEvent(new Event("input"));
     requireElement(root.querySelector<HTMLButtonElement>(".save")).click();

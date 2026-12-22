@@ -73,6 +73,7 @@ Apply this section to each feature and each change that users can see. This incl
 ## UI
 
 - Include English and Russian translations in the same change for every new or changed user-facing string in the app and plugins, including accessibility labels, tooltips, empty states, errors, and plural forms. Use the existing language preference and check both languages before finishing.
+- In Russian strings, write product, agent, and Git terms in English, exactly as the English string does. Examples are skill, harness, provider, prompt, subagent, reasoning, context window, compaction, workspace, worktree, checkout, environment, sandbox, workflow, pull request, merge request, and pipeline. Do not add Russian endings to these words. Keep the established Russian words `тред`, `агент`, `плагин`, `модель`, `ветка`, `коммит`, `репозиторий`, `терминал`, `токен`, and `переменные окружения`.
 - Follow Pult's existing visual and interaction patterns when adding or changing features. Reuse its components, layout conventions, and design tokens. Before any UI change, read [docs/ui-guidelines.md](docs/ui-guidelines.md) and verify the states it lists in the running app.
 - For UI changes, mockups, and reviews, apply the [border rules](docs/ui-guidelines.md#borders). Check for nested borders in the rendered view.
 - Use sanctioned typography tokens instead of arbitrary `text-[Npx]` classes.

@@ -17,7 +17,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Keep the default branch fresh"]]:
     "Получать изменения из origin в фоне и обновлять основную ветку без слияния. При локальных изменениях, неотправленных коммитах или расхождении веток обновление пропускается.",
   [settingDescriptions["Default branch refresh"]]:
-    "Как часто обновлять основную ветку. Перед созданием рабочего дерева ветка обновляется дополнительно.",
+    "Как часто обновлять основную ветку. Перед созданием worktree ветка обновляется дополнительно.",
   [settingDescriptions["Interface language"]]:
     "Во всех окнах и на всех устройствах. Язык ответов агентов не изменится.",
   [settingDescriptions["Palette"]]:
@@ -36,7 +36,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Panel animations"]]:
     "Скорость открытия и закрытия боковых панелей. Сдвинь ползунок влево до конца, чтобы выключить анимацию.",
   [settingDescriptions["Navigation"]]:
-    "Плагин для навигации по тредам, плагинам и навыкам в боковой панели.",
+    "Плагин для навигации по тредам, плагинам и skills в боковой панели.",
   [settingDescriptions["Sidebar thread list"]]:
     "Плагин для отображения тредов в боковой панели.",
   [settingDescriptions["Show Needs you and Working sections"]]:
@@ -86,7 +86,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Streamer mode"]]:
     "Скрывать модели из config.json в меню выбора модели при демонстрации экрана.",
   [settingDescriptions["Show diagnostic events"]]:
-    "Показывать выбор окружения провайдера и необработанные события для диагностики.",
+    "Показывать выбор environment для provider и необработанные события для диагностики.",
   [settingDescriptions["Allow faster service tiers"]]:
     "Выключи, чтобы все новые запросы, включая очередь и автоматизации, использовали стандартный режим.",
   [settingDescriptions["Release idle agent sessions"]]:

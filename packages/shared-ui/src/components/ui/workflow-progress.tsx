@@ -162,7 +162,7 @@ function buildAgentStats(
   if (agent.toolCalls !== undefined && agent.toolCalls > 0) {
     parts.push(
       ru
-        ? `Вызовы инструментов · ${agent.toolCalls}`
+        ? `Tool calls · ${agent.toolCalls}`
         : `${agent.toolCalls} ${agent.toolCalls === 1 ? "tool" : "tools"}`,
     );
   }

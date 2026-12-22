@@ -175,7 +175,7 @@ export const UTILITY_EXAMPLES: readonly UtilityExample[] = [
     label: "Background service",
     ru: {
       label: "Фоновая служба",
-      description: "Получай сообщения о сбоях в тредах через вебхук Slack.",
+      description: "Получай сообщения о сбоях в тредах через webhook Slack.",
     },
     icon: "Zap",
     brief:

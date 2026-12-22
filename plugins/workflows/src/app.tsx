@@ -583,7 +583,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
 
   return (
     <section
-      aria-label={ru ? "Процесс" : "Workflow"}
+      aria-label="Workflow"
       className="overflow-hidden rounded-lg border border-border bg-surface-raised-solid"
       style={{ minHeight: WORKFLOW_CARD_ROW_HEIGHT }}
     >
@@ -591,7 +591,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
         role="group"
         aria-label={
           ru
-            ? `Управление процессом «${run.name}»`
+            ? `Управление workflow «${run.name}»`
             : `Workflow controls: ${run.name}`
         }
         className="flex w-full items-stretch"
@@ -602,7 +602,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
           id={toggleId}
           aria-expanded={expanded}
           aria-controls={bodyId}
-          aria-label={ru ? `Процесс «${run.name}»` : `Workflow: ${run.name}`}
+          aria-label={ru ? `Workflow «${run.name}»` : `Workflow: ${run.name}`}
           onClick={focus.onTriggerClick}
           className={cn(
             WORKFLOW_HEADER_BUTTON_CLASS,
@@ -616,7 +616,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
           type="button"
           aria-label={
             ru
-              ? `Открыть процесс «${run.name}» в боковой панели`
+              ? `Открыть workflow «${run.name}» в боковой панели`
               : `Open workflow ${run.name} in side panel`
           }
           onClick={() =>
@@ -661,7 +661,7 @@ function WorkflowComposerCard({ run }: { run: WorkflowRunView }) {
               controlsId={bodyId}
               label={
                 ru
-                  ? `Свернуть процесс «${run.name}»`
+                  ? `Свернуть workflow «${run.name}»`
                   : `Collapse workflow ${run.name}`
               }
               onCollapse={focus.onCollapseClick}
@@ -687,7 +687,7 @@ function WorkflowStackFront({
   return (
     <PromptStackPeekLayers hiddenCount={runs.length - 1}>
       <section
-        aria-label={ru ? "Процессы" : "Workflows"}
+        aria-label="Workflows"
         className="overflow-hidden rounded-lg border border-border bg-surface-raised-solid"
         style={{ minHeight: WORKFLOW_CARD_ROW_HEIGHT }}
       >
@@ -697,7 +697,7 @@ function WorkflowStackFront({
           aria-expanded={false}
           aria-label={
             ru
-              ? `Активные процессы (${runs.length}). Показать все`
+              ? `Активные workflows (${runs.length}). Показать все`
               : `${runs.length} workflows running. Show all`
           }
           onClick={onExpand}
@@ -733,7 +733,7 @@ function WorkflowStatusBannerLoaded({ threadId }: { threadId: string }) {
   const collapsed = runs.length > 1 && !stackExpanded;
   return (
     <section
-      aria-label={ru ? "Активные процессы" : "Active workflows"}
+      aria-label={ru ? "Активные workflows" : "Active workflows"}
       className="flex flex-col gap-2"
     >
       {query.error !== null && (
@@ -763,7 +763,7 @@ function WorkflowStatusBannerLoaded({ threadId }: { threadId: string }) {
             controlsId={listId}
             label={
               ru
-                ? `Свернуть процессы (${runs.length})`
+                ? `Свернуть workflows (${runs.length})`
                 : `Collapse ${runs.length} workflows`
             }
             onCollapse={focus.onCollapseClick}
@@ -829,7 +829,7 @@ function WorkflowPreviewLoaded({
   if (state.run === null) {
     return (
       <EmptyOrError>
-        {ru ? "Запуск процесса не найден." : "Workflow run not found."}
+        {ru ? "Запуск workflow не найден." : "Workflow run not found."}
       </EmptyOrError>
     );
   }
@@ -840,14 +840,14 @@ function WorkflowPreviewLoaded({
     <section
       className="my-2 overflow-hidden rounded-lg border border-border bg-surface-recessed"
       title={source}
-      aria-label={ru ? "Процесс" : "Workflow"}
+      aria-label="Workflow"
     >
       <button
         type="button"
         id={toggleId}
         aria-expanded={expanded}
         aria-controls={bodyId}
-        aria-label={ru ? `Процесс «${run.name}»` : `Workflow: ${run.name}`}
+        aria-label={ru ? `Workflow «${run.name}»` : `Workflow: ${run.name}`}
         onClick={() => setExpanded((value) => !value)}
         className={activityRowClass(
           activityState,
@@ -988,7 +988,7 @@ function WorkflowRunPanel({
         <WorkflowRunPanelState>
           <EmptyOrError>
             {ru
-              ? "Неверные параметры запуска. Открой процесс из треда."
+              ? "Неверные параметры запуска. Открой workflow из треда."
               : "This workflow panel has invalid run parameters. Open the workflow from the thread."}
           </EmptyOrError>
         </WorkflowRunPanelState>
@@ -1043,7 +1043,7 @@ function WorkflowRunPanelLoaded({
       <WorkflowRunPanelState>
         <EmptyOrError>
           {ru
-            ? "В этом треде нет запусков процесса."
+            ? "В этом треде нет запусков workflow."
             : "No workflow runs were found for this thread."}
         </EmptyOrError>
       </WorkflowRunPanelState>
@@ -1134,7 +1134,7 @@ function WorkflowRunPanelLoaded({
             />
             <span>
               {ru
-                ? `Не удалось остановить процесс. ${stopError}`
+                ? `Не удалось остановить workflow. ${stopError}`
                 : `Could not stop workflow: ${stopError}`}
             </span>
           </div>
@@ -1214,7 +1214,7 @@ function WorkflowRunPanelLoaded({
                 ? "Останавливаем…"
                 : "Stopping…"
               : ru
-                ? "Остановить процесс"
+                ? "Остановить workflow"
                 : "Stop workflow"}
           </Button>
         </div>

@@ -536,7 +536,7 @@ describe("KeyboardSettingsSection", () => {
     },
   );
 
-  it("не оставляет английских фраз в русском интерфейсе", () => {
+  it("не оставляет в русском интерфейсе английских фраз, кроме терминов", () => {
     vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux");
     const { container } = render(
       <LanguageContext.Provider value="ru">
@@ -561,7 +561,7 @@ describe("KeyboardSettingsSection", () => {
         .filter((value) =>
           /[a-z]{2,}/iu.test(
             value.replace(
-              /\b(Pult|Escape|Enter|Tab|Command|Control|Ctrl|Alt|Shift|Meta|CMD)\b/gu,
+              /\b(Pult|Escape|Enter|Tab|Command|Control|Ctrl|Alt|Shift|Meta|CMD|Workspace|workspace|provider|reasoning|skills)\b/gu,
               "",
             ),
           ),

@@ -356,7 +356,7 @@ describe("Доступность и язык выбора модели", () => {
     },
     {
       language: "ru",
-      trigger: /^Провайдер, модель и рассуждение/,
+      trigger: /^Provider, модель и reasoning/,
       dialog: "Модель",
       fast: "Быстрый режим",
       handoff: "Продолжить в новом треде",
@@ -456,7 +456,7 @@ describe("Доступность и язык выбора модели", () => {
       });
       fireEvent.click(
         screen.getByRole("button", {
-          name: /^Провайдер, модель и рассуждение/,
+          name: /^Provider, модель и reasoning/,
         }),
       );
       expect(
@@ -487,7 +487,7 @@ describe("Доступность и язык выбора модели", () => {
       moreModelOptions: [{ value: "legacy", label: "Model" }],
     });
     fireEvent.click(
-      screen.getByRole("button", { name: /^Провайдер, модель и рассуждение/ }),
+      screen.getByRole("button", { name: /^Provider, модель и reasoning/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Ещё модели" }));
     const submenu = screen.getByRole("dialog", { name: "Ещё модели" });
@@ -511,7 +511,7 @@ describe("Доступность и язык выбора модели", () => {
       },
     });
     const opener = screen.getByRole("button", {
-      name: /^Провайдер, модель и рассуждение/,
+      name: /^Provider, модель и reasoning/,
     });
     expect(opener.textContent).toContain("Выбрать модель");
     expect(opener.querySelector("[title]")?.getAttribute("title")).toContain(

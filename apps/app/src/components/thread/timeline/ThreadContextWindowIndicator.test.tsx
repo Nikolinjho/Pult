@@ -109,8 +109,8 @@ describe("Карточка контекста", () => {
       </LanguageContext.Provider>,
     );
     expect(screen.getByText("≈ 80 тыс. из 258 тыс. токенов")).toBeTruthy();
-    expect(screen.getByText("До автосжатия ≈ 138 тыс.")).toBeTruthy();
-    expect(marker()!.textContent).toBe("автосжатие");
+    expect(screen.getByText("До auto-compaction ≈ 138 тыс.")).toBeTruthy();
+    expect(marker()!.textContent).toBe("auto-compaction");
   });
 
   it("сортирует категории по размеру и раскрашивает шкалу только в раскрытой карточке", () => {
@@ -145,14 +145,14 @@ describe("Карточка контекста", () => {
     expect(plain(row("messages"))).toBe("Сообщения52,7 тыс.20%");
     fireEvent.click(row("messages"));
     expect(row("messages").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Результаты инструментов")).toBeTruthy();
+    expect(screen.getByText("Tool results")).toBeTruthy();
     const deferred = screen.getByRole("button", {
       name: /По запросу, не занимают место/,
     });
     expect(plain(deferred)).toContain("4 тыс.");
     fireEvent.click(deferred);
     expect(deferred.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Системные инструменты")).toBeTruthy();
+    expect(screen.getByText("System tools")).toBeTruthy();
     expect(screen.getByText("Explore")).toBeTruthy();
   });
 
@@ -221,7 +221,7 @@ describe("Карточка контекста", () => {
       </LanguageContext.Provider>,
     );
     const button = screen.getByRole("button", {
-      name: "Окно контекста заполнено на 31%",
+      name: "Context window заполнено на 31%",
     });
     expect(button.querySelector("[data-context-ring-threshold]")).toBeTruthy();
   });

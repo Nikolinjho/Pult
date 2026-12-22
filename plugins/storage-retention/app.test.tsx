@@ -1097,7 +1097,7 @@ it("показывает статистику и подтверждение на
   ];
   const page = within(slot.container);
   const projects = await page.findByRole("region", {
-    name: "Рабочие копии по проектам",
+    name: "Worktrees по проектам",
   });
   expect(projects.tabIndex).toBe(0);
   expect(

@@ -422,7 +422,7 @@ export function UsageSettingsContent({
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
             <h2 className="min-w-0 text-sm font-semibold text-foreground">
-              {ru ? "Лимиты провайдеров" : "Usage limits"}
+              {ru ? "Лимиты providers" : "Usage limits"}
             </h2>
           </div>
           <p className="mt-0.5 text-xs leading-normal text-subtle-foreground">

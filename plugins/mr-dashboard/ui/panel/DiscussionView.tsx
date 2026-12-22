@@ -323,7 +323,7 @@ function DiffWithDiscussion({
         : diff.outcome === "not_changed"
           ? t("This file has no changes in the thread's environment.")
           : ru
-            ? `Строка ${line} не менялась в окружении треда.`
+            ? `Строка ${line} не менялась в environment треда.`
             : `Line ${line} is outside the changed lines in the thread's environment.`;
     return (
       <div className="space-y-2 p-3">

@@ -173,11 +173,11 @@ describe("PluginProviderModelPicker", () => {
     }
     render(<Picker />, { wrapper });
     const trigger = screen.getByRole("button", {
-      name: /^Провайдер, модель и рассуждение/,
+      name: /^Provider, модель и reasoning/,
     });
     fireEvent.click(trigger);
     const target = screen.getByRole("button", { name: "Ridge" });
-    const hint = "Уровень рассуждения изменится с Max на High";
+    const hint = "Уровень reasoning изменится с Max на High";
     const status = screen.getByRole("status");
     expect(status.textContent).toBe("");
     fireEvent.pointerEnter(target);

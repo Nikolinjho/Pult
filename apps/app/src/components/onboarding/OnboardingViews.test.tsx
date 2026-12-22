@@ -99,11 +99,11 @@ it("показывает фактические настройки плагин�
   fireEvent.click(
     screen.getByRole("checkbox", {
       name: "Дерево файлов",
-      description: "Ищи и открывай файлы из рабочей папки треда.",
+      description: "Ищи и открывай файлы из workspace треда.",
     }),
   );
   screen.getByRole("checkbox", {
-    name: "Мерж-реквесты GitLab",
+    name: "GitLab merge requests",
     description:
       "Подключи GitLab для ревью, комментариев и результатов проверок.",
   });

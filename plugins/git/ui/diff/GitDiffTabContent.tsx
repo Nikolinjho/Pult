@@ -56,7 +56,7 @@ function GitDiffUnavailableNotice({ message }: { message: string }) {
     <GitDiffMessageSlot>
       <div className="rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs text-muted-foreground">
         <p className="font-medium text-foreground">
-          {ru ? "Рабочая область недоступна" : "Workspace unavailable"}
+          {ru ? "Workspace недоступен" : "Workspace unavailable"}
         </p>
         <p className="mt-1 leading-5">{message}</p>
       </div>

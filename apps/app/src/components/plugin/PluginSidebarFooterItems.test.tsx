@@ -430,8 +430,8 @@ describe("PluginSidebarFooterItems", () => {
         <FooterHarness />
       </LanguageContext.Provider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Лимиты провайдеров" }));
-    screen.getByRole("region", { name: "Лимиты провайдеров" });
+    fireEvent.click(screen.getByRole("button", { name: "Лимиты providers" }));
+    screen.getByRole("region", { name: "Лимиты providers" });
   });
 
   it("toggles and dismisses a disclosure accessibly", () => {

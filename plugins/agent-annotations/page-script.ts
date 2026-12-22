@@ -489,7 +489,7 @@ function installAgentAnnotations(
     save.textContent =
       annotation === null
         ? ru
-          ? "Добавить в промпт"
+          ? "Добавить в prompt"
           : "Add to prompt"
         : ru
           ? "Сохранить"

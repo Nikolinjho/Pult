@@ -8,7 +8,7 @@ const russian: Readonly<Record<string, string>> = {
   Task: "Задача",
   "Add to chat": "Добавить в чат",
   Image: "Изображение",
-  "Choose a subagent reply": "Выбрать ответ субагента",
+  "Choose a subagent reply": "Выбрать ответ subagent",
   "Drag up or down. Move right for finer control. Use the arrow keys to choose, Enter to jump, or Esc to cancel.":
     "Тяни вверх или вниз. Для точного выбора сдвинь вправо. Стрелки выбирают ответ, Enter открывает его, Esc отменяет выбор.",
   "Reply {index} of {total}": "Ответ {index} из {total}",
@@ -135,15 +135,15 @@ const russian: Readonly<Record<string, string>> = {
   "Could not save your plugin choice.": "Не удалось сохранить выбор плагина.",
   "Git diff": "Изменения Git (Diff)",
   "File tree": "Дерево файлов",
-  "GitLab merge requests": "Мерж-реквесты GitLab",
-  "GitHub pull requests": "Пул-реквесты GitHub",
+  "GitLab merge requests": "GitLab merge requests",
+  "GitHub pull requests": "GitHub pull requests",
   "Browser tools": "Инструменты браузера",
   "Agent questions": "Вопросы агента",
-  "Prompt library": "Библиотека промптов",
-  "Search prompts": "Поиск промптов",
+  "Prompt library": "Библиотека prompts",
+  "Search prompts": "Поиск prompts",
   Memory: "Память",
   "Review and manage provider-independent global and project memories.":
-    "Просматривай и редактируй общую память и память проектов для всех провайдеров.",
+    "Просматривай и редактируй общую память и память проектов для всех providers.",
   "Reply in side chat": "Ответить в боковом чате",
   "Start side chat": "Начать боковой чат",
   "Notifications on this device": "Уведомления на этом устройстве",
@@ -160,11 +160,11 @@ const russian: Readonly<Record<string, string>> = {
   "Review changed lines and open the branch’s merge request.":
     "Сравнивай изменения по строкам и открывай MR ветки.",
   "Find and open files in the thread’s workspace.":
-    "Ищи и открывай файлы из рабочей папки треда.",
+    "Ищи и открывай файлы из workspace треда.",
   "Connect GitLab to see reviews, comments and pipeline results.":
     "Подключи GitLab для ревью, комментариев и результатов проверок.",
   "Track the pull request for each thread’s branch.":
-    "Следи за статусом пул-реквеста для ветки треда.",
+    "Следи за статусом pull request для ветки треда.",
   "Let the agent read and control tabs in Pult’s signed-in browser.":
     "Агент сможет читать вкладки Pult и действовать от твоего имени.",
   "Run tasks once or on a schedule.":
@@ -186,49 +186,49 @@ const russian: Readonly<Record<string, string>> = {
   "Show details": "Подробнее",
   "Update needed": "Нужно обновление",
   "Hide details": "Скрыть подробности",
-  "Context window": "Окно контекста",
+  "Context window": "Context window",
   "Estimated context": "Оценка контекста",
-  "Context window {percent}% used": "Окно контекста заполнено на {percent}%",
+  "Context window {percent}% used": "Context window заполнено на {percent}%",
   "{percent}% left": "Свободно {percent}%",
-  "Until auto-compaction ≈ {count}": "До автосжатия ≈ {count}",
+  "Until auto-compaction ≈ {count}": "До auto-compaction ≈ {count}",
   "Auto-compaction soon: ≈ {count} left":
-    "Скоро автосжатие: осталось ≈ {count}",
-  "auto-compaction": "автосжатие",
+    "Скоро auto-compaction: осталось ≈ {count}",
+  "auto-compaction": "auto-compaction",
   "{used} of {window} tokens": "{used} из {window} токенов",
   "≈ {used} of {window} tokens": "≈ {used} из {window} токенов",
   "Breakdown measured {time}. Shares of {window}.":
     "Состав измерен {time}, доли считаются от окна {window}",
   "No context breakdown yet. Not every provider reports it.":
-    "Состава контекста пока нет. Его передают не все провайдеры.",
+    "Состава контекста пока нет. Его передают не все providers.",
   "Session cost": "Стоимость сеанса",
   "In context": "В контексте",
   "On demand, takes no space": "По запросу, не занимают место",
   Messages: "Сообщения",
-  "Tool results": "Результаты инструментов",
+  "Tool results": "Tool results",
   "Assistant messages": "Сообщения ассистента",
   "User messages": "Сообщения пользователя",
-  "Tool calls": "Вызовы инструментов",
+  "Tool calls": "Tool calls",
   Attachments: "Вложения",
   "Redirected context": "Перенаправленный контекст",
   Unattributed: "Без категории",
   Tools: "Инструменты",
   Instructions: "Инструкции",
   "Core instructions": "Основные инструкции",
-  "Environment and session": "Окружение и сеанс",
-  "System prompt": "Системный промпт",
-  "System tools": "Системные инструменты",
-  "Built-in tools": "Встроенные инструменты",
-  "MCP tools": "Инструменты MCP",
-  "Memory files": "Файлы памяти",
-  "Skill descriptions": "Описания навыков",
+  "Environment and session": "Environment и сеанс",
+  "System prompt": "System prompt",
+  "System tools": "System tools",
+  "Built-in tools": "Built-in tools",
+  "MCP tools": "MCP tools",
+  "Memory files": "Memory files",
+  "Skill descriptions": "Описания skills",
   "Agent definitions": "Описания агентов",
   "Custom agents": "Пользовательские агенты",
   Agents: "Агенты",
   "Free space": "Свободное место",
-  "Compaction reserve": "Резерв для сжатия",
-  "Autocompact buffer": "Резерв для автосжатия",
-  "Manual compact buffer": "Резерв для ручного сжатия",
-  "Deferred tools": "Отложенные инструменты",
+  "Compaction reserve": "Резерв для compaction",
+  "Autocompact buffer": "Резерв для auto-compaction",
+  "Manual compact buffer": "Резерв для ручного compaction",
+  "Deferred tools": "Deferred tools",
   "Hide terminal": "Скрыть терминал",
   "Show terminal": "Показать терминал",
   "Finishing sign-in…": "Завершаем вход…",
@@ -262,7 +262,7 @@ const russian: Readonly<Record<string, string>> = {
   "Couldn't check this agent": "Не удалось проверить агента",
   "Couldn't load agents": "Не удалось загрузить агентов",
   "Couldn't load agent": "Не удалось загрузить агента",
-  "Choose a provider and sign in below.": "Выбери провайдера и войди ниже.",
+  "Choose a provider and sign in below.": "Выбери provider и войди ниже.",
   "Connecting didn't finish · try again":
     "Подключение не завершено. Попробуй ещё раз.",
   "Cancel signing in to {agent}": "Отменить вход в {agent}",
@@ -291,7 +291,7 @@ const russian: Readonly<Record<string, string>> = {
   "Switch to Russian": "Переключить на английский",
   Settings: "Настройки",
   General: "Основные",
-  Providers: "Провайдеры",
+  Providers: "Providers",
   "AI services": "Сервисы ИИ",
   Appearance: "Внешний вид",
   Keyboard: "Клавиатура",
@@ -334,7 +334,7 @@ const russian: Readonly<Record<string, string>> = {
   "Restoring…": "Восстанавливаем…",
   "Archived threads": "Архив тредов",
   Plugins: "Плагины",
-  Skills: "Навыки",
+  Skills: "Skills",
   "This phone": "Этот телефон",
   "This device": "Это устройство",
   Search: "Поиск",
@@ -381,7 +381,7 @@ const russian: Readonly<Record<string, string>> = {
   "Plugin commands": "Команды плагинов",
   "Plugin settings": "Настройки плагинов",
   "Plugin: {id}": "Плагин {id}",
-  Workspace: "Рабочая папка",
+  Workspace: "Workspace",
   Desktop: "Приложение",
   Web: "Веб",
   Custom: "Изменено",
@@ -507,7 +507,7 @@ const russian: Readonly<Record<string, string>> = {
     "Показывать сообщения до очистки контекста",
   "Resume interrupted threads after a restart":
     "Возобновлять прерванные треды после перезапуска",
-  "Tool timeline": "Вызовы инструментов",
+  "Tool timeline": "Tool calls",
   "Setup guide": "Первоначальная настройка",
   "Show setup guide": "Повторить настройку",
   Links: "Ссылки",
@@ -565,16 +565,16 @@ const russian: Readonly<Record<string, string>> = {
   Offline: "Не в сети",
   "No git remote": "Нет удалённого репозитория",
   "{name} actions": "Действия с проектом «{name}»",
-  "{name} checkout actions": "Действия с рабочей копией на «{name}»",
+  "{name} checkout actions": "Действия с checkout на «{name}»",
   "Change folder": "Сменить папку",
-  "Remove checkout": "Убрать рабочую копию",
+  "Remove checkout": "Убрать checkout",
   "A project needs at least one checkout.":
-    "У проекта должна остаться хотя бы одна рабочая копия.",
+    "У проекта должен остаться хотя бы один checkout.",
   "Bring this machine online to change its folder.":
     "Чтобы сменить папку, подключи компьютер.",
   "Show all machines": "Показать все компьютеры",
   "Show fewer machines": "Показать меньше компьютеров",
-  Checkouts: "Рабочие копии",
+  Checkouts: "Checkouts",
   "Where this project lives on each machine. A machine needs a checkout before it can run threads for this project.":
     "Чтобы запустить тред на компьютере, укажи на нём папку проекта.",
   "Thread defaults": "Параметры новых тредов",
@@ -582,7 +582,7 @@ const russian: Readonly<Record<string, string>> = {
     "Новые треды в этом проекте используют последние выбранные параметры.",
   "No threads have run here yet. The first thread's options become the defaults.":
     "Здесь ещё не запускали треды. Параметры первого треда станут стандартными.",
-  Provider: "Провайдер",
+  Provider: "Provider",
   "Project information": "Сведения о проекте",
   "Git remote": "Удалённый репозиторий",
   "Project ID": "ID проекта",
@@ -590,7 +590,7 @@ const russian: Readonly<Record<string, string>> = {
   "None detected": "Не найден",
   "Danger zone": "Опасные действия",
   "Deleting {name} removes the project and every thread in it, including archived ones. Checkouts stay on disk.":
-    "При удалении проекта «{name}» удалятся все его треды, включая архивные. Рабочие копии останутся на диске.",
+    "При удалении проекта «{name}» удалятся все его треды, включая архивные. Checkouts останутся на диске.",
   "Delete project": "Удалить проект",
   "Default branch": "Основная ветка",
   "Keep agents off the default branch and keep it in sync with origin.":
@@ -606,8 +606,8 @@ const russian: Readonly<Record<string, string>> = {
     "Разрешить агентам создавать коммиты и отправлять их в основную ветку.",
   "Every 15 minutes": "Каждые 15 минут",
   "Every hour": "Каждый час",
-  "And before new worktrees.": "И перед созданием рабочего дерева.",
-  "Only before new worktrees": "Перед созданием рабочего дерева",
+  "And before new worktrees.": "И перед созданием worktree.",
+  "Only before new worktrees": "Перед созданием worktree",
   "No background pulls.": "Без фонового обновления.",
   Status: "Статус",
   "Not pulled yet": "Ещё не обновлялась",
@@ -643,7 +643,7 @@ const russian: Readonly<Record<string, string>> = {
   "Ask for a follow-up. @ to mention files, folders, sections, or threads":
     "Напиши сообщение. Через @ можно добавить файл, папку, раздел или тред",
   "Ask a follow-up": "Напиши сообщение",
-  "Setting up workspace...": "Подготовка рабочей области…",
+  "Setting up workspace...": "Подготовка workspace…",
   "Starting thread...": "Запуск треда…",
   "Queue a message to run after the stop":
     "Поставь сообщение в очередь до остановки",
@@ -658,7 +658,7 @@ const russian: Readonly<Record<string, string>> = {
   "Send a follow-up": "Отправь сообщение",
   "Edit message": "Изменить сообщение",
   "Message actions": "Действия с сообщением",
-  "Fork into new thread": "Ответвить в новый тред",
+  "Fork into new thread": "Fork в новый тред",
   "Continued in {provider}": "Продолжение в {provider}",
   "Collapse continuation": "Свернуть продолжение",
   "This thread continues in {provider} as":
@@ -674,7 +674,7 @@ const russian: Readonly<Record<string, string>> = {
   "Shell commands": "Команды оболочки",
   "File edits": "Изменение файлов",
   "Web fetch and search": "Веб-поиск и загрузка страниц",
-  "MCP and other tools": "MCP и другие инструменты",
+  "MCP and other tools": "MCP и другие tools",
   In: "Через",
   Today: "Сегодня",
   Tomorrow: "Завтра",
@@ -749,7 +749,7 @@ const russian: Readonly<Record<string, string>> = {
   "Go forward": "Вперёд",
   "Toggle Sidebar": "Переключить боковую панель",
   "Toggle sidebar": "Переключить боковую панель",
-  "Provider usage": "Лимиты провайдеров",
+  "Provider usage": "Лимиты providers",
   "Hide from footer": "Убрать с нижней панели",
   "Customize footer": "Настроить нижнюю панель",
   "Show footer": "Показать нижнюю панель",
@@ -789,7 +789,7 @@ const russian: Readonly<Record<string, string>> = {
   "Repositories Pult can work in. Drag to change the order projects appear in the sidebar.":
     "Репозитории, в которых может работать Pult. Перетаскивай проекты, чтобы изменить их порядок в боковой панели.",
   "Choose what each sidebar thread row shows: provider icon, branch, updated time, diff size, and pull request.":
-    "Выбери, что показывать в строках тредов. Можно добавить значок провайдера, ветку, время обновления, размер изменений и пул-реквест.",
+    "Выбери, что показывать в строках тредов. Можно добавить значок provider, ветку, время обновления, размер изменений и pull request.",
   "Choose services for thread titles, commit messages, voice input, and history search. Automatic chooses from the available services. A service you choose stays selected.":
     "Выбери сервисы для названий тредов, коммитов, голосового ввода и поиска по истории. Автоматический режим выбирает из доступных сервисов. Ручной выбор сохраняется.",
   "Branch names follow the title.": "Название ветки зависит от названия треда.",
@@ -809,17 +809,17 @@ const russian: Readonly<Record<string, string>> = {
   default: "по умолчанию",
   ms: "мс",
   "Customize navigation": "Настроить навигацию",
-  Diff: "Изменения",
+  Diff: "Diff",
   "MR dashboard": "Панель MR",
   Docs: "Документы",
   Document: "Документ",
-  "Workflow run": "Запуск процесса",
+  "Workflow run": "Запуск workflow",
   "PDF viewer": "Просмотр PDF",
   "File Editor": "Редактор файлов",
   "Storage & retention": "Хранилище и очистка",
   "Local servers": "Локальные серверы",
   Tasks: "Задачи",
-  "Merge request": "Мерж-реквест",
+  "Merge request": "Merge request",
   "Changed files": "Изменённые файлы",
   "Notify parent": "Уведомлять родительский тред",
   Mixed: "Разные значения",
@@ -835,7 +835,7 @@ const russian: Readonly<Record<string, string>> = {
   Snooze: "Отложить",
   "Pick a time…": "Выбрать время…",
   "Focus split": "Перейти к панели",
-  "New thread in environment": "Новый тред в окружении",
+  "New thread in environment": "Новый тред в environment",
   "Continue in another agent": "Продолжить с другим агентом",
   "Continue in another agent…": "Продолжить с другим агентом…",
   "Copy link": "Скопировать ссылку",
@@ -939,7 +939,7 @@ const russian: Readonly<Record<string, string>> = {
     "Это время уже прошло. Выбери другое.",
   "Schedule the current draft to send at a time you pick.":
     "Выбрать время отправки черновика.",
-  "Prompts…": "Промпты…",
+  "Prompts…": "Prompts…",
   ", {shortcut} to queue": ", {shortcut} — в очередь",
   ", {shortcut} to steer": ", {shortcut} — уточнить",
   "Create new thread (Enter)": "Создать тред (Enter)",
@@ -960,8 +960,8 @@ const russian: Readonly<Record<string, string>> = {
     "Новый тред начнётся со сводки из треда «{title}» и ссылки на него.",
   "Loading agents…": "Загружаем агентов…",
   "Could not load agents.": "Не удалось загрузить агентов.",
-  "Workspace for the new thread": "Рабочая папка нового треда",
-  "Same environment": "Текущее окружение",
+  "Workspace for the new thread": "Workspace нового треда",
+  "Same environment": "Текущее environment",
   "Keep working on the current files and changes.":
     "Продолжить работу с текущими файлами и изменениями.",
   "New worktree": "Новый worktree",
@@ -994,17 +994,17 @@ const russian: Readonly<Record<string, string>> = {
     "Не удалось загрузить параметры запуска проекта.",
   "Loading the project's execution defaults...":
     "Загрузка параметров запуска проекта…",
-  "Select a provider.": "Выбери провайдера.",
+  "Select a provider.": "Выбери provider.",
   "Loading models from the selected machine...":
     "Загрузка моделей с выбранного компьютера…",
   "Select a model.": "Выбери модель.",
-  "Select an environment.": "Выбери окружение.",
+  "Select an environment.": "Выбери environment.",
   "Enter a prompt or attach a file.": "Введи сообщение или прикрепи файл.",
   "Thread details: {label}": "Сведения о треде — {label}",
-  Environment: "Окружение",
+  Environment: "Environment",
   "Value copied": "Значение скопировано",
   "Failed to copy value": "Не удалось скопировать значение",
-  "New thread in this environment": "Новый тред в этом окружении",
+  "New thread in this environment": "Новый тред в этом environment",
   "{title} stopped working.": "Плагин «{title}» перестал работать.",
   "Loading composer": "Загрузка поля сообщения",
   "No composer plugin is enabled.": "Включи плагин для ввода сообщений.",
@@ -1100,8 +1100,8 @@ const russian: Readonly<Record<string, string>> = {
   "Waiting for host": "Ожидание хоста",
   Model: "Модель",
   Models: "Модели",
-  "Agent provider": "Провайдер агента",
-  "Provider, model and reasoning": "Провайдер, модель и рассуждение",
+  "Agent provider": "Provider агента",
+  "Provider, model and reasoning": "Provider, модель и reasoning",
   "Select {provider}": "Выбрать {provider}",
   "Models for {provider}": "Модели {provider}",
   "{provider} (current thread)": "{provider} (текущий тред)",
@@ -1109,7 +1109,7 @@ const russian: Readonly<Record<string, string>> = {
   "Select model": "Выбрать модель",
   "Loading model picker": "Загрузка меню моделей",
   "Loading models": "Загрузка моделей",
-  "Loading reasoning levels": "Загрузка уровней рассуждения",
+  "Loading reasoning levels": "Загрузка уровней reasoning",
   "Search models": "Поиск моделей",
   "More models": "Ещё модели",
   "Fewer models": "Скрыть дополнительные модели",
@@ -1119,7 +1119,7 @@ const russian: Readonly<Record<string, string>> = {
   "Could not load models.": "Не удалось загрузить модели.",
   "Could not load models for {provider}.":
     "Не удалось загрузить модели {provider}.",
-  "Provider plugin failed to load": "Не удалось загрузить плагин провайдера",
+  "Provider plugin failed to load": "Не удалось загрузить плагин provider",
   "CLI not found": "CLI не найден",
   "Not signed in": "Войди в аккаунт",
   "Timed out": "Время ожидания истекло",
@@ -1130,10 +1130,10 @@ const russian: Readonly<Record<string, string>> = {
   "Fast mode": "Быстрый режим",
   "Ultrafast mode": "Сверхбыстрый режим",
   "{tier} mode": "Режим «{tier}»",
-  "{level} reasoning": "Рассуждение – {level}",
-  Reasoning: "Рассуждение",
+  "{level} reasoning": "Reasoning – {level}",
+  Reasoning: "Reasoning",
   "Reasoning will change from {from} to {to}":
-    "Уровень рассуждения изменится с {from} на {to}",
+    "Уровень reasoning изменится с {from} на {to}",
   "Search threads in the quick palette.": "Найти тред в палитре команд.",
   "Find threads by meaning in the quick palette.":
     "Найти тред по смыслу в палитре команд.",
@@ -1175,7 +1175,7 @@ const russian: Readonly<Record<string, string>> = {
   "Go forward in this window's history.":
     "Перейти вперёд по истории этого окна.",
   "Return from Settings, Plugins, Skills, or a plugin page with its own sidebar to the app.":
-    "Вернуться в приложение из настроек, плагинов, навыков или страницы плагина со своей боковой панелью.",
+    "Вернуться в приложение из настроек, плагинов, skills или страницы плагина со своей боковой панелью.",
   "Open settings": "Открыть настройки",
   "Open Pult settings.": "Открыть настройки Pult.",
   "Open server settings": "Открыть настройки серверов",
@@ -1249,7 +1249,7 @@ const russian: Readonly<Record<string, string>> = {
     "Удалить из кеша версии плагинов, которые не использует ни один установленный плагин, например оставшиеся от прошлых выпусков Pult.",
   "Quick open file": "Быстро открыть файл",
   "Search workspace files in a new panel tab.":
-    "Искать файлы рабочей папки в новой вкладке панели.",
+    "Искать файлы workspace в новой вкладке панели.",
   "Open terminal": "Открыть терминал",
   "Open a terminal in the secondary panel.":
     "Открыть терминал в правой панели.",
@@ -1258,7 +1258,7 @@ const russian: Readonly<Record<string, string>> = {
     "Искать по истории вывода активного терминала.",
   "Open in preferred app": "Открыть в основном приложении",
   "Open the workspace in the preferred editor or terminal.":
-    "Открыть рабочую папку в основном редакторе или терминале.",
+    "Открыть workspace в основном редакторе или терминале.",
   "Focus composer": "Перейти в поле сообщения",
   "Focus the active composer's input and move the caret to the end.":
     "Перейти в активное поле сообщения и поставить курсор в конец.",
@@ -1267,22 +1267,22 @@ const russian: Readonly<Record<string, string>> = {
     "Открыть или закрыть меню моделей в активном поле сообщения.",
   "Cycle model forward": "Следующая модель",
   "Select the next model of the composer's provider, wrapping at the end.":
-    "Выбрать следующую модель текущего провайдера. После последней идёт первая.",
+    "Выбрать следующую модель текущего provider. После последней идёт первая.",
   "Cycle model backward": "Предыдущая модель",
   "Select the previous model of the composer's provider, wrapping at the beginning.":
-    "Выбрать предыдущую модель текущего провайдера. Перед первой идёт последняя.",
-  "Cycle provider forward": "Следующий провайдер",
+    "Выбрать предыдущую модель текущего provider. Перед первой идёт последняя.",
+  "Cycle provider forward": "Следующий provider",
   "Select the next provider for the composer, wrapping at the end.":
-    "Выбрать следующего провайдера для сообщения. После последнего идёт первый.",
-  "Cycle provider backward": "Предыдущий провайдер",
+    "Выбрать следующий provider для сообщения. После последнего идёт первый.",
+  "Cycle provider backward": "Предыдущий provider",
   "Select the previous provider for the composer, wrapping at the beginning.":
-    "Выбрать предыдущего провайдера для сообщения. Перед первым идёт последний.",
-  "Cycle reasoning effort forward": "Повысить уровень рассуждения",
+    "Выбрать предыдущий provider для сообщения. Перед первым идёт последний.",
+  "Cycle reasoning effort forward": "Повысить уровень reasoning",
   "Select the next higher supported reasoning effort, wrapping after the highest.":
-    "Выбрать следующий поддерживаемый уровень рассуждения. После самого высокого идёт самый низкий.",
-  "Cycle reasoning effort backward": "Понизить уровень рассуждения",
+    "Выбрать следующий поддерживаемый уровень reasoning. После самого высокого идёт самый низкий.",
+  "Cycle reasoning effort backward": "Понизить уровень reasoning",
   "Select the next lower supported reasoning effort, wrapping before the lowest.":
-    "Выбрать предыдущий поддерживаемый уровень рассуждения. Перед самым низким идёт самый высокий.",
+    "Выбрать предыдущий поддерживаемый уровень reasoning. Перед самым низким идёт самый высокий.",
   "Reload page": "Перезагрузить страницу",
   "Reload the active embedded browser page.":
     "Перезагрузить активную страницу встроенного браузера.",
@@ -1312,7 +1312,7 @@ const russian: Readonly<Record<string, string>> = {
   "Workflow running": "Выполняется workflow",
   "Background agent running": "Работает фоновый агент",
   "Background command running": "Выполняется фоновая команда",
-  "Plan mode active": "Включён режим плана",
+  "Plan mode active": "Включён plan mode",
   "Thread working": "Тред работает",
   "Queued message failed to send": "Не удалось отправить сообщение из очереди",
   "Thread has a message waiting to send": "Сообщение в треде ждёт отправки",
@@ -1373,9 +1373,9 @@ const russian: Readonly<Record<string, string>> = {
   "Keep Pult responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the Pult server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting Pult.":
     "Pult остаётся отзывчивым, когда агенты загружают процессор. Агенты, скрипты подготовки и очистки, а также запущенные ими сборки и тесты получают пониженный приоритет. В macOS сервер и демон Pult получают приоритет приложения. Терминалы работают с обычным приоритетом. Изменение применяется после перезапуска Pult.",
   "Compact before resuming expired sessions":
-    "Сжатие перед продолжением старых сеансов",
+    "Compaction перед продолжением старых сеансов",
   "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Available for providers that support compaction.":
-    "Если в неактивном треде не меньше 100 тыс. токенов и срок кеша истёк, перед следующей отправкой появится предложение сжать историю. Работает с провайдерами, которые поддерживают сжатие.",
+    "Если в неактивном треде не меньше 100 тыс. токенов и срок кеша истёк, перед следующей отправкой появится предложение сжать историю. Работает с providers, которые поддерживают compaction.",
   "Faster styles inside plugins": "Быстрые стили в плагинах",
   "Load each plugin's stylesheet so the browser can skip it inside other plugins' UI, such as the sidebar and composer, which makes style updates there cheaper. Pult marks plugin UI that a plugin labeled the old way so its styles still apply. Applies after a reload.":
     "Стили каждого плагина загружаются так, чтобы браузер пропускал их в интерфейсе других плагинов, например в боковой панели и поле ввода. Обновление стилей там становится дешевле. Интерфейс со старой разметкой Pult помечает сам, и его стили продолжают действовать. Применяется после перезагрузки.",
@@ -1388,7 +1388,7 @@ const russian: Readonly<Record<string, string>> = {
     "Если связь компьютера с сервером пропала меньше чем на 30 секунд, работа продолжится с того же места без нового подключения. Терминалы и запросы не прервутся. Действует со следующего обрыва.",
   "Thread context card": "Карточка контекста треда",
   "Show a thread's changes, pull request, and parent and child threads in a card at the upper-right of each thread pane instead of above the composer. A header button opens or pins it; wide panes keep it beside the transcript.":
-    "Показывать изменения треда, пул-реквест, родительский и дочерние треды в карточке справа вверху, а не над полем ввода. Кнопка в заголовке открывает или закрепляет её. В широкой панели карточка стоит рядом с перепиской.",
+    "Показывать изменения треда, pull request, родительский и дочерние треды в карточке справа вверху, а не над полем ввода. Кнопка в заголовке открывает или закрепляет её. В широкой панели карточка стоит рядом с перепиской.",
   "Background database checkpoints": "Фоновые контрольные точки базы",
   "Copy recent writes into Pult's database files on a background thread instead of during a save, so heavy writing doesn't pause the server. Applies immediately.":
     "Переносить свежие записи в файлы базы Pult в фоновом потоке, а не во время сохранения, чтобы большой объём записи не останавливал сервер. Действует сразу.",
@@ -1464,9 +1464,9 @@ const russian: Readonly<Record<string, string>> = {
     "Входы, подтверждения, неудачные попытки и заблокированные запросы с других устройств.",
   "Actions for {name}": "Действия: {name}",
   "Collapse finished {name} turns": "Сворачивать завершённые шаги {name}",
-  "Loading providers…": "Загрузка провайдеров…",
+  "Loading providers…": "Загрузка providers…",
   "No providers available. Install a provider plugin in Settings → Plugins.":
-    "Провайдеров нет. Установи плагин провайдера в разделе «Настройки» → «Плагины».",
+    "Providers нет. Установи плагин provider в разделе «Настройки» → «Плагины».",
   Disabled: "Отключено",
   "{value} (default)": "{value} (по умолчанию)",
   Disable: "Отключить",
@@ -1675,7 +1675,7 @@ const russian: Readonly<Record<string, string>> = {
   "Pult (built-in)": "Pult (встроенный)",
   "and {count} more": "и ещё {count}",
   "Cleanup failed and {name} is not connected. Removing it now skips environment cleanup on the machine: files and worktrees left on its disk are not deleted, and its environments become read-only history. The machine provider's removal still runs. Use this only if the machine is gone or will not come back.":
-    "Очистка не удалась, а {name} не подключён. Если удалить его сейчас, окружения на компьютере не очистятся: файлы и рабочие деревья останутся на диске, а окружения станут историей только для чтения. Удаление на стороне провайдера всё равно выполнится. Используй, только если компьютера больше нет или он не вернётся.",
+    "Очистка не удалась, а {name} не подключён. Если удалить его сейчас, environments на компьютере не очистятся: файлы и worktrees останутся на диске, а environments станут историей только для чтения. Удаление на стороне provider всё равно выполнится. Используй, только если компьютера больше нет или он не вернётся.",
   "This revokes {name}'s access to this server.":
     "{name} потеряет доступ к этому серверу.",
   "Couldn't remove {name}.": "Не удалось удалить {name}.",
@@ -1684,11 +1684,11 @@ const russian: Readonly<Record<string, string>> = {
   "The server machine can't be removed.":
     "Компьютер с сервером удалить нельзя.",
   "The compute and its saved snapshots are deleted. Its environments remain as read-only history.":
-    "Вычислительные ресурсы и сохранённые снимки удалятся. Окружения останутся историей только для чтения.",
+    "Вычислительные ресурсы и сохранённые снимки удалятся. Environments останутся историей только для чтения.",
   "The provider cleans up resources it owns. Its environments remain as read-only history.":
-    "Провайдер очистит свои ресурсы. Окружения останутся историей только для чтения.",
+    "Provider очистит свои ресурсы. Environments останутся историей только для чтения.",
   "Project checkouts stay on its disk, but its environments become read-only history and it cannot run new work until paired again.":
-    "Рабочие копии проектов останутся на диске, но окружения станут историей только для чтения. Новые задачи нельзя запускать до повторного подключения.",
+    "Checkouts проектов останутся на диске, но environments станут историей только для чтения. Новые задачи нельзя запускать до повторного подключения.",
   Reconnect: "Переподключить",
   "Retrying update…": "Повторяем обновление…",
   "Retry update": "Повторить обновление",
@@ -1703,7 +1703,7 @@ const russian: Readonly<Record<string, string>> = {
     "Не удалось подготовить команду переподключения.",
   "Reconnect machine": "Переподключить компьютер",
   "Run this command on {name} to bring it back online. It keeps the machine's projects, environments and history.":
-    "Выполни эту команду на {name}, чтобы вернуть компьютер в сеть. Проекты, окружения и история сохранятся.",
+    "Выполни эту команду на {name}, чтобы вернуть компьютер в сеть. Проекты, environments и история сохранятся.",
   "the machine": "этом компьютере",
   "{name} reconnected": "{name} снова в сети",
   "Preparing a reconnect command…": "Готовим команду переподключения…",
@@ -1735,18 +1735,18 @@ const russian: Readonly<Record<string, string>> = {
   "Up to date": "Обновления не нужны",
   "Revokes {name}'s access to this server.":
     "{name} потеряет доступ к этому серверу.",
-  "Provider CLIs": "CLI провайдеров",
+  "Provider CLIs": "CLI providers",
   Installed: "Установлено",
   "Machine information": "О компьютере",
   "Highest permission mode any thread on the selected machine may run with. Threads that ask for more resolve down to it, and a provider that supports nothing this low can't run here.":
-    "Максимальный режим разрешений для тредов на этом компьютере. Треды с более высоким запросом понижаются до него. Провайдер без такого низкого режима здесь не запустится.",
+    "Максимальный режим разрешений для тредов на этом компьютере. Треды с более высоким запросом понижаются до него. Provider без такого низкого режима здесь не запустится.",
   "Accept Edits": "Принимать правки",
   "Applies edits inside the workspace automatically. Anything beyond the workspace asks you first.":
-    "Правки в рабочей папке применяются сами. Для всего за её пределами агент сначала спросит.",
+    "Правки в workspace применяются сами. Для всего за его пределами агент сначала спросит.",
   "Same workspace sandbox, with requests reviewed automatically. High-risk actions can still come back to you.":
-    "Та же песочница, запросы проверяются автоматически. Рискованные действия всё равно могут потребовать твоего ответа.",
+    "Тот же sandbox, запросы проверяются автоматически. Рискованные действия всё равно могут потребовать твоего ответа.",
   "No sandbox and no approvals — the agent can run anything on your machine.":
-    "Без песочницы и подтверждений: агент может запустить на компьютере что угодно.",
+    "Без sandbox и подтверждений: агент может запустить на компьютере что угодно.",
 };
 
 export type Translate = (text: string) => string;

@@ -88,7 +88,7 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
               type="button"
               aria-label={
                 ru
-                  ? `Скопировать путь к навыку: ${path}`
+                  ? `Скопировать путь к skill: ${path}`
                   : `Copy skill path: ${path}`
               }
               onClick={() => void copy()}

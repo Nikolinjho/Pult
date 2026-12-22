@@ -42,7 +42,7 @@ export function emptyUsageMessage(machine: UsageMachine, ru: boolean): string {
   if (ru)
     return machine.id.startsWith("source:")
       ? "Нет данных о квотах. Добавь аккаунты в настройках плагина-источника."
-      : "На этой машине нет данных о квотах провайдеров.";
+      : "На этой машине нет данных о квотах providers.";
   return machine.id.startsWith("source:")
     ? "No accounts report usage yet. Configure accounts in the source plugin’s settings."
     : "No providers report usage limits on this machine.";

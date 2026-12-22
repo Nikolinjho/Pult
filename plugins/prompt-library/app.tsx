@@ -229,7 +229,7 @@ function PromptTitleEditor({
           <input
             autoFocus
             ref={inputRef}
-            aria-label={ru ? "Название промпта" : "Prompt title"}
+            aria-label={ru ? "Название prompt" : "Prompt title"}
             aria-describedby={error === null ? undefined : errorId}
             maxLength={120}
             placeholder={ru ? "Добавить название" : "Add title"}
@@ -392,7 +392,7 @@ function PromptLibraryPopup() {
           finish(() =>
             setError(
               ru
-                ? "Промпты не загрузились вовремя. Попробуй ещё раз."
+                ? "Prompts не загрузились вовремя. Попробуй ещё раз."
                 : "Loading prompts timed out. Try again.",
             ),
           ),
@@ -430,7 +430,7 @@ function PromptLibraryPopup() {
         finish(() =>
           setError(
             ru
-              ? `Не удалось загрузить промпты. ${reason}`
+              ? `Не удалось загрузить prompts. ${reason}`
               : `Couldn’t load prompts. ${reason}`,
           ),
         );
@@ -719,7 +719,7 @@ function PromptLibraryPopup() {
     return (
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col"
-        aria-label={ru ? "Предпросмотр промпта" : "Prompt preview"}
+        aria-label={ru ? "Предпросмотр prompt" : "Prompt preview"}
         role="region"
       >
         {twoPane ? null : (
@@ -753,7 +753,7 @@ function PromptLibraryPopup() {
           ref={contentRef}
           tabIndex={0}
           role="group"
-          aria-label={ru ? "Текст промпта" : "Prompt text"}
+          aria-label={ru ? "Текст prompt" : "Prompt text"}
           className="min-h-24 flex-1 overflow-y-auto overscroll-contain wrap-anywhere px-3 py-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget || isImeComposing(event))
@@ -887,7 +887,7 @@ function PromptLibraryPopup() {
                 aria-label={
                   isSlowSearch
                     ? ru
-                      ? "Ищем промпты"
+                      ? "Ищем prompts"
                       : "Searching prompts"
                     : undefined
                 }
@@ -899,12 +899,12 @@ function PromptLibraryPopup() {
               <input
                 autoFocus
                 ref={searchRef}
-                aria-label={ru ? "Поиск промптов" : "Search prompts"}
+                aria-label={ru ? "Поиск prompts" : "Search prompts"}
                 aria-controls={resultsId}
                 aria-activedescendant={
                   activeRow ? `${resultsId}-${activeIndex}` : undefined
                 }
-                placeholder={ru ? "Поиск промптов" : "Search prompts"}
+                placeholder={ru ? "Поиск prompts" : "Search prompts"}
                 value={query}
                 onChange={(event) => {
                   setStarError(null);
@@ -963,7 +963,7 @@ function PromptLibraryPopup() {
           <div
             id={resultsId}
             role="listbox"
-            aria-label={ru ? "Промпты" : "Prompts"}
+            aria-label="Prompts"
             aria-busy={isLoading}
             className="min-h-24 flex-1 scroll-pt-8 overflow-y-auto overscroll-contain p-1"
           >
@@ -973,7 +973,7 @@ function PromptLibraryPopup() {
                   role="status"
                   className="space-y-1 px-3 py-2 text-xs text-muted-foreground"
                 >
-                  <p>{ru ? "Промпты не найдены" : "No prompts found"}</p>
+                  <p>{ru ? "Prompts не найдены" : "No prompts found"}</p>
                   {query.length > 0 ? (
                     <button
                       type="button"
@@ -988,7 +988,7 @@ function PromptLibraryPopup() {
                   ) : (
                     <p>
                       {ru
-                        ? "Здесь появятся отправленные сообщения и избранные промпты."
+                        ? "Здесь появятся отправленные сообщения и избранные prompts."
                         : "Sent messages and starred prompts will appear here."}
                     </p>
                   )}

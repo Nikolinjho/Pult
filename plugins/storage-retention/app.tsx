@@ -230,12 +230,12 @@ function cleanupFeedback(
           "Не удалось очистить файлы удалённых тредов",
         ],
         worktrees: [
-          "Очистка оставшихся рабочих копий завершена",
-          "Не удалось очистить оставшиеся рабочие копии",
+          "Очистка оставшихся worktrees завершена",
+          "Не удалось очистить оставшиеся worktrees",
         ],
         externalWorktrees: [
-          "Рабочие копии удалены",
-          "Не удалось удалить рабочие копии",
+          "Worktrees удалены",
+          "Не удалось удалить worktrees",
         ],
         largeFileCleanup: [
           "Крупные файлы из архива удалены",
@@ -433,16 +433,14 @@ function StoragePanel(props: PluginNavPanelProps) {
           continue;
         const id = worktreeRemovalToastId(host.hostId, removal.path);
         if (removal.state === "completed")
-          notifySuccess(ru ? "Рабочая копия удалена" : "Worktree removed", {
+          notifySuccess(ru ? "Worktree удалён" : "Worktree removed", {
             description: `${removal.path} · ${freedSpace(removal.removedBytes, ru)}`,
             freedBytes: removal.removedBytes,
             removedInstances: null,
           });
         else if (removal.state === "skipped" || removal.state === "failed")
           toast.error(
-            ru
-              ? "Не удалось удалить рабочую копию"
-              : "Couldn’t remove worktree",
+            ru ? "Не удалось удалить worktree" : "Couldn’t remove worktree",
             {
               id,
               description: `${removal.path} · ${
@@ -714,7 +712,7 @@ function StoragePage({
             deleteAfterDays: "Удалять архивные треды",
             deleteStorageOnArchive: "Удалять файлы треда при архивации",
             deleteDevDataOnCheckoutRemoval:
-              "Удалять данные среды разработки при удалении рабочей копии",
+              "Удалять данные среды разработки при удалении checkout",
           }
         : {
             archiveAfterDays: "Archive inactive threads",
@@ -809,7 +807,7 @@ function StoragePage({
         ? "Удалить среды разработки (" + count + " шт., " + bytes(size) + ")?"
         : `Remove ${plural(count, "development instance")} (${bytes(size)})?`,
       detail: ru
-        ? "Серверы будут остановлены, а базы данных, журналы и файлы тредов для сред без рабочей копии будут удалены навсегда."
+        ? "Серверы будут остановлены, а базы данных, журналы и файлы тредов для сред без checkout будут удалены навсегда."
         : "Delete the databases, logs, and thread files of development instances whose source checkout no longer exists. Development servers still running from those checkouts are stopped first. This can’t be undone.",
       run: async () => {
         await rpc.call("startCleanup", { hostId: target, kind: "development" });
@@ -1319,13 +1317,11 @@ function StoragePage({
                       {cleanup?.key === "orphans" && cleanupConfirmation}
                     </CleanupRow>
                     <CleanupRow
-                      title={
-                        ru ? "Оставшиеся рабочие копии" : "Leftover worktrees"
-                      }
+                      title={ru ? "Оставшиеся worktrees" : "Leftover worktrees"}
                       size={report.leftoverWorktreeBytes}
                       description={
                         ru
-                          ? "Pult повторяет удаление рабочих копий архивных тредов. После прерывания очистки Pult удаляет копию, когда в ней нет запущенных процессов и несохранённых изменений."
+                          ? "Pult повторяет удаление checkouts архивных тредов. После прерывания очистки Pult удаляет checkout, когда в нём нет запущенных процессов и несохранённых изменений."
                           : "Checkouts of archived threads that Pult hasn’t removed yet. Pult keeps retrying, and removes interrupted ones once nothing is running in them and they have no uncommitted changes."
                       }
                       action={ru ? "Очистить" : "Clean up"}
@@ -1364,7 +1360,7 @@ function StoragePage({
                               ? `Remove ${plural(total, "checkout")}`
                               : `Remove all ${total}`,
                           title: ru
-                            ? "Удалить оставшиеся рабочие копии (" +
+                            ? "Удалить оставшиеся checkouts (" +
                               total +
                               " шт., " +
                               bytes(report.leftoverWorktreeBytes) +
@@ -1378,7 +1374,7 @@ function StoragePage({
                           ...(changed.length < total && {
                             alternative: {
                               action: ru
-                                ? "Сохранить копии с изменениями (" +
+                                ? "Сохранить checkouts с изменениями (" +
                                   changed.length +
                                   ")"
                                 : `Keep the ${changed.length} with changes`,
@@ -1422,16 +1418,16 @@ function StoragePage({
                     <CleanupRow
                       title={
                         ru
-                          ? "Рабочие копии, созданные вне Pult"
+                          ? "Worktrees, созданные вне Pult"
                           : "Worktrees created outside Pult"
                       }
                       size={externalBytes}
                       description={
                         ru
-                          ? "Это рабочие копии Git, которые созданы вне Pult. При удалении копий ветки сохранятся."
+                          ? "Это Git worktrees, которые созданы вне Pult. При удалении worktrees ветки сохранятся."
                           : "Git worktrees of your projects that Pult didn’t create, such as ones agents added with git worktree add. Removing them keeps their branches."
                       }
-                      action={ru ? "Удалить рабочие копии" : "Remove worktrees"}
+                      action={ru ? "Удалить worktrees" : "Remove worktrees"}
                       busy={cleanupBusy("externalWorktrees")}
                       disabled={
                         locked ||
@@ -1471,7 +1467,7 @@ function StoragePage({
                               ? `Remove ${plural(selected.length, "worktree")}`
                               : `Remove all ${selected.length}`,
                           title: ru
-                            ? "Удалить рабочие копии (" +
+                            ? "Удалить worktrees (" +
                               selected.length +
                               " шт., " +
                               bytes(unusedWorktrees.bytes) +
@@ -1482,7 +1478,7 @@ function StoragePage({
                               (forced.length
                                 ? " У " +
                                   forced.length +
-                                  " копий есть несохранённые изменения, блокировка или коммиты вне веток. При удалении эта работа будет потеряна."
+                                  " worktrees есть несохранённые изменения, блокировка или коммиты вне веток. При удалении эта работа будет потеряна."
                                 : "") +
                               " Убедись, что агенты закончили работу. Отменить удаление нельзя."
                             : [
@@ -1602,10 +1598,10 @@ function StoragePage({
                           onRemove={(worktree, label) => {
                             const feedback = {
                               completed: ru
-                                ? "Рабочая копия удалена"
+                                ? "Worktree удалён"
                                 : "Worktree removed",
                               failed: ru
-                                ? "Не удалось удалить рабочую копию"
+                                ? "Не удалось удалить worktree"
                                 : "Couldn’t remove worktree",
                               description: worktree.path,
                               id: worktreeRemovalToastId(
@@ -1668,7 +1664,7 @@ function StoragePage({
                                           ],
                                     ),
                                     ru
-                                      ? "Рабочая копия и игнорируемые файлы будут удалены навсегда. Ветка сохранится."
+                                      ? "Checkout и игнорируемые файлы будут удалены навсегда. Ветка сохранится."
                                       : "The checkout is deleted, including ignored files. Its branch is kept. This can’t be undone.",
                                   ].join(" "),
                                   run: async () => {
@@ -1693,13 +1689,13 @@ function StoragePage({
                       <CleanupRow
                         title={
                           ru
-                            ? "Среды разработки без рабочей копии"
+                            ? "Среды разработки без checkout"
                             : "Development instances without a checkout"
                         }
                         size={missingDevBytes}
                         description={
                           ru
-                            ? "Сред в ~/.pult-dev без рабочей копии · " +
+                            ? "Сред в ~/.pult-dev без checkout · " +
                               missingDev.length +
                               ". Перед удалением Pult остановит их серверы."
                             : `${plural(missingDev.length, "development instance")} in ~/.pult-dev whose source checkout no longer exists. Servers still running from them are stopped before removal.`
@@ -1878,7 +1874,7 @@ function StoragePage({
                             ")?"
                           : `Remove ${plural(entries.length, "development instance")} (${bytes(size)})?`,
                         detail: ru
-                          ? "Базы данных, журналы и файлы тредов будут удалены навсегда. Рабочие копии сохранятся." +
+                          ? "Базы данных, журналы и файлы тредов будут удалены навсегда. Checkouts сохранятся." +
                             (running
                               ? " Сначала Pult остановит серверы (" +
                                 running +
@@ -1964,7 +1960,7 @@ function StoragePage({
                                   ")?"
                                 : `Stop and remove “${label}” (${bytes(entry.sizeBytes)})?`,
                               detail: ru
-                                ? "Pult остановит сервер и навсегда удалит его базу данных, журналы и файлы тредов. Рабочая копия сохранится."
+                                ? "Pult остановит сервер и навсегда удалит его базу данных, журналы и файлы тредов. Checkout сохранится."
                                 : "Its dev server is running. Pult will stop it, then delete its database, logs, and thread files. The source checkout is kept. This can’t be undone.",
                               run: async () => {
                                 const stopped = await removeDevelopment({
@@ -2217,19 +2213,19 @@ function StoragePage({
                     <span>
                       <span className="block text-sm font-medium">
                         {ru
-                          ? "Удалять данные среды разработки при удалении рабочей копии"
+                          ? "Удалять данные среды разработки при удалении checkout"
                           : "Delete development data when its checkout is removed"}
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         {ru
-                          ? "После проверки Pult остановит серверы и удалит папки в ~/.pult-dev, у которых нет рабочей копии. Проверка проходит каждый час и затрагивает существующие данные."
+                          ? "После проверки Pult остановит серверы и удалит папки в ~/.pult-dev, у которых нет checkout. Проверка проходит каждый час и затрагивает существующие данные."
                           : "After scans, remove ~/.pult-dev folders with missing checkouts and stop their servers. Checks run hourly, including for existing development data."}
                       </span>
                     </span>
                     <Switch
                       aria-label={
                         ru
-                          ? "Удалять данные среды разработки при удалении рабочей копии"
+                          ? "Удалять данные среды разработки при удалении checkout"
                           : "Delete development data when its checkout is removed"
                       }
                       checked={policy.deleteDevDataOnCheckoutRemoval}
@@ -2686,30 +2682,30 @@ function ProjectWorktrees({
   return (
     <section className="space-y-3">
       <SectionHeading
-        title={ru ? "Рабочие копии по проектам" : "Worktrees by project"}
+        title={ru ? "Worktrees по проектам" : "Worktrees by project"}
         description={
           ru
-            ? "Pult отдельно считает свои рабочие копии и копии, добавленные в те же репозитории другими способами. В таблице есть и проекты без рабочих копий. Размер файлов тредов в неё не входит."
+            ? "Pult отдельно считает свои worktrees и worktrees, добавленные в те же репозитории другими способами. В таблице есть и проекты без worktrees. Размер файлов тредов в неё не входит."
             : "Pult worktrees are the managed checkouts Pult tracks. Other worktrees were added to the same repositories outside Pult, for example by agents running git worktree add. Projects with a source here are included even when they have no worktrees. These counts are separate from thread files."
         }
       />
       <div
         role="region"
-        aria-label={ru ? "Рабочие копии по проектам" : "Worktrees by project"}
+        aria-label={ru ? "Worktrees по проектам" : "Worktrees by project"}
         tabIndex={report.projectWorktrees.length ? 0 : undefined}
         className="overflow-x-auto rounded-lg border border-border bg-card px-4 py-2 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {report.projectWorktrees.length === 0 ? (
           <p className="py-3 text-xs text-muted-foreground">
             {ru
-              ? "На этой машине нет проектов с исходниками или рабочими копиями Pult."
+              ? "На этой машине нет проектов с исходниками или worktrees Pult."
               : "No projects with sources or managed worktrees on this machine."}
           </p>
         ) : (
           <table className="w-full text-xs">
             <caption className="sr-only">
               {ru
-                ? "Число рабочих копий по проектам на этой машине"
+                ? "Число worktrees по проектам на этой машине"
                 : "Project worktree counts on this machine"}
             </caption>
             <thead>
@@ -2730,7 +2726,7 @@ function ProjectWorktrees({
                   scope="col"
                   className="py-2 pl-3 text-right align-bottom font-normal sm:whitespace-nowrap sm:pl-6"
                 >
-                  {ru ? "Другие копии" : "Other worktrees"}
+                  {ru ? "Другие worktrees" : "Other worktrees"}
                 </th>
                 <th
                   scope="col"
@@ -2842,7 +2838,7 @@ function ExternalWorktrees({
     <details className="text-xs text-muted-foreground">
       <summary className="cursor-pointer">
         {ru
-          ? "Найдено рабочих копий · " + worktrees.length
+          ? "Найдено worktrees · " + worktrees.length
           : plural(worktrees.length, "worktree") + " found"}
       </summary>
       <div className="mt-3 space-y-4">
@@ -2917,7 +2913,7 @@ function ExternalWorktrees({
                       </span>
                       <RowActionButton
                         busy={isRemoving(worktree.path)}
-                        label={ru ? "Удалить рабочую копию" : "Remove worktree"}
+                        label={ru ? "Удалить worktree" : "Remove worktree"}
                         target={label}
                         disabled={rowDisabled}
                         onClick={() => onRemove(worktree, label)}
@@ -3175,7 +3171,7 @@ function DeveloperStorage({
     {
       title: ru ? "Неизвестные источники" : "Unidentified sources",
       description: ru
-        ? "Не удалось найти исходную рабочую копию"
+        ? "Не удалось найти исходный checkout"
         : "Source checkout could not be determined",
       entries: filtered.filter((entry) => entry.sourcePath === null),
     },
@@ -3245,8 +3241,7 @@ function DeveloperStorage({
                 {ru ? "Все записи" : "All entries"} ({storage.entries.length})
               </SelectItem>
               <SelectItem value="missing">
-                {ru ? "Нет рабочей копии" : "Missing checkouts"} (
-                {missing.length})
+                {ru ? "Нет checkout" : "Missing checkouts"} ({missing.length})
               </SelectItem>
               <SelectItem value="archived">
                 {ru ? "Только архивные треды" : "Archived threads only"} (
@@ -3414,7 +3409,7 @@ function DeveloperStorage({
                               {entry.sourcePathState === "missing" && (
                                 <p className="text-xs text-muted-foreground">
                                   {ru
-                                    ? "Рабочая копия удалена"
+                                    ? "Checkout удалён"
                                     : "Checkout no longer exists"}
                                 </p>
                               )}
@@ -3422,7 +3417,7 @@ function DeveloperStorage({
                                 entry.sourcePathState === "unknown" && (
                                   <p className="text-xs text-muted-foreground">
                                     {ru
-                                      ? "Не удалось проверить наличие рабочей копии"
+                                      ? "Не удалось проверить наличие checkout"
                                       : "Could not check whether the checkout exists"}
                                   </p>
                                 )}
@@ -3501,7 +3496,7 @@ function DeveloperStorage({
                                       }
                                     >
                                       {ru
-                                        ? "Скопировать путь к рабочей копии"
+                                        ? "Скопировать путь к checkout"
                                         : "Copy source checkout path"}
                                     </DropdownMenuItem>
                                   )}
