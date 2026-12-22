@@ -133,7 +133,7 @@ function SidebarSectionRowComponent({
     LIST_HOVER_TRANSITION,
     SIDEBAR_GROUP_TEXT_CLASS,
     COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
-    dragBindings && !dragBindings.disabled && "group/sidebar-drag select-none",
+    dragBindings && !dragBindings.disabled && "select-none",
     isDropTargetActive && "bg-sidebar-accent text-sidebar-accent-foreground",
   );
   const style: CSSProperties = {

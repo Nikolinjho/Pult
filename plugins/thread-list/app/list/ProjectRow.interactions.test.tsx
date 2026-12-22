@@ -381,7 +381,11 @@ describe("ProjectRow interactions", () => {
         fireEvent.keyDown(handle, { key: "ArrowDown", code: "ArrowDown" });
         fireEvent.keyDown(handle, { key: "Enter", code: "Enter" });
       } else {
-        fireEvent.mouseDown(handle, { button: 0, clientX: 70, clientY: 12 });
+        fireEvent.mouseDown(links[0]!, {
+          button: 0,
+          clientX: 70,
+          clientY: 12,
+        });
         fireEvent.mouseMove(document, { buttons: 1, clientX: 70, clientY: 24 });
         fireEvent.mouseMove(document, { buttons: 1, clientX: 70, clientY: 42 });
         fireEvent.mouseUp(document);

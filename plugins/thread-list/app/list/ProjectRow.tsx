@@ -806,7 +806,7 @@ function EnvironmentThreadGroupHeader({
   const className = cn(
     SIDEBAR_HOVER_ACTIONS_ROW_CLASS,
     stickyLevel === undefined && "relative",
-    bindings && !bindings.disabled && "group/sidebar-drag select-none",
+    bindings && !bindings.disabled && "select-none",
     SIDEBAR_ROW_BASE_CLASS,
     COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS,
   );

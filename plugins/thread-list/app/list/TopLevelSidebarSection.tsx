@@ -200,9 +200,7 @@ export function TopLevelSidebarSection({
           SIDEBAR_STANDARD_ROW_PADDING_CLASS,
           "rounded-md pr-0 transition-colors",
           !stickyHeader && "relative top-auto",
-          dragBindings &&
-            !dragBindings.disabled &&
-            "group/sidebar-drag select-none",
+          dragBindings && !dragBindings.disabled && "select-none",
         )}
         {...sidebarDragListeners(dragBindings)}
       >

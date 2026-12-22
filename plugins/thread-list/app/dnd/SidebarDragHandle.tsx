@@ -1,7 +1,6 @@
 import type { MouseEvent, TouchEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { LIST_HOVER_TRANSITION } from "@/components/ui/motion";
-import { SIDEBAR_HOVER_ACTIONS_CLASS } from "@/components/ui/sidebar-hover-actions";
 import { SIDEBAR_CONTROL_STATE_CLASS } from "@/components/ui/sidebar-row-classes";
 import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motion";
 import { cn } from "@/lib/utils";
@@ -53,10 +52,9 @@ export function SidebarDragHandle({
         "Space to start, arrow keys to move, Enter to drop, Escape to cancel",
       )}
       className={cn(
-        SIDEBAR_HOVER_ACTIONS_CLASS,
         SIDEBAR_CONTROL_STATE_CLASS,
         LIST_HOVER_TRANSITION,
-        "absolute z-10 ml-auto inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-md active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-sidebar-ring group-hover/sidebar-drag:relative group-has-[:focus-visible]/sidebar-drag:relative",
+        "pointer-events-none absolute z-10 ml-auto inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-md opacity-0 active:cursor-grabbing focus-visible:pointer-events-auto focus-visible:relative focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
       )}
       onPointerDown={(event) => {
         event.stopPropagation();
