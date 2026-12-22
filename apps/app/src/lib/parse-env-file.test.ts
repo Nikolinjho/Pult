@@ -25,9 +25,17 @@ it("retains multiline values and reports malformed quoted assignments", () => {
     errors: [],
   });
   expect(parseEnvFile('BROKEN="value" trailing').errors).toEqual([
-    "Line 1: unexpected text after closing quote.",
+    {
+      template: "Line {line}: unexpected text after closing quote.",
+      line: 1,
+      quote: '"',
+    },
   ]);
   expect(parseEnvFile('BROKEN="value\nnext').errors).toEqual([
-    'Line 1: unterminated " quote.',
+    {
+      template: "Line {line}: unterminated {quote} quote.",
+      line: 1,
+      quote: '"',
+    },
   ]);
 });

@@ -3,9 +3,15 @@ export interface ParsedEnvEntry {
   value: string;
 }
 
+export interface EnvFileError {
+  template: string;
+  line: number;
+  quote: string;
+}
+
 export interface ParsedEnvFile {
   entries: ParsedEnvEntry[];
-  errors: string[];
+  errors: EnvFileError[];
 }
 
 function unescapeDoubleQuoted(value: string): string {
@@ -25,7 +31,7 @@ function stripInlineComment(value: string): string {
 export function parseEnvFile(text: string): ParsedEnvFile {
   const lines = text.split(/\r?\n/u);
   const entries: ParsedEnvEntry[] = [];
-  const errors: string[] = [];
+  const errors: EnvFileError[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const lineNumber = index + 1;
     const raw = lines[index] ?? "";
@@ -33,7 +39,11 @@ export function parseEnvFile(text: string): ParsedEnvFile {
     if (line === "" || line.startsWith("#")) continue;
     const assignment = /^(?:export\s+)?([^=\s]+)\s*=\s*(.*)$/su.exec(line);
     if (!assignment) {
-      errors.push(`Line ${index + 1}: expected NAME=value.`);
+      errors.push({
+        template: "Line {line}: expected NAME=value.",
+        line: lineNumber,
+        quote: "",
+      });
       continue;
     }
     const name = assignment[1] ?? "";
@@ -64,9 +74,11 @@ export function parseEnvFile(text: string): ParsedEnvFile {
       if (closing !== -1) {
         const trailing = rest.slice(closing + 1).trim();
         if (trailing !== "" && !trailing.startsWith("#")) {
-          errors.push(
-            `Line ${lineNumber}: unexpected text after closing quote.`,
-          );
+          errors.push({
+            template: "Line {line}: unexpected text after closing quote.",
+            line: lineNumber,
+            quote,
+          });
         }
         value += rest.slice(0, closing);
         closed = true;
@@ -78,7 +90,11 @@ export function parseEnvFile(text: string): ParsedEnvFile {
       rest = lines[index] ?? "";
     }
     if (!closed) {
-      errors.push(`Line ${lineNumber}: unterminated ${quote} quote.`);
+      errors.push({
+        template: "Line {line}: unterminated {quote} quote.",
+        line: lineNumber,
+        quote,
+      });
       continue;
     }
     entries.push({

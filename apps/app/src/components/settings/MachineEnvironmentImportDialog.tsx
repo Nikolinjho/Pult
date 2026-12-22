@@ -10,7 +10,12 @@ import {
 } from "@pult/shared-ui/dialog";
 import { Textarea } from "@pult/shared-ui/textarea";
 import { parseEnvFile, type ParsedEnvEntry } from "@/lib/parse-env-file";
-import { pluralLabel, useLanguage, useTranslate } from "@/lib/i18n";
+import {
+  fillTemplate,
+  pluralLabel,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 
 export function MachineEnvironmentImportDialog({
   open,
@@ -66,8 +71,8 @@ export function MachineEnvironmentImportDialog({
         </p>
         {parsed.errors.length > 0 && (
           <ul role="alert" className="space-y-1 text-xs text-destructive-text">
-            {parsed.errors.slice(0, 5).map((message) => (
-              <li key={message}>{message}</li>
+            {parsed.errors.slice(0, 5).map(({ template, line, quote }) => (
+              <li key={line}>{fillTemplate(t(template), { line, quote })}</li>
             ))}
           </ul>
         )}

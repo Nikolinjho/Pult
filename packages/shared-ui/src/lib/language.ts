@@ -1,9 +1,8 @@
 import { createContext, useContext } from "react";
-import { getUiPreferenceDefault, type InterfaceLanguage } from "@pult/domain";
 
-export const LanguageContext = createContext<InterfaceLanguage>(
-  getUiPreferenceDefault("appearance.language"),
-);
+export type InterfaceLanguage = "en" | "ru";
+
+export const LanguageContext = createContext<InterfaceLanguage>("en");
 
 export function useLanguage() {
   return useContext(LanguageContext);

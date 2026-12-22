@@ -370,6 +370,11 @@ const russian: Readonly<Record<string, string>> = {
   "No shortcuts match “{query}”.": "По запросу «{query}» сочетаний нет.",
   "Window and layout": "Окно и расположение панелей",
   "Composer and models": "Поле ввода и модели",
+  "Line {line}: expected NAME=value.": "Строка {line}: нужен вид ИМЯ=значение.",
+  "Line {line}: unexpected text after closing quote.":
+    "Строка {line}: лишний текст после закрывающей кавычки.",
+  "Line {line}: unterminated {quote} quote.":
+    "Строка {line}: не закрыта кавычка {quote}.",
   "Plugin commands": "Команды плагинов",
   "Plugin settings": "Настройки плагинов",
   "Plugin: {id}": "Плагин {id}",
@@ -1362,7 +1367,7 @@ const russian: Readonly<Record<string, string>> = {
   "Keep Pult responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the Pult server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting Pult.":
     "Pult остаётся отзывчивым, когда агенты загружают процессор. Агенты, скрипты подготовки и очистки, а также запущенные ими сборки и тесты получают пониженный приоритет. В macOS сервер и демон Pult получают приоритет приложения. Терминалы работают с обычным приоритетом. Изменение применяется после перезапуска Pult.",
   "Compact before resuming expired sessions":
-    "Сжатие перед продолжением старых сессий",
+    "Сжатие перед продолжением старых сеансов",
   "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Available for providers that support compaction.":
     "Если в неактивном треде не меньше 100 тыс. токенов и срок кеша истёк, перед следующей отправкой появится предложение сжать историю. Работает с провайдерами, которые поддерживают сжатие.",
   "Faster styles inside plugins": "Быстрые стили в плагинах",
