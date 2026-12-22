@@ -1,5 +1,6 @@
 import { pluginCommandId } from "@pult/domain";
 import { describe, expect, it } from "vitest";
+import { translateRussian } from "@/lib/i18n";
 import {
   buildSettingsSearchItems,
   readSettingsSearchAnchor,
@@ -150,6 +151,22 @@ describe("searchSettings", () => {
       expect(searchSettings(query, items)[0]).toMatchObject({
         anchor: "notification-sounds",
         title: "Звуки событий",
+      });
+    }
+  });
+
+  it("находит команды клавиатуры по русскому и английскому названию", () => {
+    const items = buildSettingsSearchItems({
+      translate: translateRussian,
+      sections: SETTINGS_NAV_SECTIONS,
+      conditions: new Set(),
+      pluginEntries: [],
+      pluginSettings: [],
+    });
+    for (const query of ["открыть тред 3", "open thread 3"]) {
+      expect(searchSettings(query, items)[0]).toMatchObject({
+        anchor: "thread.jump.3",
+        title: "Открыть тред 3",
       });
     }
   });

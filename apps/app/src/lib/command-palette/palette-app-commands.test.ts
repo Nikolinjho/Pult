@@ -86,6 +86,38 @@ describe("buildAppCommandActions", () => {
     },
   );
 
+  it.each([
+    ["russian", translateRussian],
+    ["english", english],
+  ] as const)(
+    "находит каждую команду по русскому и английскому названию (%s)",
+    (_language, translate) => {
+      const byTitle = (translator: typeof english) =>
+        buildAppCommandActions({
+          target: null,
+          translate: translator,
+          isCommandAvailable: () => true,
+          dispatch: vi.fn(),
+          shortcuts: new Map(),
+        });
+      const actions = byTitle(translate);
+      for (const action of [
+        ...byTitle(english),
+        ...byTitle(translateRussian),
+      ]) {
+        const results = rankPaletteActions({
+          actions,
+          query: action.title,
+          recentIds: [],
+        });
+        expect(
+          results.slice(0, 3).map((result) => result.action.id),
+          action.title,
+        ).toContain(action.id);
+      }
+    },
+  );
+
   it("не выводит недоступные команды по ключевым словам", () => {
     const { actions } = build(["thread.new"]);
     expect(

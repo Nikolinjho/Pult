@@ -11,6 +11,7 @@ interface AppCommandMetadata {
   description: string;
   label: string;
   keywords: readonly string[];
+  number: number | null;
   paletteVisible: boolean;
 }
 
@@ -25,7 +26,14 @@ function command(
   description: string,
   keywords: readonly string[] = [],
 ): AppCommandMetadata {
-  return { command: id, description, label, keywords, paletteVisible: true };
+  return {
+    command: id,
+    description,
+    label,
+    keywords,
+    number: null,
+    paletteVisible: true,
+  };
 }
 
 function paletteHiddenCommand(
@@ -36,16 +44,28 @@ function paletteHiddenCommand(
   return { ...command(id, label, description), paletteVisible: false };
 }
 
+function numberedCommand(
+  id: AppCommandId,
+  number: number,
+  label: string,
+  description: string,
+): AppCommandMetadata {
+  return { ...paletteHiddenCommand(id, label, description), number };
+}
+
 export function localizeAppCommand(metadata: AppCommandMetadata, t: Translate) {
-  const label = t(metadata.label);
+  const fill = (text: string) =>
+    metadata.number === null
+      ? text
+      : text.replace("{number}", String(metadata.number));
+  const label = fill(t(metadata.label));
+  const original = fill(metadata.label);
   const alternate =
-    label === metadata.label
-      ? translateRussian(metadata.label)
-      : metadata.label;
+    label === original ? fill(translateRussian(metadata.label)) : original;
   return {
     ...metadata,
     label,
-    description: t(metadata.description),
+    description: fill(t(metadata.description)),
     keywords:
       alternate === label
         ? metadata.keywords
@@ -100,10 +120,11 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Open the next visible sidebar thread.",
       ),
       ...THREAD_JUMP_APP_COMMAND_IDS.map((id, index) =>
-        paletteHiddenCommand(
+        numberedCommand(
           id,
-          `Open thread ${index + 1}`,
-          `Open visible sidebar thread ${index + 1}.`,
+          index + 1,
+          "Open thread {number}",
+          "Open visible sidebar thread {number}.",
         ),
       ),
     ],
@@ -231,10 +252,11 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Focus the next chat pane in reading order.",
       ),
       ...PANE_FOCUS_APP_COMMAND_IDS.map((id, index) =>
-        paletteHiddenCommand(
+        numberedCommand(
           id,
-          `Focus chat pane ${index + 1}`,
-          `Focus chat pane ${index + 1} in reading order.`,
+          index + 1,
+          "Focus chat pane {number}",
+          "Focus chat pane {number} in reading order.",
         ),
       ),
       command(
@@ -375,10 +397,11 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
     label: "Questions",
     commands: [
       ...QUESTION_SELECT_APP_COMMAND_IDS.map((id, index) =>
-        paletteHiddenCommand(
+        numberedCommand(
           id,
-          `Choose answer ${index + 1}`,
-          `Choose visible answer ${index + 1} when Pult asks a question.`,
+          index + 1,
+          "Choose answer {number}",
+          "Choose visible answer {number} when Pult asks a question.",
         ),
       ),
       paletteHiddenCommand(

@@ -1120,6 +1120,177 @@ const russian: Readonly<Record<string, string>> = {
   Reasoning: "Рассуждение",
   "Reasoning will change from {from} to {to}":
     "Уровень рассуждения изменится с {from} на {to}",
+  "Search threads in the quick palette.": "Найти тред в палитре команд.",
+  "Find threads by meaning in the quick palette.":
+    "Найти тред по смыслу в палитре команд.",
+  "Rename thread": "Переименовать тред",
+  "Rename the focused thread.": "Переименовать активный тред.",
+  "Archive thread": "Архивировать тред",
+  "Archive the focused thread.": "Архивировать активный тред.",
+  "Mark thread read or unread": "Отметить тред прочитанным или непрочитанным",
+  "Mark the focused thread read or unread.":
+    "Отметить активный тред прочитанным или непрочитанным.",
+  "Pin or unpin thread": "Закрепить или открепить тред",
+  "Pin or unpin the focused thread.": "Закрепить или открепить активный тред.",
+  "Previous thread": "Предыдущий тред",
+  "Open the previous visible sidebar thread.":
+    "Открыть предыдущий видимый тред на боковой панели.",
+  "Next thread": "Следующий тред",
+  "Open the next visible sidebar thread.":
+    "Открыть следующий видимый тред на боковой панели.",
+  "Open thread {number}": "Открыть тред {number}",
+  "Open visible sidebar thread {number}.":
+    "Открыть видимый тред номер {number} на боковой панели.",
+  "Open quick palette": "Открыть палитру команд",
+  "Search and run Pult commands from the keyboard.":
+    "Искать и запускать команды Pult с клавиатуры.",
+  "New window": "Новое окно",
+  "Open another Pult desktop window.": "Открыть ещё одно окно приложения Pult.",
+  "Find in window": "Найти в окне",
+  "Search the text shown in the current Pult desktop window.":
+    "Искать по тексту в текущем окне приложения Pult.",
+  "Find in file": "Найти в файле",
+  "Search the open file's contents.": "Искать по содержимому открытого файла.",
+  "Reload window": "Перезагрузить окно",
+  "Reload the current Pult desktop window.":
+    "Перезагрузить текущее окно приложения Pult.",
+  "Force reload window": "Перезагрузить окно без кеша",
+  "Reload the current Pult desktop window, bypassing the cache.":
+    "Перезагрузить текущее окно приложения Pult, не используя кеш.",
+  "Go back in this window's history.": "Перейти назад по истории этого окна.",
+  "Go forward in this window's history.":
+    "Перейти вперёд по истории этого окна.",
+  "Return from Settings, Plugins, Skills, or a plugin page with its own sidebar to the app.":
+    "Вернуться в приложение из настроек, плагинов, навыков или страницы плагина со своей боковой панелью.",
+  "Open settings": "Открыть настройки",
+  "Open Pult settings.": "Открыть настройки Pult.",
+  "Open server settings": "Открыть настройки серверов",
+  "Open settings to add or manage Pult servers.":
+    "Открыть настройки, чтобы добавить серверы Pult или управлять ими.",
+  "Show or hide the app sidebar.":
+    "Показать или скрыть боковую панель приложения.",
+  "Previous panel tab": "Предыдущая вкладка правой панели",
+  "Select the previous visible right-panel tab, wrapping across panel splits.":
+    "Выбрать предыдущую видимую вкладку правой панели. Переход идёт по кругу через все её области.",
+  "Next panel tab": "Следующая вкладка правой панели",
+  "Select the next visible right-panel tab, wrapping across panel splits.":
+    "Выбрать следующую видимую вкладку правой панели. Переход идёт по кругу через все её области.",
+  "Previous New tab item": "Предыдущий пункт новой вкладки",
+  "Focus the previous search, action, or recent item on the selected New tab page.":
+    "Перейти к предыдущему полю поиска, действию или недавнему пункту на выбранной новой вкладке.",
+  "Next New tab item": "Следующий пункт новой вкладки",
+  "Focus the next search, action, or recent item on the selected New tab page.":
+    "Перейти к следующему полю поиска, действию или недавнему пункту на выбранной новой вкладке.",
+  "New panel tab": "Новая вкладка панели",
+  "Open a tab in the secondary panel.": "Открыть вкладку в правой панели.",
+  "Reopen closed panel tab": "Вернуть закрытую вкладку панели",
+  "Reopen the most recently closed secondary panel tab.":
+    "Открыть последнюю закрытую вкладку правой панели.",
+  "Close panel tab": "Закрыть вкладку панели",
+  "Close the active panel tab or terminal.":
+    "Закрыть активную вкладку панели или терминал.",
+  "Toggle panel": "Показать или скрыть правую панель",
+  "Show or hide the secondary panel.": "Открыть или закрыть панель справа.",
+  "Toggle panel full screen": "Развернуть или свернуть правую панель",
+  "Expand the right panel over the conversation, or restore the conversation.":
+    "Развернуть правую панель поверх переписки или вернуть переписку.",
+  "Focus chat pane left": "Перейти к панели чата слева",
+  "Focus the chat pane to the left of the current pane.":
+    "Перейти к панели чата слева от текущей.",
+  "Focus chat pane right": "Перейти к панели чата справа",
+  "Focus the chat pane to the right of the current pane.":
+    "Перейти к панели чата справа от текущей.",
+  "Focus chat pane up": "Перейти к панели чата сверху",
+  "Focus the chat pane above the current pane.":
+    "Перейти к панели чата над текущей.",
+  "Focus chat pane down": "Перейти к панели чата снизу",
+  "Focus the chat pane below the current pane.":
+    "Перейти к панели чата под текущей.",
+  "Focus previous chat pane": "Перейти к предыдущей панели чата",
+  "Focus the previous chat pane in reading order.":
+    "Перейти к предыдущей панели чата по порядку чтения.",
+  "Focus next chat pane": "Перейти к следующей панели чата",
+  "Focus the next chat pane in reading order.":
+    "Перейти к следующей панели чата по порядку чтения.",
+  "Focus chat pane {number}": "Перейти к панели чата {number}",
+  "Focus chat pane {number} in reading order.":
+    "Перейти к панели чата номер {number} по порядку чтения.",
+  "Toggle focused chat pane size": "Развернуть или восстановить панель чата",
+  "Maximize the focused chat pane or restore its split layout.":
+    "Развернуть активную панель чата или вернуть разделённый вид.",
+  "Close focused chat pane": "Закрыть активную панель чата",
+  "Close the focused chat pane when more than one is open.":
+    "Закрыть активную панель чата, если их открыто несколько.",
+  "Open data directory": "Открыть папку данных",
+  "Reveal the Pult data directory in the system file manager.":
+    "Показать папку данных Pult в файловом менеджере системы.",
+  "Turn on plugin safe mode": "Включить безопасный режим плагинов",
+  "Stop every plugin you installed, keeping each plugin's enabled setting. Plugins included with Pult keep running.":
+    "Остановить все установленные тобой плагины и сохранить, какие из них включены. Встроенные плагины Pult продолжат работать.",
+  "Turn off plugin safe mode": "Выключить безопасный режим плагинов",
+  "Restart the plugins that were enabled before safe mode.":
+    "Снова запустить плагины, включённые до безопасного режима.",
+  "Clean up plugin cache": "Очистить кеш плагинов",
+  "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier Pult releases.":
+    "Удалить из кеша версии плагинов, которые не использует ни один установленный плагин, например оставшиеся от прошлых выпусков Pult.",
+  "Quick open file": "Быстро открыть файл",
+  "Search workspace files in a new panel tab.":
+    "Искать файлы рабочей папки в новой вкладке панели.",
+  "Open terminal": "Открыть терминал",
+  "Open a terminal in the secondary panel.":
+    "Открыть терминал в правой панели.",
+  "Find in terminal": "Найти в терминале",
+  "Search the focused terminal scrollback.":
+    "Искать по истории вывода активного терминала.",
+  "Open in preferred app": "Открыть в основном приложении",
+  "Open the workspace in the preferred editor or terminal.":
+    "Открыть рабочую папку в основном редакторе или терминале.",
+  "Focus composer": "Перейти в поле сообщения",
+  "Focus the active composer's input and move the caret to the end.":
+    "Перейти в активное поле сообщения и поставить курсор в конец.",
+  "Toggle model picker": "Открыть или закрыть выбор модели",
+  "Open or close the focused composer's model picker.":
+    "Открыть или закрыть меню моделей в активном поле сообщения.",
+  "Cycle model forward": "Следующая модель",
+  "Select the next model of the composer's provider, wrapping at the end.":
+    "Выбрать следующую модель текущего провайдера. После последней идёт первая.",
+  "Cycle model backward": "Предыдущая модель",
+  "Select the previous model of the composer's provider, wrapping at the beginning.":
+    "Выбрать предыдущую модель текущего провайдера. Перед первой идёт последняя.",
+  "Cycle provider forward": "Следующий провайдер",
+  "Select the next provider for the composer, wrapping at the end.":
+    "Выбрать следующего провайдера для сообщения. После последнего идёт первый.",
+  "Cycle provider backward": "Предыдущий провайдер",
+  "Select the previous provider for the composer, wrapping at the beginning.":
+    "Выбрать предыдущего провайдера для сообщения. Перед первым идёт последний.",
+  "Cycle reasoning effort forward": "Повысить уровень рассуждения",
+  "Select the next higher supported reasoning effort, wrapping after the highest.":
+    "Выбрать следующий поддерживаемый уровень рассуждения. После самого высокого идёт самый низкий.",
+  "Cycle reasoning effort backward": "Понизить уровень рассуждения",
+  "Select the next lower supported reasoning effort, wrapping before the lowest.":
+    "Выбрать предыдущий поддерживаемый уровень рассуждения. Перед самым низким идёт самый высокий.",
+  "Reload page": "Перезагрузить страницу",
+  "Reload the active embedded browser page.":
+    "Перезагрузить активную страницу встроенного браузера.",
+  "Find in page": "Найти на странице",
+  "Open the find bar for the active embedded browser page.":
+    "Открыть поиск по активной странице встроенного браузера.",
+  "Choose answer {number}": "Выбрать ответ {number}",
+  "Choose visible answer {number} when Pult asks a question.":
+    "Выбрать видимый вариант ответа номер {number}, когда Pult задаёт вопрос.",
+  "Submit answers or go to the next question":
+    "Отправить ответы или перейти к следующему вопросу",
+  "Press the question card's Next or Submit button.":
+    "Нажать «Далее» или кнопку отправки на карточке вопроса.",
+  "Previous question": "Предыдущий вопрос",
+  "Show the previous question on a card with several questions.":
+    "Показать предыдущий вопрос на карточке с несколькими вопросами.",
+  "Next question": "Следующий вопрос",
+  "Show the next question without submitting.":
+    "Показать следующий вопрос без отправки ответов.",
+  "Cancel question": "Отменить вопрос",
+  "Press the question card's Cancel button.":
+    "Нажать кнопку отмены на карточке вопроса.",
 };
 
 export type Translate = (text: string) => string;

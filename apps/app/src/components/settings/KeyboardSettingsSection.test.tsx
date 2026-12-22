@@ -178,7 +178,8 @@ vi.mock("@/hooks/mutations/settings-mutations", () => ({
 }));
 
 vi.mock("@pult/shared-ui/button", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@pult/shared-ui/button")>();
+  const actual =
+    await importOriginal<typeof import("@pult/shared-ui/button")>();
   return {
     ...actual,
     Button: (props: ComponentProps<typeof actual.Button>) => {
@@ -534,6 +535,63 @@ describe("KeyboardSettingsSection", () => {
       }
     },
   );
+
+  it("не оставляет английских фраз в русском интерфейсе", () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux");
+    const { container } = render(
+      <LanguageContext.Provider value="ru">
+        <KeyboardSettingsSection />
+      </LanguageContext.Provider>,
+    );
+    const englishLeftovers = () => {
+      const strings = [container.textContent ?? ""];
+      for (const element of container.querySelectorAll("*")) {
+        for (const node of element.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            strings.push(node.textContent ?? "");
+          }
+        }
+        for (const name of ["aria-label", "placeholder", "title"]) {
+          const value = element.getAttribute(name);
+          if (value !== null) strings.push(value);
+        }
+      }
+      return strings
+        .slice(1)
+        .filter((value) =>
+          /[a-z]{2,}/iu.test(
+            value.replace(
+              /\b(Pult|Escape|Enter|Tab|Command|Control|Ctrl|Alt|Shift|Meta|CMD)\b/gu,
+              "",
+            ),
+          ),
+        );
+    };
+    expect(englishLeftovers()).toEqual([]);
+
+    const recorder = screen.getByRole("button", {
+      name: /^Назначить сочетание для команды «Новый тред»/,
+    });
+    fireEvent.click(recorder);
+    expect(englishLeftovers()).toEqual([]);
+    fireEvent.keyDown(recorder, { key: "u" });
+    expect(screen.getByRole("alert").className).toContain(
+      "text-destructive-text",
+    );
+    expect(englishLeftovers()).toEqual([]);
+    fireEvent.keyDown(recorder, { key: "Escape" });
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Поиск сочетаний клавиш" }),
+      { target: { value: "New thread" } },
+    );
+    expect(
+      screen.getByRole("button", {
+        name: /^Назначить сочетание для команды «Новый тред»/,
+      }),
+    ).toBeTruthy();
+    expect(englishLeftovers()).toEqual([]);
+  });
 
   it("restores category and command order when the search is cleared", () => {
     render(<KeyboardSettingsSection />);

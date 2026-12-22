@@ -326,7 +326,7 @@ const ShortcutRecorder = memo(
                 : null}
             </div>
             {error ? (
-              <p className="text-xs text-destructive" role="alert">
+              <p className="text-xs text-destructive-text" role="alert">
                 {t(error)}
               </p>
             ) : null}

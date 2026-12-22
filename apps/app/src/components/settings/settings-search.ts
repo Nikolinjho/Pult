@@ -8,7 +8,11 @@ import type {
   PluginFileOpenerSlot,
   PluginSettingsSectionSlot,
 } from "@/lib/plugin-slots";
-import { APP_COMMAND_GROUPS } from "@/lib/app-command-metadata";
+import {
+  APP_COMMAND_GROUPS,
+  localizeAppCommand,
+} from "@/lib/app-command-metadata";
+import { english, type Translate } from "@/lib/i18n";
 import {
   EXPERIMENT_DEFINITIONS,
   visibleExperimentKeys,
@@ -46,6 +50,10 @@ export interface SettingsSearchSetting {
   anchor?: string | null;
   to?: string;
   keywords: readonly string[];
+  localize?: (t: Translate) => {
+    keywords: readonly string[];
+    title: string;
+  };
   title: string;
   when?: SettingsSearchCondition;
 }
@@ -413,16 +421,26 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["badges", "shortcut hints"],
       },
       ...APP_COMMAND_GROUPS.flatMap((group) =>
-        group.commands.map((command) => ({
-          title: command.label,
-          anchor: command.command,
-          keywords: [
-            group.label,
-            command.command,
-            command.description,
-            ...command.keywords,
-          ],
-        })),
+        group.commands.map((command) => {
+          const original = localizeAppCommand(command, english);
+          return {
+            title: original.label,
+            anchor: command.command,
+            keywords: [
+              group.label,
+              command.command,
+              original.description,
+              ...original.keywords,
+            ],
+            localize: (t: Translate) => {
+              const localized = localizeAppCommand(command, t);
+              return {
+                title: localized.label,
+                keywords: [t(group.label), localized.description],
+              };
+            },
+          };
+        }),
       ),
     ],
   },
@@ -632,7 +650,7 @@ export interface SettingsSearchCatalog {
 }
 
 interface BuildSettingsSearchItemsArgs extends SettingsSearchCatalog {
-  translate?: (text: string) => string;
+  translate?: Translate;
   commands?: readonly Pick<
     PluginCommandPaletteActionSlot,
     "title" | "id" | "pluginId"
@@ -651,7 +669,7 @@ interface BuildSettingsSearchItemsArgs extends SettingsSearchCatalog {
 export function buildSettingsSearchItems(
   args: BuildSettingsSearchItemsArgs,
 ): SettingsSearchItem[] {
-  const t = args.translate ?? ((text: string) => text);
+  const t = args.translate ?? english;
   return [
     ...args.sections.flatMap((section) => {
       const indexed = SETTINGS_SEARCH_INDEX[section.id];
@@ -727,6 +745,7 @@ export function buildSettingsSearchItems(
               return [];
             const anchor =
               setting.anchor === undefined ? setting.title : setting.anchor;
+            const localized = setting.localize?.(t);
             const description =
               anchor === null ? "" : settingDescription(setting.title);
             const target =
@@ -743,6 +762,7 @@ export function buildSettingsSearchItems(
                   setting.title,
                   section.label,
                   ...setting.keywords,
+                  ...(localized?.keywords ?? []),
                   description,
                   t(description),
                   ...(args.optionKeywords?.[section.id]?.[
@@ -750,10 +770,11 @@ export function buildSettingsSearchItems(
                   ] ?? []),
                 ],
                 title:
-                  index < indexed.settings.length ||
+                  localized?.title ??
+                  (index < indexed.settings.length ||
                   (section.id === "projects" && anchor !== null)
                     ? t(setting.title)
-                    : setting.title,
+                    : setting.title),
                 to: setting.to ?? to,
               },
             ];
