@@ -25,6 +25,7 @@ import { bumpThreadEventRewriteGeneration } from "./event-rewrite-generation.js"
 import {
   getHighWaterMarks,
   getContextWindowUsagePruningBoundarySequence,
+  getContextWindowUsagePruningSnapshotSequence,
   pruneContextWindowUsageEventsInTransaction,
   pruneTokenUsageEventsInTransaction,
 } from "./events.js";
@@ -447,6 +448,10 @@ function advanceThreadPruningTransaction(
             policy === "usage" && cursor.step === 1
               ? getContextWindowUsagePruningBoundarySequence(tx, threadId)
               : 0;
+          const snapshotSequence =
+            policy === "usage" && cursor.step === 1
+              ? getContextWindowUsagePruningSnapshotSequence(tx, threadId)
+              : 0;
           let exhausted = false;
           while (
             !exhausted &&
@@ -495,6 +500,7 @@ function advanceThreadPruningTransaction(
                   latestRootSequence: cursor.latestRootSequence,
                   latestContextSequence: cursor.latestContextSequence,
                   boundarySequence,
+                  snapshotSequence,
                 },
               };
               switch (cursor.step) {

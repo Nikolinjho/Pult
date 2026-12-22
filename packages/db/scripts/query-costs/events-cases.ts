@@ -32,6 +32,7 @@ import {
   findTimelineWindowBudgetFloorSequence,
   getActiveStoredTurnId,
   getContextWindowUsagePruningBoundarySequence,
+  getContextWindowUsagePruningSnapshotSequence,
   getHighWaterMarks,
   getLastStoredProviderThreadId,
   getLastStoredTurnRequestEvent,
@@ -419,6 +420,9 @@ function selectPruningWindow(
         : 0,
       latestContextSequence: contextStep ? latestRootSequence : 0,
       latestRootSequence,
+      snapshotSequence: contextStep
+        ? getContextWindowUsagePruningSnapshotSequence(db, fixture.threadId)
+        : 0,
     },
   };
 }
@@ -1615,6 +1619,10 @@ export const EVENTS_COST_CASES: readonly QueryCostCase[] = [
   },
   {
     name: `${EVENTS}#listContextWindowUsageRows`,
+    growsWith: {
+      history:
+        "Without a recorded breakdown, the latest snapshot search reads every context reading of the thread; usage pruning keeps that set small in stored threads",
+    },
     run: (db, fixture) =>
       listContextWindowUsageRows(db, {
         sequenceStart: 0,
@@ -1646,6 +1654,15 @@ export const EVENTS_COST_CASES: readonly QueryCostCase[] = [
     name: `${EVENTS}#getContextWindowUsagePruningBoundarySequence`,
     run: (db, fixture) =>
       getContextWindowUsagePruningBoundarySequence(db, fixture.threadId),
+  },
+  {
+    name: `${EVENTS}#getContextWindowUsagePruningSnapshotSequence`,
+    growsWith: {
+      history:
+        "Without a recorded breakdown, the latest snapshot search reads every context reading of the thread; usage pruning keeps that set small in stored threads",
+    },
+    run: (db, fixture) =>
+      getContextWindowUsagePruningSnapshotSequence(db, fixture.threadId),
   },
   {
     name: `${EVENTS}#pruneContextWindowUsageEventsInTransaction`,

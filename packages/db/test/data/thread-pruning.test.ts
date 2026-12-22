@@ -26,6 +26,7 @@ import {
   getActiveStoredTurnId,
   getLastStoredProviderThreadId,
   getLatestStoredRateLimitsEvent,
+  listContextWindowUsageRows,
 } from "../../src/data/events.js";
 import { advanceLiveEventPruning } from "../../src/data/resolved-item-pruning.js";
 import { getThreadEventRewriteGeneration } from "../../src/data/event-rewrite-generation.js";
@@ -806,6 +807,67 @@ describe("thread pruning", () => {
     }
   });
 
+  it("сохраняет ровно один последний снимок контекста после замеров без снимка", () => {
+    const f = setup();
+    try {
+      const usage = (
+        sequence: number,
+        usedTokens: number | null,
+        snapshot?: { usedTokens: number },
+      ) =>
+        seed(f, sequence, {
+          type: "thread/contextWindowUsage/updated",
+          data: JSON.stringify({
+            contextWindowUsage: {
+              usedTokens,
+              modelContextWindow: usedTokens === null ? null : 1_000_000,
+              estimated: true,
+              ...(snapshot ? { snapshot } : {}),
+            },
+          }),
+        });
+      const snapshotSequences = () =>
+        f.db.$client
+          .prepare(
+            "SELECT sequence FROM events WHERE json_extract(data, '$.contextWindowUsage.snapshot') IS NOT NULL ORDER BY sequence",
+          )
+          .pluck()
+          .all();
+      const readSequences = () =>
+        listContextWindowUsageRows(f.db, {
+          threadId: f.thread.id,
+          sequenceStart: 0,
+        }).map((row) => row.sequence);
+      const newTurn = (start: number) => {
+        seed(f, start, { type: "turn/started", data: "{}" });
+        usage(start + 1, null);
+        usage(start + 2, 553_800);
+        usage(start + 3, 554_000);
+        seed(f, start + 4, { type: "turn/completed", data: "{}" });
+      };
+
+      usage(1, 500_000, { usedTokens: 500_000 });
+      usage(2, 552_761, { usedTokens: 552_761 });
+      newTurn(3);
+      cycle(f, "usage");
+      expect(snapshotSequences()).toEqual([2]);
+      expect(readSequences()).toContain(2);
+
+      newTurn(8);
+      cycle(f, "usage");
+      cycle(f, "usage");
+      expect(snapshotSequences()).toEqual([2]);
+
+      usage(13, 560_000, { usedTokens: 560_000 });
+      newTurn(14);
+      cycle(f, "usage");
+      expect(snapshotSequences()).toEqual([13]);
+      expect(readSequences()).toContain(13);
+    } finally {
+      f.db.$client.close();
+    }
+  });
+
   it("prunes oversized snapshots without parsing their payloads", () => {
     const f = setup();
     try {
@@ -1264,7 +1326,7 @@ describe("thread pruning", () => {
       usage(4, { usedTokens: null, modelContextWindow: null });
       usage(5, { usedTokens: 160000, modelContextWindow: 1000000 });
       cycle(f, "usage");
-      expect(sequences(f)).toEqual([4, 5]);
+      expect(sequences(f)).toEqual([1, 4, 5]);
     } finally {
       f.db.$client.close();
     }

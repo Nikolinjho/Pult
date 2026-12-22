@@ -1576,6 +1576,7 @@ interface PruningWindow {
     latestRootSequence: number;
     latestContextSequence: number;
     boundarySequence: number;
+    snapshotSequence: number;
   };
   afterSequence: number;
   throughSequence: number;
@@ -5358,7 +5359,7 @@ function pruneUsageSnapshots(
     WHERE id IN (${pruningCandidates(args)}) AND thread_id = ${args.threadId}
       AND type = ${args.eventType}
       AND ${isBeforeLatestThreadEvent(args.threadId)}
-      AND sequence NOT IN (${keepers.latestRootSequence}, ${keepers.latestContextSequence}, ${keepers.boundarySequence})`)
+      AND sequence NOT IN (${keepers.latestRootSequence}, ${keepers.latestContextSequence}, ${keepers.boundarySequence}, ${keepers.snapshotSequence})`)
     .changes;
 }
 
@@ -5369,6 +5370,18 @@ export function getContextWindowUsagePruningBoundarySequence(
   return (
     getLatestContextWindowBoundary(db, { threadId, sequenceStart: 0 })
       ?.sequence ?? 0
+  );
+}
+
+export function getContextWindowUsagePruningSnapshotSequence(
+  db: DbQueryConnection,
+  threadId: string,
+): number {
+  return (
+    prepareCachedQuery(db, prepareLatestContextSnapshotRow).get({
+      sequenceStart: 0,
+      threadId,
+    })?.sequence ?? 0
   );
 }
 
