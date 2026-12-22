@@ -345,6 +345,7 @@ export const gitGuardRequestSchema = z
       .array(z.string().min(1))
       .min(1)
       .max(GIT_GUARD_WORKTREE_PATH_LIMIT),
+    temporary: z.boolean().default(false),
   })
   .strict();
 export type GitGuardRequest = z.infer<typeof gitGuardRequestSchema>;

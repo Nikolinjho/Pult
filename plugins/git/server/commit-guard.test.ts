@@ -106,6 +106,28 @@ describe("commitGuard", () => {
     );
   });
 
+  it("пропускает команду во временном репозитории без проекта", async () => {
+    const fake = setup(null);
+    await expect(
+      fake.harness.callRpc("commitGuard", { ...request, temporary: true }),
+    ).resolves.toEqual({ decision: "allow" });
+    expect(fake.harness.pendingInteractions).toHaveLength(0);
+  });
+
+  it.each([
+    ["репозиторий принадлежит проекту", alphaOwner("ask"), true],
+    ["репозиторий не временный", null, false],
+  ])("показывает карточку, если %s", async (_label, owner, temporary) => {
+    const fake = setup(owner);
+    const decision = fake.harness.callRpc("commitGuard", {
+      ...request,
+      temporary,
+    });
+    const pending = await waitForInteraction(fake);
+    fake.harness.submitInteraction(pending.id, { choice: "allow" });
+    await expect(decision).resolves.toEqual({ decision: "allow" });
+  });
+
   it.each([
     ["branch", { decision: "branch", branchName: "fix/round-totals-once" }],
     ["allow", { decision: "allow" }],

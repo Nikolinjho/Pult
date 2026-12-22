@@ -8,6 +8,7 @@ const ACTIVE = Symbol.for("@pult/vitest-tmpdir-sandbox");
 interface Sandbox {
   root: string;
   previous: string | undefined;
+  previousThreadId: string | undefined;
   references: number;
 }
 
@@ -21,10 +22,12 @@ export default function setup(): () => Promise<void> {
     sandbox = {
       root: mkdtempSync(join(tmpdir(), "pult-vt-")),
       previous,
+      previousThreadId: process.env.PULT_THREAD_ID,
       references: 0,
     };
     holder[ACTIVE] = sandbox;
     process.env.TMPDIR = sandbox.root;
+    delete process.env.PULT_THREAD_ID;
   }
   sandbox.references += 1;
   return async () => {
@@ -35,6 +38,9 @@ export default function setup(): () => Promise<void> {
     delete holder[ACTIVE];
     if (active.previous === undefined) delete process.env.TMPDIR;
     else process.env.TMPDIR = active.previous;
+    if (active.previousThreadId !== undefined) {
+      process.env.PULT_THREAD_ID = active.previousThreadId;
+    }
     await killProcessesReferencingPath(active.root);
     rmSync(active.root, {
       recursive: true,

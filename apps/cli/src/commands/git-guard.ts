@@ -1,6 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Command } from "commander";
 import { PultHttpError } from "@pult/sdk";
 import {
@@ -28,6 +30,7 @@ export interface GitGuardDeps {
   runGit(args: string[], cwd: string): Promise<number>;
   readGit(args: string[], cwd: string): string | null;
   realPath(target: string): string | null;
+  temporaryDirectories: readonly string[];
   stderr(message: string): void;
 }
 
@@ -61,6 +64,80 @@ function repositoryWorktreePaths(
   }
   if (paths.size === 0) return null;
   return [...paths].slice(0, GIT_GUARD_WORKTREE_PATH_LIMIT);
+}
+
+function isInside(root: string, target: string): boolean {
+  const relative = path.relative(root, target);
+  return (
+    relative.length > 0 &&
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
+
+function localRemotePath(url: string, cwd: string): string | null {
+  if (url.startsWith("file://")) {
+    try {
+      return fileURLToPath(url);
+    } catch {
+      return null;
+    }
+  }
+  if (/^[^/]*:/.test(url)) return null;
+  return path.resolve(cwd, url);
+}
+
+function pushTargetPaths(
+  deps: GitGuardDeps,
+  cwd: string,
+  remote: string | null,
+  currentBranch: string | null,
+): string[] | null {
+  const configured =
+    currentBranch === null
+      ? null
+      : (deps.readGit(
+          ["config", "--get", `branch.${currentBranch}.pushRemote`],
+          cwd,
+        ) ??
+        deps.readGit(["config", "--get", "remote.pushDefault"], cwd) ??
+        deps.readGit(["config", "--get", `branch.${currentBranch}.remote`], cwd));
+  const name = remote ?? configured ?? "origin";
+  const urls =
+    deps.readGit(["remote", "get-url", "--push", "--all", name], cwd) ?? name;
+  const targets: string[] = [];
+  for (const url of urls.split("\n")) {
+    const target = localRemotePath(url, cwd);
+    if (target === null) return null;
+    targets.push(deps.realPath(target) ?? target);
+  }
+  return targets;
+}
+
+function isTemporaryRepository(
+  deps: GitGuardDeps,
+  args: {
+    cwd: string;
+    currentBranch: string | null;
+    invocation: GitGuardInvocation;
+    worktreePaths: readonly string[];
+  },
+): boolean {
+  const roots = deps.temporaryDirectories
+    .flatMap((directory) => [directory, deps.realPath(directory) ?? directory])
+    .filter((directory) => directory !== path.parse(directory).root);
+  const isTemporary = (target: string) =>
+    roots.some((root) => isInside(root, target));
+  if (!args.worktreePaths.every(isTemporary)) return false;
+  if (args.invocation.push === null) return true;
+  const targets = pushTargetPaths(
+    deps,
+    args.cwd,
+    args.invocation.push.remote,
+    args.currentBranch,
+  );
+  return targets !== null && targets.every(isTemporary);
 }
 
 function stripRemote(ref: string | null): string | null {
@@ -165,6 +242,12 @@ export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
       defaultBranch,
       subject: subject === null ? null : subject.slice(0, 4096),
       worktreePaths,
+      temporary: isTemporaryRepository(deps, {
+        cwd,
+        currentBranch,
+        invocation,
+        worktreePaths,
+      }),
     });
   } catch (error) {
     if (isGitGuardOutage(error)) {
@@ -266,6 +349,7 @@ export function registerGitGuardCommand(
             return null;
           }
         },
+        temporaryDirectories: [tmpdir(), "/tmp"],
         stderr: (message) => process.stderr.write(`${message}\n`),
       });
       passThroughExitCode(code);

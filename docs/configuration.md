@@ -131,7 +131,11 @@ on the thread's machine sits at one of them
 (`POST /api/v1/project-repositories/resolve`,
 `sdk.projects.git.resolveRepository`). That project's settings apply. A
 repository no project uses, or a thread without an environment, gets the
-default `ask` with the repository's own default branch. When the server or the
+default `ask` with the repository's own default branch. The exception is a
+throwaway repository: when no project uses it and all its worktrees are inside
+the machine's temporary directory (`TMPDIR` or `/tmp`), git runs without a
+card, so test fixtures do not ask. A push from such a repository still asks
+unless its remote is also a local path in the temporary directory. When the server or the
 Git plugin is unreachable, git runs as requested and the guard prints one line
 saying so; any other server error stops the command and runs nothing.
 

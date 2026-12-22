@@ -49,6 +49,7 @@ function guard(
   argv: string[],
   decision: GitGuardDecision | Error,
   realPath: (target: string) => string | null = () => null,
+  temporaryDirectories: string[] = [],
 ) {
   const requests: GitGuardRequest[] = [];
   const messages: string[] = [];
@@ -69,6 +70,7 @@ function guard(
       return result.status === 0 && output.length > 0 ? output : null;
     },
     realPath,
+    temporaryDirectories,
     stderr: (message) => messages.push(message),
   });
   return { run, requests, messages };
@@ -263,6 +265,74 @@ describe("runGitGuard", () => {
         worktreePaths: [checkout],
       }),
     ]);
+  });
+
+  async function temporaryFlag(
+    checkout: string,
+    argv: string[],
+    temporaryDirectories: string[],
+  ) {
+    const { run, requests } = guard(
+      checkout,
+      argv,
+      { decision: "cancel", reason: "stop" },
+      undefined,
+      temporaryDirectories,
+    );
+    await expect(run).resolves.toBe(1);
+    return requests[0]?.temporary;
+  }
+
+  it("помечает временным репозиторий внутри временного каталога", async () => {
+    const { root, checkout } = await setupRepo();
+    const commit = ["commit", "-q", "-m", "x"];
+    await expect(temporaryFlag(checkout, commit, [root])).resolves.toBe(true);
+    await expect(
+      temporaryFlag(checkout, commit, [path.join(root, "check")]),
+    ).resolves.toBe(false);
+    await expect(temporaryFlag(checkout, commit, ["/"])).resolves.toBe(false);
+  });
+
+  it("не считает временным ворктри, если основной репозиторий вне временного каталога", async () => {
+    const { root, checkout } = await setupRepo();
+    git(checkout, ["commit", "-q", "-m", "base"]);
+    git(checkout, ["switch", "-q", "-c", "feat/cart"]);
+    const scratch = path.join(root, "scratch");
+    const linked = path.join(scratch, "linked");
+    git(checkout, ["worktree", "add", "-q", linked, "main"]);
+    await expect(
+      temporaryFlag(linked, ["commit", "--allow-empty", "-m", "x"], [scratch]),
+    ).resolves.toBe(false);
+  });
+
+  it.each([
+    ["локальный временный", null, true],
+    ["HTTPS", "https://git.example.com/shop/storefront.git", false],
+    ["SSH", "git@git.example.com:shop/storefront.git", false],
+    ["локальный вне временного каталога", "/work/storefront", false],
+  ])("при push учитывает адрес: %s", async (_label, url, expected) => {
+    const { root, checkout } = await setupRepo();
+    if (url !== null) git(checkout, ["remote", "set-url", "origin", url]);
+    await expect(
+      temporaryFlag(checkout, ["push", "origin", "main"], [root]),
+    ).resolves.toBe(expected);
+    await expect(temporaryFlag(checkout, ["push"], [root])).resolves.toBe(
+      expected,
+    );
+  });
+
+  it("проверяет адрес, указанный прямо в команде push", async () => {
+    const { root, upstream, checkout } = await setupRepo();
+    await expect(
+      temporaryFlag(checkout, ["push", upstream, "main"], [root]),
+    ).resolves.toBe(true);
+    await expect(
+      temporaryFlag(
+        checkout,
+        ["push", "https://git.example.com/shop/storefront.git", "main"],
+        [root],
+      ),
+    ).resolves.toBe(false);
   });
 
   it("добавляет реальные пути к путям из git", async () => {

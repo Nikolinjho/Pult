@@ -76,6 +76,7 @@ export function createCommitGuard(pult: PultPluginApi) {
       signal,
     );
     if (settings.defaultBranchCommits === "allow") return { decision: "allow" };
+    if (projectName === null && request.temporary) return { decision: "allow" };
     const branchName = suggestGuardBranchName({
       pattern: settings.branchNamePattern,
       subject: request.subject,

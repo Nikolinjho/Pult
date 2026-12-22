@@ -229,7 +229,7 @@ export const gitRpcContract = defineRpcContract({
   },
   commitGuard: {
     experimental_description:
-      "Decide whether an agent's commit, merge or push that targets a repository's default branch may run. The project whose checkout or environment on the thread's machine is one of worktreePaths supplies the Commits to the default branch setting; a repository no project uses gets Ask. Ask shows a card in the calling thread. The pult git guard on agent PATH calls this before running git.",
+      "Decide whether an agent's commit, merge or push that targets a repository's default branch may run. The project whose checkout or environment on the thread's machine is one of worktreePaths supplies the Commits to the default branch setting; a repository no project uses gets Ask, unless the guard marks it temporary, in which case the command runs. Ask shows a card in the calling thread. The pult git guard on agent PATH calls this before running git.",
     input: gitGuardRequestSchema,
     output: gitGuardDecisionSchema,
   },
