@@ -11,10 +11,33 @@
 - Match verification to the change. Once relevant checks pass, broaden or repeat them only for new changes, failures, or unresolved concerns.
 - For every Pult bug fix or feature, show the user a mockup of the changed behavior before marking the work complete. Use an interactive preview when the change affects interaction.
 - Read the linked guidance when its topic applies to the task.
-- Before you design a feature or a change that users can see, read [docs/ui-references.md](docs/ui-references.md) in full. Follow its selection steps. This rule applies to every such task, including small changes and delegated work.
-  1. In the final report, name each example that you opened. State what you used, what you rejected, and why.
-  2. If no example matches the task, or a page does not open, state this in the final report.
-  3. When you delegate the work, include this rule and the document path in the assignment.
+
+## Interface References
+
+Pult keeps a catalog of interface libraries in [docs/ui-references.md](docs/ui-references.md). The examples include interfaces for AI products. They show how other products solve the tasks that Pult has. Use the examples as a source of ideas. Pult does not install these libraries as dependencies.
+
+Apply this section to each feature and each change that users can see. This includes small changes and delegated work. It does not include internal changes without a visible effect.
+
+1. Before you design, read the catalog in full. The catalog links the example pages and describes a useful result for each task.
+2. Choose the libraries that match the task.
+   - Permission requests, thread handoff, and agent timelines: affectUI.
+   - Onboarding, release history, and comparison of two images: HorizonX.
+   - Voice recording and waiting states: Libraries.dev.
+   - Context usage, image comparison, and copy actions: Bencho.
+   - Lists, filters, notifications, limits, and tables: BoardUI.
+   - Attachments, message navigation, and mobile screens: beUI.
+   - Transitions between states: Transitions.dev.
+   - Command search, shortcuts, and keyboard navigation: Arc UI.
+   - Agent questions, tool call timing, and sounds: Kobra.
+   - Charts and diagnostics: Evil Charts.
+   - Sliders, tabs, and confirmation gestures: Liquid Glass UI.
+3. Open the matching example pages. Do not describe an example from memory or from its name.
+4. Compare each example with the current behavior of Pult. Compare the visible elements, the actions, and the result of each action. Then compare the empty, loading, error, and disabled states. Include keyboard use and narrow screens.
+5. Choose only the parts that help the user complete the task. Build them with the components and design tokens of Pult. Before you copy code, check the license of that component.
+6. Show the chosen parts in the mockup.
+7. In the final report, list each example that you opened. For each example, state what you used, what you rejected, and why.
+8. If no example matches, or a page does not open, state this in the final report.
+9. When you delegate the work, copy this section into the assignment and name the matching libraries. If the delegated report has no list of examples, return the work.
 
 ## Code And Contracts
 
