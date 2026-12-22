@@ -85,13 +85,30 @@ describe("context snapshot projection", () => {
       snapshot,
     });
   });
-  it("drops older details even when a newer aggregate has the same totals", () => {
+  it("оставляет последний снимок сессии, когда новый расход пришёл без него", () => {
     expect(
       extractThreadContextWindowUsage([
-        event(2, { usedTokens: 100, modelContextWindow: null }),
         first,
+        event(2, { usedTokens: 200, modelContextWindow: 1_000 }),
       ]),
-    ).toEqual({ usedTokens: 100, modelContextWindow: 1_000, estimated: true });
+    ).toEqual({
+      usedTokens: 200,
+      modelContextWindow: 1_000,
+      estimated: true,
+      snapshot,
+    });
+  });
+  it("не переносит снимок в другую сессию провайдера", () => {
+    const other = event(2, { usedTokens: 200, modelContextWindow: 1_000 });
+    expect(
+      extractThreadContextWindowUsage([
+        first,
+        {
+          ...other,
+          event: { ...other.event, providerThreadId: "session-2" },
+        } as ThreadEventWithMeta,
+      ]),
+    ).not.toHaveProperty("snapshot");
   });
   it("invalidates prior usage on reset and restores only the new measurement", () => {
     const reset = event(2, { usedTokens: null, modelContextWindow: null });
@@ -103,13 +120,6 @@ describe("context snapshot projection", () => {
         event(3, { usedTokens: 200, modelContextWindow: 1_000 }),
       ]),
     ).toEqual({ usedTokens: 200, modelContextWindow: 1_000, estimated: true });
-  });
-  it("does not attach a snapshot to mismatched aggregate metrics", () => {
-    expect(
-      extractThreadContextWindowUsage([
-        event(2, { usedTokens: 200, modelContextWindow: 1_000, snapshot }),
-      ]),
-    ).not.toHaveProperty("snapshot");
   });
 });
 
@@ -141,6 +151,7 @@ describe("auto-compact display window", () => {
         usedTokens,
         modelContextWindow: 256_000,
         estimated: true,
+        snapshot: compactSnapshot,
       });
     }
     const nextSnapshot = {
@@ -199,6 +210,9 @@ describe("auto-compact display window", () => {
         usedTokens: 160_000,
         modelContextWindow: 1_000_000,
         estimated: true,
+        ...(boundary === "disabled"
+          ? { snapshot: expect.objectContaining({ usedTokens: 140_000 }) }
+          : {}),
       });
     },
   );

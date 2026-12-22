@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContextSnapshot } from "@pult/domain";
 import type { ThreadContextWindowUsage } from "@pult/server-contract";
 import { LanguageContext } from "@/lib/i18n";
@@ -16,7 +17,10 @@ import {
   ThreadContextWindowIndicator,
 } from "./ThreadContextWindowIndicator";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const snapshot: ContextSnapshot = {
   capturedAt: "2026-09-11T12:00:00.000Z",
@@ -222,11 +226,7 @@ describe("Индикатор контекста", () => {
   it("удаляет порог и категории при обновлении без снимка или с чужими итогами", () => {
     const view = render(<ThreadContextWindowCard usage={usage} />);
     fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    for (const update of [
-      { snapshot: undefined },
-      { usedTokens: 81_000 },
-      { modelContextWindow: 300_000 },
-    ]) {
+    for (const update of [{ snapshot: undefined }]) {
       view.rerender(
         <ThreadContextWindowCard usage={{ ...usage, ...update }} />,
       );
@@ -309,5 +309,144 @@ describe("Индикатор контекста", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
     fireEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(dimmed()).toEqual([]);
+  });
+});
+
+const ring = () =>
+  screen.getByRole("button", { name: "Context window 31% used" });
+const card = () => screen.queryByRole("dialog");
+const composition = () => screen.queryByRole("group", { name: "In context" });
+const settle = () =>
+  act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+const hover = (element: Element) => fireEvent.pointerEnter(element);
+const unhover = (element: Element) => fireEvent.pointerLeave(element);
+const click = (element: HTMLElement) => fireEvent.click(element, { detail: 1 });
+const pressKey = (element: HTMLElement) => {
+  act(() => element.focus());
+  fireEvent.click(element, { detail: 0 });
+};
+
+describe("Закрепление карточки контекста", () => {
+  it("нажатие после наведения закрепляет карточку, раскрывает состав и переживает уход указателя", async () => {
+    render(<ThreadContextWindowIndicator usage={usage} />);
+    hover(ring());
+    await settle();
+    expect(card()).toBeTruthy();
+    expect(composition()).toBeNull();
+    click(ring());
+    expect(composition()).toBeTruthy();
+    unhover(ring());
+    await settle();
+    expect(card()).toBeTruthy();
+    expect(composition()).toBeTruthy();
+    click(ring());
+    await settle();
+    expect(card()).toBeNull();
+  });
+
+  it("без нажатия карточка закрывается после ухода указателя", async () => {
+    render(<ThreadContextWindowIndicator usage={usage} />);
+    hover(ring());
+    await settle();
+    unhover(ring());
+    await settle();
+    expect(card()).toBeNull();
+  });
+
+  it("нажатие с клавиатуры переводит фокус в карточку, а Escape возвращает его на кружок", async () => {
+    render(<ThreadContextWindowIndicator usage={usage} />);
+    expect(ring().tagName).toBe("BUTTON");
+    pressKey(ring());
+    await settle();
+    expect(composition()).toBeTruthy();
+    expect(card()!.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(ring());
+  });
+
+  it("нажатие снаружи закрывает закреплённую карточку, а следующее наведение снова краткое", async () => {
+    render(
+      <>
+        <button type="button">outside</button>
+        <ThreadContextWindowIndicator usage={usage} />
+      </>,
+    );
+    click(ring());
+    await settle();
+    const outside = screen.getByRole("button", { name: "outside" });
+    fireEvent.pointerDown(outside);
+    fireEvent.click(outside);
+    await settle();
+    expect(card()).toBeNull();
+    hover(ring());
+    await settle();
+    expect(card()).toBeTruthy();
+    expect(composition()).toBeNull();
+  });
+
+  it("одно касание открывает карточку с раскрытым составом", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: query === "(pointer: coarse)",
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    render(<ThreadContextWindowIndicator usage={usage} />);
+    fireEvent.pointerEnter(ring(), { pointerType: "touch" });
+    act(() => ring().focus());
+    click(ring());
+    await settle();
+    expect(composition()).toBeTruthy();
+  });
+
+  it.each([
+    ["без снимка", undefined],
+    ["с пустыми категориями", { ...snapshot, categories: [] }],
+  ])(
+    "сообщает после нажатия, что провайдер не передаёт состав (%s)",
+    async (_, next) => {
+      render(
+        <ThreadContextWindowIndicator usage={{ ...usage, snapshot: next }} />,
+      );
+      const message = "The provider does not report the context breakdown.";
+      hover(ring());
+      await settle();
+      expect(screen.queryByText(message)).toBeNull();
+      click(ring());
+      expect(screen.getByText(message)).toBeTruthy();
+      expect(card()!.textContent).toContain("80k");
+    },
+  );
+});
+
+describe("Устаревший снимок", () => {
+  const stale: ThreadContextWindowUsage = {
+    ...usage,
+    usedTokens: 90_000,
+    modelContextWindow: 300_000,
+  };
+
+  it("показывает состав с временем измерения и долями от окна снимка без порога", () => {
+    render(<ThreadContextWindowCard usage={stale} pinned />);
+    expect(screen.getByText("30% used")).toBeTruthy();
+    expect(screen.getByText("90k")).toBeTruthy();
+    expect(screen.getByText("20.4%")).toBeTruthy();
+    expect(
+      screen.getByText(/^Breakdown measured .*Shares of 258k\.$/),
+    ).toBeTruthy();
+    expect(marker()).toBeNull();
+    expect(screen.queryByText(/auto-compaction/)).toBeNull();
+  });
+
+  it("не подписывает точный снимок временем измерения", () => {
+    render(<ThreadContextWindowCard usage={usage} pinned />);
+    expect(screen.queryByText(/Breakdown measured/)).toBeNull();
   });
 });

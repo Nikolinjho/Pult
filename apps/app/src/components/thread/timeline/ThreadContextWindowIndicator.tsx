@@ -1,4 +1,10 @@
-import { useId, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { useLanguage, useTranslate } from "@/lib/i18n";
 import {
   getAutoCompactEstimate,
@@ -28,6 +34,7 @@ import {
 interface ThreadContextWindowCardProps {
   usage: ThreadContextWindowUsage;
   className?: string;
+  pinned?: boolean;
 }
 
 interface ThreadContextWindowIndicatorProps {
@@ -39,13 +46,22 @@ const CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS = 60;
 export function ThreadContextWindowCard({
   usage,
   className,
+  pinned = false,
 }: ThreadContextWindowCardProps) {
   const language = useLanguage();
   const t = useTranslate();
-  const snapshot = getCurrentContextSnapshot(usage);
-  const details = snapshot?.categories.length ? snapshot : undefined;
-  const estimate = getAutoCompactEstimate(snapshot);
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const currentSnapshot = getCurrentContextSnapshot(usage);
+  const details = usage.snapshot?.categories.length
+    ? usage.snapshot
+    : undefined;
+  const stale = !!details && !currentSnapshot;
+  const estimate = getAutoCompactEstimate(currentSnapshot);
+  const [detailsExpanded, setDetailsExpanded] = useState(pinned);
+  const [wasPinned, setWasPinned] = useState(pinned);
+  if (pinned !== wasPinned) {
+    setWasPinned(pinned);
+    if (pinned) setDetailsExpanded(true);
+  }
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const findCategory = (id: string | null) =>
@@ -144,7 +160,7 @@ export function ThreadContextWindowCard({
             {details ? (
               <ThreadContextWindowSegments
                 details={details}
-                modelContextWindow={usage.modelContextWindow}
+                modelContextWindow={details.contextWindowTokens}
                 visible={expanded}
                 highlight={highlight}
               />
@@ -198,13 +214,33 @@ export function ThreadContextWindowCard({
       {details ? (
         <div className="-mx-2 max-md:pointer-coarse:-mx-4">
           <ContextWindowReveal id={detailsId} open={detailsExpanded}>
+            {stale ? (
+              <p className="mt-2 px-2 text-xs text-muted-foreground max-md:pointer-coarse:px-4">
+                {t("Breakdown measured {time}. Shares of {window}.")
+                  .replace(
+                    "{time}",
+                    new Date(details.capturedAt).toLocaleString(language, {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }),
+                  )
+                  .replace("{window}", count(details.contextWindowTokens))}
+              </p>
+            ) : null}
             <ThreadContextWindowDetails
               details={details}
-              capacity={usage.modelContextWindow}
+              capacity={details.contextWindowTokens}
               highlight={highlight}
             />
           </ContextWindowReveal>
         </div>
+      ) : null}
+      {pinned && !details ? (
+        <p className="mt-2 border-t border-border-hairline pt-2 text-xs text-muted-foreground">
+          {t("The provider does not report the context breakdown.")}
+        </p>
       ) : null}
       {estimate ? (
         <p className="mt-2 border-t border-border-hairline pt-2 text-xs text-muted-foreground">
@@ -249,7 +285,11 @@ export function ThreadContextWindowIndicator({
   defaultOpen,
 }: ThreadContextWindowIndicatorProps) {
   const t = useTranslate();
-  const hasDetails = !!getCurrentContextSnapshot(usage)?.categories.length;
+  const hasDetails = !!usage.snapshot?.categories.length;
+  const [pinned, setPinned] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const focusContentRef = useRef(false);
   const {
     open: hoverOpen,
     triggerHoverProps,
@@ -257,9 +297,29 @@ export function ThreadContextWindowIndicator({
     handleOpenChange,
   } = useHoverPopover({
     closeDelayMs: hasDetails ? 200 : CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS,
-    hoverableContent: hasDetails,
+    hoverableContent: hasDetails || pinned,
   });
-  const open = defaultOpen || hoverOpen;
+  const open = defaultOpen || pinned || hoverOpen;
+
+  const setCardOpen = (nextOpen: boolean) => {
+    if (!nextOpen) setPinned(false);
+    handleOpenChange(nextOpen);
+  };
+
+  const togglePinned = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    focusContentRef.current = event.detail === 0;
+    setPinned(!pinned);
+    handleOpenChange(!pinned);
+  };
+
+  useEffect(() => {
+    if (!pinned || !focusContentRef.current) return;
+    const frame = window.requestAnimationFrame(() =>
+      contentRef.current?.focus(),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [pinned]);
 
   const usedPercent = calculateContextWindowUsagePercent(usage);
   const visualPercent = Math.min(Math.max(usedPercent, 0), 100);
@@ -280,8 +340,8 @@ export function ThreadContextWindowIndicator({
   );
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
+    <Popover open={open} onOpenChange={setCardOpen}>
+      <PopoverTrigger ref={triggerRef} onClick={togglePinned} asChild>
         <button
           type="button"
           {...triggerHoverProps}
@@ -330,6 +390,10 @@ export function ThreadContextWindowIndicator({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        ref={contentRef}
+        onEscapeKeyDown={() => {
+          if (pinned) triggerRef.current?.focus();
+        }}
         side="top"
         align="end"
         sideOffset={8}
@@ -339,6 +403,7 @@ export function ThreadContextWindowIndicator({
       >
         <ThreadContextWindowCard
           usage={usage}
+          pinned={pinned}
           className="max-md:w-full max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:pt-2 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:shadow-none"
         />
       </PopoverContent>

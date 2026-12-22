@@ -53,13 +53,63 @@ describe("pult thread context", () => {
       "Until auto-compaction: ≈ 750 tokens (threshold: 850)",
     );
     expect(collectLogLines(vi.mocked(console.log))).toContain(
-      "Custom category: 100",
+      "Custom category: 100 (10.0%)",
     );
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "  project.md: 100",
     );
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "Future tools (deferred): 500",
+    );
+  });
+
+  it("подписывает устаревший состав и считает доли от окна снимка", async () => {
+    stubServerApi({
+      "v1.threads.:id.context.$get": vi.fn(async () => ({
+        usage: {
+          usedTokens: 300,
+          modelContextWindow: 2_000,
+          estimated: true,
+          snapshot: {
+            capturedAt: "2026-09-11T12:00:00.000Z",
+            usedTokens: 100,
+            contextWindowTokens: 1_000,
+            autoCompactAtTokens: 850,
+            categories: [
+              {
+                id: "custom",
+                label: "Custom category",
+                kind: "used",
+                tokens: 100,
+                entries: [],
+              },
+            ],
+          },
+        },
+      })),
+    });
+    await runCommand(["thread", "context", "thread-1"], register);
+    const lines = collectLogLines(vi.mocked(console.log));
+    expect(lines).toContain(
+      "Breakdown is older than the current usage. Shares of 1,000 tokens.",
+    );
+    expect(lines).toContain("Custom category: 100 (10.0%)");
+    expect(lines.join("\n")).not.toContain("auto-compaction");
+  });
+
+  it("сообщает, что провайдер не передаёт состав", async () => {
+    stubServerApi({
+      "v1.threads.:id.context.$get": vi.fn(async () => ({
+        usage: {
+          usedTokens: 100,
+          modelContextWindow: 1_000,
+          estimated: false,
+        },
+      })),
+    });
+    await runCommand(["thread", "context", "thread-1"], register);
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "The provider does not report the context breakdown.",
     );
   });
 

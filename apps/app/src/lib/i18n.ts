@@ -194,6 +194,10 @@ const russian: Readonly<Record<string, string>> = {
   "Until auto-compaction ≈ {count}": "До автосжатия ≈ {count}",
   "Threshold {count}": "Порог {count}",
   "Estimate at the last measurement": "Оценка на момент последнего замера",
+  "Breakdown measured {time}. Shares of {window}.":
+    "Состав измерен {time}. Доли считаются от окна {window}.",
+  "The provider does not report the context breakdown.":
+    "Провайдер не передаёт состав контекста.",
   Tokens: "Токены",
   "Session cost": "Стоимость сеанса",
   "In context": "В контексте",

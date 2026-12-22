@@ -44,18 +44,35 @@ export function registerContextCommand(
               `Session cost: ${usage.cost.amount} ${usage.cost.currency}`,
             );
           }
-          const snapshot = getCurrentContextSnapshot(usage);
+          const { snapshot } = usage;
+          if (!snapshot?.categories.length) {
+            console.log("The provider does not report the context breakdown.");
+          }
           if (!snapshot) return;
-          const estimate = getAutoCompactEstimate(snapshot);
+          const current = getCurrentContextSnapshot(usage);
+          const estimate = getAutoCompactEstimate(current);
           if (estimate) {
             console.log(
               `Until auto-compaction: ≈ ${count(estimate.remainingTokens)} tokens (threshold: ${count(estimate.thresholdTokens)})`,
             );
           }
           console.log(`Captured: ${snapshot.capturedAt}`);
+          if (!current) {
+            console.log(
+              `Breakdown is older than the current usage. Shares of ${count(snapshot.contextWindowTokens)} tokens.`,
+            );
+          }
+          const share = (tokens: number) =>
+            `${((tokens / snapshot.contextWindowTokens) * 100).toFixed(1)}%`;
           for (const category of snapshot.categories) {
             const kind = category.kind === "used" ? "" : ` (${category.kind})`;
-            console.log(`${category.label}${kind}: ${count(category.tokens)}`);
+            const percent =
+              category.kind === "deferred"
+                ? ""
+                : ` (${share(category.tokens)})`;
+            console.log(
+              `${category.label}${kind}: ${count(category.tokens)}${percent}`,
+            );
             for (const entry of category.entries)
               console.log(`  ${entry.label}: ${count(entry.tokens)}`);
           }

@@ -187,6 +187,43 @@ const claudeSnapshot: ContextSnapshot = {
   ],
 };
 
+const exactUsage: ThreadContextWindowUsage = {
+  usedTokens: claudeSnapshot.usedTokens,
+  modelContextWindow: claudeSnapshot.contextWindowTokens,
+  estimated: claudeSnapshot.estimated,
+  snapshot: claudeSnapshot,
+};
+
+const staleUsage: ThreadContextWindowUsage = {
+  ...exactUsage,
+  usedTokens: 104_000,
+  estimated: true,
+};
+
+function SnapshotRow({
+  label,
+  hint,
+  usage: u,
+}: {
+  label: string;
+  hint: string;
+  usage: ThreadContextWindowUsage;
+}) {
+  return (
+    <StoryRow
+      label={label}
+      hint={hint}
+      className="max-md:grid-cols-1 max-md:gap-y-3"
+    >
+      <ThreadContextWindowCard
+        usage={u}
+        pinned
+        className="max-w-full max-md:w-80"
+      />
+    </StoryRow>
+  );
+}
+
 const indicatorVariants = [
   { label: "Low", percent: "18%", usage: low },
   { label: "Moderate", percent: "55%", usage: moderate },
@@ -227,16 +264,26 @@ export function Overview() {
       >
         <div className="flex h-[42rem] w-full items-end justify-end overflow-hidden rounded-lg border border-border-hairline bg-surface-recessed p-3">
           <ThreadContextWindowCard
-            usage={{
-              usedTokens: claudeSnapshot.usedTokens,
-              modelContextWindow: claudeSnapshot.contextWindowTokens,
-              estimated: claudeSnapshot.estimated,
-              snapshot: claudeSnapshot,
-            }}
+            usage={exactUsage}
             className="max-w-full max-md:w-80"
           />
         </div>
       </StoryRow>
+      <SnapshotRow
+        label="Pinned — exact snapshot"
+        hint="Ring click opens the breakdown"
+        usage={exactUsage}
+      />
+      <SnapshotRow
+        label="Pinned — stale snapshot"
+        hint="Totals moved on after the measurement"
+        usage={staleUsage}
+      />
+      <SnapshotRow
+        label="Pinned — no categories"
+        hint="Provider reports totals only"
+        usage={moderate}
+      />
       <UsageCardRow
         label="Usage menu — approaching (83%)"
         hint="Warning tone"

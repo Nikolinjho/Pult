@@ -24,7 +24,7 @@ const snapshot: ContextSnapshot = {
 };
 
 describe("recorded thread context API", () => {
-  it("returns the persisted root snapshot, drops superseded details, and respects clear boundaries", async () => {
+  it("отдаёт сохранённый снимок корня, держит устаревший состав до сжатия и очистки", async () => {
     await withTestHarness(async (harness) => {
       const { thread } = seedThreadFixture(harness);
       const endpoint = `/api/v1/threads/${thread.id}/context`;
@@ -99,20 +99,57 @@ describe("recorded thread context API", () => {
           type: "thread/contextWindowUsage/updated",
           data: JSON.stringify({
             contextWindowUsage: {
-              usedTokens: 200,
-              modelContextWindow: null,
-              estimated: false,
+              usedTokens: 150,
+              modelContextWindow: 1_000,
+              estimated: true,
             },
           }),
         },
       ]);
       expect(await read()).toEqual({
-        usage: { usedTokens: 200, modelContextWindow: 1_000, estimated: false },
+        usage: {
+          usedTokens: 150,
+          modelContextWindow: 1_000,
+          estimated: true,
+          snapshot,
+        },
       });
       insertEvents(harness.db, harness.hub, [
         {
           ...base,
           sequence: 5,
+          type: "thread/contextWindowUsage/updated",
+          data: JSON.stringify({
+            contextWindowUsage: {
+              usedTokens: null,
+              modelContextWindow: null,
+              estimated: true,
+            },
+          }),
+        },
+      ]);
+      expect(await read()).toEqual({ usage: null });
+      insertEvents(harness.db, harness.hub, [
+        {
+          ...base,
+          sequence: 6,
+          type: "thread/contextWindowUsage/updated",
+          data: JSON.stringify({
+            contextWindowUsage: {
+              usedTokens: 200,
+              modelContextWindow: 1_000,
+              estimated: true,
+            },
+          }),
+        },
+      ]);
+      expect(await read()).toEqual({
+        usage: { usedTokens: 200, modelContextWindow: 1_000, estimated: true },
+      });
+      insertEvents(harness.db, harness.hub, [
+        {
+          ...base,
+          sequence: 7,
           type: "system/operation",
           data: JSON.stringify({
             operation: THREAD_CONTEXT_CLEAR_OPERATION,

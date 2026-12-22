@@ -133,8 +133,13 @@ Inspecting:
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).
   Claude Code includes an estimated breakdown when available; other providers
-  report totals. If the latest measurement includes a valid threshold, the CLI
-  shows the threshold and the estimated tokens left until auto-compaction.
+  report totals, and the CLI says the breakdown is not reported. Each category
+  line carries its share of the measured window. When the totals have moved on,
+  `usage.snapshot` keeps the last breakdown of the same provider session: the CLI
+  prints its capture time and marks it as older. A clear or compaction drops it.
+  If `usage.snapshot` matches `usedTokens` and `modelContextWindow` and includes
+  a valid threshold, the CLI shows the threshold and the estimated tokens left
+  until auto-compaction.
   The SDK method `threads.context` and `--json` return the same data.
   In `usage.snapshot`, subtract `usedTokens` from `autoCompactAtTokens` when
   the threshold is available. Use zero for a negative result.
