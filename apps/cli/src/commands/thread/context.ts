@@ -46,7 +46,9 @@ export function registerContextCommand(
           }
           const { snapshot } = usage;
           if (!snapshot?.categories.length) {
-            console.log("The provider does not report the context breakdown.");
+            console.log(
+              "No context breakdown yet. Not every provider reports it.",
+            );
           }
           if (!snapshot) return;
           const current = getCurrentContextSnapshot(usage);

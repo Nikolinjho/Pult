@@ -88,11 +88,25 @@ export function getAutoCompactEstimate(snapshot: ContextSnapshot | undefined) {
   };
 }
 
+function findContextSnapshot(
+  orderedEvents: readonly ThreadEventWithMeta[],
+): ContextSnapshot | undefined {
+  let providerThreadId: string | null | undefined;
+  for (let index = orderedEvents.length - 1; index >= 0; index -= 1) {
+    if (orderedEvents[index].event.type === "thread/compacted") return;
+    const signal = decodeContextWindowSignal(orderedEvents[index]);
+    if (!signal) continue;
+    if (providerThreadId === undefined) {
+      providerThreadId = signal.providerThreadId;
+    }
+    if (signal.providerThreadId !== providerThreadId) return;
+    if (signal.snapshot) return signal.snapshot;
+  }
+}
+
 export function extractThreadContextWindowUsage(
   events: readonly ThreadEventWithMeta[],
 ): ThreadContextWindowUsage | null {
-  let snapshot: ContextSnapshot | undefined;
-  let snapshotResolved = false;
   let estimated: boolean | undefined;
   let modelContextWindow: number | undefined;
   let usedTokens: number | undefined;
@@ -116,17 +130,6 @@ export function extractThreadContextWindowUsage(
       signal.providerThreadId === providerThreadId
     ) {
       cost = signal.cost;
-    }
-    if (!snapshotResolved) {
-      if (
-        signal.providerThreadId !== providerThreadId ||
-        signal.usedTokens === null
-      ) {
-        snapshotResolved = true;
-      } else if (signal.snapshot) {
-        snapshot = signal.snapshot;
-        snapshotResolved = true;
-      }
     }
     if (!windowResolved) {
       if (
@@ -175,6 +178,7 @@ export function extractThreadContextWindowUsage(
 
   modelContextWindow = retainedWindow ?? modelContextWindow;
 
+  const snapshot = findContextSnapshot(orderedEvents);
   return {
     ...(snapshot ? { snapshot } : {}),
     estimated: estimated ?? false,

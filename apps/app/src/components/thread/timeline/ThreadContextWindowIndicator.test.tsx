@@ -409,21 +409,18 @@ describe("Закрепление карточки контекста", () => {
   it.each([
     ["без снимка", undefined],
     ["с пустыми категориями", { ...snapshot, categories: [] }],
-  ])(
-    "сообщает после нажатия, что провайдер не передаёт состав (%s)",
-    async (_, next) => {
-      render(
-        <ThreadContextWindowIndicator usage={{ ...usage, snapshot: next }} />,
-      );
-      const message = "The provider does not report the context breakdown.";
-      hover(ring());
-      await settle();
-      expect(screen.queryByText(message)).toBeNull();
-      click(ring());
-      expect(screen.getByText(message)).toBeTruthy();
-      expect(card()!.textContent).toContain("80k");
-    },
-  );
+  ])("сообщает после нажатия, что состава пока нет (%s)", async (_, next) => {
+    render(
+      <ThreadContextWindowIndicator usage={{ ...usage, snapshot: next }} />,
+    );
+    const message = "No context breakdown yet. Not every provider reports it.";
+    hover(ring());
+    await settle();
+    expect(screen.queryByText(message)).toBeNull();
+    click(ring());
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(card()!.textContent).toContain("80k");
+  });
 });
 
 describe("Устаревший снимок", () => {

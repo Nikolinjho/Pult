@@ -4124,6 +4124,39 @@ function getLatestContextWindowBoundary(
   });
 }
 
+const prepareLatestContextSnapshotRow = (db: DbQueryConnection) =>
+  db
+    .select(storedEventRowFields)
+    .from(events)
+    .where(
+      and(
+        eq(events.threadId, placeholder("threadId")),
+        gte(events.sequence, placeholder("sequenceStart")),
+        eq(events.type, "thread/contextWindowUsage/updated"),
+        isNotNestedTurnUsageEvent,
+        sql`json_extract(${events.data}, '$.contextWindowUsage.snapshot') IS NOT NULL`,
+      ),
+    )
+    .orderBy(desc(events.sequence))
+    .limit(1)
+    .prepare();
+
+const prepareLatestCompactedRow = (db: DbQueryConnection) =>
+  db
+    .select(storedEventRowFields)
+    .from(events)
+    .where(
+      and(
+        eq(events.threadId, placeholder("threadId")),
+        gte(events.sequence, placeholder("sequenceStart")),
+        eq(events.type, "thread/compacted"),
+        isNotNestedTurnUsageEvent,
+      ),
+    )
+    .orderBy(desc(events.sequence))
+    .limit(1)
+    .prepare();
+
 function listLatestRowsForContextWindowUsage(
   db: DbConnection,
   args: {
@@ -4199,12 +4232,26 @@ export function listContextWindowUsageRows(
   db: DbConnection,
   args: ListContextWindowUsageRowsArgs,
 ): StoredEventRow[] {
-  return listLatestRowsForContextWindowUsage(db, {
+  const rows = listLatestRowsForContextWindowUsage(db, {
     threadId: args.threadId,
     sequenceStart: args.sequenceStart,
     eventType: "thread/contextWindowUsage/updated",
     contextWindowJsonPath: "$.contextWindowUsage.modelContextWindow",
   });
+  if (rows.length === 0) return rows;
+  const values = {
+    sequenceStart: args.sequenceStart,
+    threadId: args.threadId,
+  };
+  const snapshotRows = [
+    prepareCachedQuery(db, prepareLatestContextSnapshotRow).get(values),
+    prepareCachedQuery(db, prepareLatestCompactedRow).get(values),
+  ].filter((row): row is StoredEventRow => row !== undefined);
+  return [
+    ...new Map(
+      [...rows, ...snapshotRows].map((row) => [row.id, row]),
+    ).values(),
+  ].sort((left, right) => left.sequence - right.sequence);
 }
 
 export function getLatestTokenUsageRow(

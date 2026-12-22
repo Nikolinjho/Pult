@@ -239,7 +239,7 @@ export function ThreadContextWindowCard({
       ) : null}
       {pinned && !details ? (
         <p className="mt-2 border-t border-border-hairline pt-2 text-xs text-muted-foreground">
-          {t("The provider does not report the context breakdown.")}
+          {t("No context breakdown yet. Not every provider reports it.")}
         </p>
       ) : null}
       {estimate ? (

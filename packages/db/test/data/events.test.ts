@@ -1393,7 +1393,7 @@ describe("events", () => {
       modelContextWindow: 1_000_000,
       estimated: true,
     });
-    expect(readSequences()).toEqual([4, 5]);
+    expect(readSequences()).toEqual([1, 4, 5]);
   });
 
   it("lists bounded request-position hints without interpreting input", () => {

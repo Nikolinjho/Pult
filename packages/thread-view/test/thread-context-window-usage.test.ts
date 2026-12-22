@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { threadScope, type ContextSnapshot } from "@pult/domain";
+import { threadScope, turnScope, type ContextSnapshot } from "@pult/domain";
 import type { ThreadEventWithMeta } from "../src/build-event-projection.js";
 import { extractThreadContextWindowUsage } from "../src/thread-context-window-usage.js";
 
@@ -119,7 +119,30 @@ describe("context snapshot projection", () => {
         reset,
         event(3, { usedTokens: 200, modelContextWindow: 1_000 }),
       ]),
-    ).toEqual({ usedTokens: 200, modelContextWindow: 1_000, estimated: true });
+    ).toEqual({
+      usedTokens: 200,
+      modelContextWindow: 1_000,
+      estimated: true,
+      snapshot,
+    });
+  });
+  it("не показывает снимок до сжатия", () => {
+    const compacted: ThreadEventWithMeta = {
+      meta: { seq: 2, id: "event-2", createdAt: first.meta.createdAt },
+      event: {
+        type: "thread/compacted",
+        threadId: "thread-1",
+        providerThreadId: "session-1",
+        scope: turnScope("turn-1"),
+      },
+    };
+    expect(
+      extractThreadContextWindowUsage([
+        first,
+        compacted,
+        event(3, { usedTokens: 200, modelContextWindow: 1_000 }),
+      ]),
+    ).not.toHaveProperty("snapshot");
   });
 });
 
@@ -210,9 +233,13 @@ describe("auto-compact display window", () => {
         usedTokens: 160_000,
         modelContextWindow: 1_000_000,
         estimated: true,
-        ...(boundary === "disabled"
-          ? { snapshot: expect.objectContaining({ usedTokens: 140_000 }) }
-          : {}),
+        ...(boundary === "session"
+          ? {}
+          : {
+              snapshot: expect.objectContaining({
+                usedTokens: boundary === "disabled" ? 140_000 : 128_000,
+              }),
+            }),
       });
     },
   );

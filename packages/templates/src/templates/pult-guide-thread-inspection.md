@@ -133,7 +133,8 @@ Inspecting:
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).
   Claude Code includes an estimated breakdown when available; other providers
-  report totals, and the CLI says the breakdown is not reported. Each category
+  report totals. Without a breakdown the CLI prints `No context breakdown yet.
+  Not every provider reports it.` Each category
   line carries its share of the measured window. When the totals have moved on,
   `usage.snapshot` keeps the last breakdown of the same provider session: the CLI
   prints its capture time and marks it as older. A clear or compaction drops it.

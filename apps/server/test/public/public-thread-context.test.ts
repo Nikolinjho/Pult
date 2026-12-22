@@ -24,7 +24,7 @@ const snapshot: ContextSnapshot = {
 };
 
 describe("recorded thread context API", () => {
-  it("отдаёт сохранённый снимок корня, держит устаревший состав до сжатия и очистки", async () => {
+  it("отдаёт сохранённый снимок корня, держит устаревший состав и сбрасывает его после сжатия и очистки", async () => {
     await withTestHarness(async (harness) => {
       const { thread } = seedThreadFixture(harness);
       const endpoint = `/api/v1/threads/${thread.id}/context`;
@@ -133,6 +133,15 @@ describe("recorded thread context API", () => {
         {
           ...base,
           sequence: 6,
+          scope: turnScope("turn-1"),
+          type: "thread/compacted",
+          data: JSON.stringify({}),
+        },
+      ]);
+      insertEvents(harness.db, harness.hub, [
+        {
+          ...base,
+          sequence: 7,
           type: "thread/contextWindowUsage/updated",
           data: JSON.stringify({
             contextWindowUsage: {
@@ -149,7 +158,7 @@ describe("recorded thread context API", () => {
       insertEvents(harness.db, harness.hub, [
         {
           ...base,
-          sequence: 7,
+          sequence: 8,
           type: "system/operation",
           data: JSON.stringify({
             operation: THREAD_CONTEXT_CLEAR_OPERATION,
@@ -160,6 +169,111 @@ describe("recorded thread context API", () => {
         },
       ]);
       expect(await read()).toEqual({ usage: null });
+    });
+  });
+
+  const usageRow = (
+    sequence: number,
+    usedTokens: number | null,
+    extra: { snapshot?: ContextSnapshot; providerThreadId?: string } = {},
+  ) => ({
+    providerThreadId: extra.providerThreadId ?? "claude-session",
+    sequence,
+    scope: threadScope(),
+    type: "thread/contextWindowUsage/updated" as const,
+    data: JSON.stringify({
+      contextWindowUsage: {
+        usedTokens,
+        modelContextWindow: usedTokens === null ? null : 1_000_000,
+        estimated: true,
+        ...(extra.snapshot ? { snapshot: extra.snapshot } : {}),
+      },
+    }),
+  });
+  const measured: ContextSnapshot = {
+    ...snapshot,
+    usedTokens: 552_761,
+    contextWindowTokens: 1_000_000,
+  };
+  const boundaryRow = (
+    sequence: number,
+    type: "thread/compacted" | "system/operation",
+  ) => ({
+    providerThreadId: "claude-session",
+    sequence,
+    scope: type === "thread/compacted" ? turnScope("turn-2") : threadScope(),
+    type,
+    data: JSON.stringify(
+      type === "thread/compacted"
+        ? {}
+        : {
+            operation: THREAD_CONTEXT_CLEAR_OPERATION,
+            operationId: "clear",
+            status: "completed",
+            message: "Fresh context",
+          },
+    ),
+  });
+  const nextTurn = [usageRow(4170, null), usageRow(4173, 553_800)];
+
+  it.each([
+    ["пустой замер нового хода", nextTurn, true],
+    [
+      "сжатие до пустого замера",
+      [boundaryRow(4169, "thread/compacted"), ...nextTurn],
+      false,
+    ],
+    [
+      "очистка контекста",
+      [boundaryRow(4169, "system/operation"), ...nextTurn],
+      false,
+    ],
+    [
+      "смена сессии провайдера",
+      [
+        usageRow(4170, null, { providerThreadId: "other-session" }),
+        usageRow(4173, 553_800, { providerThreadId: "other-session" }),
+      ],
+      false,
+    ],
+    [
+      "расход без оценки",
+      [
+        {
+          ...usageRow(4173, 553_800),
+          data: JSON.stringify({
+            contextWindowUsage: {
+              usedTokens: 553_800,
+              modelContextWindow: 1_000_000,
+              estimated: false,
+            },
+          }),
+        },
+      ],
+      true,
+    ],
+  ])("ищет снимок через настоящую БД: %s", async (_, rows, kept) => {
+    await withTestHarness(async (harness) => {
+      const { thread } = seedThreadFixture(harness);
+      insertEvents(
+        harness.db,
+        harness.hub,
+        [usageRow(4165, 552_761, { snapshot: measured }), ...rows].map(
+          (row) => ({
+            ...row,
+            threadId: thread.id,
+            itemId: null,
+            itemKind: null,
+            parentToolCallId: null,
+          }),
+        ),
+      );
+      const response = await harness.app.request(
+        `/api/v1/threads/${thread.id}/context`,
+      );
+      const { usage } = await response.json();
+      expect(usage.usedTokens).toBe(553_800);
+      expect(usage.snapshot).toEqual(kept ? measured : undefined);
     });
   });
 

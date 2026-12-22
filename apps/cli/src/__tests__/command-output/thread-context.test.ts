@@ -97,7 +97,7 @@ describe("pult thread context", () => {
     expect(lines.join("\n")).not.toContain("auto-compaction");
   });
 
-  it("сообщает, что провайдер не передаёт состав", async () => {
+  it("сообщает, что состава пока нет", async () => {
     stubServerApi({
       "v1.threads.:id.context.$get": vi.fn(async () => ({
         usage: {
@@ -109,7 +109,7 @@ describe("pult thread context", () => {
     });
     await runCommand(["thread", "context", "thread-1"], register);
     expect(collectLogLines(vi.mocked(console.log))).toContain(
-      "The provider does not report the context breakdown.",
+      "No context breakdown yet. Not every provider reports it.",
     );
   });
 
