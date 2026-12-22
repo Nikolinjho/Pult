@@ -76,6 +76,7 @@ describe("useCommandSuggestions", () => {
           argumentHint: null,
         },
       ],
+      supportsManualCompaction: false,
     });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));

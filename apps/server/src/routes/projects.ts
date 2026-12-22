@@ -822,8 +822,10 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
     requirePublicProject(deps.db, projectId);
 
     const registration = deps.providerRegistry.get(query.provider);
+    const supportsManualCompaction =
+      deps.providerRegistry.supportsManualCompaction(query.provider);
     if (registration === null || !providerHasCommandSurface(registration)) {
-      return context.json({ commands: [] });
+      return context.json({ commands: [], supportsManualCompaction });
     }
 
     const workspace = resolveProjectCommandWorkspace(deps, {
@@ -876,9 +878,7 @@ export function registerProjectRoutes(app: Hono, deps: AppDeps): void {
       buildCommandListResponse({
         commands: result.commands,
         liveCommands,
-        includeBuiltinCompact: deps.providerRegistry.supportsManualCompaction(
-          query.provider,
-        ),
+        supportsManualCompaction,
         skillCatalog,
       }),
     );

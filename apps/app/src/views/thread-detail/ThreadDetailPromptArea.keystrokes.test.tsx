@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { promptAreaMocks as mocks } from "@/test/thread-detail-prompt-area-harness";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type {
   PendingInteraction,
   ThreadQueuedMessage,
@@ -134,6 +135,7 @@ function buildPromptArea({
         activeBackgroundCommands={[]}
         activePromptMode={null}
         activeWorkflows={[]}
+        compactionActivity={null}
         childThreadsSection={null}
         composerFocusRequestKey={0}
         composerId="thread-detail-follow-up-composer"
@@ -164,7 +166,12 @@ function buildPromptArea({
 }
 
 function renderPromptArea(args: RenderPromptAreaArgs) {
-  return render(buildPromptArea(args));
+  const queryClient = new QueryClient();
+  return render(buildPromptArea(args), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 function getBottomComposerInput(): HTMLInputElement {

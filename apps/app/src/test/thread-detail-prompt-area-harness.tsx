@@ -13,7 +13,10 @@ import type {
 } from "@pult/server-contract";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import type { PromptDraftAttachment, PromptDraftState } from "@pult/client-core";
+import type {
+  PromptDraftAttachment,
+  PromptDraftState,
+} from "@pult/client-core";
 import type { TypeaheadConfig } from "@/components/promptbox/ComposerBox";
 import type {
   ComposerDraftStore,
@@ -23,6 +26,12 @@ import type {
 export const promptAreaMocks = {
   unknownReasoning: false,
   cancelThreadPlanMutateAsync: vi.fn(),
+  compactThread: {
+    compact: vi.fn(),
+    error: null as Error | null,
+    isPending: false,
+    reset: vi.fn(),
+  },
   handoffThreadMutateAsync: vi.fn(),
   defaultExecutionOptions: null as ResolvedThreadExecutionOptions | null,
   executionInputSources: {} as ExistingThreadExecutionInputSources,
@@ -130,6 +139,7 @@ vi.mock("@/components/promptbox/FollowUpPromptBox", async () => {
       activePromptMode,
       typeahead,
       attachments,
+      compactBeforeSend,
       composer,
       environmentSummary,
       execution,
@@ -149,6 +159,7 @@ vi.mock("@/components/promptbox/FollowUpPromptBox", async () => {
       attachments: {
         onAttachFiles: (files: File[]) => void | Promise<void>;
       };
+      compactBeforeSend?: object | null;
       composer: {
         canModifierSubmit: boolean;
         draft: ComposerDraftStore;
@@ -230,6 +241,9 @@ vi.mock("@/components/promptbox/FollowUpPromptBox", async () => {
         <div data-testid="composer-boundary" />
         <div data-testid="composer-hidden">
           {composer === null || pendingInteraction ? "true" : "false"}
+        </div>
+        <div data-testid="compact-before-send">
+          {compactBeforeSend ? "offered" : "hidden"}
         </div>
         <div data-testid="submit-mode">
           {composer?.submitMode.kind}:{composer?.submitMode.reason ?? ""}
@@ -689,6 +703,7 @@ vi.mock("@/hooks/mutations/thread-runtime-mutations", () => ({
     isPending: false,
     mutateAsync: promptAreaMocks.cancelThreadPlanMutateAsync,
   }),
+  useCompactThread: () => promptAreaMocks.compactThread,
   useHandoffThread: () => ({
     isPending: false,
     mutateAsync: promptAreaMocks.handoffThreadMutateAsync,

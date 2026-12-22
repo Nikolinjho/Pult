@@ -309,6 +309,7 @@ export function providerCommandSectionRank(cmd: {
 
 export const commandListResponseSchema = z.object({
   commands: z.array(providerCommandSchema),
+  supportsManualCompaction: z.boolean(),
 });
 export type CommandListResponse = z.infer<typeof commandListResponseSchema>;
 

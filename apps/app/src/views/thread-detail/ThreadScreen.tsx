@@ -40,6 +40,7 @@ import {
 } from "@/components/thread/timeline";
 import type { HostConnectionNotice } from "@/components/thread/timeline/ThreadTimelineSurface";
 import { ThreadTimelinePanelLoadingSkeleton } from "@/components/thread/timeline/ThreadChatLoading";
+import { readThreadCompactionActivity } from "@/components/thread/timeline/thread-compaction-activity";
 import { ThreadTableOfContents } from "@/components/thread/toc/ThreadTableOfContents";
 import {
   ThreadContextCard,
@@ -87,6 +88,7 @@ import {
   type ThreadDetailSentMessageEdit,
 } from "./ThreadDetailPromptArea";
 import type { SendMessageMutationLike } from "./threadDetailMutationTypes";
+import { fillTemplate, type Translate, useTranslate } from "@/lib/i18n";
 
 const THREAD_DETAIL_COMPOSER_ID = "thread-detail-follow-up-composer";
 const EMPTY_CHILD_THREAD_ITEMS: readonly ChildThreadPendingAttentionSource[] =
@@ -159,11 +161,16 @@ function hasTimelineRowId(
 function buildHostConnectionNotice(
   thread: ThreadResponse,
   hostName: string | null,
+  t: Translate,
 ): HostConnectionNotice | null {
   if (thread.runtime.displayStatus !== "waiting-for-host") {
     return null;
   }
-  return { label: `${hostName ?? "Host"} disconnected` };
+  return {
+    label: fillTemplate(t("{host} disconnected"), {
+      host: hostName ?? t("Host"),
+    }),
+  };
 }
 
 function resolveEnvironmentGoneStatus(
@@ -533,6 +540,7 @@ export function ThreadScreen({
   timelineHost,
   tocTriggerHost,
 }: ThreadScreenProps) {
+  const t = useTranslate();
   const timeline = useThreadTimelineController({
     enabled: timelineEnabled,
     threadId: thread.id,
@@ -579,6 +587,11 @@ export function ThreadScreen({
     useState<string | null>(null);
   const { timelineLoading, timelineRows } = timeline;
   const isThreadTimelinePending = timelineLoading && timelineRows.length === 0;
+  const compactionActivity = useMemo(
+    () =>
+      readThreadCompactionActivity(timelineRows, thread.runtime.displayStatus),
+    [thread.runtime.displayStatus, timelineRows],
+  );
 
   const { handleEditSentMessage, inlineMessageEditor, sentMessageEdit } =
     useSentMessageEditing({
@@ -613,6 +626,7 @@ export function ThreadScreen({
           hostConnectionNotice={buildHostConnectionNotice(
             thread,
             timelineHost.environmentHostName,
+            t,
           )}
           isCatchingUpTimeline={timeline.isCatchingUpTimeline}
           isLoadingOlderTimelineRows={timeline.isLoadingOlderTimelineRows}
@@ -666,6 +680,7 @@ export function ThreadScreen({
       }
       isPrimaryComposer={presentation.kind === "page"}
       permissionPolicy={composer.permissionPolicy}
+      compactionActivity={compactionActivity}
       contextWindowUsage={timeline.contextWindowUsage}
       environmentCheckout={composer.environmentCheckout}
       environmentCompactLabel={chrome?.environmentCompactLabel}

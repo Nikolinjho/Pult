@@ -104,7 +104,7 @@ function toLiveCommand(command: ThreadProviderCommand): ProviderCommand {
 interface BuildCommandListResponseArgs {
   commands: HostProviderCommand[];
   liveCommands: readonly ThreadProviderCommand[];
-  includeBuiltinCompact: boolean;
+  supportsManualCompaction: boolean;
   skillCatalog: readonly ResolvedSkillCatalogEntry[];
 }
 
@@ -113,7 +113,7 @@ export function buildCommandListResponse(
 ): CommandListResponse {
   const scanned = dedupeBySourceAndName([
     ...BUILT_IN_PROVIDER_COMMANDS.filter(
-      (command) => command.name !== "compact" || args.includeBuiltinCompact,
+      (command) => command.name !== "compact" || args.supportsManualCompaction,
     ),
     ...args.skillCatalog.map(toSkillCommand),
     ...args.commands.map(toProviderCommand),
@@ -126,5 +126,6 @@ export function buildCommandListResponse(
         .filter((command) => !scannedNames.has(command.name))
         .map(toLiveCommand),
     ].sort(compareCommands),
+    supportsManualCompaction: args.supportsManualCompaction,
   };
 }

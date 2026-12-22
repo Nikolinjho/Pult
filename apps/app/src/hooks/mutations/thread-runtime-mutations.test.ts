@@ -25,6 +25,7 @@ import {
 } from "../queries/query-keys";
 import {
   cancelThreadPlanMutationOptions,
+  compactThreadMutationOptions,
   createThreadMutationOptions,
   deleteThreadQueuedMessageMutationOptions,
   editThreadMessageMutationOptions,
@@ -41,7 +42,9 @@ vi.mock("@/lib/sdk", async (importOriginal) => {
       threads: {
         cancelPlan: vi.fn(),
         clearGoal: vi.fn(),
+        compact: vi.fn(),
         editMessage: vi.fn(),
+        get: vi.fn(),
         queuedMessages: {
           delete: vi.fn(),
           list: vi.fn(),
@@ -285,6 +288,32 @@ describe("thread runtime mutations", () => {
     );
   });
 
+  it("держит сжатие незавершённым, пока не перечитает тред, чтобы второй запрос не ушёл", async () => {
+    const queryClient = createTestQueryClient();
+    const readBack = createDeferredPromise<ThreadResponse>();
+    vi.mocked(sdk.threads.compact).mockResolvedValueOnce({
+      ok: true,
+      progress: "complete",
+    });
+    vi.mocked(sdk.threads.get).mockReturnValueOnce(readBack.promise);
+    queryClient.setQueryData(
+      threadQueryKey("thread-1"),
+      makeThreadResponseFixture({ id: "thread-1" }),
+    );
+    const options = compactThreadMutationOptions(queryClient, "thread-1");
+    const compaction = new MutationObserver(queryClient, options).mutate();
+    await vi.waitFor(() => expect(sdk.threads.get).toHaveBeenCalledOnce());
+    expect(sdk.threads.compact).toHaveBeenCalledWith({ threadId: "thread-1" });
+    expect(queryClient.isMutating({ mutationKey: options.mutationKey })).toBe(
+      1,
+    );
+    readBack.resolve(makeThreadResponseFixture({ id: "thread-1" }));
+    await compaction;
+    expect(queryClient.isMutating({ mutationKey: options.mutationKey })).toBe(
+      0,
+    );
+  });
+
   it("invalidates persisted banner state only after successful Plan cancellation", async () => {
     const getSdkMethod = () => sdk.threads.cancelPlan;
     const queryClient = createTestQueryClient();
@@ -482,9 +511,9 @@ describe("thread runtime mutations", () => {
 
     expect(
       queryClient
-        .getQueryData<
-          ThreadQueuedMessage[]
-        >(threadQueuedMessagesQueryKey("thread-1"))
+        .getQueryData<ThreadQueuedMessage[]>(
+          threadQueuedMessagesQueryKey("thread-1"),
+        )
         ?.map((queuedMessage) => queuedMessage.id),
     ).toEqual(["qmsg-2"]);
   });

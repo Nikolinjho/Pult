@@ -2,6 +2,7 @@ import { notifyComposerSubmitted } from "@/lib/composer-submissions";
 import {
   mutationOptions,
   type QueryClient,
+  useIsMutating,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import type {
 } from "@pult/server-contract";
 import type { AppCreateThreadRequest } from "@pult/client-core";
 import type { ThreadHandoffArgs } from "@pult/sdk";
+import { useCallback } from "react";
 import { PultHttpError, sdk } from "@/lib/sdk";
 import { wsManager } from "@/lib/ws";
 import type { QueuedMessageReorderRequest } from "@/lib/queued-message-reorder";
@@ -52,9 +54,11 @@ import {
   type UpdateQueuedMessageTransaction,
 } from "../cache-owners/thread-runtime-cache-owner";
 import {
+  invalidateThreadAcceptedMessageQueriesWithoutRealtime,
   invalidateThreadBannerQueries,
   invalidateThreadHistoryRewriteQueries,
 } from "../cache-owners/mutation-cache-effects";
+import { readThreadBack } from "../cache-owners/thread-read-back";
 
 interface UpdateThreadQueuedMessageMutationRequest extends UpdateQueuedMessageRequest {
   id: string;
@@ -499,6 +503,39 @@ export function useStopThread() {
       settleStopThreadTransaction({ queryClient, transaction: context });
     },
   });
+}
+
+export function compactThreadMutationOptions(
+  queryClient: QueryClient,
+  threadId: string,
+) {
+  return mutationOptions({
+    mutationKey: ["compact-thread", threadId],
+    meta: { showErrorToast: false },
+    mutationFn: async () => {
+      await sdk.threads.compact({ threadId });
+    },
+    onSuccess: () => {
+      if (wsManager.getConnectionState() === "connected") return;
+      invalidateThreadAcceptedMessageQueriesWithoutRealtime({
+        queryClient,
+        threadId,
+      });
+    },
+    onSettled: () => readThreadBack(queryClient)(threadId),
+  });
+}
+
+export function useCompactThread(threadId: string) {
+  const queryClient = useQueryClient();
+  const options = compactThreadMutationOptions(queryClient, threadId);
+  const { error, mutate, reset } = useMutation(options);
+  const isPending = useIsMutating({ mutationKey: options.mutationKey }) > 0;
+  const compact = useCallback(() => {
+    const { mutationKey } = compactThreadMutationOptions(queryClient, threadId);
+    if (queryClient.isMutating({ mutationKey }) === 0) mutate();
+  }, [mutate, queryClient, threadId]);
+  return { compact, error, isPending, reset };
 }
 
 export function cancelThreadPlanMutationOptions(queryClient: QueryClient) {

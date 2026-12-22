@@ -28,7 +28,7 @@ describe("buildCommandListResponse", () => {
         },
         { name: "clear", description: "Provider clear" },
       ],
-      includeBuiltinCompact: false,
+      supportsManualCompaction: false,
       skillCatalog: [],
     });
 
@@ -63,7 +63,7 @@ describe("buildCommandListResponse", () => {
         },
       ],
       liveCommands: [],
-      includeBuiltinCompact: true,
+      supportsManualCompaction: true,
       skillCatalog: [],
     });
 
@@ -89,7 +89,7 @@ describe("buildCommandListResponse", () => {
     const response = buildCommandListResponse({
       commands: [],
       liveCommands: [],
-      includeBuiltinCompact: true,
+      supportsManualCompaction: true,
       skillCatalog: [
         {
           provenance: { kind: "plugin", pluginId: "ottonomous" },
@@ -122,7 +122,7 @@ describe("buildCommandListResponse", () => {
         skill("pult-cli", { description: "Built-in default" }),
       ],
       liveCommands: [],
-      includeBuiltinCompact: true,
+      supportsManualCompaction: true,
       skillCatalog: [],
     });
 
@@ -143,7 +143,7 @@ describe("buildCommandListResponse", () => {
     const response = buildCommandListResponse({
       commands: [],
       liveCommands: [],
-      includeBuiltinCompact: false,
+      supportsManualCompaction: false,
       skillCatalog: [],
     });
 
@@ -156,5 +156,19 @@ describe("buildCommandListResponse", () => {
         argumentHint: null,
       },
     ]);
+  });
+
+  it("не выдаёт собственную команду compact за поддержку сжатия", () => {
+    const response = buildCommandListResponse({
+      commands: [],
+      liveCommands: [{ name: "compact", description: "Compact context" }],
+      supportsManualCompaction: false,
+      skillCatalog: [],
+    });
+
+    expect(response.commands.map((command) => command.name)).toContain(
+      "compact",
+    );
+    expect(response.supportsManualCompaction).toBe(false);
   });
 });

@@ -127,6 +127,9 @@ function makePendingInteraction(): PendingInteraction {
 }
 
 interface RenderPromptAreaOptions {
+  contextWindowUsage?: ComponentProps<
+    typeof ThreadDetailPromptArea
+  >["contextWindowUsage"];
   activePromptMode?: ThreadTimelineActivePromptMode | null;
   activeWorkflows?: TimelineWorkflowWorkRow[];
   childThreadsSection?: ComponentProps<
@@ -149,6 +152,7 @@ interface RenderPromptAreaOptions {
 let testQueryClient: QueryClient;
 
 function buildPromptAreaElement({
+  contextWindowUsage,
   activePromptMode = null,
   activeWorkflows = [],
   childThreadsSection = null,
@@ -167,6 +171,8 @@ function buildPromptAreaElement({
         activeBackgroundCommands={[]}
         activePromptMode={activePromptMode}
         activeWorkflows={activeWorkflows}
+        compactionActivity={null}
+        contextWindowUsage={contextWindowUsage}
         childThreadsSection={childThreadsSection}
         composerFocusRequestKey={0}
         composerId="thread-detail-follow-up-composer"
@@ -752,6 +758,33 @@ describe("agent session options", () => {
 });
 
 describe("ThreadDetailPromptArea", () => {
+  it("убирает предложение сжать историю перед отправкой, пока идёт запрос кнопки «Сжать»", () => {
+    const contextWindowUsage = {
+      usedTokens: 120_000,
+      modelContextWindow: 200_000,
+      estimated: false,
+      compactionOfferAt: "2020-01-01T00:00:00.000Z",
+    };
+    const view = renderPromptArea({ contextWindowUsage });
+    expect(screen.getByTestId("compact-before-send").textContent).toBe(
+      "offered",
+    );
+    mocks.compactThread = { ...mocks.compactThread, isPending: true };
+    try {
+      view.rerender(
+        buildPromptAreaElement({
+          contextWindowUsage,
+          thread: makeThread({ updatedAt: 101 }),
+        }),
+      );
+      expect(screen.getByTestId("compact-before-send").textContent).toBe(
+        "hidden",
+      );
+    } finally {
+      mocks.compactThread = { ...mocks.compactThread, isPending: false };
+    }
+  });
+
   it("sends plugin data through the send endpoint while Enter queues", async () => {
     mocks.promptDraft.text = "Queue this with data";
     renderPromptArea({

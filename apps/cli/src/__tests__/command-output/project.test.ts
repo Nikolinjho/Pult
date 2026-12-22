@@ -380,6 +380,33 @@ describe("pult project command output", () => {
     });
   });
 
+  it("pult project commands печатает только список команд", async () => {
+    const commands = [
+      {
+        name: "review",
+        source: "command",
+        origin: "project",
+        description: null,
+        argumentHint: null,
+      },
+    ];
+    const get = vi.fn(async () => ({
+      commands,
+      supportsManualCompaction: true,
+    }));
+    stubServerApi({ "v1.projects.:id.commands.$get": get });
+
+    await runCommand(
+      ["project", "commands", "proj-1", "--provider", "codex", "--json"],
+      register,
+    );
+
+    expect(get).toHaveBeenCalledOnce();
+    expect(
+      JSON.parse(String(vi.mocked(console.log).mock.calls[0]?.[0])),
+    ).toEqual({ commands });
+  });
+
   it("pult project discovery rejects simultaneous machine and environment selectors", async () => {
     await expect(
       runCommand(

@@ -690,6 +690,57 @@ describe("public project command typeahead route", () => {
     );
   });
 
+  it.each([
+    { id: "plain", supportsManualCompaction: false },
+    { id: "compacting", supportsManualCompaction: true },
+  ])(
+    "сообщает поддержку сжатия из объявления provider, а не по его команде compact ($id)",
+    async ({ id, supportsManualCompaction }) => {
+      await withTestHarness(
+        {
+          extraProviders: [
+            await configuredAcpProvider({
+              id,
+              displayName: "Sample agent",
+              command: "sample-acp",
+              supportsManualCompaction,
+              nativeSkillRoots: { user: [".agents/skills"] },
+            }),
+          ],
+        },
+        async (harness) => {
+          const { host, session } = seedHostSession(harness.deps, {
+            id: "host-commands-own-compact",
+          });
+          seedPrimaryHost(harness.deps, host.id);
+          const { project } = seedProjectWithSource(harness.deps, {
+            hostId: host.id,
+            path: "/tmp/own-compact",
+          });
+          registerCommandRpc(harness, {
+            hostId: host.id,
+            sessionId: session.id,
+            commands: [],
+            liveCommands: [{ name: "compact", description: "Compact context" }],
+          });
+
+          const response = await harness.app.request(
+            `/api/v1/projects/${project.id}/commands?provider=acp-${id}`,
+          );
+
+          expect(response.status).toBe(200);
+          const body = commandListResponseSchema.parse(
+            await readJson(response),
+          );
+          expect(
+            body.commands.filter((command) => command.name === "compact"),
+          ).toHaveLength(1);
+          expect(body.supportsManualCompaction).toBe(supportsManualCompaction);
+        },
+      );
+    },
+  );
+
   it("returns an empty list without an RPC for a provider with no command surface", async () => {
     await withTestHarness(async (harness) => {
       const { host, session } = seedHostSession(harness.deps, {
@@ -714,7 +765,10 @@ describe("public project command typeahead route", () => {
 
       expect(response.status).toBe(200);
       const body = commandListResponseSchema.parse(await readJson(response));
-      expect(body).toEqual({ commands: [] });
+      expect(body).toEqual({
+        commands: [],
+        supportsManualCompaction: false,
+      });
       expect(stub.requests).toEqual([]);
     });
   });

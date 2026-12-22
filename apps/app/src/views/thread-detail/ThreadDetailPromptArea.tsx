@@ -82,6 +82,8 @@ import {
   splitSessionOptionsByPlacement,
   type SessionOptionChoices,
 } from "@/components/pickers/SessionOptionsMenu";
+import type { ThreadCompactionActivity } from "@/components/thread/timeline/thread-compaction-activity";
+import { useThreadContextCompaction } from "./useThreadContextCompaction";
 import { useThreadSessionOptionChoices } from "./useThreadSessionOptionChoices";
 import { draftSendError, useDraftSubmission } from "./useDraftSubmission";
 import { useComposerEditorBridge } from "@/lib/composer-editor-registry";
@@ -231,6 +233,7 @@ interface ThreadDetailPromptAreaProps {
   composerId: string;
   isPrimaryComposer: boolean;
   permissionPolicy: ThreadComposerPermissionPolicy;
+  compactionActivity: ThreadCompactionActivity;
   contextWindowUsage?: ThreadTimelineResponse["contextWindowUsage"];
   environmentCheckout?: WorkspaceCheckoutDisplay;
   environmentCompactLabel?: string;
@@ -522,6 +525,7 @@ export function ThreadDetailPromptArea({
   composerId,
   isPrimaryComposer,
   permissionPolicy,
+  compactionActivity,
   contextWindowUsage,
   environmentCheckout,
   environmentCompactLabel,
@@ -1091,6 +1095,15 @@ export function ThreadDetailPromptArea({
     resolveMentionLink,
   });
   const runtimeDisplayStatus = thread.runtime.displayStatus;
+  const {
+    compaction: contextCompaction,
+    isPending: isCompactionPending,
+    onCardOpen: onContextCardOpen,
+  } = useThreadContextCompaction({
+    activity: compactionActivity,
+    isSending: isDraftSubmitting || sendMessage.isPending,
+    thread,
+  });
   const compactionOfferAt = contextWindowUsage?.compactionOfferAt;
   const compactionOfferDue = useTimeHasPassed(
     compactionOfferAt === undefined ? null : Date.parse(compactionOfferAt),
@@ -1101,6 +1114,7 @@ export function ThreadDetailPromptArea({
   const compactBeforeSendTokens =
     compactionOfferDue &&
     contextWindowUsage &&
+    !isCompactionPending &&
     canCompactBeforeSend(runtimeDisplayStatus)
       ? contextWindowUsage.usedTokens
       : null;
@@ -2523,6 +2537,8 @@ export function ThreadDetailPromptArea({
       environmentSummary={environmentSummary}
       compactEnvironmentSummary={compactEnvironmentSummary}
       contextWindowUsage={contextWindowUsage ?? null}
+      contextCompaction={contextCompaction}
+      onContextCardOpen={onContextCardOpen}
       compactBeforeSend={
         compactBeforeSendTokens === null
           ? null

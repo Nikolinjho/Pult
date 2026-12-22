@@ -162,9 +162,9 @@ export interface FollowUpComposerProps {
   threadRuntimeDisplayStatus: ThreadRuntimeDisplayStatus;
 }
 
-type ContextWindowUsage = ComponentProps<
+type ContextWindowIndicatorProps = ComponentProps<
   typeof ThreadContextWindowIndicator
->["usage"];
+>;
 
 export interface FollowUpPromptBoxProps {
   id?: string;
@@ -174,7 +174,9 @@ export interface FollowUpPromptBoxProps {
   composer: FollowUpComposerProps | null;
   environmentSummary: ReactNode | null;
   compactEnvironmentSummary?: ReactNode;
-  contextWindowUsage: ContextWindowUsage | null;
+  contextWindowUsage: ContextWindowIndicatorProps["usage"] | null;
+  contextCompaction?: ContextWindowIndicatorProps["compaction"];
+  onContextCardOpen?: ContextWindowIndicatorProps["onOpen"];
   compactBeforeSend?: CompactBeforeSendOffer | null;
   execution: ExecutionControlsProps;
   permission: ExecutionPermissionConfig;
@@ -258,6 +260,8 @@ function FollowUpPromptBoxWithComposer({
   environmentSummary,
   compactEnvironmentSummary = null,
   contextWindowUsage,
+  contextCompaction = null,
+  onContextCardOpen,
   compactBeforeSend = null,
   execution,
   permission,
@@ -914,7 +918,11 @@ function FollowUpPromptBoxWithComposer({
             {sessionOptionsControl}
             {permissionControl}
             {contextWindowUsage ? (
-              <ThreadContextWindowIndicator usage={contextWindowUsage} />
+              <ThreadContextWindowIndicator
+                usage={contextWindowUsage}
+                compaction={contextCompaction}
+                onOpen={onContextCardOpen}
+              />
             ) : null}
           </div>
         </div>

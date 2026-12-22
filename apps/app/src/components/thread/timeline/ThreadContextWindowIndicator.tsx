@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -27,6 +28,10 @@ import {
 } from "./thread-context-window-usage.js";
 
 import {
+  ThreadContextCompactionControl,
+  type ThreadContextCompaction,
+} from "./ThreadContextCompactionControl.js";
+import {
   ContextWindowReveal,
   ThreadContextWindowDetails,
   ThreadContextWindowMeter,
@@ -34,13 +39,16 @@ import {
 
 interface ThreadContextWindowCardProps {
   usage: ThreadContextWindowUsage;
+  compaction?: ThreadContextCompaction | null;
   className?: string;
   pinned?: boolean;
 }
 
 interface ThreadContextWindowIndicatorProps {
   usage: ThreadContextWindowUsage;
+  compaction?: ThreadContextCompaction | null;
   defaultOpen?: boolean;
+  onOpen?: () => void;
 }
 
 const CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS = 60;
@@ -58,6 +66,7 @@ function getUsageTone(usage: ThreadContextWindowUsage) {
 
 export function ThreadContextWindowCard({
   usage,
+  compaction = null,
   className,
   pinned = false,
 }: ThreadContextWindowCardProps) {
@@ -110,6 +119,25 @@ export function ThreadContextWindowCard({
           : "Until auto-compaction ≈ {count}",
       ).replace("{count}", count(estimate.remainingTokens))
     : t("{percent}% left").replace("{percent}", String(100 - usedPercent));
+  const detailsToggle =
+    details && !pinned ? (
+      <button
+        type="button"
+        className={cn(
+          "ml-auto block cursor-pointer rounded-xs text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          compaction === null && "mt-2",
+        )}
+        aria-expanded={detailsExpanded}
+        aria-controls={detailsId}
+        onClick={() => {
+          setHoveredId(null);
+          setFocusedId(null);
+          setDetailsExpanded((value) => !value);
+        }}
+      >
+        {t(detailsExpanded ? "Hide details" : "Show details")}
+      </button>
+    ) : null;
 
   return (
     <div
@@ -212,31 +240,26 @@ export function ThreadContextWindowCard({
           <span>{formatUsageCost(usage.cost, language)}</span>
         </div>
       ) : null}
-      {details && !pinned ? (
-        <button
-          type="button"
-          className="ml-auto mt-2 block cursor-pointer rounded-xs text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-expanded={detailsExpanded}
-          aria-controls={detailsId}
-          onClick={() => {
-            setHoveredId(null);
-            setFocusedId(null);
-            setDetailsExpanded((value) => !value);
-          }}
-        >
-          {t(detailsExpanded ? "Hide details" : "Show details")}
-        </button>
-      ) : null}
+      {compaction ? (
+        <ThreadContextCompactionControl
+          {...compaction}
+          trailing={detailsToggle}
+        />
+      ) : (
+        detailsToggle
+      )}
     </div>
   );
 }
 
 export function ThreadContextWindowIndicator({
   usage,
+  compaction = null,
   defaultOpen,
+  onOpen,
 }: ThreadContextWindowIndicatorProps) {
   const t = useTranslate();
-  const hasDetails = !!usage.snapshot?.categories.length;
+  const interactive = !!usage.snapshot?.categories.length || !!compaction;
   const [pinned, setPinned] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -247,10 +270,14 @@ export function ThreadContextWindowIndicator({
     contentHoverProps,
     handleOpenChange,
   } = useHoverPopover({
-    closeDelayMs: hasDetails ? 200 : CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS,
-    hoverableContent: hasDetails || pinned,
+    closeDelayMs: interactive ? 200 : CONTEXT_WINDOW_POPOVER_CLOSE_DELAY_MS,
+    hoverableContent: interactive || pinned,
   });
   const open = defaultOpen || pinned || hoverOpen;
+  const notifyOpen = useEffectEvent(() => onOpen?.());
+  useEffect(() => {
+    if (open) notifyOpen();
+  }, [open]);
 
   const setCardOpen = (nextOpen: boolean) => {
     if (!nextOpen) setPinned(false);
@@ -372,6 +399,7 @@ export function ThreadContextWindowIndicator({
       >
         <ThreadContextWindowCard
           usage={usage}
+          compaction={compaction}
           pinned={pinned}
           className="max-md:w-full max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:pt-2 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:shadow-none"
         />

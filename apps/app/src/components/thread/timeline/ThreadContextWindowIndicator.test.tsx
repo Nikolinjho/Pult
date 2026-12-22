@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContextSnapshot } from "@pult/domain";
 import type { ThreadContextWindowUsage } from "@pult/server-contract";
 import { LanguageContext } from "@/lib/i18n";
+import type { ThreadContextCompaction } from "./ThreadContextCompactionControl";
 import {
   ThreadContextWindowCard,
   ThreadContextWindowIndicator,
@@ -422,5 +423,148 @@ describe("Устаревший снимок", () => {
   it("не подписывает точный снимок временем измерения", () => {
     render(<ThreadContextWindowCard usage={usage} pinned />);
     expect(screen.queryByText(/Breakdown measured/)).toBeNull();
+  });
+});
+
+describe("Сжатие истории из карточки", () => {
+  const compaction = (
+    overrides: Partial<ThreadContextCompaction> = {},
+  ): ThreadContextCompaction => ({
+    status: "ready",
+    error: null,
+    onCompact: vi.fn(),
+    ...overrides,
+  });
+  const totals: ThreadContextWindowUsage = { ...usage, snapshot: undefined };
+  const compactButton = (name = "Compact") =>
+    screen.getByRole("button", { name });
+  const descriptionOf = (element: HTMLElement) =>
+    document.getElementById(element.getAttribute("aria-describedby")!)
+      ?.textContent;
+
+  it("до нажатия объясняет, что сводка заменит старую историю", () => {
+    const state = compaction();
+    render(<ThreadContextWindowCard usage={usage} compaction={state} />);
+    expect(compactButton().getAttribute("aria-disabled")).toBe("false");
+    expect(descriptionOf(compactButton())).toBe(
+      "Replaces the older history with a summary to free up context. Messages stay in the thread.",
+    );
+    fireEvent.click(compactButton());
+    expect(state.onCompact).toHaveBeenCalledOnce();
+  });
+
+  it("не показывает кнопку, если provider не умеет сжимать историю", () => {
+    render(<ThreadContextWindowCard usage={usage} />);
+    expect(screen.queryByRole("button", { name: "Compact" })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it.each([
+    ["busy", "Compact", "You can compact the history when the agent finishes."],
+    [
+      "waiting-for-machine",
+      "Compact",
+      "You can compact the history when the machine reconnects.",
+    ],
+    [
+      "compacting",
+      "Compacting…",
+      "Compacting the history. New messages wait in the queue until it finishes.",
+    ],
+  ] as const)(
+    "в состоянии %s кнопка не срабатывает, но остаётся в фокусе и называет причину",
+    (status, name, reason) => {
+      const state = compaction({ status });
+      render(<ThreadContextWindowCard usage={usage} compaction={state} />);
+      const button = compactButton(name);
+      act(() => button.focus());
+      fireEvent.click(button);
+      expect(state.onCompact).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(button);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect(descriptionOf(button)).toBe(reason);
+    },
+  );
+
+  it("не теряет фокус, когда нажатие запускает сжатие", () => {
+    const view = render(
+      <ThreadContextWindowCard usage={usage} compaction={compaction()} />,
+    );
+    const button = compactButton();
+    act(() => button.focus());
+    view.rerender(
+      <ThreadContextWindowCard
+        usage={usage}
+        compaction={compaction({ status: "compacting" })}
+      />,
+    );
+    expect(document.activeElement).toBe(compactButton("Compacting…"));
+  });
+
+  it("объявляет ошибку с подсказкой и разрешает повторить", () => {
+    const state = compaction({
+      error: "Couldn't compact the history. Wait a few seconds and try again.",
+    });
+    render(<ThreadContextWindowCard usage={usage} compaction={state} />);
+    expect(screen.getByRole("status").textContent).toBe(state.error);
+    fireEvent.click(compactButton());
+    expect(state.onCompact).toHaveBeenCalledOnce();
+  });
+
+  it("прячет прошлую ошибку, пока идёт новая попытка", () => {
+    render(
+      <ThreadContextWindowCard
+        usage={usage}
+        compaction={compaction({ status: "compacting", error: "Failed" })}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).not.toBe("Failed");
+  });
+
+  it("после отказа provider оставляет объяснение без кнопки", () => {
+    render(
+      <ThreadContextWindowCard
+        usage={usage}
+        compaction={compaction({ status: "unsupported" })}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Compact" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(
+      "This provider can't compact the history on request.",
+    );
+  });
+
+  it("называет кнопку и причину по-русски", () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <ThreadContextWindowCard
+          usage={usage}
+          compaction={compaction({ status: "busy" })}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(descriptionOf(compactButton("Сжать"))).toMatch(/агент/);
+  });
+
+  it("сообщает об открытии карточки один раз и не закрывает её, пока указатель идёт к кнопке", async () => {
+    const onOpen = vi.fn();
+    const state = compaction();
+    render(
+      <ThreadContextWindowIndicator
+        usage={totals}
+        compaction={state}
+        onOpen={onOpen}
+      />,
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+    hover(ring());
+    await settle();
+    expect(onOpen).toHaveBeenCalledOnce();
+    unhover(ring());
+    hover(card()!);
+    await settle();
+    fireEvent.click(compactButton());
+    expect(state.onCompact).toHaveBeenCalledOnce();
+    expect(card()).toBeTruthy();
   });
 });

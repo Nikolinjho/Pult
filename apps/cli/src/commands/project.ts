@@ -472,7 +472,7 @@ export function registerProjectCommands(
           provider: opts.provider ?? "",
           ...(await resolveMachineEnvironmentRouting(opts, serverUrl)),
         });
-        printJsonResult(result);
+        printJsonResult({ commands: result.commands });
       }),
     );
 

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { ContextSnapshot } from "@pult/domain";
 import type { ThreadContextWindowUsage } from "@pult/server-contract";
 import { LanguageContext } from "@/lib/i18n";
 import { StoryCard, StoryRow } from "../../../../.ladle/story-card";
+import type { ThreadContextCompaction } from "./ThreadContextCompactionControl";
 import {
   ThreadContextWindowCard,
   ThreadContextWindowIndicator,
@@ -328,6 +330,114 @@ export function Overview() {
         hint="Token total is marked as approximate"
         usage={estimated}
       />
+    </StoryCard>
+  );
+}
+
+const compactionStates: readonly {
+  label: string;
+  hint: string;
+  status: ThreadContextCompaction["status"];
+  error?: string;
+}[] = [
+  {
+    label: "Ready",
+    hint: "The text says what happens before the click",
+    status: "ready",
+  },
+  { label: "Agent is working", hint: "Focusable, inactive", status: "busy" },
+  {
+    label: "Machine is offline",
+    hint: "Focusable, inactive",
+    status: "waiting-for-machine",
+  },
+  {
+    label: "Compacting",
+    hint: "Requested here, in the composer, or from the CLI",
+    status: "compacting",
+  },
+  {
+    label: "Request failed",
+    hint: "The button works again",
+    status: "ready",
+    error: "Couldn't compact the history. Wait a few seconds and try again.",
+  },
+  {
+    label: "Compaction failed",
+    hint: "The provider reported an error",
+    status: "ready",
+    error:
+      "The last compaction failed. The history may be unchanged. Try again.",
+  },
+  {
+    label: "Provider refused",
+    hint: "The text stays, the button goes away",
+    status: "unsupported",
+  },
+];
+
+function InteractiveCompaction() {
+  const [status, setStatus] =
+    useState<ThreadContextCompaction["status"]>("ready");
+  return (
+    <ThreadContextWindowIndicator
+      usage={exactUsage}
+      compaction={{
+        status,
+        error: null,
+        onCompact: () => setStatus("compacting"),
+      }}
+    />
+  );
+}
+
+export function Compaction() {
+  return (
+    <StoryCard>
+      <StoryRow
+        label="In the composer"
+        hint="Hover or click the ring, then press the button"
+        className="max-md:grid-cols-1 max-md:gap-y-3"
+      >
+        <InteractiveCompaction />
+      </StoryRow>
+      {compactionStates.map(({ label, hint, status, error = null }) => (
+        <StoryRow
+          key={label}
+          label={label}
+          hint={hint}
+          className="max-md:grid-cols-1 max-md:gap-y-3"
+        >
+          <ThreadContextWindowCard
+            usage={exactUsage}
+            compaction={{ status, error, onCompact: () => {} }}
+            className="max-w-full max-md:w-80"
+          />
+        </StoryRow>
+      ))}
+      <StoryRow
+        label="Pinned"
+        hint="The button stays below the breakdown"
+        className="max-md:grid-cols-1 max-md:gap-y-3"
+      >
+        <ThreadContextWindowCard
+          usage={exactUsage}
+          compaction={{ status: "ready", error: null, onCompact: () => {} }}
+          pinned
+          className="max-w-full max-md:w-80"
+        />
+      </StoryRow>
+      <StoryRow
+        label="Totals only"
+        hint="No breakdown to open"
+        className="max-md:grid-cols-1 max-md:gap-y-3"
+      >
+        <ThreadContextWindowCard
+          usage={moderate}
+          compaction={{ status: "ready", error: null, onCompact: () => {} }}
+          className="max-w-full max-md:w-80"
+        />
+      </StoryRow>
     </StoryCard>
   );
 }
