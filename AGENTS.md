@@ -11,6 +11,10 @@
 - Match verification to the change. Once relevant checks pass, broaden or repeat them only for new changes, failures, or unresolved concerns.
 - For every Pult bug fix or feature, show the user a mockup of the changed behavior before marking the work complete. Use an interactive preview when the change affects interaction.
 - Read the linked guidance when its topic applies to the task.
+- Before you design a feature or a change that users can see, read [docs/ui-references.md](docs/ui-references.md) in full. Follow its selection steps. This rule applies to every such task, including small changes and delegated work.
+  1. In the final report, name each example that you opened. State what you used, what you rejected, and why.
+  2. If no example matches the task, or a page does not open, state this in the final report.
+  3. When you delegate the work, include this rule and the document path in the assignment.
 
 ## Code And Contracts
 
