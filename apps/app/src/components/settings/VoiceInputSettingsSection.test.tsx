@@ -51,16 +51,16 @@ describe("VoiceInputSettingsSectionContent", () => {
       </TooltipProvider>
     );
     const { rerender } = render(content(devices));
-    expect(screen.getByRole("button", { name: "Microphone" }).textContent).toBe(
-      "Studio Display Microphone",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Microphone: / }).textContent,
+    ).toBe("Studio Display Microphone");
 
     rerender(
       content(devices.filter((device) => device.deviceId !== "studio-mic")),
     );
-    expect(screen.getByRole("button", { name: "Microphone" }).textContent).toBe(
-      "System default",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Microphone: / }).textContent,
+    ).toBe("System default");
     expect(
       screen.getByText(
         "Preferred microphone is disconnected. Using another input until it reconnects.",
@@ -73,9 +73,9 @@ describe("VoiceInputSettingsSectionContent", () => {
     ).toBeDefined();
 
     rerender(content(devices));
-    expect(screen.getByRole("button", { name: "Microphone" }).textContent).toBe(
-      "Studio Display Microphone",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Microphone: / }).textContent,
+    ).toBe("Studio Display Microphone");
   });
 
   it("shows the device error it is given when no microphone is listed", () => {

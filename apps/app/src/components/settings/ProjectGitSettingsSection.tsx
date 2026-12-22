@@ -30,6 +30,14 @@ import { formatRelativeTime } from "@/lib/relative-time";
 import { ChoiceDropdownSetting } from "./ChoiceDropdownSetting";
 import { settingDescriptions } from "./setting-descriptions";
 import { useSettingsTranslate } from "./settings-i18n";
+import {
+  english,
+  fillTemplate,
+  pluralLabel,
+  translateRussian,
+  useLanguage,
+} from "@/lib/i18n";
+import type { InterfaceLanguage } from "@pult/domain";
 
 const COMMIT_POLICY_OPTIONS = [
   {
@@ -71,33 +79,96 @@ const REFRESH_INTERVAL_OPTIONS = [
   description: string;
 }[];
 
-function formatFuture(timestamp: number, now: number): string {
+function formatFuture(
+  timestamp: number,
+  now: number,
+  language: InterfaceLanguage,
+): string {
   const minutes = Math.max(0, Math.round((timestamp - now) / 60_000));
-  if (minutes === 0) return "next run soon";
-  if (minutes < 60)
-    return `next in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-  const hours = Math.round(minutes / 60);
-  return `next in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (minutes === 0) {
+    return (language === "ru" ? translateRussian : english)("next run soon");
+  }
+  if (minutes < 60) {
+    return pluralLabel(language, minutes, {
+      en: ["next in {count} minute", "next in {count} minutes"],
+      ru: [
+        "следующий запуск через {count} минуту",
+        "следующий запуск через {count} минуты",
+        "следующий запуск через {count} минут",
+      ],
+    });
+  }
+  return pluralLabel(language, Math.round(minutes / 60), {
+    en: ["next in {count} hour", "next in {count} hours"],
+    ru: [
+      "следующий запуск через {count} час",
+      "следующий запуск через {count} часа",
+      "следующий запуск через {count} часов",
+    ],
+  });
+}
+
+function newCommitsLabel(count: number, language: InterfaceLanguage): string {
+  return pluralLabel(language, count, {
+    en: ["{count} new commit", "{count} new commits"],
+    ru: [
+      "{count} новый коммит",
+      "{count} новых коммита",
+      "{count} новых коммитов",
+    ],
+  });
+}
+
+function describeOutcome(
+  checkout: ProjectCheckoutRefreshStatus,
+  language: InterfaceLanguage,
+): string {
+  if (language !== "ru") {
+    return describeDefaultBranchRefreshOutcome(checkout);
+  }
+  const branch = checkout.defaultBranch ?? translateRussian("default branch");
+  switch (checkout.outcome) {
+    case "updated":
+      return `${branch}: получено ${newCommitsLabel(checkout.newCommits, language)}`;
+    case "up_to_date":
+      return `${branch}: изменений нет`;
+    case "skipped_dirty":
+      return `${branch}: есть незакоммиченные изменения, обновление пропущено`;
+    case "skipped_ahead":
+      return `${branch}: есть неотправленные коммиты, обновление пропущено`;
+    case "skipped_diverged":
+      return `${branch}: локальная ветка разошлась с удалённой, обновление пропущено`;
+    case "no_remote_branch":
+      return "Основной ветки нет на сервере";
+    case "no_local_branch":
+      return `Локальной ветки ${branch} нет`;
+    case "failed":
+      return `Не удалось обновить ${branch}`;
+  }
 }
 
 export function describeCheckoutStatus(
   checkout: ProjectCheckoutRefreshStatus,
   now: number,
+  language: InterfaceLanguage = "en",
 ): string {
   if (isDefaultBranchRefreshWarning(checkout.outcome)) {
-    return describeDefaultBranchRefreshOutcome(checkout);
+    return describeOutcome(checkout, language);
   }
+  const t = language === "ru" ? translateRussian : english;
+  const at = checkout.lastUpdatedAt ?? checkout.checkedAt;
   const parts = [
-    checkout.lastUpdatedAt === null
-      ? `Checked ${formatRelativeTime({ timestamp: checkout.checkedAt, now })}`
-      : `Last pull ${formatRelativeTime({ timestamp: checkout.lastUpdatedAt, now })}`,
+    fillTemplate(
+      t(
+        checkout.lastUpdatedAt === null ? "Checked {time}" : "Last pull {time}",
+      ),
+      { time: formatRelativeTime({ timestamp: at, now, language }) },
+    ),
   ];
   if (checkout.outcome === "updated") {
-    parts.push(
-      `${checkout.newCommits} new ${checkout.newCommits === 1 ? "commit" : "commits"}`,
-    );
+    parts.push(newCommitsLabel(checkout.newCommits, language));
   } else {
-    parts.push(describeDefaultBranchRefreshOutcome(checkout));
+    parts.push(describeOutcome(checkout, language));
   }
   return parts.join(" · ");
 }
@@ -105,6 +176,7 @@ export function describeCheckoutStatus(
 export function summarizeDefaultBranchFreshness(
   status: ProjectDefaultBranchStatus | undefined,
   now: number,
+  language: InterfaceLanguage = "en",
 ): { text: string; warning: boolean } | null {
   if (status === undefined || !status.enabled) return null;
   const warning = status.checkouts.find((checkout) =>
@@ -112,7 +184,7 @@ export function summarizeDefaultBranchFreshness(
   );
   if (warning !== undefined) {
     return {
-      text: describeDefaultBranchRefreshOutcome(warning),
+      text: describeOutcome(warning, language),
       warning: true,
     };
   }
@@ -121,7 +193,21 @@ export function summarizeDefaultBranchFreshness(
     .sort((a, b) => (b.lastUpdatedAt ?? 0) - (a.lastUpdatedAt ?? 0))[0];
   if (latest === undefined || latest.lastUpdatedAt === null) return null;
   return {
-    text: `${latest.defaultBranch ?? "default branch"} pulled ${formatRelativeTime({ timestamp: latest.lastUpdatedAt, now })}`,
+    text: fillTemplate(
+      (language === "ru" ? translateRussian : english)(
+        "{branch} pulled {time}",
+      ),
+      {
+        branch:
+          latest.defaultBranch ??
+          (language === "ru" ? translateRussian : english)("default branch"),
+        time: formatRelativeTime({
+          timestamp: latest.lastUpdatedAt,
+          now,
+          language,
+        }),
+      },
+    ),
     warning: false,
   };
 }
@@ -134,6 +220,7 @@ function StatusLine({
   now: number;
 }) {
   const t = useSettingsTranslate();
+  const language = useLanguage();
   if (status.checkouts.length === 0) {
     return (
       <span className="text-xs text-subtle-foreground">
@@ -153,7 +240,7 @@ function StatusLine({
               warning ? "text-warning-text" : "text-subtle-foreground",
             )}
           >
-            {describeCheckoutStatus(checkout, now)}
+            {describeCheckoutStatus(checkout, now, language)}
             {status.checkouts.length > 1 ? (
               <span className="font-mono"> · {checkout.path}</span>
             ) : null}
@@ -165,7 +252,7 @@ function StatusLine({
       })}
       {status.nextRunAt !== null ? (
         <p className="text-xs text-subtle-foreground">
-          {formatFuture(status.nextRunAt, now)}
+          {formatFuture(status.nextRunAt, now, language)}
         </p>
       ) : null}
     </div>

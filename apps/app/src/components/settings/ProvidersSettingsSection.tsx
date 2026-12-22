@@ -41,9 +41,24 @@ import {
   SortableSettingsRowList,
   useSortableSettingsRow,
 } from "./sortable-settings-rows";
+import {
+  fillTemplate,
+  pluralLabel,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
+import { useSettingsTranslate } from "./settings-i18n";
+import type { InterfaceLanguage } from "@pult/domain";
 
-function idleTimeoutLabel(minutes: number): string {
-  return minutes === 0 ? "ASAP" : `${minutes} minutes`;
+function idleTimeoutLabel(
+  minutes: number,
+  language: InterfaceLanguage,
+): string {
+  if (minutes === 0) return language === "ru" ? "Сразу" : "ASAP";
+  return pluralLabel(language, minutes, {
+    en: ["{count} minute", "{count} minutes"],
+    ru: ["{count} минута", "{count} минуты", "{count} минут"],
+  });
 }
 
 interface ProvidersSettingsSectionProps {
@@ -137,6 +152,7 @@ function ProviderActionsMenu({
   onToggle: () => void;
   onMakeDefault: (() => void) | null;
 }) {
+  const t = useTranslate();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -144,7 +160,9 @@ function ProviderActionsMenu({
           variant="ghost"
           size="icon"
           className="size-8 shrink-0 text-muted-foreground data-[state=open]:bg-state-active data-[state=open]:text-foreground"
-          aria-label={`Actions for ${provider.displayName}`}
+          aria-label={fillTemplate(t("Actions for {name}"), {
+            name: provider.displayName,
+          })}
         >
           <Icon name="MoreHorizontal" />
         </Button>
@@ -158,7 +176,7 @@ function ProviderActionsMenu({
               if (checked) onMakeDefault?.();
             }}
           >
-            Default
+            {t("Default")}
           </DropdownMenuCheckboxItem>
         ) : null}
         <DropdownMenuItem
@@ -166,7 +184,7 @@ function ProviderActionsMenu({
           onSelect={onToggle}
           variant={enabled ? "destructive" : "default"}
         >
-          {enabled ? "Disable" : "Enable"}
+          {t(enabled ? "Disable" : "Enable")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -190,6 +208,7 @@ function SortableProviderRow({
   provider,
   onDisable,
 }: SortableProviderRowProps) {
+  const t = useTranslate();
   const { setNodeRef, style, isDragging, handle } = useSortableSettingsRow({
     id: provider.id,
     disabled,
@@ -215,9 +234,9 @@ function SortableProviderRow({
         {provider.displayName}
       </span>
       {!provider.available ? (
-        <SettingsBadge>Unavailable</SettingsBadge>
+        <SettingsBadge>{t("Unavailable")}</SettingsBadge>
       ) : isDefault ? (
-        <SettingsBadge>Default</SettingsBadge>
+        <SettingsBadge>{t("Default")}</SettingsBadge>
       ) : null}
       <ProviderActionsMenu
         provider={provider}
@@ -252,6 +271,7 @@ function CompletedTurnDisplayRow({
   onGeneralSettingsChange,
   provider,
 }: CompletedTurnDisplayRowProps) {
+  const t = useTranslate();
   const display =
     generalSettings.providerCompletedTurnDisplay[provider.id] ??
     provider.completedTurnDisplay;
@@ -264,7 +284,9 @@ function CompletedTurnDisplayRow({
       <Switch
         checked={display === "collapse"}
         disabled={disabled}
-        aria-label={`Collapse finished ${provider.displayName} turns`}
+        aria-label={fillTemplate(t("Collapse finished {name} turns"), {
+          name: provider.displayName,
+        })}
         onCheckedChange={(checked) =>
           void onGeneralSettingsChange(
             withProviderCompletedTurnDisplay(
@@ -284,6 +306,8 @@ export function ProvidersSettingsSection({
   generalSettings,
   onGeneralSettingsChange,
 }: ProvidersSettingsSectionProps) {
+  const t = useSettingsTranslate();
+  const language = useLanguage();
   const providersQuery = useSystemProviders();
   const catalogQuery = useSystemProviderCatalog();
   const setEnabled = useSetProviderEnabled();
@@ -322,11 +346,14 @@ export function ProvidersSettingsSection({
         description="Choose which agents you use in Pult. Drag to reorder them in provider pickers."
       >
         {providersQuery.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading providers…</p>
+          <p className="text-sm text-muted-foreground">
+            {t("Loading providers…")}
+          </p>
         ) : providers.length === 0 && disabledProviders.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No providers available. Install a provider plugin in Settings →
-            Plugins.
+            {t(
+              "No providers available. Install a provider plugin in Settings → Plugins.",
+            )}
           </p>
         ) : (
           <SortableSettingsRowList
@@ -360,7 +387,7 @@ export function ProvidersSettingsSection({
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {provider.displayName}
                 </span>
-                <SettingsBadge>Disabled</SettingsBadge>
+                <SettingsBadge>{t("Disabled")}</SettingsBadge>
                 <ProviderActionsMenu
                   provider={provider}
                   enabled={false}
@@ -393,7 +420,7 @@ export function ProvidersSettingsSection({
                   allowFastServiceTier: enabled,
                 })
               }
-              aria-label="Allow faster service tiers"
+              aria-label={t("Allow faster service tiers")}
             />
           </SettingsWithControl>
           <SettingsWithControl
@@ -407,10 +434,11 @@ export function ProvidersSettingsSection({
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
                   disabled={disabled}
-                  aria-label="Release idle agent sessions"
+                  aria-label={`${t("Release idle agent sessions")}: ${idleTimeoutLabel(generalSettings.idleProviderSessionTimeoutMinutes, language)}`}
                 >
                   {idleTimeoutLabel(
                     generalSettings.idleProviderSessionTimeoutMinutes,
+                    language,
                   )}
                   <Icon
                     name="ChevronDown"
@@ -425,17 +453,23 @@ export function ProvidersSettingsSection({
                 {IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES.map((minutes) => (
                   <DropdownMenuItem
                     key={minutes}
+                    role="menuitemradio"
+                    aria-checked={
+                      minutes ===
+                      generalSettings.idleProviderSessionTimeoutMinutes
+                    }
                     onSelect={() =>
                       void onGeneralSettingsChange({
                         idleProviderSessionTimeoutMinutes: minutes,
                       })
                     }
                   >
-                    {idleTimeoutLabel(minutes)}
                     {minutes ===
                     defaultAppSettings.idleProviderSessionTimeoutMinutes
-                      ? " (default)"
-                      : null}
+                      ? fillTemplate(t("{value} (default)"), {
+                          value: idleTimeoutLabel(minutes, language),
+                        })
+                      : idleTimeoutLabel(minutes, language)}
                     <Icon
                       name="Check"
                       className={cn(
@@ -459,10 +493,10 @@ export function ProvidersSettingsSection({
                 data-settings-anchor="Collapse finished turns"
                 className="text-sm font-medium text-foreground"
               >
-                Collapse finished turns
+                {t("Collapse finished turns")}
               </h3>
               <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
-                {settingDescriptions["Collapse finished turns"]}
+                {t(settingDescriptions["Collapse finished turns"])}
               </p>
             </div>
             <SettingsRowList>

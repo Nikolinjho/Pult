@@ -8,6 +8,7 @@ import {
   MACHINE_SERVER_ACCESS_TITLE,
   machineServerAccessBlockedReason,
 } from "./machine-server-access";
+import { useTranslate } from "@/lib/i18n";
 
 export function PluginMachineServerAccessNotice({
   pluginId,
@@ -32,6 +33,7 @@ export function MachineServerAccessNoticeContent({
 }: {
   reason: string | null;
 }) {
+  const t = useTranslate();
   if (reason === null) return null;
   return (
     <div className="@container w-full">
@@ -47,10 +49,10 @@ export function MachineServerAccessNoticeContent({
           />
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">
-              {MACHINE_SERVER_ACCESS_TITLE}
+              {t(MACHINE_SERVER_ACCESS_TITLE)}
             </p>
             <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
-              {reason}
+              {t(reason)}
             </p>
           </div>
         </div>
@@ -61,7 +63,7 @@ export function MachineServerAccessNoticeContent({
           className="w-full shrink-0 @md:w-auto"
         >
           <Link to={getSettingsRoutePath("machines")}>
-            Set up machine access
+            {t("Set up machine access")}
             <Icon name="ArrowRight" />
           </Link>
         </Button>

@@ -58,6 +58,7 @@ const KIND_OPTIONS: ReadonlyArray<{
 
 interface ArchiveFilterMenuProps<T extends string> {
   icon: IconName;
+  name: string;
   label: string;
   options: ReadonlyArray<{ label: string; value: T }>;
   onChange: (value: T) => void;
@@ -67,6 +68,7 @@ interface ArchiveFilterMenuProps<T extends string> {
 function ArchiveFilterMenu<T extends string>({
   icon,
   label,
+  name,
   onChange,
   options,
   value,
@@ -78,6 +80,7 @@ function ArchiveFilterMenu<T extends string>({
         <Button
           type="button"
           variant="outline"
+          aria-label={`${t(name)}: ${t(label)}`}
           className="h-8 min-w-36 justify-between gap-2 px-3 text-xs font-normal"
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -91,6 +94,8 @@ function ArchiveFilterMenu<T extends string>({
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
+            role="menuitemradio"
+            aria-checked={option.value === value}
             onSelect={() => onChange(option.value)}
           >
             <span className="min-w-0 flex-1 truncate">{t(option.label)}</span>
@@ -324,6 +329,7 @@ export function ArchivedThreadsSettingsSection() {
         </div>
         <ArchiveFilterMenu
           icon="SlidersHorizontal"
+          name="Thread type"
           label={selectedKindLabel}
           onChange={setKind}
           options={KIND_OPTIONS}

@@ -10,6 +10,7 @@ import {
 } from "@pult/shared-ui/dialog";
 import { Textarea } from "@pult/shared-ui/textarea";
 import { parseEnvFile, type ParsedEnvEntry } from "@/lib/parse-env-file";
+import { pluralLabel, useLanguage, useTranslate } from "@/lib/i18n";
 
 export function MachineEnvironmentImportDialog({
   open,
@@ -20,6 +21,8 @@ export function MachineEnvironmentImportDialog({
   onOpenChange: (open: boolean) => void;
   onImport: (entries: readonly ParsedEnvEntry[]) => void;
 }) {
+  const t = useTranslate();
+  const language = useLanguage();
   const [text, setText] = useState("");
   const parsed = parseEnvFile(text);
   const close = () => {
@@ -33,15 +36,16 @@ export function MachineEnvironmentImportDialog({
     >
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Import from .env</DialogTitle>
+          <DialogTitle>{t("Import from .env")}</DialogTitle>
           <DialogDescription>
-            Paste the contents of a .env file. Existing variables with the same
-            name are replaced; nothing is saved until you save the section.
+            {t(
+              "Paste the contents of a .env file. Existing variables with the same name are replaced; nothing is saved until you save the section.",
+            )}
           </DialogDescription>
         </DialogHeader>
         <Textarea
           className="min-h-48 font-mono text-xs"
-          aria-label="Environment file contents"
+          aria-label={t("Environment file contents")}
           placeholder={"DATABASE_URL=postgres://…\nSENTRY_DSN=https://…"}
           autoComplete="off"
           spellCheck={false}
@@ -50,8 +54,15 @@ export function MachineEnvironmentImportDialog({
         />
         <p className="text-xs text-subtle-foreground" role="status">
           {text.trim() === ""
-            ? "Comments and blank lines are ignored."
-            : `${parsed.entries.length} variable${parsed.entries.length === 1 ? "" : "s"} found.`}
+            ? t("Comments and blank lines are ignored.")
+            : pluralLabel(language, parsed.entries.length, {
+                en: ["{count} variable found.", "{count} variables found."],
+                ru: [
+                  "Найдена {count} переменная.",
+                  "Найдены {count} переменные.",
+                  "Найдено {count} переменных.",
+                ],
+              })}
         </p>
         {parsed.errors.length > 0 && (
           <ul role="alert" className="space-y-1 text-xs text-destructive-text">
@@ -62,7 +73,7 @@ export function MachineEnvironmentImportDialog({
         )}
         <DialogFooter>
           <Button size="sm" variant="ghost" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             size="sm"
@@ -72,7 +83,7 @@ export function MachineEnvironmentImportDialog({
               close();
             }}
           >
-            Import
+            {t("Import")}
           </Button>
         </DialogFooter>
       </DialogContent>

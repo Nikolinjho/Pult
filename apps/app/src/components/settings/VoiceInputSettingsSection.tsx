@@ -124,6 +124,11 @@ export function VoiceInputSettingsSectionContent({
     preferredDeviceId,
   });
 
+  const triggerText =
+    triggerLabel === SYSTEM_DEFAULT_MICROPHONE_LABEL || !isSupported
+      ? t(triggerLabel)
+      : triggerLabel;
+
   return (
     <SettingsSection
       title="Voice Input"
@@ -175,17 +180,12 @@ export function VoiceInputSettingsSectionContent({
               size="sm"
               className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
               {...MicrophonePreferencesSplit.intentProps}
-              aria-label={t(MICROPHONE_SETTING_LABEL)}
+              aria-label={`${t(MICROPHONE_SETTING_LABEL)}: ${triggerText}`}
               disabled={!isSupported}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Icon name="Mic" className="size-3.5 shrink-0" />
-                <span className="min-w-0 truncate">
-                  {triggerLabel === SYSTEM_DEFAULT_MICROPHONE_LABEL ||
-                  !isSupported
-                    ? t(triggerLabel)
-                    : triggerLabel}
-                </span>
+                <span className="min-w-0 truncate">{triggerText}</span>
               </span>
               <Icon
                 name="ChevronDown"

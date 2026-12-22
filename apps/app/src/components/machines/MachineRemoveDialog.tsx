@@ -12,6 +12,12 @@ import { canForceRemoveMachine } from "@/components/machines/machine-status";
 import { useMachineThreadPreview } from "@/hooks/queries/thread-queries";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
+import {
+  fillTemplate,
+  pluralLabel,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 
 const MACHINE_THREAD_PREVIEW_LIMIT = 5;
 
@@ -29,6 +35,8 @@ export function machineRemovalConsequences(host: Host): string {
 }
 
 function MachineThreadPreviewList({ hostId }: { hostId: string }) {
+  const t = useTranslate();
+  const language = useLanguage();
   const preview = useMachineThreadPreview({
     hostId,
     limit: MACHINE_THREAD_PREVIEW_LIMIT,
@@ -36,10 +44,17 @@ function MachineThreadPreviewList({ hostId }: { hostId: string }) {
   if (preview.data === undefined || preview.data.total === 0) return null;
   const { threads, total } = preview.data;
   const hiddenCount = total - threads.length;
-  const summary =
-    total === 1
-      ? "1 unarchived thread on this machine:"
-      : `${total} unarchived threads on this machine:`;
+  const summary = pluralLabel(language, total, {
+    en: [
+      "{count} unarchived thread on this machine:",
+      "{count} unarchived threads on this machine:",
+    ],
+    ru: [
+      "{count} неархивированный тред на этом компьютере:",
+      "{count} неархивированных треда на этом компьютере:",
+      "{count} неархивированных тредов на этом компьютере:",
+    ],
+  });
   return (
     <div className="space-y-1 text-sm text-muted-foreground">
       <p>{summary}</p>
@@ -52,7 +67,9 @@ function MachineThreadPreviewList({ hostId }: { hostId: string }) {
           </li>
         ))}
       </ul>
-      {hiddenCount > 0 ? <p>and {hiddenCount} more</p> : null}
+      {hiddenCount > 0 ? (
+        <p>{fillTemplate(t("and {count} more"), { count: hiddenCount })}</p>
+      ) : null}
     </div>
   );
 }
@@ -66,6 +83,7 @@ export function MachineRemoveDialog({
   onOpenChange: (open: boolean) => void;
   onRemoved?: (host: Host) => void;
 }) {
+  const t = useTranslate();
   const removeHost = useRemoveHost();
   const force = target !== null && canForceRemoveMachine(target);
 
@@ -82,31 +100,36 @@ export function MachineRemoveDialog({
       {target === null ? null : (
         <>
           <DialogHeader>
-            <DialogTitle>Remove {target.name}?</DialogTitle>
+            <DialogTitle>
+              {fillTemplate(t("Remove {name}?"), { name: target.name })}
+            </DialogTitle>
             <DialogDescription>
               {force ? (
-                <>
-                  Cleanup failed and {target.name} is not connected. Removing it
-                  now skips environment cleanup on the machine: files and
-                  worktrees left on its disk are not deleted, and its
-                  environments become read-only history. The machine provider's
-                  removal still runs. Use this only if the machine is gone or
-                  will not come back.
-                </>
+                fillTemplate(
+                  t(
+                    "Cleanup failed and {name} is not connected. Removing it now skips environment cleanup on the machine: files and worktrees left on its disk are not deleted, and its environments become read-only history. The machine provider's removal still runs. Use this only if the machine is gone or will not come back.",
+                  ),
+                  { name: target.name },
+                )
               ) : (
                 <>
-                  This revokes {target.name}'s access to this server.{" "}
-                  {machineRemovalConsequences(target)}
+                  {fillTemplate(
+                    t("This revokes {name}'s access to this server."),
+                    { name: target.name },
+                  )}{" "}
+                  {t(machineRemovalConsequences(target))}
                 </>
               )}
             </DialogDescription>
           </DialogHeader>
           <MachineThreadPreviewList hostId={target.id} />
           {removeHost.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-sm text-destructive-text" role="alert">
               {getMutationErrorMessage({
                 error: removeHost.error,
-                fallbackMessage: `Couldn't remove ${target.name}.`,
+                fallbackMessage: fillTemplate(t("Couldn't remove {name}."), {
+                  name: target.name,
+                }),
               })}
             </p>
           ) : null}
@@ -127,7 +150,7 @@ export function MachineRemoveDialog({
                 )
               }
             >
-              {force ? "Remove anyway" : "Remove machine"}
+              {t(force ? "Remove anyway" : "Remove machine")}
             </Button>
           </DialogFooter>
         </>

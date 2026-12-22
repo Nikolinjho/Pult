@@ -1,4 +1,4 @@
-import { useTranslate } from "@/lib/i18n";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { settingDescriptions } from "@/components/settings/setting-descriptions";
 import { appQueryClient } from "@/lib/app-query-client";
 import { applicationLinkApprovalsQueryKey } from "@/hooks/cache-owners/application-link-approvals-cache-owner";
@@ -26,8 +26,8 @@ export function ApplicationLinkApprovalsSettings() {
     try {
       await applicationLinkApprovals.revoke(scheme);
     } catch (error) {
-      appToast.error("Couldn't remove app link approval", {
-        description: error instanceof Error ? error.message : "Try again.",
+      appToast.error(t("Couldn't remove app link approval"), {
+        description: error instanceof Error ? error.message : t("Try again."),
       });
     }
   };
@@ -72,7 +72,9 @@ export function ApplicationLinkApprovalsSettings() {
                     size="icon"
                     variant="ghost"
                     className="-mr-2 size-8 shrink-0 text-subtle-foreground"
-                    aria-label={`Remove ${scheme} approval`}
+                    aria-label={fillTemplate(t("Remove {name} approval"), {
+                      name: scheme,
+                    })}
                     onClick={() => {
                       void revoke(scheme);
                     }}

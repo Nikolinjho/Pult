@@ -26,6 +26,7 @@ import {
   refreshedDialogStep,
   type BrowserImportDialogStep,
 } from "./browser-import-wizard";
+import { fillTemplate, useLanguage, useTranslate } from "@/lib/i18n";
 
 export interface BrowserImportDialogProps {
   source: DesktopBrowserImportSource;
@@ -50,6 +51,8 @@ export function BrowserImportDialog({
   onClose,
   onImported,
 }: BrowserImportDialogProps) {
+  const t = useTranslate();
+  const language = useLanguage();
   const [source, setSource] = useState(initialSource);
   const [step, setStep] = useState<BrowserImportDialogStep>(() =>
     initialDialogStep(initialSource),
@@ -150,64 +153,83 @@ export function BrowserImportDialog({
         {step.step === "fullDiskAccess" ? (
           <>
             <DialogHeader>
-              {title(`Allow Full Disk Access for ${source.name}`)}
+              {title(
+                fillTemplate(t("Allow Full Disk Access for {name}"), {
+                  name: source.name,
+                }),
+              )}
               <DialogDescription>
-                {source.name} keeps its cookies in a protected folder. Turn on
-                Full Disk Access for Pult in System Settings → Privacy &amp;
-                Security, then come back. You can turn it off again after the
-                import.
+                {fillTemplate(
+                  t(
+                    "{name} keeps its cookies in a protected folder. Turn on Full Disk Access for Pult in System Settings → Privacy & Security, then come back. You can turn it off again after the import.",
+                  ),
+                  { name: source.name },
+                )}
               </DialogDescription>
             </DialogHeader>
             {step.checked ? (
               <p className="text-xs text-destructive-text">
-                Full Disk Access is still off. macOS may require quitting and
-                reopening Pult before the grant applies.
+                {t(
+                  "Full Disk Access is still off. macOS may require quitting and reopening Pult before the grant applies.",
+                )}
               </p>
             ) : null}
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
               {desktopBrowser.openFullDiskAccessSettings ? (
                 <Button
                   variant="outline"
                   onClick={() => desktopBrowser.openFullDiskAccessSettings?.()}
                 >
-                  Open System Settings
+                  {t("Open System Settings")}
                 </Button>
               ) : null}
-              <Button onClick={recheck}>I've turned it on</Button>
+              <Button onClick={recheck}>{t("I've turned it on")}</Button>
             </DialogFooter>
           </>
         ) : step.step === "checking" ? (
           <DialogHeader>
-            {title(`Checking ${source.name}…`)}
-            <DialogDescription>This only takes a moment.</DialogDescription>
+            {title(fillTemplate(t("Checking {name}…"), { name: source.name }))}
+            <DialogDescription>
+              {t("This only takes a moment.")}
+            </DialogDescription>
           </DialogHeader>
         ) : step.step === "importing" ? (
           <DialogHeader>
-            {title(`Importing from ${source.name}…`)}
+            {title(
+              fillTemplate(t("Importing from {name}…"), { name: source.name }),
+            )}
             <DialogDescription>
-              Reading and decrypting cookies. macOS may ask for Keychain access.
+              {t(
+                "Reading and decrypting cookies. macOS may ask for Keychain access.",
+              )}
             </DialogDescription>
           </DialogHeader>
         ) : step.step === "blocked" ? (
           <>
             <DialogHeader>
-              {title(`Can't import from ${source.name}`)}
+              {title(
+                fillTemplate(t("Can't import from {name}"), {
+                  name: source.name,
+                }),
+              )}
               <DialogDescription>
-                {DESKTOP_BROWSER_IMPORT_FAILURE_COPY[step.reason]}
+                {t(DESKTOP_BROWSER_IMPORT_FAILURE_COPY[step.reason])}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Close
+                {t("Close")}
               </Button>
               {isRetryableDesktopBrowserImportReason(step.reason) ? (
                 <Button onClick={recheck}>
-                  {step.reason === "browserRunning"
-                    ? "I've quit it"
-                    : "Try again"}
+                  {t(
+                    step.reason === "browserRunning"
+                      ? "I've quit it"
+                      : "Try again",
+                  )}
                 </Button>
               ) : null}
             </DialogFooter>
@@ -215,14 +237,18 @@ export function BrowserImportDialog({
         ) : (
           <>
             <DialogHeader>
-              {title(`Import from ${source.name}`)}
+              {title(
+                fillTemplate(t("Import from {name}"), { name: source.name }),
+              )}
               <DialogDescription>
-                Which profile's cookies should be copied into the Pult browser?
+                {t(
+                  "Which profile's cookies should be copied into the Pult browser?",
+                )}
               </DialogDescription>
             </DialogHeader>
             <div
               role="radiogroup"
-              aria-label="Source profile"
+              aria-label={t("Source profile")}
               className="flex flex-col gap-1.5"
             >
               {source.profiles.map((profile) => {
@@ -256,7 +282,7 @@ export function BrowserImportDialog({
                       </span>
                       {profile.cookieCount !== undefined ? (
                         <span className="block text-xs text-subtle-foreground">
-                          {formatCookieCount(profile.cookieCount)}
+                          {formatCookieCount(profile.cookieCount, language)}
                         </span>
                       ) : null}
                     </span>
@@ -265,20 +291,29 @@ export function BrowserImportDialog({
               })}
             </div>
             <p className="text-xs text-subtle-foreground">
-              {source.name} must stay closed during the import. macOS may ask
-              for Keychain access to its encryption key; choose Allow.
+              {fillTemplate(
+                t(
+                  "{name} must stay closed during the import. macOS may ask for Keychain access to its encryption key; choose Allow.",
+                ),
+                { name: source.name },
+              )}
             </p>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 onClick={runImport}
                 disabled={sourceProfileDirectory === null}
               >
                 {selectedProfile?.cookieCount !== undefined
-                  ? `Import ${formatCookieCount(selectedProfile.cookieCount)}`
-                  : "Import"}
+                  ? fillTemplate(t("Import {cookies}"), {
+                      cookies: formatCookieCount(
+                        selectedProfile.cookieCount,
+                        language,
+                      ),
+                    })
+                  : t("Import")}
               </Button>
             </DialogFooter>
           </>

@@ -1,3 +1,5 @@
+import { createElement, Fragment, type ReactNode } from "react";
+import type { InterfaceLanguage } from "@pult/domain";
 import { useLanguage } from "@pult/shared-ui/lib/language";
 export { LanguageContext, useLanguage } from "@pult/shared-ui/lib/language";
 
@@ -1310,6 +1312,426 @@ const russian: Readonly<Record<string, string>> = {
   "Thread not found": "Тред не найден",
   "Failed to load thread.": "Не удалось загрузить тред.",
   "Failed to load projects.": "Не удалось загрузить проекты.",
+  "Showing variables for": "Переменные для:",
+  Scope: "Область",
+  Override: "Переопределение",
+  "Replaces the global value; remove it to inherit again.":
+    "Заменяет общее значение. Удали, чтобы снова наследовать его.",
+  "global settings": "общие настройки",
+  "Automatic variable name": "Имя автоматической переменной",
+  "Automatic GH_TOKEN value": "Значение автоматической GH_TOKEN",
+  "Override {name}": "Переопределить {name}",
+  "Automatic GH_TOKEN": "Автоматическая GH_TOKEN",
+  "Overridden by the GH_TOKEN variable below.":
+    "Переопределено переменной GH_TOKEN ниже.",
+  "GitHub is not logged in. Run gh auth login on the server, or add your own GH_TOKEN.":
+    "Вход в GitHub не выполнен. Запусти gh auth login на сервере или добавь свой GH_TOKEN.",
+  "Forwarded to other machines using {command}. The primary machine uses its local Git authentication.":
+    "Передаётся на другие компьютеры командой {command}. Основной компьютер использует локальную авторизацию Git.",
+  "Disabled — no automatic GitHub credentials are sent to other machines.":
+    "Выключено: учётные данные GitHub не передаются на другие компьютеры автоматически.",
+  "The server’s GitHub login will be used after saving.":
+    "После сохранения будет использоваться вход в GitHub на сервере.",
+  "Checking the server’s GitHub login…": "Проверяем вход в GitHub на сервере…",
+  "Managed in {link}.": "Управляется здесь: {link}.",
+  "Global variable {name}": "Общая переменная {name}",
+  "Global value for {name}": "Общее значение {name}",
+  Global: "Общая",
+  "Inherited from {link}.": "Унаследовано отсюда: {link}.",
+  "Variable name {index}": "Имя переменной {index}",
+  "Value for {name}": "Значение для {name}",
+  "variable {index}": "переменной {index}",
+  "Saved secret · enter to replace": "Секрет сохранён · введи новый для замены",
+  value: "значение",
+  "Remove {name}": "Удалить {name}",
+  variable: "переменную",
+  "Hide {name}": "Скрыть {name}",
+  "Show {name}": "Показать {name}",
+  "Variable name already exists.": "Переменная с таким именем уже есть.",
+  "Enter a variable name.": "Введи имя переменной.",
+  "Use uppercase letters, numbers, and underscores; start with a letter or underscore.":
+    "Используй заглавные латинские буквы, цифры и подчёркивания. Начни с буквы или подчёркивания.",
+  "Some changes could not be saved. Your edits are retained; try saving again.":
+    "Не все изменения сохранились. Правки остались на месте, попробуй сохранить ещё раз.",
+  "Not available": "Нет данных",
+  "Lower agent CPU priority": "Пониженный приоритет агентов",
+  "Keep Pult responsive when agents saturate the CPU. Agent processes, setup and teardown scripts, and the builds and tests they launch run at a lower CPU priority; on macOS the Pult server and machine daemon also get app-level scheduling. Terminals keep normal priority. Turning it on or off takes effect after restarting Pult.":
+    "Pult остаётся отзывчивым, когда агенты загружают процессор. Агенты, скрипты подготовки и очистки, а также запущенные ими сборки и тесты получают пониженный приоритет. В macOS сервер и демон Pult получают приоритет приложения. Терминалы работают с обычным приоритетом. Изменение применяется после перезапуска Pult.",
+  "Compact before resuming expired sessions":
+    "Сжатие перед продолжением старых сессий",
+  "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Available for providers that support compaction.":
+    "Если в неактивном треде не меньше 100 тыс. токенов и срок кеша истёк, перед следующей отправкой появится предложение сжать историю. Работает с провайдерами, которые поддерживают сжатие.",
+  "Faster styles inside plugins": "Быстрые стили в плагинах",
+  "Load each plugin's stylesheet so the browser can skip it inside other plugins' UI, such as the sidebar and composer, which makes style updates there cheaper. Pult marks plugin UI that a plugin labeled the old way so its styles still apply. Applies after a reload.":
+    "Стили каждого плагина загружаются так, чтобы браузер пропускал их в интерфейсе других плагинов, например в боковой панели и поле ввода. Обновление стилей там становится дешевле. Интерфейс со старой разметкой Pult помечает сам, и его стили продолжают действовать. Применяется после перезагрузки.",
+  "Server performance diagnostics": "Диагностика производительности сервера",
+  "Collect CPU profiles and detailed performance logs while the server was launched with --perf-diagnostics. Turning this off stops collection; saved profiles remain.":
+    "Собирать профили процессора и подробные журналы, если сервер запущен с --perf-diagnostics. Выключение останавливает сбор, сохранённые профили остаются.",
+  "Keep machines connected through network drops":
+    "Связь с компьютерами при обрывах сети",
+  "When a machine's connection to the server drops for under 30 seconds, it picks up where it left off instead of reconnecting from scratch, so its terminals and running requests carry on. Applies from the next drop.":
+    "Если связь компьютера с сервером пропала меньше чем на 30 секунд, работа продолжится с того же места без нового подключения. Терминалы и запросы не прервутся. Действует со следующего обрыва.",
+  "Thread context card": "Карточка контекста треда",
+  "Show a thread's changes, pull request, and parent and child threads in a card at the upper-right of each thread pane instead of above the composer. A header button opens or pins it; wide panes keep it beside the transcript.":
+    "Показывать изменения треда, пул-реквест, родительский и дочерние треды в карточке справа вверху, а не над полем ввода. Кнопка в заголовке открывает или закрепляет её. В широкой панели карточка стоит рядом с перепиской.",
+  "Background database checkpoints": "Фоновые контрольные точки базы",
+  "Copy recent writes into Pult's database files on a background thread instead of during a save, so heavy writing doesn't pause the server. Applies immediately.":
+    "Переносить свежие записи в файлы базы Pult в фоновом потоке, а не во время сохранения, чтобы большой объём записи не останавливал сервер. Действует сразу.",
+  never: "никогда",
+  "just now": "только что",
+  "{count} min ago": "{count} мин назад",
+  "{count} h ago": "{count} ч назад",
+  "Off. Only this machine can open Pult.":
+    "Выключено. Открыть Pult можно только на этом компьютере.",
+  "Starting the sign-in listener…": "Запускаем сервис входа…",
+  "Set a password so other devices can sign in.":
+    "Задай пароль, чтобы входить с других устройств.",
+  "Sign-in required at {origins}": "Вход с авторизацией по адресу {origins}",
+  "Sign-in is required. Turn on a public route, such as Tailscale Funnel.":
+    "Требуется вход. Включи публичный доступ, например через Tailscale Funnel.",
+  "The passwords don't match": "Пароли не совпадают",
+  "Couldn't save the password": "Не удалось сохранить пароль",
+  "New password (12+ characters)": "Новый пароль (от 12 символов)",
+  "New password": "Новый пароль",
+  "Repeat password": "Повтори пароль",
+  "Save password": "Сохранить пароль",
+  Passkey: "Ключ доступа",
+  "Code {code} · asked {time}": "Код {code} · запрошен {time}",
+  "Last seen {time}": "Последняя активность: {time}",
+  Deny: "Отклонить",
+  Revoke: "Отозвать",
+  "Manage remote access from Pult on the server's machine.":
+    "Управлять удалённым доступом можно в Pult на компьютере с сервером.",
+  "Sign-in is locked after too many failed attempts until {time}.":
+    "Вход заблокирован до {time}: слишком много неудачных попыток.",
+  Unlock: "Разблокировать",
+  Remove: "Удалить",
+  "Last used {time}": "Использован: {time}",
+  "No devices have signed in yet.": "С других устройств ещё не входили.",
+  "No activity yet.": "Пока ничего не происходило.",
+  Change: "Изменить",
+  "Set password": "Задать пароль",
+  "Open Pult from a phone or another browser through a public address. Every device must sign in and be allowed from this machine.":
+    "Открывай Pult с телефона или из другого браузера по публичному адресу. Каждое устройство должно войти и получить разрешение с этого компьютера.",
+  "A new device signs in with the password once, then can add a passkey for Face ID.":
+    "Новое устройство один раз входит по паролю, затем может добавить ключ доступа для Face ID.",
+  Password: "Пароль",
+  "Devices waiting for approval show the same code on their screen.":
+    "Устройство, которое ждёт подтверждения, показывает на экране тот же код.",
+  "Asked for access": "Запрос доступа",
+  Allowed: "Доступ разрешён",
+  Denied: "Доступ отклонён",
+  Revoked: "Доступ отозван",
+  "Signed in": "Вход",
+  "Signed out": "Выход",
+  "Failed sign-in": "Неудачный вход",
+  "Blocked request": "Запрос заблокирован",
+  "Sign-in locked": "Вход заблокирован",
+  "Sign-in unlocked": "Вход разблокирован",
+  "Passkey added": "Добавлен ключ доступа",
+  "Passkey removed": "Удалён ключ доступа",
+  "Password changed": "Пароль изменён",
+  "Password removed": "Пароль удалён",
+  "Remote access on": "Удалённый доступ включён",
+  "Remote access off": "Удалённый доступ выключен",
+  "Waiting for approval": "Ждёт подтверждения",
+  "Set. Change it here or with pult remote password set.":
+    "Задан. Изменить можно здесь или командой pult remote password set.",
+  "Not set. Set it only from this machine.":
+    "Не задан. Задать можно только с этого компьютера.",
+  "Start a separate sign-in listener for public routes such as Tailscale Funnel. Every request through it needs a signed-in device; this machine keeps working without sign-in.":
+    "Отдельный сервис входа для публичных адресов, например Tailscale Funnel. Через него проходят только устройства с выполненным входом. На этом компьютере вход не нужен.",
+  "Set the password here or with pult remote password set. Passkeys are added from a signed-in device.":
+    "Задай пароль здесь или командой pult remote password set. Ключи доступа добавляются с устройства, которое уже вошло.",
+  "Allow or deny devices waiting for approval, and revoke devices that should no longer sign in.":
+    "Разрешай или отклоняй устройства в ожидании и отзывай доступ у лишних.",
+  "Sign-ins, approvals, failed attempts and blocked requests from other devices.":
+    "Входы, подтверждения, неудачные попытки и заблокированные запросы с других устройств.",
+  "Actions for {name}": "Действия: {name}",
+  "Collapse finished {name} turns": "Сворачивать завершённые шаги {name}",
+  "Loading providers…": "Загрузка провайдеров…",
+  "No providers available. Install a provider plugin in Settings → Plugins.":
+    "Провайдеров нет. Установи плагин провайдера в разделе «Настройки» → «Плагины».",
+  Disabled: "Отключено",
+  "{value} (default)": "{value} (по умолчанию)",
+  Disable: "Отключить",
+  Enable: "Включить",
+  "Choose which agents you use in Pult. Drag to reorder them in provider pickers.":
+    "Выбери агентов для работы в Pult. Перетаскивай, чтобы изменить их порядок в меню.",
+  Configuration: "Параметры",
+  "Rename machine": "Переименовать компьютер",
+  "Choose a new name for {name}.": "Введи новое имя для {name}.",
+  "Machine name": "Имя компьютера",
+  "Open {name}": "Открыть {name}",
+  "this machine": "этот компьютер",
+  server: "сервер",
+  "Update retry requested for {name}": "Повторное обновление {name} запрошено",
+  "{name} suspended": "{name} приостановлен",
+  "{name} resumed": "{name} снова работает",
+  "Cleanup retried for {name}": "Повторяем очистку {name}",
+  "Cleanup failed": "Ошибка очистки",
+  "Cleanup failed: {message}": "Ошибка очистки: {message}",
+  "About the Pult server": "О сервере Pult",
+  "How machines connect": "Как подключаются компьютеры",
+  "All your machines connect to one Pult server, where your threads and settings are stored. Choose a machine that can stay awake and online to run the server.":
+    "Все компьютеры подключаются к одному серверу Pult, где хранятся треды и настройки. Для сервера выбери компьютер, который может оставаться включённым и в сети.",
+  "No machines yet.": "Компьютеров пока нет.",
+  "Couldn't rename the machine.": "Не удалось переименовать компьютер.",
+  "{name} is offline": "{name} не в сети",
+  "{name} cleanup failed": "{name}: ошибка очистки",
+  "Syntax highlighting and gutters from the Pult code theme.":
+    "Подсветка синтаксиса и поля из темы кода Pult.",
+  "Unified and split diffs from the Pult code theme.":
+    "Единый и раздельный вид изменений из темы кода Pult.",
+  "Enter a valid HTTP or HTTPS URL without credentials":
+    "Введи корректный URL с HTTP или HTTPS без логина и пароля",
+  "Other machines cannot reach localhost. Use a domain or shared-network address.":
+    "Другие компьютеры не достучатся до localhost. Укажи домен или адрес в общей сети.",
+  "Couldn't save the address.": "Не удалось сохранить адрес.",
+  "Choose how your devices reach this Pult server.":
+    "Выбери, как устройства подключаются к этому серверу Pult.",
+  "Loading connection settings…": "Загрузка настроек подключения…",
+  "Connection method": "Способ подключения",
+  "Unavailable method": "Способ недоступен",
+  "This connection method is not installed. Choose another method above.":
+    "Этот способ подключения не установлен. Выбери другой выше.",
+  "Server address": "Адрес сервера",
+  "Set up {name}": "Настроить {name}",
+  Manage: "Управление",
+  "Ready to connect devices.": "Можно подключать устройства.",
+  "Machine access": "Подключение компьютеров",
+  "Use your own domain or an address on a shared network. Your devices must be able to reach this address; localhost won’t work.":
+    "Укажи свой домен или адрес в общей сети. Устройства должны иметь к нему доступ, localhost не подойдёт.",
+  "Checked {time}": "Проверено: {time}",
+  "Last pull {time}": "Последнее обновление: {time}",
+  "next run soon": "следующий запуск скоро",
+  "default branch": "основная ветка",
+  "{branch} pulled {time}": "{branch} обновлена: {time}",
+  "Couldn't remove app link approval":
+    "Не удалось отозвать разрешение для ссылок",
+  "Try again.": "Попробуй ещё раз.",
+  "Remove {name} approval": "Отозвать разрешение {name}",
+  "Allow Full Disk Access for {name}":
+    "Открой полный доступ к диску для {name}",
+  "{name} keeps its cookies in a protected folder. Turn on Full Disk Access for Pult in System Settings → Privacy & Security, then come back. You can turn it off again after the import.":
+    "{name} хранит cookie в защищённой папке. Включи для Pult «Полный доступ к диску» в разделе «Системные настройки» → «Конфиденциальность и безопасность» и вернись сюда. После импорта доступ можно выключить.",
+  "Full Disk Access is still off. macOS may require quitting and reopening Pult before the grant applies.":
+    "Полный доступ к диску всё ещё выключен. Возможно, macOS применит его только после перезапуска Pult.",
+  "Open System Settings": "Открыть Системные настройки",
+  "I've turned it on": "Доступ включён",
+  "Checking {name}…": "Проверяем {name}…",
+  "This only takes a moment.": "Это займёт пару секунд.",
+  "Importing from {name}…": "Импорт из {name}…",
+  "Reading and decrypting cookies. macOS may ask for Keychain access.":
+    "Читаем и расшифровываем cookie. macOS может запросить доступ к Связке ключей.",
+  "Can't import from {name}": "Не удаётся импортировать из {name}",
+  "Import from {name}": "Импорт из {name}",
+  "Which profile's cookies should be copied into the Pult browser?":
+    "Из какого профиля скопировать cookie в браузер Pult?",
+  "Source profile": "Профиль-источник",
+  "{name} must stay closed during the import. macOS may ask for Keychain access to its encryption key; choose Allow.":
+    "Не открывай {name} во время импорта. macOS может запросить доступ к ключу шифрования в Связке ключей: нажми «Разрешить».",
+  "Import {cookies}": "Импортировать {cookies}",
+  "I've quit it": "Браузер закрыт",
+  "Paste the contents of a .env file. Existing variables with the same name are replaced; nothing is saved until you save the section.":
+    "Вставь содержимое файла .env. Переменные с теми же именами заменятся. Ничего не сохранится, пока ты не сохранишь раздел.",
+  "Environment file contents": "Содержимое файла окружения",
+  "Comments and blank lines are ignored.":
+    "Комментарии и пустые строки пропускаются.",
+  "imported {time}": "импорт: {time}",
+  "Could not read {name}'s cookies.": "Не удалось прочитать cookie из {name}.",
+  Refresh: "Обновить",
+  "Only available in the Pult desktop app.":
+    "Доступно только в настольном приложении Pult.",
+  "No supported browsers were found on this machine.":
+    "На этом компьютере нет поддерживаемых браузеров.",
+  "Also from the CLI: {sources} and {cookies}.":
+    "То же из CLI: {sources} и {cookies}.",
+  "Imported {cookies} from {name}": "Импортировано из {name}: {cookies}",
+  "No cookies were imported from {name}":
+    "Из {name} не импортировано ни одного cookie",
+  "Could not check installed browsers.":
+    "Не удалось проверить установленные браузеры.",
+  Browsers: "Браузеры",
+  "Bring signed-in sessions from a browser on this machine into the Pult browser, so previews and agent tabs open already logged in.":
+    "Перенеси сессии из браузера на этом компьютере в браузер Pult, чтобы превью и вкладки агентов открывались уже с выполненным входом.",
+  "The system keyring could not be reached. Make sure it is running and unlocked, then try again.":
+    "Не удалось подключиться к системному хранилищу ключей. Убедись, что оно запущено и разблокировано, и попробуй ещё раз.",
+  "That browser is no longer available to import from.":
+    "Импорт из этого браузера больше недоступен.",
+  "That browser profile no longer exists.":
+    "Этого профиля браузера больше нет.",
+  "The browser's cookie database could not be read.":
+    "Не удалось прочитать базу cookie браузера.",
+  "Titles use the start of the prompt.": "Название берётся из начала запроса.",
+  "Commits say “pult: automated commit”.":
+    "Коммиты получают сообщение “pult: automated commit”.",
+  "Hides the microphone.": "Микрофон скрыт.",
+  "Search history matches keywords only.":
+    "Поиск по истории только по ключевым словам.",
+  "Loading settings navigation": "Загрузка меню настроек",
+  "Thread type": "Тип треда",
+  "Retry loading plugins": "Повторить загрузку плагинов",
+  "Loading Tailscale…": "Загрузка Tailscale…",
+  "Open the Tailscale plugin to check its status or enable it.":
+    "Открой плагин Tailscale, чтобы проверить состояние или включить его.",
+  "Manage Tailscale": "Управлять Tailscale",
+  "Install the bundled Tailscale plugin to connect your phone.":
+    "Установи встроенный плагин Tailscale, чтобы подключить телефон.",
+  "Pult on iPhone": "Pult на iPhone",
+  "To keep Pult on your Home Screen, choose Share in Safari, then Add to Home Screen. Your Mac needs to stay awake and connected.":
+    "Чтобы вынести Pult на экран «Домой», нажми в Safari «Поделиться», затем «На экран „Домой“». Mac должен оставаться включённым и в сети.",
+  "Installing Tailscale…": "Устанавливаем Tailscale…",
+  "Install Tailscale plugin": "Установить плагин Tailscale",
+  "From the {plugin} plugin.": "Из плагина {plugin}.",
+  "No service is available right now.": "Сейчас нет доступных сервисов.",
+  "Currently using {name}.": "Сейчас: {name}.",
+  "Pult is using its default behavior because no service is available.":
+    "Доступных сервисов нет, Pult работает по умолчанию.",
+  "Using {name}.": "Сейчас: {name}.",
+  "The {plugin} plugin is not loaded.": "Плагин {plugin} не загружен.",
+  "Test: “{text}” from {name} in {duration} ms.":
+    "Проверка: «{text}» от {name} за {duration} мс.",
+  "Test failed: {message}": "Проверка не прошла: {message}",
+  "Changing the AI service failed": "Не удалось сменить сервис ИИ",
+  "The request failed": "Запрос не выполнен",
+  "Test {task}": "Проверить: {task}",
+  "Testing…": "Проверяем…",
+  Test: "Проверить",
+  Loading: "Загрузка",
+  "Unavailable plugin": "Плагин недоступен",
+  "{list} and {last}": "{list} и {last}",
+  "{list} and {count} more": "{list} и ещё {count}",
+  "Running · quit {name} to import": "Запущен · закрой {name} для импорта",
+  Recheck: "Проверить снова",
+  "Needs Full Disk Access": "Нужен полный доступ к диску",
+  "Grant access…": "Открыть доступ…",
+  "Needs Keychain access": "Нужен доступ к Связке ключей",
+  "Import…": "Импортировать…",
+  "No encryption key in Keychain": "В Связке ключей нет ключа шифрования",
+  "No cookies yet": "Cookie пока нет",
+  "{cookies} imported": "импортировано: {cookies}",
+  "{count} skipped": "пропущено: {count}",
+  "Disabled. Not refreshed, and its plugins are hidden":
+    "Отключён: не обновляется, плагины скрыты",
+  "Last refresh failed: {message}": "Ошибка последнего обновления: {message}",
+  "Never refreshed": "Ещё не обновлялся",
+  "Refreshed {time}": "Обновлён: {time}",
+  "Added {name}": "Добавлен {name}",
+  "{plugins} listed. Adding a marketplace installs nothing.":
+    "В каталоге: {plugins}. Добавление каталога ничего не устанавливает.",
+  "Adding the marketplace failed": "Не удалось добавить каталог",
+  "Marketplace refreshed": "Каталог обновлён",
+  "Refreshing the marketplace failed": "Не удалось обновить каталог",
+  "{error}. The last catalog Pult validated is still in use.":
+    "{error}. Используется последний проверенный каталог.",
+  "Unknown error": "Неизвестная ошибка",
+  "Marketplace removed": "Каталог удалён",
+  "Kept as direct installs: {plugins}":
+    "Остались установленными напрямую: {plugins}",
+  "Removing the marketplace failed": "Не удалось удалить каталог",
+  "Marketplace source": "Источник каталога",
+  "Marketplace subdirectory": "Подпапка каталога",
+  "An https manifest URL, {git}, or {path} on the Pult server’s machine.":
+    "URL манифеста по https, {git} или {path} на компьютере с сервером Pult.",
+  "Set a subdirectory when the repository keeps marketplace.json outside its root.":
+    "Укажи подпапку, если marketplace.json лежит не в корне репозитория.",
+  Official: "Официальный",
+  "subdirectory {path}": "подпапка {path}",
+  "Enable {name}": "Включить {name}",
+  "Refresh {name}": "Обновить {name}",
+  "Remove {name}?": "Удалить {name}?",
+  marketplace: "каталог",
+  "Its catalog and cached icons are deleted. Plugins installed from it keep running as direct installs and keep checking for updates from their recorded source.":
+    "Каталог и кешированные значки удалятся. Установленные из него плагины продолжат работать как установленные напрямую и проверять обновления в своём источнике.",
+  "Enabling the marketplace failed": "Не удалось включить каталог",
+  "Disabling the marketplace failed": "Не удалось отключить каталог",
+  "Adding…": "Добавляем…",
+  Add: "Добавить",
+  "Removing…": "Удаляем…",
+  "Plugin marketplaces": "Каталоги плагинов",
+  "Pult reads plugin catalogs from these marketplaces. Adding one validates and caches its catalog; it never installs, updates, or runs plugin code.":
+    "Pult читает из этих источников списки плагинов. При добавлении каталог проверяется и кешируется. Код плагинов не устанавливается, не обновляется и не запускается.",
+  "Subdirectory (optional)": "Подпапка (необязательно)",
+  "Chooses {name} ({source}).": "Выбирает {name} ({source}).",
+  "built-in": "встроенный",
+  "{name} (built-in)": "{name} (встроенный)",
+  "{plugin} plugin. {description}": "Плагин {plugin}. {description}",
+  "Pult (built-in)": "Pult (встроенный)",
+  "and {count} more": "и ещё {count}",
+  "Cleanup failed and {name} is not connected. Removing it now skips environment cleanup on the machine: files and worktrees left on its disk are not deleted, and its environments become read-only history. The machine provider's removal still runs. Use this only if the machine is gone or will not come back.":
+    "Очистка не удалась, а {name} не подключён. Если удалить его сейчас, окружения на компьютере не очистятся: файлы и рабочие деревья останутся на диске, а окружения станут историей только для чтения. Удаление на стороне провайдера всё равно выполнится. Используй, только если компьютера больше нет или он не вернётся.",
+  "This revokes {name}'s access to this server.":
+    "{name} потеряет доступ к этому серверу.",
+  "Couldn't remove {name}.": "Не удалось удалить {name}.",
+  "Remove anyway": "Всё равно удалить",
+  "Remove machine": "Удалить компьютер",
+  "The server machine can't be removed.":
+    "Компьютер с сервером удалить нельзя.",
+  "The compute and its saved snapshots are deleted. Its environments remain as read-only history.":
+    "Вычислительные ресурсы и сохранённые снимки удалятся. Окружения останутся историей только для чтения.",
+  "The provider cleans up resources it owns. Its environments remain as read-only history.":
+    "Провайдер очистит свои ресурсы. Окружения останутся историей только для чтения.",
+  "Project checkouts stay on its disk, but its environments become read-only history and it cannot run new work until paired again.":
+    "Рабочие копии проектов останутся на диске, но окружения станут историей только для чтения. Новые задачи нельзя запускать до повторного подключения.",
+  Reconnect: "Переподключить",
+  "Retrying update…": "Повторяем обновление…",
+  "Retry update": "Повторить обновление",
+  "last seen {time}": "был в сети {time}",
+  "Machine maintenance": "Обслуживание компьютера",
+  "Set up machine access": "Настроить подключение",
+  "Machines cannot reach this Pult server yet":
+    "Компьютеры пока не могут подключиться к этому серверу Pult",
+  "Configure how machines should connect to this Pult server.":
+    "Настрой, как компьютеры подключаются к этому серверу Pult.",
+  "Couldn't prepare a reconnect command.":
+    "Не удалось подготовить команду переподключения.",
+  "Reconnect machine": "Переподключить компьютер",
+  "Run this command on {name} to bring it back online. It keeps the machine's projects, environments and history.":
+    "Выполни эту команду на {name}, чтобы вернуть компьютер в сеть. Проекты, окружения и история сохранятся.",
+  "the machine": "этом компьютере",
+  "{name} reconnected": "{name} снова в сети",
+  "Preparing a reconnect command…": "Готовим команду переподключения…",
+  "Waiting for the machine to reconnect…": "Ждём подключения компьютера…",
+  Suspend: "Приостановить",
+  Resume: "Возобновить",
+  "Retry cleanup": "Повторить очистку",
+  Paused: "На паузе",
+  Pausing: "Ставим на паузу",
+  Resuming: "Возобновляется",
+  Removing: "Удаляется",
+  Online: "В сети",
+  "Allow {device} to access Pult?": "Разрешить {device} доступ к Pult?",
+  "The device shows code {code}. Allow it only if you are signing in.":
+    "Устройство показывает код {code}. Разреши, только если входишь сам.",
+  "paired {time}": "подключён {time}",
+  "Permission limit": "Ограничение разрешений",
+  "This machine": "Этот компьютер",
+  Server: "Сервер",
+  "Machine is no longer paired.": "Компьютер больше не подключён.",
+  "Needs update · daemon protocol {daemon} · server protocol {server}":
+    "Нужно обновление · протокол демона {daemon} · протокол сервера {server}",
+  "Couldn't change the permission limit for {name}.":
+    "Не удалось изменить ограничение разрешений для {name}.",
+  "Unavailable while offline": "Недоступно без подключения",
+  "Status unavailable": "Состояние неизвестно",
+  "None installed": "Ничего не установлено",
+  None: "Нет",
+  "Up to date": "Обновления не нужны",
+  "Revokes {name}'s access to this server.":
+    "{name} потеряет доступ к этому серверу.",
+  "Provider CLIs": "CLI провайдеров",
+  Installed: "Установлено",
+  "Machine information": "О компьютере",
+  "Highest permission mode any thread on the selected machine may run with. Threads that ask for more resolve down to it, and a provider that supports nothing this low can't run here.":
+    "Максимальный режим разрешений для тредов на этом компьютере. Треды с более высоким запросом понижаются до него. Провайдер без такого низкого режима здесь не запустится.",
+  "Accept Edits": "Принимать правки",
+  "Applies edits inside the workspace automatically. Anything beyond the workspace asks you first.":
+    "Правки в рабочей папке применяются сами. Для всего за её пределами агент сначала спросит.",
+  "Same workspace sandbox, with requests reviewed automatically. High-risk actions can still come back to you.":
+    "Та же песочница, запросы проверяются автоматически. Рискованные действия всё равно могут потребовать твоего ответа.",
+  "No sandbox and no approvals — the agent can run anything on your machine.":
+    "Без песочницы и подтверждений: агент может запустить на компьютере что угодно.",
 };
 
 export type Translate = (text: string) => string;
@@ -1318,6 +1740,48 @@ export const english: Translate = (text) => text;
 
 export const translateRussian: Translate = (text) =>
   Object.hasOwn(russian, text) ? russian[text] : text;
+
+export function fillTemplate(
+  template: string,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  return template.replace(/\{(\w+)\}/gu, (match, key: string) =>
+    Object.hasOwn(values, key) ? String(values[key]) : match,
+  );
+}
+
+export function renderTemplate(
+  template: string,
+  values: Readonly<Record<string, ReactNode>>,
+): ReactNode[] {
+  return template.split(/(\{\w+\})/u).map((part, index) => {
+    const key = part.slice(1, -1);
+    return createElement(
+      Fragment,
+      { key: index },
+      part.startsWith("{") && Object.hasOwn(values, key) ? values[key] : part,
+    );
+  });
+}
+
+const russianPluralRules = new Intl.PluralRules("ru");
+
+export function pluralLabel(
+  language: InterfaceLanguage,
+  count: number,
+  forms: {
+    en: readonly [one: string, other: string];
+    ru: readonly [one: string, few: string, many: string];
+  },
+): string {
+  const category =
+    language === "ru" ? russianPluralRules.select(count) : undefined;
+  const form =
+    category === undefined
+      ? forms.en[count === 1 ? 0 : 1]
+      : forms.ru[category === "one" ? 0 : category === "few" ? 1 : 2];
+  return fillTemplate(form, { count: count.toLocaleString(language) });
+}
 
 export function useTranslate(): Translate {
   return useLanguage() === "ru" ? translateRussian : english;

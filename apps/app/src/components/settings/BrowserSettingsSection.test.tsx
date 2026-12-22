@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LanguageContext } from "@/lib/i18n";
 import {
   cleanup,
   fireEvent,
@@ -188,5 +189,26 @@ describe("BrowserSettingsSectionContent", () => {
     fireEvent.click(rowButton("brave"));
     await waitFor(() => expect(rowButton("brave").textContent).toBe("Import…"));
     expect(screen.getByText("5 cookies")).toBeDefined();
+  });
+});
+
+describe("Браузер на русском", () => {
+  it("переводит строки браузеров и диалог импорта", async () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <BrowserSettingsSectionContent desktopBrowser={makeDesktopBrowser()} />
+      </LanguageContext.Provider>,
+    );
+    expect(await screen.findByText("Google Chrome")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Браузеры" })).toBeTruthy();
+    expect(screen.getByText("2 профиля")).toBeTruthy();
+    expect(screen.getByText("4 cookie")).toBeTruthy();
+    expect(screen.getByText("Запущен · закрой Brave для импорта")).toBeTruthy();
+    expect(rowButton("brave").textContent).toBe("Проверить снова");
+    fireEvent.click(rowButton("chrome"));
+    expect(await screen.findByText("Импорт из Google Chrome")).toBeTruthy();
+    expect(
+      screen.getByRole("radiogroup", { name: "Профиль-источник" }),
+    ).toBeTruthy();
   });
 });

@@ -20,22 +20,46 @@ import {
   setPluginMarketplaceEnabled,
   usePluginMarketplaces,
 } from "@/hooks/queries/plugin-catalog-queries";
+import {
+  fillTemplate,
+  pluralLabel,
+  renderTemplate,
+  useLanguage,
+  type Translate,
+} from "@/lib/i18n";
+import type { InterfaceLanguage } from "@pult/domain";
+import { useSettingsTranslate } from "./settings-i18n";
 
 const SOURCE_PLACEHOLDER = "https://example.com/marketplace.json";
 const SUBDIRECTORY_PLACEHOLDER = "Subdirectory (optional)";
 
-function formatRefreshedAt(marketplace: PluginMarketplace): string {
+function formatRefreshedAt(
+  marketplace: PluginMarketplace,
+  t: Translate,
+  language: InterfaceLanguage,
+): string {
   if (!marketplace.enabled) {
-    return "Disabled. Not refreshed, and its plugins are hidden";
+    return t("Disabled. Not refreshed, and its plugins are hidden");
   }
   if (marketplace.lastError !== null) {
-    return `Last refresh failed: ${marketplace.lastError}`;
+    return fillTemplate(t("Last refresh failed: {message}"), {
+      message: marketplace.lastError,
+    });
   }
-  if (marketplace.lastRefreshAt === null) return "Never refreshed";
-  return `Refreshed ${new Date(marketplace.lastRefreshAt).toLocaleString()}`;
+  if (marketplace.lastRefreshAt === null) return t("Never refreshed");
+  return fillTemplate(t("Refreshed {time}"), {
+    time: new Date(marketplace.lastRefreshAt).toLocaleString(language),
+  });
 }
 
 export function MarketplacesSettingsSection() {
+  const t = useSettingsTranslate();
+  const language = useLanguage();
+  const pluginCount = (count: number) =>
+    pluralLabel(language, count, {
+      en: ["{count} plugin", "{count} plugins"],
+      ru: ["{count} плагин", "{count} плагина", "{count} плагинов"],
+    });
   const queryClient = useQueryClient();
   const [source, setSource] = useState("");
   const [subdirectory, setSubdirectory] = useState("");
@@ -54,12 +78,18 @@ export function MarketplacesSettingsSection() {
       setSource("");
       setSubdirectory("");
       invalidate();
-      appToast.success(`Added ${marketplace.displayName}`, {
-        description: `${marketplace.entryCount} plugins listed. Adding a marketplace installs nothing.`,
-      });
+      appToast.success(
+        fillTemplate(t("Added {name}"), { name: marketplace.displayName }),
+        {
+          description: fillTemplate(
+            t("{plugins} listed. Adding a marketplace installs nothing."),
+            { plugins: pluginCount(marketplace.entryCount) },
+          ),
+        },
+      );
     },
     onError: (error) => {
-      appToast.error("Adding the marketplace failed", {
+      appToast.error(t("Adding the marketplace failed"), {
         description: pluginAdminErrorMessage(error),
       });
     },
@@ -72,15 +102,18 @@ export function MarketplacesSettingsSection() {
       invalidate();
       const failed = results.filter((result) => !result.ok);
       if (failed.length === 0) {
-        appToast.success("Marketplace refreshed");
+        appToast.success(t("Marketplace refreshed"));
         return;
       }
-      appToast.error("Refreshing the marketplace failed", {
-        description: `${failed[0]?.error ?? "Unknown error"}. The last catalog Pult validated is still in use.`,
+      appToast.error(t("Refreshing the marketplace failed"), {
+        description: fillTemplate(
+          t("{error}. The last catalog Pult validated is still in use."),
+          { error: failed[0]?.error ?? t("Unknown error") },
+        ),
       });
     },
     onError: (error) => {
-      appToast.error("Refreshing the marketplace failed", {
+      appToast.error(t("Refreshing the marketplace failed"), {
         description: pluginAdminErrorMessage(error),
       });
     },
@@ -93,9 +126,11 @@ export function MarketplacesSettingsSection() {
     onSuccess: () => invalidate(),
     onError: (error, value) => {
       appToast.error(
-        value.enabled
-          ? "Enabling the marketplace failed"
-          : "Disabling the marketplace failed",
+        t(
+          value.enabled
+            ? "Enabling the marketplace failed"
+            : "Disabling the marketplace failed",
+        ),
         { description: pluginAdminErrorMessage(error) },
       );
     },
@@ -107,15 +142,17 @@ export function MarketplacesSettingsSection() {
     onSuccess: (result) => {
       setRemoving(null);
       invalidate();
-      appToast.success("Marketplace removed", {
+      appToast.success(t("Marketplace removed"), {
         description:
           result.convertedPluginIds.length === 0
             ? undefined
-            : `Kept as direct installs: ${result.convertedPluginIds.join(", ")}`,
+            : fillTemplate(t("Kept as direct installs: {plugins}"), {
+                plugins: result.convertedPluginIds.join(", "),
+              }),
       });
     },
     onError: (error) => {
-      appToast.error("Removing the marketplace failed", {
+      appToast.error(t("Removing the marketplace failed"), {
         description: pluginAdminErrorMessage(error),
       });
     },
@@ -131,7 +168,7 @@ export function MarketplacesSettingsSection() {
           <div className="min-w-0 flex-1 space-y-1.5">
             <Input
               value={source}
-              aria-label="Marketplace source"
+              aria-label={t("Marketplace source")}
               placeholder={SOURCE_PLACEHOLDER}
               className="h-8 font-mono text-xs"
               onChange={(event) => setSource(event.target.value)}
@@ -139,8 +176,8 @@ export function MarketplacesSettingsSection() {
             {isGitSource ? (
               <Input
                 value={subdirectory}
-                aria-label="Marketplace subdirectory"
-                placeholder={SUBDIRECTORY_PLACEHOLDER}
+                aria-label={t("Marketplace subdirectory")}
+                placeholder={t(SUBDIRECTORY_PLACEHOLDER)}
                 className="h-8 font-mono text-xs"
                 onChange={(event) => setSubdirectory(event.target.value)}
               />
@@ -160,15 +197,21 @@ export function MarketplacesSettingsSection() {
               })
             }
           >
-            {add.isPending ? "Adding…" : "Add"}
+            {t(add.isPending ? "Adding…" : "Add")}
           </Button>
         </div>
         <p className="text-2xs text-subtle-foreground">
-          An https manifest URL, <code>git:&lt;url&gt;[@&lt;ref&gt;]</code>, or{" "}
-          <code>path:&lt;directory&gt;</code> on the Pult server&rsquo;s
-          machine.
+          {renderTemplate(
+            t(
+              "An https manifest URL, {git}, or {path} on the Pult server’s machine.",
+            ),
+            {
+              git: <code>git:&lt;url&gt;[@&lt;ref&gt;]</code>,
+              path: <code>path:&lt;directory&gt;</code>,
+            },
+          )}
           {isGitSource
-            ? " Set a subdirectory when the repository keeps marketplace.json outside its root."
+            ? ` ${t("Set a subdirectory when the repository keeps marketplace.json outside its root.")}`
             : null}
         </p>
       </div>
@@ -182,18 +225,18 @@ export function MarketplacesSettingsSection() {
             <div
               className={
                 marketplace.enabled
-                  ? "min-w-0 flex-1 space-y-1"
-                  : "min-w-0 flex-1 space-y-1 opacity-60"
+                  ? "min-w-0 flex-1 space-y-1 text-foreground"
+                  : "min-w-0 flex-1 space-y-1 text-muted-foreground"
               }
             >
-              <div className="flex items-center gap-2 text-sm text-foreground">
+              <div className="flex items-center gap-2 text-sm">
                 {marketplace.displayName}
                 <span className="font-mono text-2xs text-subtle-foreground">
                   {marketplace.name}
                 </span>
                 {marketplace.official ? (
                   <Badge variant="outline" className="text-2xs font-normal">
-                    Official
+                    {t("Official")}
                   </Badge>
                 ) : null}
               </div>
@@ -201,11 +244,11 @@ export function MarketplacesSettingsSection() {
                 {marketplace.source}
                 {marketplace.subdirectory === null
                   ? null
-                  : ` · subdirectory ${marketplace.subdirectory}`}
+                  : ` · ${fillTemplate(t("subdirectory {path}"), { path: marketplace.subdirectory })}`}
               </p>
               <p className="text-2xs text-subtle-foreground">
-                {marketplace.entryCount} plugins ·{" "}
-                {formatRefreshedAt(marketplace)}
+                {pluginCount(marketplace.entryCount)} ·{" "}
+                {formatRefreshedAt(marketplace, t, language)}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -213,7 +256,9 @@ export function MarketplacesSettingsSection() {
                 <Switch
                   checked={marketplace.enabled}
                   disabled={setEnabled.isPending}
-                  aria-label={`Enable ${marketplace.displayName}`}
+                  aria-label={fillTemplate(t("Enable {name}"), {
+                    name: marketplace.displayName,
+                  })}
                   onCheckedChange={(enabled) =>
                     setEnabled.mutate({ name: marketplace.name, enabled })
                   }
@@ -224,20 +269,24 @@ export function MarketplacesSettingsSection() {
                 variant="outline"
                 size="sm"
                 disabled={refresh.isPending || !marketplace.enabled}
-                aria-label={`Refresh ${marketplace.displayName}`}
+                aria-label={fillTemplate(t("Refresh {name}"), {
+                  name: marketplace.displayName,
+                })}
                 onClick={() => refresh.mutate(marketplace.name)}
               >
-                Refresh
+                {t("Refresh")}
               </Button>
               {marketplace.official ? null : (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-label={`Remove ${marketplace.displayName}`}
+                  aria-label={fillTemplate(t("Remove {name}"), {
+                    name: marketplace.displayName,
+                  })}
                   onClick={() => setRemoving(marketplace)}
                 >
-                  Remove
+                  {t("Remove")}
                 </Button>
               )}
             </div>
@@ -252,9 +301,13 @@ export function MarketplacesSettingsSection() {
         }}
       >
         <ConfirmDeleteDialogContent
-          title={`Remove ${removing?.displayName ?? "marketplace"}?`}
-          description="Its catalog and cached icons are deleted. Plugins installed from it keep running as direct installs and keep checking for updates from their recorded source."
-          confirmLabel={remove.isPending ? "Removing…" : "Remove"}
+          title={fillTemplate(t("Remove {name}?"), {
+            name: removing?.displayName ?? t("marketplace"),
+          })}
+          description={t(
+            "Its catalog and cached icons are deleted. Plugins installed from it keep running as direct installs and keep checking for updates from their recorded source.",
+          )}
+          confirmLabel={t(remove.isPending ? "Removing…" : "Remove")}
           pending={remove.isPending}
           onConfirm={() => {
             if (removing !== null) remove.mutate(removing.name);

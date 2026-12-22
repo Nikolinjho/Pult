@@ -28,6 +28,7 @@ import { appToast } from "@/components/ui/app-toast";
 import { useSystemAiServices } from "@/hooks/queries/system-queries";
 import { writeCachedAiServices } from "@/hooks/cache-owners/system-config-cache-owner";
 import { sdk } from "@/lib/sdk";
+import { english, fillTemplate, useLanguage, type Translate } from "@/lib/i18n";
 import { useSettingsTranslate } from "./settings-i18n";
 import {
   useTextSettingDraft,
@@ -70,15 +71,16 @@ export function automaticServiceFor(
   );
 }
 
-function serviceDescription(service: SystemAiService): string {
+function serviceDescription(service: SystemAiService, t: Translate): string {
   return service.status.ready
-    ? `From the ${service.pluginId} plugin.`
+    ? fillTemplate(t("From the {plugin} plugin."), { plugin: service.pluginId })
     : service.status.message;
 }
 
 export function aiTaskOptions(
   view: SystemAiServicesResponse,
   row: AiTaskRow,
+  t: Translate = english,
 ): ChoiceDropdownOption[] {
   const automatic = automaticServiceFor(view, row.task);
   return [
@@ -87,15 +89,17 @@ export function aiTaskOptions(
       title: "Automatic",
       description:
         automatic === null
-          ? "No service is available right now."
-          : `Currently using ${automatic.displayName}.`,
+          ? t("No service is available right now.")
+          : fillTemplate(t("Currently using {name}."), {
+              name: automatic.displayName,
+            }),
     },
     ...view.services
       .filter((service) => service.tasks.includes(row.task))
       .map((service) => ({
         key: serviceKey(service),
         title: service.displayName,
-        description: serviceDescription(service),
+        description: serviceDescription(service, t),
       })),
     { key: OFF_KEY, title: "Off", description: row.offDescription },
   ];
@@ -119,6 +123,7 @@ function rowDescription(
   view: SystemAiServicesResponse,
   row: AiTaskRow,
   testResult: AiTaskTestResult | undefined,
+  t: Translate,
 ): string {
   const selection = view.selections[row.task];
   let current = "";
@@ -126,8 +131,8 @@ function rowDescription(
     const automatic = automaticServiceFor(view, row.task);
     current =
       automatic === null
-        ? " Pult is using its default behavior because no service is available."
-        : ` Using ${automatic.displayName}.`;
+        ? ` ${t("Pult is using its default behavior because no service is available.")}`
+        : ` ${fillTemplate(t("Using {name}."), { name: automatic.displayName })}`;
   } else if (selection.mode === "service") {
     const service = view.services.find(
       (candidate) =>
@@ -136,7 +141,7 @@ function rowDescription(
     );
     current =
       service === undefined
-        ? ` The ${selection.pluginId} plugin is not loaded.`
+        ? ` ${fillTemplate(t("The {plugin} plugin is not loaded."), { plugin: selection.pluginId })}`
         : service.status.ready
           ? ""
           : ` ${service.status.message}`;
@@ -145,9 +150,9 @@ function rowDescription(
     testResult === undefined
       ? ""
       : testResult.ok
-        ? ` Test: “${testResult.text}” from ${testResult.displayName} in ${testResult.durationMs} ms.`
-        : ` Test failed: ${testResult.message}`;
-  return `${row.hint}${current}${test}`;
+        ? ` ${fillTemplate(t("Test: “{text}” from {name} in {duration} ms."), { text: testResult.text, name: testResult.displayName, duration: testResult.durationMs })}`
+        : ` ${fillTemplate(t("Test failed: {message}"), { message: testResult.message })}`;
+  return `${t(row.hint)}${current}${test}`;
 }
 
 const THREAD_TITLE_INSTRUCTIONS_LABEL = "Thread title rules";
@@ -167,7 +172,7 @@ function ThreadTitleInstructionsSetting(props: TextSettingProps) {
         valid ? (
           settingDescriptions["Thread title rules"]
         ) : (
-          <span className="text-destructive" role="alert">
+          <span className="text-destructive-text" role="alert">
             {t("Use at most 2000 characters.")}
           </span>
         )
@@ -210,6 +215,8 @@ export function AiServicesSettingsSection({
   threadTitleInstructionsDisabled,
   onThreadTitleInstructionsChange,
 }: AiServicesSettingsSectionProps) {
+  const t = useSettingsTranslate();
+  const language = useLanguage();
   const queryClient = useQueryClient();
   const aiServicesQuery = useSystemAiServices();
   const [testResults, setTestResults] = useState<
@@ -223,7 +230,7 @@ export function AiServicesSettingsSection({
       writeCachedAiServices(queryClient, view);
     },
     onError: (error) => {
-      appToast.error("Changing the AI service failed", {
+      appToast.error(t("Changing the AI service failed"), {
         description: error instanceof Error ? error.message : undefined,
       });
     },
@@ -238,7 +245,7 @@ export function AiServicesSettingsSection({
       const message =
         error instanceof Error && error.message.trim().length > 0
           ? error.message
-          : "The request failed";
+          : t("The request failed");
       setTestResults((current) => ({
         ...current,
         [task]: { ok: false, message },
@@ -268,7 +275,7 @@ export function AiServicesSettingsSection({
               />
             );
           }
-          const options = aiTaskOptions(view, row);
+          const options = aiTaskOptions(view, row, t);
           const key = selectionKey(view.selections[row.task]);
           const selected = options.find((option) => option.key === key) ?? {
             key,
@@ -283,6 +290,7 @@ export function AiServicesSettingsSection({
                 view,
                 row,
                 testTask === null ? undefined : testResults[testTask],
+                t,
               )}
               triggerAriaLabel={row.label}
               options={options}
@@ -304,13 +312,20 @@ export function AiServicesSettingsSection({
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`Test ${row.label.toLowerCase()}`}
+                  aria-label={fillTemplate(t("Test {task}"), {
+                    task:
+                      language === "ru"
+                        ? t(row.label)
+                        : row.label.toLowerCase(),
+                  })}
                   disabled={test.isPending}
                   onClick={() => test.mutate(testTask)}
                 >
-                  {test.isPending && test.variables === testTask
-                    ? "Testing…"
-                    : "Test"}
+                  {t(
+                    test.isPending && test.variables === testTask
+                      ? "Testing…"
+                      : "Test",
+                  )}
                 </Button>
               )}
             </ChoiceDropdownSetting>

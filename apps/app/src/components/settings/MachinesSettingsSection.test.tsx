@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LanguageContext } from "@/lib/i18n";
 import {
   cleanup,
   fireEvent,
@@ -798,9 +799,49 @@ describe("MachinesSettingsSection", () => {
         hostId: offlineHost.id,
       });
     });
-    expect(await screen.findByText(/X-Pult-Enrollment: bbde_test/)).toBeDefined();
+    expect(
+      await screen.findByText(/X-Pult-Enrollment: bbde_test/),
+    ).toBeDefined();
     expect(
       await screen.findByText("Waiting for the machine to reconnect…"),
     ).toBeDefined();
+  });
+});
+
+describe("Компьютеры на русском", () => {
+  it("переводит раздел, статусы, меню и считает проекты по правилам языка", async () => {
+    vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
+    vi.mocked(sdk.hosts.list).mockResolvedValue([primaryHost, offlineHost]);
+    stubSidebarBootstrapFetch();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <LanguageContext.Provider value="ru">
+        <MemoryRouter>
+          <MachinesSettingsSection />
+        </MemoryRouter>
+      </LanguageContext.Provider>,
+      { wrapper },
+    );
+
+    expect(
+      await screen.findByRole("region", { name: "dev-vm не в сети" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Компьютеры" })).toBeTruthy();
+    expect(screen.getByText("Как подключаются компьютеры")).toBeTruthy();
+    expect(screen.getByText("2 проекта")).toBeTruthy();
+    expect(screen.getByText("1 проект")).toBeTruthy();
+    expect(screen.getByText("этот компьютер")).toBeTruthy();
+    expect(screen.getByText("Не в сети · был в сети 2 ч назад")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Открыть dev-vm" })).toBeTruthy();
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Действия: dev-vm" }),
+      { button: 0 },
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Переподключить" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("menuitem", { name: "Удалить компьютер" }),
+    ).toBeTruthy();
   });
 });

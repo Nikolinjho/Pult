@@ -1,4 +1,4 @@
-import type { Host } from "@pult/domain";
+import type { Host, InterfaceLanguage } from "@pult/domain";
 import type { SystemMachineProvider } from "@pult/server-contract";
 import { RETRY_ACTION_ICON } from "@pult/domain/update-state";
 import type { ResourceOverflowMenuItem } from "@pult/shared-ui/resource-list";
@@ -6,13 +6,10 @@ import { SERVER_MACHINE_REMOVE_DISABLED_REASON } from "@/components/machines/Mac
 import { machineLifecycleAction } from "@/components/machines/MachineLifecycleActions";
 import { canReconnectMachine } from "@/components/machines/machine-status";
 import { hostCanRetryUpdate } from "@/lib/host-update-status";
+import { english, type Translate } from "@/lib/i18n";
 
 export type MachineActionId =
-  | "rename"
-  | "reconnect"
-  | "retry-update"
-  | "lifecycle"
-  | "remove";
+  "rename" | "reconnect" | "retry-update" | "lifecycle" | "remove";
 
 export type MachineAction = Extract<
   ResourceOverflowMenuItem,
@@ -32,17 +29,26 @@ export interface MachineActionsArgs {
   onResume?: () => void;
   onRetryCleanup?: () => void;
   onRemove?: () => void;
+  t?: Translate;
+}
+
+export function machineActionsLabel(
+  name: string,
+  language: InterfaceLanguage,
+): string {
+  return language === "ru" ? `Действия: ${name}` : `${name} actions`;
 }
 
 export function machineActions(args: MachineActionsArgs): MachineAction[] {
+  const t = args.t ?? english;
   const actions: MachineAction[] = [
-    { id: "rename", label: "Rename", icon: "Edit", onSelect: args.onRename },
+    { id: "rename", label: t("Rename"), icon: "Edit", onSelect: args.onRename },
   ];
 
   if (canReconnectMachine(args.host))
     actions.push({
       id: "reconnect",
-      label: "Reconnect",
+      label: t("Reconnect"),
       icon: "RotateCcw",
       onSelect: args.onReconnect,
     });
@@ -51,10 +57,11 @@ export function machineActions(args: MachineActionsArgs): MachineAction[] {
   if (onRetryUpdate !== undefined && hostCanRetryUpdate(args.host))
     actions.push({
       id: "retry-update",
-      label:
+      label: t(
         (args.retryUpdatePending ?? false)
           ? "Retrying update…"
           : "Retry update",
+      ),
       icon: RETRY_ACTION_ICON,
       disabled: args.retryUpdatePending ?? false,
       onSelect: onRetryUpdate,
@@ -72,7 +79,7 @@ export function machineActions(args: MachineActionsArgs): MachineAction[] {
   if (lifecycle !== null && onLifecycle !== undefined)
     actions.push({
       id: "lifecycle",
-      label: lifecycle.label,
+      label: t(lifecycle.label),
       icon: lifecycle.icon,
       disabled: args.lifecycleActionPending ?? false,
       onSelect: onLifecycle,
@@ -82,13 +89,13 @@ export function machineActions(args: MachineActionsArgs): MachineAction[] {
   if (onRemove !== undefined)
     actions.push({
       id: "remove",
-      label: "Remove machine",
+      label: t("Remove machine"),
       icon: "Trash2",
       tone: "destructive",
       ...(args.isPrimary
         ? {
             disabled: true,
-            disabledReason: SERVER_MACHINE_REMOVE_DISABLED_REASON,
+            disabledReason: t(SERVER_MACHINE_REMOVE_DISABLED_REASON),
           }
         : {}),
       onSelect: onRemove,

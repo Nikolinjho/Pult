@@ -8,6 +8,8 @@ import {
 } from "@/lib/plugin-replacement-preference";
 import { useBuiltinPluginIds } from "@/lib/plugin-slots";
 import { ChoiceDropdownSetting } from "./ChoiceDropdownSetting";
+import { fillTemplate } from "@/lib/i18n";
+import { useSettingsTranslate } from "./settings-i18n";
 
 interface ReplacementProviderSlot {
   pluginId: string;
@@ -31,6 +33,7 @@ export function ReplacementProviderSetting({
   preferenceAtom: WritableAtom<string, [string], void>;
   slots: readonly ReplacementProviderSlot[];
 }) {
+  const t = useSettingsTranslate();
   const [preference, setPreference] = useAtom(preferenceAtom);
 
   const builtinPluginIds = useBuiltinPluginIds();
@@ -41,9 +44,12 @@ export function ReplacementProviderSetting({
   const automaticOption = {
     key: AUTOMATIC_REPLACEMENT_PROVIDER,
     title: "Automatic",
-    description: `Chooses ${automaticProvider.title} (${
-      isBuiltin(automaticProvider) ? "built-in" : automaticProvider.pluginId
-    }).`,
+    description: fillTemplate(t("Chooses {name} ({source})."), {
+      name: automaticProvider.title,
+      source: isBuiltin(automaticProvider)
+        ? t("built-in")
+        : automaticProvider.pluginId,
+    }),
   };
   const builtInOption =
     builtInDescription === undefined
@@ -57,7 +63,7 @@ export function ReplacementProviderSetting({
     isBuiltin(slot)
       ? {
           key: replacementProviderKey(slot),
-          title: `${slot.title} (built-in)`,
+          title: fillTemplate(t("{name} (built-in)"), { name: slot.title }),
           description: slot.description ?? "",
         }
       : {
@@ -65,8 +71,13 @@ export function ReplacementProviderSetting({
           title: slot.title,
           description:
             slot.description === undefined
-              ? `From the ${slot.pluginId} plugin.`
-              : `${slot.pluginId} plugin. ${slot.description}`,
+              ? fillTemplate(t("From the {plugin} plugin."), {
+                  plugin: slot.pluginId,
+                })
+              : fillTemplate(t("{plugin} plugin. {description}"), {
+                  plugin: slot.pluginId,
+                  description: slot.description,
+                }),
         };
   const options = [
     automaticOption,

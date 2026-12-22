@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LanguageContext } from "@/lib/i18n";
 import {
   cleanup,
   fireEvent,
@@ -385,5 +386,40 @@ describe("MachineSettingsView", () => {
     await screen.findByText("The server machine can't be removed.");
     expect(screen.getByText("Server")).toBeDefined();
     expect(screen.queryByText("This machine")).toBeNull();
+  });
+});
+
+describe("Страница компьютера на русском", () => {
+  it("переводит заголовки, ограничение разрешений и удаление", async () => {
+    vi.mocked(sdk.system.config).mockResolvedValue(systemConfig());
+    vi.mocked(sdk.hosts.list).mockResolvedValue([host()]);
+    stubSupportingFetches();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <LanguageContext.Provider value="ru">
+        <MemoryRouter initialEntries={[`/settings/machines/${HOST_ID}`]}>
+          <Routes>
+            <Route
+              path="/settings/machines/:hostId"
+              element={<MachineSettingsView />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </LanguageContext.Provider>,
+      { wrapper },
+    );
+
+    expect(
+      await screen.findByRole("radiogroup", { name: "Ограничение разрешений" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Компьютеры" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "CLI провайдеров" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/подключён вчера/iu)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Удалить компьютер" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/потеряет доступ к этому серверу/u)).toBeTruthy();
   });
 });

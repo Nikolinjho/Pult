@@ -7,16 +7,26 @@ import {
   useRemoteAccessStatus,
 } from "@/hooks/queries/remote-access-queries";
 import { sdk } from "@/lib/sdk";
+import {
+  english,
+  fillTemplate,
+  useTranslate,
+  type Translate,
+} from "@/lib/i18n";
 
 function toastId(deviceId: string): string {
   return `remote-access-approval-${deviceId}`;
 }
 
-export function remoteAccessApprovalTitle(label: string): string {
-  return `Allow ${label} to access Pult?`;
+export function remoteAccessApprovalTitle(
+  label: string,
+  t: Translate = english,
+): string {
+  return fillTemplate(t("Allow {device} to access Pult?"), { device: label });
 }
 
 export function RemoteAccessApprovalPrompt() {
+  const t = useTranslate();
   const status = useRemoteAccessStatus();
   const enabled = status.data?.enabled === true;
   const devices = useRemoteAccessDevices({ enabled });
@@ -37,8 +47,11 @@ export function RemoteAccessApprovalPrompt() {
     for (const device of pending) {
       if (shown.current.has(device.id)) continue;
       shown.current.add(device.id);
-      const title = remoteAccessApprovalTitle(device.label);
-      const body = `The device shows code ${formatApprovalCode(device.approvalCode ?? "")}. Allow it only if you are signing in.`;
+      const title = remoteAccessApprovalTitle(device.label, t);
+      const body = fillTemplate(
+        t("The device shows code {code}. Allow it only if you are signing in."),
+        { code: formatApprovalCode(device.approvalCode ?? "") },
+      );
       const allow = () =>
         void sdk.remoteAccess.approveDevice({ deviceId: device.id });
       const deny = () =>
@@ -47,8 +60,8 @@ export function RemoteAccessApprovalPrompt() {
         id: toastId(device.id),
         description: body,
         duration: Number.POSITIVE_INFINITY,
-        action: { label: "Allow", onClick: allow },
-        cancel: { label: "Deny", onClick: deny },
+        action: { label: t("Allow"), onClick: allow },
+        cancel: { label: t("Deny"), onClick: deny },
       });
       const desktop = window.pultDesktop;
       if (desktop?.platform === "macos" && desktop.showActionableNotification) {
@@ -58,11 +71,12 @@ export function RemoteAccessApprovalPrompt() {
             title,
             body,
             sound: "System",
-            actions: ["Allow", "Deny"],
+            actions: [t("Allow"), t("Deny")],
             reply: null,
           })
           .then((response) => {
-            const parsed = desktopNotificationResponseSchema.safeParse(response);
+            const parsed =
+              desktopNotificationResponseSchema.safeParse(response);
             if (!parsed.success) return;
             if (parsed.data.kind === "action") {
               if (parsed.data.index === 0) allow();
@@ -75,7 +89,7 @@ export function RemoteAccessApprovalPrompt() {
           .catch(() => undefined);
       }
     }
-  }, [devices.data]);
+  }, [devices.data, t]);
 
   return null;
 }

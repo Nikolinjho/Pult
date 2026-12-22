@@ -9,6 +9,7 @@ import {
 } from "@pult/shared-ui/dialog";
 import { Input } from "@pult/shared-ui/input";
 import { RenameDialog } from "@pult/shared-ui/rename-dialog";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 
 const HOST_NAME_MAX_LENGTH = 100;
 
@@ -58,6 +59,7 @@ function MachineRenameDialogContent({
   onRename: (host: Host, name: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
+  const t = useTranslate();
   const [nextName, setNextName] = useState(target.name);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -71,16 +73,18 @@ function MachineRenameDialogContent({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Rename machine</DialogTitle>
+        <DialogTitle>{t("Rename machine")}</DialogTitle>
         <DialogDescription>
-          Choose a new name for {target.name}.
+          {fillTemplate(t("Choose a new name for {name}."), {
+            name: target.name,
+          })}
         </DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div className="space-y-2">
           <Input
             ref={inputRef}
-            aria-label="Machine name"
+            aria-label={t("Machine name")}
             value={nextName}
             maxLength={HOST_NAME_MAX_LENGTH}
             autoCorrect="off"
@@ -89,7 +93,7 @@ function MachineRenameDialogContent({
             onChange={(event) => setNextName(event.target.value)}
           />
           {errorMessage !== null ? (
-            <p className="text-sm text-destructive">{errorMessage}</p>
+            <p className="text-sm text-destructive-text">{errorMessage}</p>
           ) : null}
         </div>
         <DialogFooter>
@@ -97,7 +101,7 @@ function MachineRenameDialogContent({
             type="submit"
             disabled={pending || nextName.trim().length === 0}
           >
-            Rename machine
+            {t("Rename machine")}
           </Button>
         </DialogFooter>
       </form>

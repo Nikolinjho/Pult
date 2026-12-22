@@ -14,6 +14,7 @@ import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { SettingsWithControl } from "@/components/ui/settings-section";
 import { machineServerAccessBlockedReason } from "@/components/machines/machine-server-access";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 
 function parseUrl(value: string): URL | null {
   try {
@@ -39,6 +40,7 @@ export interface MachineAccessState {
 }
 
 function useMachineAccess(): MachineAccessState {
+  const t = useTranslate();
   const config = useSystemConfig();
   const update = useUpdateGeneralSettings();
   const settings = config.data?.generalSettings;
@@ -91,12 +93,14 @@ function useMachineAccess(): MachineAccessState {
           parsed.username ||
           parsed.password
         ) {
-          setError("Enter a valid HTTP or HTTPS URL without credentials");
+          setError(t("Enter a valid HTTP or HTTPS URL without credentials"));
           return;
         }
         if (isLocalOnlyUrl(url)) {
           setError(
-            "Other machines cannot reach localhost. Use a domain or shared-network address.",
+            t(
+              "Other machines cannot reach localhost. Use a domain or shared-network address.",
+            ),
           );
           return;
         }
@@ -108,7 +112,7 @@ function useMachineAccess(): MachineAccessState {
         setError(
           getMutationErrorMessage({
             error: saveError,
-            fallbackMessage: "Couldn't save the address.",
+            fallbackMessage: t("Couldn't save the address."),
           }),
         );
         return;
@@ -147,12 +151,13 @@ export function MachineAccessSettingsContent({
   children?: ReactNode;
   title?: string;
 }) {
+  const t = useTranslate();
   return (
-    <section aria-label={title} className="space-y-3">
+    <section aria-label={t(title)} className="space-y-3">
       <div>
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="text-sm font-semibold">{t(title)}</h2>
         <p className="mt-1 text-xs text-subtle-foreground">
-          Choose how your devices reach this Pult server.
+          {t("Choose how your devices reach this Pult server.")}
         </p>
       </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -163,7 +168,7 @@ export function MachineAccessSettingsContent({
               className="flex h-8 items-center gap-2 text-xs text-subtle-foreground"
             >
               <Icon name="Spinner" className="size-3.5 animate-spin" />
-              Loading connection settings…
+              {t("Loading connection settings…")}
             </p>
           ) : (
             <>
@@ -219,11 +224,12 @@ export function MachineAccessControlsContent({
   machineAccess: MachineAccessState;
   onNavigate?: () => void;
 }) {
+  const t = useTranslate();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-normal text-foreground">
-          Connection method
+          {t("Connection method")}
         </span>
         <MachineAccessMethodPicker machineAccess={machineAccess} />
       </div>
@@ -242,15 +248,16 @@ function MachineAccessMethodPicker({
   machineAccess: MachineAccessState;
   align?: "start" | "end";
 }) {
+  const t = useTranslate();
   const { access, disabled, selected } = machineAccess;
   return (
     <OptionPicker
       modal={false}
-      label="Connection method"
+      label={t("Connection method")}
       value={selected}
       displayOverride={
         access && !machineAccess.effective
-          ? { label: "Unavailable method" }
+          ? { label: t("Unavailable method") }
           : undefined
       }
       disabled={disabled}
@@ -274,6 +281,7 @@ function MachineAccessDetails({
   machineAccess: MachineAccessState;
   onNavigate?: () => void;
 }) {
+  const t = useTranslate();
   const { access, disabled, draft, effective, error, saving, selected, value } =
     machineAccess;
   return (
@@ -286,7 +294,9 @@ function MachineAccessDetails({
       )}
       {selected !== "direct" && effective === undefined && (
         <p className="text-xs text-subtle-foreground">
-          This connection method is not installed. Choose another method above.
+          {t(
+            "This connection method is not installed. Choose another method above.",
+          )}
         </p>
       )}
       {selected === "direct" && (
@@ -298,7 +308,7 @@ function MachineAccessDetails({
           <div className="flex flex-wrap items-center gap-2">
             <Input
               className="min-w-0 flex-1 basis-48"
-              aria-label="Server address"
+              aria-label={t("Server address")}
               aria-invalid={error !== null}
               value={draft ?? value}
               placeholder={access?.effectiveUrl ?? "https://pult.example.com"}
@@ -314,7 +324,7 @@ function MachineAccessDetails({
               disabled={disabled || draft === null || draft.trim() === value}
               onClick={() => void machineAccess.commitUrl()}
             >
-              {saving ? "Saving…" : "Save"}
+              {t(saving ? "Saving…" : "Save")}
             </Button>
           </div>
           {error !== null && (
@@ -337,6 +347,7 @@ function MachineAccessStatus({
   onNavigate?: () => void;
   methodPicker?: ReactNode;
 }) {
+  const t = useTranslate();
   const { effective, configurationMessage } = machineAccess;
   if (!effective) return null;
   const ready = configurationMessage === null;
@@ -355,7 +366,8 @@ function MachineAccessStatus({
         {methodPicker}
         {setup && (
           <p className="max-w-xl text-xs text-subtle-foreground">
-            {effective.description} {configurationMessage}
+            {effective.description}{" "}
+            {configurationMessage === null ? null : t(configurationMessage)}
           </p>
         )}
         {effective.pluginId !== null && (
@@ -377,11 +389,13 @@ function MachineAccessStatus({
             >
               {setup ? (
                 <>
-                  Set up {effective.displayName}
+                  {fillTemplate(t("Set up {name}"), {
+                    name: effective.displayName,
+                  })}
                   <Icon name="ArrowRight" />
                 </>
               ) : (
-                "Manage"
+                t("Manage")
               )}
             </Link>
           </Button>
@@ -396,14 +410,15 @@ function MachineAccessStatus({
                 aria-hidden="true"
               />
             ) : null}
-            {ready ? "Ready" : "Unavailable"}
+            {t(ready ? "Ready" : "Unavailable")}
           </p>
           <p className="min-w-0 break-words text-subtle-foreground [overflow-wrap:anywhere]">
-            {configurationMessage ??
-              (effective.availability?.status === "available"
-                ? effective.availability.serverUrl
-                : null) ??
-              "Ready to connect devices."}
+            {configurationMessage !== null
+              ? t(configurationMessage)
+              : effective.availability?.status === "available"
+                ? (effective.availability.serverUrl ??
+                  t("Ready to connect devices."))
+                : t("Ready to connect devices.")}
           </p>
         </div>
       )}

@@ -22,31 +22,53 @@ import {
 } from "@/hooks/queries/remote-access-queries";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { sdk } from "@/lib/sdk";
+import {
+  english,
+  fillTemplate,
+  translateRussian,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
+import type { InterfaceLanguage } from "@pult/domain";
 
 export function formatApprovalCode(code: string): string {
   return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
 
-function relativeTime(value: number | null): string {
-  if (value === null) return "never";
+function relativeTime(
+  value: number | null,
+  language: InterfaceLanguage,
+): string {
+  const t = language === "ru" ? translateRussian : english;
+  if (value === null) return t("never");
   const minutes = Math.round((Date.now() - value) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) {
+    return fillTemplate(t("{count} min ago"), { count: minutes });
+  }
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return new Date(value).toLocaleDateString();
+  if (hours < 48) return fillTemplate(t("{count} h ago"), { count: hours });
+  return new Date(value).toLocaleDateString(language);
 }
 
-export function remoteAccessGateSummary(status: RemoteAccessStatus): string {
-  if (!status.enabled) return "Off. Only this machine can open Pult.";
-  if (!status.listening) return "Starting the sign-in listener…";
+export function remoteAccessGateSummary(
+  status: RemoteAccessStatus,
+  language: InterfaceLanguage = "en",
+): string {
+  const t = language === "ru" ? translateRussian : english;
+  if (!status.enabled) return t("Off. Only this machine can open Pult.");
+  if (!status.listening) return t("Starting the sign-in listener…");
   if (!status.signInConfigured) {
-    return "Set a password so other devices can sign in.";
+    return t("Set a password so other devices can sign in.");
   }
   const origins = status.publicOrigins.map((entry) => entry.origin);
   return origins.length > 0
-    ? `Sign-in required at ${origins.join(", ")}`
-    : "Sign-in is required. Turn on a public route, such as Tailscale Funnel.";
+    ? fillTemplate(t("Sign-in required at {origins}"), {
+        origins: origins.join(", "),
+      })
+    : t(
+        "Sign-in is required. Turn on a public route, such as Tailscale Funnel.",
+      );
 }
 
 const AUDIT_LABELS: Record<string, string> = {
@@ -68,11 +90,8 @@ const AUDIT_LABELS: Record<string, string> = {
   disabled: "Remote access off",
 };
 
-function PasswordForm({
-  onDone,
-}: {
-  onDone: () => void;
-}) {
+function PasswordForm({ onDone }: { onDone: () => void }) {
+  const t = useTranslate();
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -82,7 +101,7 @@ function PasswordForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (password !== repeat) {
-      setProblem("The passwords don't match");
+      setProblem(t("The passwords don't match"));
       return;
     }
     setProblem(null);
@@ -96,7 +115,7 @@ function PasswordForm({
         setProblem(
           getMutationErrorMessage({
             error,
-            fallbackMessage: "Couldn't save the password",
+            fallbackMessage: t("Couldn't save the password"),
           }),
         ),
     });
@@ -106,21 +125,21 @@ function PasswordForm({
       <Input
         type="password"
         autoComplete="new-password"
-        placeholder="New password (12+ characters)"
-        aria-label="New password"
+        placeholder={t("New password (12+ characters)")}
+        aria-label={t("New password")}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
       <Input
         type="password"
         autoComplete="new-password"
-        placeholder="Repeat password"
-        aria-label="Repeat password"
+        placeholder={t("Repeat password")}
+        aria-label={t("Repeat password")}
         value={repeat}
         onChange={(event) => setRepeat(event.target.value)}
       />
       {problem !== null ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {problem}
         </p>
       ) : null}
@@ -130,10 +149,10 @@ function PasswordForm({
           type="submit"
           disabled={save.isPending || password.length === 0}
         >
-          {save.isPending ? "Saving…" : "Save password"}
+          {t(save.isPending ? "Saving…" : "Save password")}
         </Button>
         <Button size="sm" variant="ghost" type="button" onClick={onDone}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </form>
@@ -150,6 +169,8 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
   const revoke = useRemoteAccessMutation((deviceId: string) =>
     sdk.remoteAccess.revokeDevice({ deviceId }),
   );
+  const t = useTranslate();
+  const language = useLanguage();
   const pending = device.status === "pending";
   return (
     <SettingsRow data-testid={`remote-device-${device.id}`}>
@@ -158,15 +179,20 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
           <span className="truncate text-foreground">{device.label}</span>
           {device.status === "approved" ? null : (
             <SettingsBadge>
-              {pending ? "Waiting for approval" : device.status}
+              {t(pending ? "Waiting for approval" : device.status)}
             </SettingsBadge>
           )}
-          {device.passkeyCount > 0 ? <SettingsBadge>Passkey</SettingsBadge> : null}
+          {device.passkeyCount > 0 ? (
+            <SettingsBadge>{t("Passkey")}</SettingsBadge>
+          ) : null}
         </div>
         <p className="mt-0.5 text-xs text-subtle-foreground">
           {pending && device.approvalCode !== null
-            ? `Code ${formatApprovalCode(device.approvalCode)} · asked ${relativeTime(device.createdAt)}`
-            : `Last seen ${relativeTime(device.lastSeenAt)}${device.lastIp === null ? "" : ` · ${device.lastIp}`}`}
+            ? fillTemplate(t("Code {code} · asked {time}"), {
+                code: formatApprovalCode(device.approvalCode),
+                time: relativeTime(device.createdAt, language),
+              })
+            : `${fillTemplate(t("Last seen {time}"), { time: relativeTime(device.lastSeenAt, language) })}${device.lastIp === null ? "" : ` · ${device.lastIp}`}`}
         </p>
       </div>
       {pending ? (
@@ -176,7 +202,7 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
             disabled={approve.isPending}
             onClick={() => approve.mutate(device.id)}
           >
-            Allow
+            {t("Allow")}
           </Button>
           <Button
             size="sm"
@@ -184,7 +210,7 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
             disabled={deny.isPending}
             onClick={() => deny.mutate(device.id)}
           >
-            Deny
+            {t("Deny")}
           </Button>
         </div>
       ) : device.status === "approved" ? (
@@ -194,7 +220,7 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
           disabled={revoke.isPending}
           onClick={() => revoke.mutate(device.id)}
         >
-          Revoke
+          {t("Revoke")}
         </Button>
       ) : null}
     </SettingsRow>
@@ -202,6 +228,8 @@ function DeviceRow({ device }: { device: RemoteAccessDevice }) {
 }
 
 export function RemoteAccessSettingsSection() {
+  const t = useTranslate();
+  const language = useLanguage();
   const status = useRemoteAccessStatus();
   const devices = useRemoteAccessDevices();
   const passkeys = useRemoteAccessPasskeys();
@@ -222,7 +250,7 @@ export function RemoteAccessSettingsSection() {
     return (
       <SettingsSection title="Remote access">
         <p className="text-sm text-muted-foreground">
-          Manage remote access from Pult on the server's machine.
+          {t("Manage remote access from Pult on the server's machine.")}
         </p>
       </SettingsSection>
     );
@@ -240,11 +268,19 @@ export function RemoteAccessSettingsSection() {
           current?.lockedUntil != null ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 px-4 py-2.5 text-sm text-destructive"
+              className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 px-4 py-2.5 text-sm text-destructive-text"
             >
               <span>
-                Sign-in is locked after too many failed attempts until{" "}
-                {new Date(current.lockedUntil).toLocaleTimeString()}.
+                {fillTemplate(
+                  t(
+                    "Sign-in is locked after too many failed attempts until {time}.",
+                  ),
+                  {
+                    time: new Date(current.lockedUntil).toLocaleTimeString(
+                      language,
+                    ),
+                  },
+                )}
               </span>
               <Button
                 size="sm"
@@ -252,7 +288,7 @@ export function RemoteAccessSettingsSection() {
                 disabled={unlock.isPending}
                 onClick={() => unlock.mutate(undefined)}
               >
-                Unlock
+                {t("Unlock")}
               </Button>
             </div>
           ) : null
@@ -263,14 +299,14 @@ export function RemoteAccessSettingsSection() {
           description={
             current === undefined
               ? "Loading…"
-              : remoteAccessGateSummary(current)
+              : remoteAccessGateSummary(current, language)
           }
         >
           <Switch
             checked={current?.enabled ?? false}
             disabled={current === undefined || setEnabled.isPending}
             onCheckedChange={(enabled) => setEnabled.mutate(enabled)}
-            aria-label="Allow sign-in from other devices"
+            aria-label={t("Allow sign-in from other devices")}
           />
         </SettingsWithControl>
       </SettingsSection>
@@ -297,7 +333,7 @@ export function RemoteAccessSettingsSection() {
                     disabled={clearPassword.isPending}
                     onClick={() => clearPassword.mutate(undefined)}
                   >
-                    Remove
+                    {t("Remove")}
                   </Button>
                 ) : null}
                 <Button
@@ -306,7 +342,7 @@ export function RemoteAccessSettingsSection() {
                   onClick={() => setEditingPassword(true)}
                   disabled={editingPassword}
                 >
-                  {current?.passwordSet ? "Change" : "Set password"}
+                  {t(current?.passwordSet ? "Change" : "Set password")}
                 </Button>
               </div>
             </SettingsWithControl>
@@ -318,10 +354,12 @@ export function RemoteAccessSettingsSection() {
             <SettingsRow key={passkey.credentialId}>
               <div className="min-w-0 flex-1">
                 <span className="text-foreground">
-                  Passkey · {passkey.deviceLabel}
+                  {t("Passkey")} · {passkey.deviceLabel}
                 </span>
                 <p className="mt-0.5 text-xs text-subtle-foreground">
-                  Last used {relativeTime(passkey.lastUsedAt)}
+                  {fillTemplate(t("Last used {time}"), {
+                    time: relativeTime(passkey.lastUsedAt, language),
+                  })}
                 </p>
               </div>
               <Button
@@ -330,7 +368,7 @@ export function RemoteAccessSettingsSection() {
                 disabled={removePasskey.isPending}
                 onClick={() => removePasskey.mutate(passkey.credentialId)}
               >
-                Remove
+                {t("Remove")}
               </Button>
             </SettingsRow>
           ))}
@@ -343,7 +381,7 @@ export function RemoteAccessSettingsSection() {
       >
         {visibleDevices.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No devices have signed in yet.
+            {t("No devices have signed in yet.")}
           </p>
         ) : (
           <SettingsRowList>
@@ -356,17 +394,19 @@ export function RemoteAccessSettingsSection() {
 
       <SettingsSection title="Recent activity">
         {(audit.data?.entries ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">No activity yet.</p>
+          <p className="text-sm text-muted-foreground">
+            {t("No activity yet.")}
+          </p>
         ) : (
           <SettingsRowList>
             {(audit.data?.entries ?? []).map((entry) => (
               <SettingsRow key={entry.id} className="text-xs">
                 <span className="min-w-0 flex-1 truncate text-foreground">
-                  {AUDIT_LABELS[entry.event] ?? entry.event}
+                  {t(AUDIT_LABELS[entry.event] ?? entry.event)}
                   {entry.detail === null ? "" : ` · ${entry.detail}`}
                 </span>
                 <span className="shrink-0 text-subtle-foreground">
-                  {entry.ip ?? ""} {relativeTime(entry.at)}
+                  {entry.ip ?? ""} {relativeTime(entry.at, language)}
                 </span>
               </SettingsRow>
             ))}

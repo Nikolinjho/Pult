@@ -12,7 +12,10 @@ import {
 } from "@pult/shared-ui/resource-list";
 import { AttentionBanner } from "@/components/ui/attention-banner";
 import { appToast } from "@/components/ui/app-toast";
-import { machineActions } from "@/components/machines/machine-actions";
+import {
+  machineActions,
+  machineActionsLabel,
+} from "@/components/machines/machine-actions";
 import { MachineReconnectDialog } from "@/components/machines/MachineReconnectDialog";
 import { MachineRemoveDialog } from "@/components/machines/MachineRemoveDialog";
 import { MachineStatusDot } from "@/components/machines/MachineStatusDot";
@@ -44,6 +47,12 @@ import { useHostDaemon } from "@/hooks/useHostDaemon";
 import { getSettingsMachineRoutePath } from "@/lib/route-paths";
 import { PERMISSION_MODE_OPTIONS } from "@/lib/permission-mode-options";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
+import {
+  fillTemplate,
+  pluralLabel,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 
 const PERMISSION_MODE_PRESENTATION: Record<
   PermissionMode,
@@ -99,11 +108,16 @@ export function MachineRowContent({
   retryUpdatePending,
   machineProvider,
 }: MachineRowProps) {
+  const t = useTranslate();
+  const language = useLanguage();
   const navigate = useNavigate();
   const detailPath = getSettingsMachineRoutePath(host.id);
   const permission = PERMISSION_MODE_PRESENTATION[host.maxPermissionMode];
-  const projectLabel = `${projectCount} ${projectCount === 1 ? "project" : "projects"}`;
-  const connectionLabel = machineStatusLabel({ host, now });
+  const projectLabel = pluralLabel(language, projectCount, {
+    en: ["{count} project", "{count} projects"],
+    ru: ["{count} проект", "{count} проекта", "{count} проектов"],
+  });
+  const connectionLabel = machineStatusLabel({ host, now, language });
 
   return (
     <SettingsRow>
@@ -118,7 +132,7 @@ export function MachineRowContent({
         >
           <Link
             to={getSettingsMachineRoutePath(host.id)}
-            aria-label={`Open ${host.name}`}
+            aria-label={fillTemplate(t("Open {name}"), { name: host.name })}
             className="flex min-w-0 flex-1 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="min-w-0 flex-1 space-y-1">
@@ -129,9 +143,11 @@ export function MachineRowContent({
                   nameClassName="text-sm font-medium text-foreground"
                 />
                 {isThisMachine ? (
-                  <SettingsBadge>this machine</SettingsBadge>
+                  <SettingsBadge>{t("this machine")}</SettingsBadge>
                 ) : null}
-                {showServerBadge ? <SettingsBadge>server</SettingsBadge> : null}
+                {showServerBadge ? (
+                  <SettingsBadge>{t("server")}</SettingsBadge>
+                ) : null}
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -148,14 +164,14 @@ export function MachineRowContent({
                     permission.tone === "warning" && "text-warning-text",
                   )}
                 >
-                  {permission.label}
+                  {t(permission.label)}
                 </span>
               </div>
             </div>
           </Link>
           <div className="flex shrink-0 items-center gap-1">
             <ResourceOverflowMenu
-              label={`${host.name} actions`}
+              label={machineActionsLabel(host.name, language)}
               items={machineActions({
                 host,
                 machineProvider,
@@ -169,6 +185,7 @@ export function MachineRowContent({
                 onResume,
                 onRetryCleanup,
                 onRemove,
+                t,
               })}
             />
             <ResourceRowDetailChevron />
@@ -180,6 +197,8 @@ export function MachineRowContent({
 }
 
 export function MachinesSettingsSection() {
+  const t = useTranslate();
+  const language = useLanguage();
   const systemConfig = useSystemConfig();
   const [openedAt] = useState(Date.now);
   const hostsQuery = useHosts({ includeCreating: true });
@@ -240,6 +259,14 @@ export function MachinesSettingsSection() {
       ),
     [machineProviders],
   );
+  const attentionTitle = (
+    host: Host,
+    issue: NonNullable<ReturnType<typeof machineAttentionIssue>>,
+  ) =>
+    fillTemplate(
+      t(issue.offline ? "{name} is offline" : "{name} cleanup failed"),
+      { name: host.name },
+    );
   const renderMachineRows = (rows: readonly Host[]) => (
     <SettingsRowList>
       {rows.map((host) => (
@@ -271,7 +298,11 @@ export function MachinesSettingsSection() {
           onRetryUpdate={() =>
             retryHostUpdate.mutate(host.id, {
               onSuccess: () => {
-                appToast.success(`Update retry requested for ${host.name}`);
+                appToast.success(
+                  fillTemplate(t("Update retry requested for {name}"), {
+                    name: host.name,
+                  }),
+                );
               },
             })
           }
@@ -280,18 +311,28 @@ export function MachinesSettingsSection() {
           }
           onSuspend={() =>
             suspendHost.mutate(host.id, {
-              onSuccess: () => appToast.success(`${host.name} suspended`),
+              onSuccess: () =>
+                appToast.success(
+                  fillTemplate(t("{name} suspended"), { name: host.name }),
+                ),
             })
           }
           onResume={() =>
             resumeHost.mutate(host.id, {
-              onSuccess: () => appToast.success(`${host.name} resumed`),
+              onSuccess: () =>
+                appToast.success(
+                  fillTemplate(t("{name} resumed"), { name: host.name }),
+                ),
             })
           }
           onRetryCleanup={() =>
             retryHostCleanup.mutate(host.id, {
               onSuccess: () =>
-                appToast.success(`Cleanup retried for ${host.name}`),
+                appToast.success(
+                  fillTemplate(t("Cleanup retried for {name}"), {
+                    name: host.name,
+                  }),
+                ),
             })
           }
           lifecycleActionPending={
@@ -312,18 +353,42 @@ export function MachinesSettingsSection() {
 
   return (
     <>
-      <SettingsSection
-        title="Machines"
-        bodyClassName="space-y-3"
-      >
+      <SettingsSection title="Machines" bodyClassName="space-y-3">
         {attentionHosts.length > 0 ? (
           <AttentionBanner
             title={
               singleAttentionHost !== undefined
-                ? singleAttentionHost.issue.label
-                : allAttentionHostsOffline
-                  ? `${attentionHosts.length} machines are offline`
-                  : `${attentionHosts.length} machines need attention`
+                ? attentionTitle(
+                    singleAttentionHost.host,
+                    singleAttentionHost.issue,
+                  )
+                : pluralLabel(
+                    language,
+                    attentionHosts.length,
+                    allAttentionHostsOffline
+                      ? {
+                          en: [
+                            "{count} machine is offline",
+                            "{count} machines are offline",
+                          ],
+                          ru: [
+                            "{count} компьютер не в сети",
+                            "{count} компьютера не в сети",
+                            "{count} компьютеров не в сети",
+                          ],
+                        }
+                      : {
+                          en: [
+                            "{count} machine needs attention",
+                            "{count} machines need attention",
+                          ],
+                          ru: [
+                            "{count} компьютер требует внимания",
+                            "{count} компьютера требуют внимания",
+                            "{count} компьютеров требуют внимания",
+                          ],
+                        },
+                  )
             }
           >
             {singleAttentionHost !== undefined ? (
@@ -341,10 +406,12 @@ export function MachinesSettingsSection() {
                     {allAttentionHostsOffline ? null : (
                       <p className="line-clamp-2 whitespace-pre-wrap text-xs text-muted-foreground">
                         {issue.offline
-                          ? "Offline"
+                          ? t("Offline")
                           : host.lifecycle.message === null
-                            ? "Cleanup failed"
-                            : `Cleanup failed: ${host.lifecycle.message}`}
+                            ? t("Cleanup failed")
+                            : fillTemplate(t("Cleanup failed: {message}"), {
+                                message: host.lifecycle.message,
+                              })}
                       </p>
                     )}
                   </li>
@@ -355,7 +422,7 @@ export function MachinesSettingsSection() {
         ) : null}
         <div
           role="note"
-          aria-label="About the Pult server"
+          aria-label={t("About the Pult server")}
           className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3"
         >
           <Icon
@@ -364,11 +431,13 @@ export function MachinesSettingsSection() {
             aria-hidden
           />
           <div className="min-w-0 space-y-1 text-xs leading-relaxed text-subtle-foreground">
-            <p className="font-medium text-foreground">How machines connect</p>
+            <p className="font-medium text-foreground">
+              {t("How machines connect")}
+            </p>
             <p>
-              All your machines connect to one Pult server, where your threads
-              and settings are stored. Choose a machine that can stay awake and
-              online to run the server.
+              {t(
+                "All your machines connect to one Pult server, where your threads and settings are stored. Choose a machine that can stay awake and online to run the server.",
+              )}
             </p>
           </div>
         </div>
@@ -379,9 +448,11 @@ export function MachinesSettingsSection() {
           )}
         >
           {hosts === undefined ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
           ) : visibleHosts.length === 0 ? (
-            <p className="text-sm text-subtle-foreground">No machines yet.</p>
+            <p className="text-sm text-subtle-foreground">
+              {t("No machines yet.")}
+            </p>
           ) : (
             renderMachineRows(visibleHosts)
           )}
@@ -401,7 +472,9 @@ export function MachinesSettingsSection() {
                 aria-hidden
               />
               <span>
-                {showAllMachines ? "Show fewer machines" : "Show all machines"}
+                {t(
+                  showAllMachines ? "Show fewer machines" : "Show all machines",
+                )}
               </span>
             </button>
           ) : null}
@@ -415,7 +488,7 @@ export function MachinesSettingsSection() {
           renameHost.isError
             ? getMutationErrorMessage({
                 error: renameHost.error,
-                fallbackMessage: "Couldn't rename the machine.",
+                fallbackMessage: t("Couldn't rename the machine."),
               })
             : null
         }

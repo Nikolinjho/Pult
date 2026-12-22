@@ -20,6 +20,7 @@ import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { SettingsRowList } from "@/components/ui/settings-section";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 
 const restrictDragToVerticalAxis: Modifier = ({ transform }) => ({
   ...transform,
@@ -80,6 +81,7 @@ export function useSortableSettingsRow({
   disabled: boolean;
   label: string;
 }) {
+  const t = useTranslate();
   const {
     attributes,
     isDragging,
@@ -104,7 +106,7 @@ export function useSortableSettingsRow({
         !disabled && "cursor-grab active:cursor-grabbing",
       )}
       disabled={disabled}
-      aria-label={`Reorder ${label}`}
+      aria-label={fillTemplate(t("Reorder {item}"), { item: label })}
       {...attributes}
       {...listeners}
     >

@@ -20,6 +20,12 @@ import { formatRelativeTime } from "@/lib/relative-time";
 import { BrowserImportDialog } from "./BrowserImportDialog";
 import { BrowserSourceIcon } from "./BrowserSourceIcon";
 import {
+  fillTemplate,
+  renderTemplate,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
+import {
   BROWSER_IMPORT_RECORDS_STORAGE_KEY,
   formatCookieCount,
   listedSources,
@@ -106,7 +112,9 @@ function BrowserRow({
   onImport,
   onRecheck,
 }: BrowserRowProps) {
-  const presentation = presentSourceRow(source, record);
+  const t = useTranslate();
+  const language = useLanguage();
+  const presentation = presentSourceRow(source, record, language);
   const actionable = presentation.action !== "none";
   return (
     <SettingsRow data-testid={`browser-import-${source.id}`}>
@@ -119,7 +127,13 @@ function BrowserRow({
             </span>
             {record ? (
               <SettingsBadge>
-                imported {formatRelativeTime({ timestamp: record.at, now })}
+                {fillTemplate(t("imported {time}"), {
+                  time: formatRelativeTime({
+                    timestamp: record.at,
+                    now,
+                    language,
+                  }),
+                })}
               </SettingsBadge>
             ) : null}
           </div>
@@ -142,7 +156,7 @@ function BrowserRow({
             {presentation.details.map((detail) => (
               <ExpandableText
                 key={detail}
-                expandLabel="Show details"
+                expandLabel={t("Show details")}
                 className="min-w-0"
               >
                 {detail}
@@ -172,6 +186,8 @@ export interface BrowserSettingsSectionContentProps {
 export function BrowserSettingsSectionContent({
   desktopBrowser,
 }: BrowserSettingsSectionContentProps) {
+  const t = useTranslate();
+  const language = useLanguage();
   const supported = desktopBrowser?.listImportSources !== undefined;
   const [state, setState] = useState<SourcesState>({ status: "loading" });
   const [records, setRecords] = useState<BrowserImportRecords>(() =>
@@ -214,9 +230,17 @@ export function BrowserSettingsSectionContent({
       return next;
     });
     appToast.success(
-      outcome.imported > 0
-        ? `Imported ${formatCookieCount(outcome.imported)} from ${source.name}`
-        : `No cookies were imported from ${source.name}`,
+      fillTemplate(
+        t(
+          outcome.imported > 0
+            ? "Imported {cookies} from {name}"
+            : "No cookies were imported from {name}",
+        ),
+        {
+          cookies: formatCookieCount(outcome.imported, language),
+          name: source.name,
+        },
+      ),
     );
   };
 
@@ -241,11 +265,15 @@ export function BrowserSettingsSectionContent({
         if (blocked) setDialogSource(blocked);
         else
           appToast.error(
-            `${source.name}: ${DESKTOP_BROWSER_IMPORT_FAILURE_COPY[outcome.reason]}`,
+            `${source.name}: ${t(DESKTOP_BROWSER_IMPORT_FAILURE_COPY[outcome.reason])}`,
           );
       })
       .catch(() => {
-        appToast.error(`Could not read ${source.name}'s cookies.`);
+        appToast.error(
+          fillTemplate(t("Could not read {name}'s cookies."), {
+            name: source.name,
+          }),
+        );
       })
       .finally(() => {
         setPendingSourceIds((current) => {
@@ -272,22 +300,22 @@ export function BrowserSettingsSectionContent({
               onClick={refresh}
               disabled={state.status === "loading"}
             >
-              Refresh
+              {t("Refresh")}
             </Button>
           ) : undefined
         }
       >
         {!supported ? (
           <p className="text-sm text-subtle-foreground">
-            Only available in the Pult desktop app.
+            {t("Only available in the Pult desktop app.")}
           </p>
         ) : state.status === "loading" ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
         ) : state.status === "error" ? (
-          <p className="text-sm text-destructive-text">{state.message}</p>
+          <p className="text-sm text-destructive-text">{t(state.message)}</p>
         ) : listed.length === 0 ? (
           <p className="text-sm text-subtle-foreground">
-            No supported browsers were found on this machine.
+            {t("No supported browsers were found on this machine.")}
           </p>
         ) : (
           <SettingsRowList>
@@ -312,8 +340,10 @@ export function BrowserSettingsSectionContent({
       </SettingsSection>
       {supported ? (
         <p className="mt-4 text-xs text-subtle-foreground">
-          Also from the CLI: <code>pult browser import-sources</code> and{" "}
-          <code>pult browser import-cookies</code>.
+          {renderTemplate(t("Also from the CLI: {sources} and {cookies}."), {
+            sources: <code>pult browser import-sources</code>,
+            cookies: <code>pult browser import-cookies</code>,
+          })}
         </p>
       ) : null}
       {dialogSource && desktopBrowser ? (

@@ -252,6 +252,7 @@ function SortableProjectRow({
 
 export function ProjectsSettingsSection() {
   const t = useTranslate();
+  const language = useLanguage();
   const sidebarNavigationQuery = useSidebarNavigation();
   const hostsQuery = useHosts();
   const updateProject = useUpdateProject();
@@ -367,6 +368,7 @@ export function ProjectsSettingsSection() {
                 freshness={summarizeDefaultBranchFreshness(
                   freshnessByProjectId.get(project.id),
                   now,
+                  language,
                 )}
                 dragDisabled={dragDisabled}
                 onRename={() => {

@@ -2,6 +2,7 @@ import type { Host } from "@pult/domain";
 import type { SystemMachineProvider } from "@pult/server-contract";
 import { Button } from "@pult/shared-ui/button";
 import { Icon, type IconName } from "@pult/shared-ui/icon";
+import { useTranslate } from "@/lib/i18n";
 
 export interface MachineLifecycleAction {
   icon: IconName;
@@ -42,6 +43,7 @@ export function MachineLifecycleActions({
   onResume,
   onRetryCleanup,
 }: MachineLifecycleActionsProps) {
+  const t = useTranslate();
   const action = machineLifecycleAction(host, machineProvider);
   if (action === null) return null;
   const onSelect =
@@ -60,7 +62,7 @@ export function MachineLifecycleActions({
       onClick={onSelect}
     >
       <Icon name={action.icon} className="size-3.5" aria-hidden />
-      {action.label}
+      {t(action.label)}
     </Button>
   );
 }

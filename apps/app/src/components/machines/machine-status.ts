@@ -1,4 +1,5 @@
-import type { Host, MachineLifecycle } from "@pult/domain";
+import type { Host, InterfaceLanguage, MachineLifecycle } from "@pult/domain";
+import { english, fillTemplate, translateRussian } from "@/lib/i18n";
 import { formatRelativeTime } from "@/lib/relative-time";
 
 export type MachineStatusTone = "online" | "attention" | "failed" | "offline";
@@ -33,17 +34,26 @@ export function machineStatusTone(host: Host): MachineStatusTone {
 export function machineStatusLabel({
   host,
   now,
+  language = "en",
 }: {
   host: Host;
   now: number;
+  language?: InterfaceLanguage;
 }): string {
+  const t = language === "ru" ? translateRussian : english;
   const parts: string[] = [];
   const phase = machinePhaseLabel(host.lifecycle);
-  parts.push(phase ?? (host.status === "connected" ? "Online" : "Offline"));
+  parts.push(t(phase ?? (host.status === "connected" ? "Online" : "Offline")));
   if (host.lifecycle.message !== null) parts.push(host.lifecycle.message);
   else if (host.status !== "connected" && host.lastSeenAt !== null) {
     parts.push(
-      `last seen ${formatRelativeTime({ timestamp: host.lastSeenAt, now })}`,
+      fillTemplate(t("last seen {time}"), {
+        time: formatRelativeTime({
+          timestamp: host.lastSeenAt,
+          now,
+          language,
+        }),
+      }),
     );
   }
   return parts.join(" · ");

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { LanguageContext } from "@/lib/i18n";
 import {
   cleanup,
   fireEvent,
@@ -108,12 +109,12 @@ describe("ProvidersSettingsSection", () => {
         />,
       );
       const trigger = screen.getByRole("button", {
-        name: "Release idle agent sessions",
+        name: "Release idle agent sessions: 30 minutes",
       });
       expect(trigger.textContent).toBe("30 minutes");
       fireEvent.keyDown(trigger, { key: "Enter" });
       expect(
-        screen.getAllByRole("menuitem").map((item) => item.textContent),
+        screen.getAllByRole("menuitemradio").map((item) => item.textContent),
       ).toEqual([
         "ASAP",
         "5 minutes",
@@ -121,7 +122,7 @@ describe("ProvidersSettingsSection", () => {
         "30 minutes (default)",
         "60 minutes",
       ]);
-      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      fireEvent.click(screen.getByRole("menuitemradio", { name: label }));
       expect(onChange).toHaveBeenCalledWith({
         idleProviderSessionTimeoutMinutes: minutes,
       });
@@ -138,8 +139,9 @@ describe("ProvidersSettingsSection", () => {
         />,
       );
       expect(
-        screen.getByRole("button", { name: "Release idle agent sessions" })
-          .textContent,
+        screen.getByRole("button", {
+          name: `Release idle agent sessions: ${label}`,
+        }).textContent,
       ).toContain(label);
     },
   );
@@ -155,7 +157,7 @@ describe("ProvidersSettingsSection", () => {
     );
     expect(
       screen
-        .getByRole("button", { name: "Release idle agent sessions" })
+        .getByRole("button", { name: /^Release idle agent sessions/ })
         .hasAttribute("disabled"),
     ).toBe(true);
   });
@@ -342,5 +344,46 @@ describe("ProvidersSettingsSection", () => {
     expect(
       reorderProviderIds(["alpha", "beta", "gamma"], "gamma", "gamma"),
     ).toBeNull();
+  });
+});
+
+describe("Провайдеры на русском", () => {
+  it("переводит раздел и называет выбранное время в имени кнопки", () => {
+    mocks.providers = [provider("codex", "Codex")];
+    render(
+      <LanguageContext.Provider value="ru">
+        <ProvidersSettingsSection
+          disabled={false}
+          generalSettings={{
+            ...defaultAppSettings,
+            idleProviderSessionTimeoutMinutes: 5,
+          }}
+          onGeneralSettingsChange={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(screen.getByRole("heading", { name: "Провайдеры" })).toBeTruthy();
+    expect(screen.getByText("По умолчанию")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Действия: Codex" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("switch", {
+        name: "Сворачивать завершённые шаги Codex",
+      }),
+    ).toBeTruthy();
+    const trigger = screen.getByRole("button", {
+      name: "Завершать неактивные сеансы агентов: 5 минут",
+    });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: "5 минут" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("menuitemradio", { name: "30 минут (по умолчанию)" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: "Сразу" })).toBeTruthy();
   });
 });

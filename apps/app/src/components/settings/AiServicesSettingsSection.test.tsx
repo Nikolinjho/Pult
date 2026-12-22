@@ -314,3 +314,32 @@ describe("AiServicesSettingsSection", () => {
     expect(screen.getByRole("alert").textContent).toContain("2000");
   });
 });
+
+describe("Сервисы ИИ на русском", () => {
+  it("переводит раздел, описания задач и кнопку проверки", async () => {
+    stubFetch();
+    const { wrapper } = createQueryClientTestHarness();
+    render(
+      <LanguageContext.Provider value="ru">
+        <AiServicesSettingsSection {...SECTION_PROPS} />
+      </LanguageContext.Provider>,
+      { wrapper },
+    );
+    expect(
+      await screen.findByText(
+        "Название ветки зависит от названия треда. Сейчас: Pult cloud.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Сервисы ИИ" })).toBeTruthy();
+    expect(screen.getByText("Названия тредов")).toBeTruthy();
+    expect(screen.getByText(/Плагин gone-plugin не загружен\./u)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Проверить: Названия тредов" }),
+    );
+    expect(
+      await screen.findByText(
+        /Проверка: «Add a dark mode toggle» от Pult cloud за 412 мс\./u,
+      ),
+    ).toBeTruthy();
+  });
+});

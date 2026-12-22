@@ -20,7 +20,7 @@ import {
   SettingsLoadError,
   SettingsSection,
 } from "@/components/ui/settings-section";
-import { useTranslate } from "@/lib/i18n";
+import { fillTemplate, renderTemplate, useTranslate } from "@/lib/i18n";
 import { getSettingsSectionRoutePath } from "@/components/settings/settings-sections";
 import { MachineEnvironmentImportDialog } from "@/components/settings/MachineEnvironmentImportDialog";
 import type { ParsedEnvEntry } from "@/lib/parse-env-file";
@@ -43,6 +43,7 @@ type EnvironmentEntry =
   | { kind: "row"; row: DraftRow; index: number; overridesGlobal: boolean };
 
 export function MachineEnvironmentSettings() {
+  const t = useTranslate();
   const [scope, setScope] = useState(GLOBAL_SCOPE);
   const projects = useSidebarNavigation().data?.projects ?? [];
   const selected = projects.find((project) => project.id === scope) ?? null;
@@ -53,16 +54,16 @@ export function MachineEnvironmentSettings() {
       scopeControl={
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           <span className="text-sm text-subtle-foreground">
-            Showing variables for
+            {t("Showing variables for")}
           </span>
           <OptionPicker
             modal={false}
-            label="Scope"
+            label={t("Scope")}
             className="text-sm"
             value={selected?.id ?? GLOBAL_SCOPE}
             onChange={setScope}
             options={[
-              { value: GLOBAL_SCOPE, label: "All projects" },
+              { value: GLOBAL_SCOPE, label: t("All projects") },
               ...projects.map((project) => ({
                 value: project.id,
                 label: project.name,
@@ -333,9 +334,11 @@ export function MachineEnvironmentSettingsContent({
                 caption={
                   entry.overridesGlobal ? (
                     <>
-                      <RowScope>Override</RowScope>
+                      <RowScope>{t("Override")}</RowScope>
                       {entry.row.note ??
-                        "Replaces the global value; remove it to inherit again."}
+                        t(
+                          "Replaces the global value; remove it to inherit again.",
+                        )}
                     </>
                   ) : (
                     entry.row.note
@@ -363,7 +366,7 @@ export function MachineEnvironmentSettingsContent({
       </div>
       {error && (
         <p role="alert" className="text-xs text-destructive-text">
-          {error}
+          {t(error)}
         </p>
       )}
       {environment !== null && (
@@ -425,12 +428,13 @@ const ROW_GRID_CLASS_NAME =
 const ROW_CAPTION_CLASS_NAME = "text-xs leading-snug text-subtle-foreground";
 
 function GlobalSettingsLink() {
+  const t = useTranslate();
   return (
     <Link
       to={getSettingsSectionRoutePath("environment-variables")}
       className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      global settings
+      {t("global settings")}
     </Link>
   );
 }
@@ -463,28 +467,29 @@ export function MachineEnvironmentAutomaticRow({
   onSetEnabled: (enabled: boolean) => void;
   onOverride: () => void;
 }) {
+  const t = useTranslate();
   const dimmed = !enabled || overridden;
   const missing = git?.status === "not logged in";
   return (
     <div className="@container/variable space-y-2">
       <div className={ROW_GRID_CLASS_NAME}>
         <Input
-          className={`col-span-2 font-mono @min-[32rem]/variable:col-span-1 ${dimmed ? "opacity-50" : ""}`}
-          aria-label="Automatic variable name"
+          className={`col-span-2 font-mono @min-[32rem]/variable:col-span-1 ${dimmed ? "text-muted-foreground" : ""}`}
+          aria-label={t("Automatic variable name")}
           value="GH_TOKEN"
           readOnly
         />
         <Input
-          className={`font-mono ${dimmed ? "opacity-50" : ""}`}
-          aria-label="Automatic GH_TOKEN value"
+          className={`font-mono ${dimmed ? "text-muted-foreground" : ""}`}
+          aria-label={t("Automatic GH_TOKEN value")}
           value={git?.status === "logged in" ? "••••••••" : ""}
-          placeholder={
+          placeholder={t(
             git?.status === "disabled"
               ? "Disabled"
               : missing
                 ? "Not available"
-                : "Checking…"
-          }
+                : "Checking…",
+          )}
           readOnly
         />
         <div className="flex size-8 items-center justify-center">
@@ -493,7 +498,9 @@ export function MachineEnvironmentAutomaticRow({
               size="icon"
               variant="ghost"
               className="size-8 text-subtle-foreground"
-              aria-label="Override GH_TOKEN"
+              aria-label={fillTemplate(t("Override {name}"), {
+                name: "GH_TOKEN",
+              })}
               disabled={overrideDisabled}
               onClick={onOverride}
             >
@@ -501,7 +508,7 @@ export function MachineEnvironmentAutomaticRow({
             </Button>
           ) : (
             <Switch
-              aria-label="Automatic GH_TOKEN"
+              aria-label={t("Automatic GH_TOKEN")}
               checked={enabled}
               disabled={switchDisabled}
               onCheckedChange={onSetEnabled}
@@ -509,35 +516,42 @@ export function MachineEnvironmentAutomaticRow({
           )}
         </div>
       </div>
-      <p className={`${ROW_CAPTION_CLASS_NAME} ${dimmed ? "opacity-50" : ""}`}>
-        <RowScope>Automatic</RowScope>
+      <p className={ROW_CAPTION_CLASS_NAME}>
+        <RowScope>{t("Automatic")}</RowScope>
         <span
           role={missing && !overridden ? "alert" : "status"}
           className={
             missing && !overridden ? "text-destructive-text" : undefined
           }
         >
-          {overridden ? (
-            "Overridden by the GH_TOKEN variable below."
-          ) : missing ? (
-            "GitHub is not logged in. Run gh auth login on the server, or add your own GH_TOKEN."
-          ) : git?.status === "logged in" ? (
-            <>
-              Forwarded to other machines using{" "}
-              <code>gh auth token --hostname github.com</code>. The primary
-              machine uses its local Git authentication.
-            </>
-          ) : git?.status === "disabled" ? (
-            "Disabled — no automatic GitHub credentials are sent to other machines."
-          ) : git?.status === "overridden" ? (
-            "The server’s GitHub login will be used after saving."
-          ) : (
-            "Checking the server’s GitHub login…"
-          )}
+          {overridden
+            ? t("Overridden by the GH_TOKEN variable below.")
+            : missing
+              ? t(
+                  "GitHub is not logged in. Run gh auth login on the server, or add your own GH_TOKEN.",
+                )
+              : git?.status === "logged in"
+                ? renderTemplate(
+                    t(
+                      "Forwarded to other machines using {command}. The primary machine uses its local Git authentication.",
+                    ),
+                    {
+                      command: <code>gh auth token --hostname github.com</code>,
+                    },
+                  )
+                : git?.status === "disabled"
+                  ? t(
+                      "Disabled — no automatic GitHub credentials are sent to other machines.",
+                    )
+                  : git?.status === "overridden"
+                    ? t("The server’s GitHub login will be used after saving.")
+                    : t("Checking the server’s GitHub login…")}
           {projectScope ? (
             <>
-              {" Managed in "}
-              <GlobalSettingsLink />.
+              {" "}
+              {renderTemplate(t("Managed in {link}."), {
+                link: <GlobalSettingsLink />,
+              })}
             </>
           ) : null}
         </span>
@@ -555,18 +569,23 @@ export function MachineEnvironmentInheritedRow({
   disabled?: boolean;
   onOverride: () => void;
 }) {
+  const t = useTranslate();
   return (
     <div className="@container/variable space-y-2">
       <div className={ROW_GRID_CLASS_NAME}>
         <Input
           className="col-span-2 font-mono @min-[32rem]/variable:col-span-1"
-          aria-label={`Global variable ${variable.name}`}
+          aria-label={fillTemplate(t("Global variable {name}"), {
+            name: variable.name,
+          })}
           value={variable.name}
           readOnly
         />
         <Input
           className="font-mono"
-          aria-label={`Global value for ${variable.name}`}
+          aria-label={fillTemplate(t("Global value for {name}"), {
+            name: variable.name,
+          })}
           value="••••••••"
           readOnly
         />
@@ -574,7 +593,9 @@ export function MachineEnvironmentInheritedRow({
           size="icon"
           variant="ghost"
           className="size-8 text-subtle-foreground"
-          aria-label={`Override ${variable.name}`}
+          aria-label={fillTemplate(t("Override {name}"), {
+            name: variable.name,
+          })}
           disabled={disabled}
           onClick={onOverride}
         >
@@ -582,12 +603,11 @@ export function MachineEnvironmentInheritedRow({
         </Button>
       </div>
       <p className={ROW_CAPTION_CLASS_NAME}>
-        <RowScope>Global</RowScope>
-        {variable.note ?? (
-          <>
-            Inherited from <GlobalSettingsLink />.
-          </>
-        )}
+        <RowScope>{t("Global")}</RowScope>
+        {variable.note ??
+          renderTemplate(t("Inherited from {link}."), {
+            link: <GlobalSettingsLink />,
+          })}
       </p>
     </div>
   );
@@ -618,12 +638,15 @@ export function MachineEnvironmentVariableRow({
   onToggleReveal: () => void;
   onRemove: () => void;
 }) {
+  const t = useTranslate();
   return (
     <div className="@container/variable space-y-2">
       <div className={ROW_GRID_CLASS_NAME}>
         <Input
           className="col-span-2 font-mono @min-[32rem]/variable:col-span-1"
-          aria-label={`Variable name ${index + 1}`}
+          aria-label={fillTemplate(t("Variable name {index}"), {
+            index: index + 1,
+          })}
           placeholder="KEY"
           value={row.name}
           disabled={disabled}
@@ -635,10 +658,16 @@ export function MachineEnvironmentVariableRow({
         <div className="relative min-w-0">
           <Input
             className="min-w-0 pr-9 font-mono"
-            aria-label={`Value for ${row.name || `variable ${index + 1}`}`}
+            aria-label={fillTemplate(t("Value for {name}"), {
+              name:
+                row.name ||
+                fillTemplate(t("variable {index}"), { index: index + 1 }),
+            })}
             type={revealed ? "text" : "password"}
             placeholder={
-              row.value === null ? "Saved secret · enter to replace" : "VALUE"
+              row.value === null
+                ? t("Saved secret · enter to replace")
+                : "VALUE"
             }
             value={row.value ?? ""}
             autoComplete="off"
@@ -649,7 +678,12 @@ export function MachineEnvironmentVariableRow({
             size="icon"
             variant="ghost"
             className="absolute inset-y-0 right-0 my-auto size-8 text-subtle-foreground"
-            aria-label={`${revealed ? "Hide" : "Show"} ${row.name || "value"}`}
+            aria-label={fillTemplate(
+              t(revealed ? "Hide {name}" : "Show {name}"),
+              {
+                name: row.name || t("value"),
+              },
+            )}
             disabled={disabled || row.value === null}
             onClick={onToggleReveal}
           >
@@ -660,7 +694,9 @@ export function MachineEnvironmentVariableRow({
           size="icon"
           className="size-8 text-subtle-foreground"
           variant="ghost"
-          aria-label={`Remove ${row.name || "variable"}`}
+          aria-label={fillTemplate(t("Remove {name}"), {
+            name: row.name || t("variable"),
+          })}
           disabled={disabled}
           onClick={onRemove}
         >
@@ -670,7 +706,7 @@ export function MachineEnvironmentVariableRow({
       {caption && <p className={ROW_CAPTION_CLASS_NAME}>{caption}</p>}
       {error && (
         <p role="alert" className="text-xs text-destructive-text">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
