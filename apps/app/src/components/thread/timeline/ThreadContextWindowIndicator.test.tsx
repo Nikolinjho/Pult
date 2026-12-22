@@ -387,6 +387,20 @@ describe("Закрепление карточки контекста", () => {
     expect(composition()).toBeNull();
   });
 
+  it("закреплённая карточка остаётся открытой, когда фокус забирает поле ввода", async () => {
+    render(
+      <>
+        <textarea aria-label="composer" />
+        <ThreadContextWindowIndicator usage={usage} />
+      </>,
+    );
+    click(ring());
+    await settle();
+    act(() => screen.getByRole("textbox", { name: "composer" }).focus());
+    await settle();
+    expect(composition()).toBeTruthy();
+  });
+
   it("одно касание открывает карточку с раскрытым составом", async () => {
     vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       matches: query === "(pointer: coarse)",

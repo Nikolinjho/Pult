@@ -394,6 +394,9 @@ export function ThreadContextWindowIndicator({
         onEscapeKeyDown={() => {
           if (pinned) triggerRef.current?.focus();
         }}
+        onFocusOutside={(event) => {
+          if (pinned) event.preventDefault();
+        }}
         side="top"
         align="end"
         sideOffset={8}
