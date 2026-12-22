@@ -151,7 +151,7 @@ describe("ThreadTimelineRows row isolation", () => {
         </MemoryRouter>,
       );
       const time = screen.getByText(
-        formatShortMessageTime(startedAt, new Date()),
+        formatShortMessageTime(startedAt, new Date(), "en"),
       );
       const menu = screen.getByRole("button", { name: "Message actions" });
       expect(time.tagName).toBe("TIME");

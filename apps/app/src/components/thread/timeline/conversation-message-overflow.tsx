@@ -12,6 +12,7 @@ import {
 import { cn } from "@pult/shared-ui/lib/utils";
 import { useBottomAnchoredScroll } from "@/components/ui/bottom-anchored-scroll-body";
 import { useTimelinePositionKeeper } from "./TimelineWindowedItems.js";
+import { useTranslate } from "@/lib/i18n";
 
 interface UseOverflowMeasurementArgs {
   elementRef: RefObject<HTMLElement | null>;
@@ -100,6 +101,7 @@ export function ConversationMessageOverflowToggle({
   expanded,
   onToggle,
 }: ConversationMessageOverflowToggleProps) {
+  const t = useTranslate();
   const handleClick = useContentHoldingToggle(!expanded, onToggle);
   return (
     <div className="mt-1 flex justify-end">
@@ -109,7 +111,7 @@ export function ConversationMessageOverflowToggle({
         className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
         aria-expanded={expanded}
       >
-        {expanded ? "Show less" : "Show more"}
+        {t(expanded ? "Show less" : "Show more")}
       </button>
     </div>
   );

@@ -123,11 +123,13 @@ function formatCompactTokens(tokens: number): string {
 
 function formatCompactDuration(durationMs: number, ru: boolean): string {
   const totalSeconds = Math.max(0, Math.round(durationMs / 1_000));
-  if (totalSeconds < 60) return `${totalSeconds}${ru ? " с" : "s"}`;
+  if (totalSeconds < 60) return `${totalSeconds}${ru ? "\u00a0с" : "s"}`;
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  const rest = seconds.toString().padStart(2, "0");
-  return ru ? `${minutes} мин ${rest} с` : `${minutes}m${rest}s`;
+  if (seconds === 0) return ru ? `${minutes}\u00a0мин` : `${minutes}m`;
+  return ru
+    ? `${minutes}\u00a0мин ${seconds}\u00a0с`
+    : `${minutes}m ${seconds}s`;
 }
 
 function shortModelName(model: string): string {
@@ -341,8 +343,11 @@ function groupAgentsByPhase(
   return groups;
 }
 
-function phaseProgressLabel(agents: readonly WorkflowProgressAgent[]): string {
-  if (agents.length === 0) return "not started";
+function phaseProgressLabel(
+  agents: readonly WorkflowProgressAgent[],
+  ru: boolean,
+): string {
+  if (agents.length === 0) return ru ? "не начато" : "not started";
   const settled = agents.filter((agent) =>
     isSettledAgentState(agent.state),
   ).length;
@@ -438,6 +443,7 @@ function StaticPhaseGroup({
   onAgentActivate?: (agent: WorkflowProgressAgent) => void;
   workflowSettled: boolean;
 }) {
+  const ru = useLanguage() === "ru";
   const agentLines = group.agents.map((agent) => (
     <WorkflowAgentLine
       key={agent.id ?? agent.index}
@@ -464,7 +470,7 @@ function StaticPhaseGroup({
           {group.phase.title}
         </span>
         <span className="text-xs tabular-nums text-subtle-foreground">
-          {phaseProgressLabel(group.agents)}
+          {phaseProgressLabel(group.agents, ru)}
         </span>
         <PhaseCompletedBadge visible={completed} />
       </div>
@@ -503,6 +509,7 @@ function CollapsiblePhaseSection({
     }
   }, [isActive]);
 
+  const ru = useLanguage() === "ru";
   const agentLines = group.agents.map((agent) => (
     <WorkflowAgentLine
       key={agent.id ?? agent.index}
@@ -524,7 +531,7 @@ function CollapsiblePhaseSection({
     );
   }
 
-  const progress = phaseProgressLabel(group.agents);
+  const progress = phaseProgressLabel(group.agents, ru);
   const activityState = activityStateForPhase({
     group,
     isActive,

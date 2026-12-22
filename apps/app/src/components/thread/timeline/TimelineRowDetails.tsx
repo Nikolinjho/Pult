@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { InterfaceLanguage } from "@pult/domain";
 import {
   assertNever,
   fileNameFromPath,
@@ -27,6 +28,13 @@ import {
 } from "./useTimelineWorkRowFullOutput.js";
 import { buildThreadHostFileContentUrl } from "@/lib/file-content-urls";
 import type { ThreadTimelineImageViewSrcResolver } from "./types.js";
+import {
+  fillTemplate,
+  pluralLabel,
+  type Translate,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 
 interface WorkRowBodyProps {
   resolveImageViewSrc?: ThreadTimelineImageViewSrcResolver;
@@ -58,6 +66,8 @@ interface OutputPreviewNoteProps {
 }
 
 interface OutputPreviewNoteArgs {
+  language: InterfaceLanguage;
+  t: Translate;
   state: TimelineWorkRowFullOutputState;
   totalChars: number;
 }
@@ -80,11 +90,19 @@ function resolveImageViewSource({
 }
 
 function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
+  const t = useTranslate();
   const [loadError, setLoadError] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const imageSrc = resolveImageViewSource({ resolveImageViewSrc, row });
   const imageName = row.path ? fileNameFromPath(row.path) : "";
-  const imageAlt = `${row.workKind === "image-generation" ? "Generated" : "Viewed"} image: ${imageName}`;
+  const imageAlt = fillTemplate(
+    t(
+      row.workKind === "image-generation"
+        ? "Generated image: {name}"
+        : "Viewed image: {name}",
+    ),
+    { name: imageName },
+  );
 
   const [resetKey, setResetKey] = useState({
     completedAt: row.completedAt,
@@ -107,7 +125,7 @@ function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
         <div className="whitespace-pre-wrap break-words">
           {row.workKind === "image-generation" && row.error
             ? row.error
-            : "Image preview unavailable."}
+            : t("Image preview unavailable.")}
         </div>
         <div className="mt-1 break-all font-mono text-xs">{row.path}</div>
       </EmptyStatePanel>
@@ -120,7 +138,9 @@ function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
         type="button"
         className="block w-full max-w-80 cursor-zoom-in overflow-hidden rounded-lg border border-border bg-surface-recessed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:max-w-96"
         onClick={() => setLightboxOpen(true)}
-        aria-label={`Open image preview: ${imageName}`}
+        aria-label={fillTemplate(t("Open image preview: {name}"), {
+          name: imageName,
+        })}
       >
         <img
           src={imageSrc}
@@ -142,21 +162,33 @@ function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
 }
 
 function outputPreviewNoteText({
+  language,
   state,
+  t,
   totalChars,
 }: OutputPreviewNoteArgs): string | null {
-  const total = `${totalChars.toLocaleString()} characters`;
+  const total = pluralLabel(language, totalChars, {
+    en: ["{count} characters", "{count} characters"],
+    ru: ["{count} символ", "{count} символа", "{count} символов"],
+  });
+  const withTotal = (template: string) => fillTemplate(t(template), { total });
   switch (state) {
     case "streaming-preview":
-      return `Preview of ${total}. The full output loads when this finishes.`;
+      return withTotal(
+        "Preview of {total}. The full output loads when this finishes.",
+      );
     case "limited-preview":
-      return `Preview of ${total}. The full output exceeds the detail response limit.`;
+      return withTotal(
+        "Preview of {total}. The full output exceeds the detail response limit.",
+      );
     case "expired-preview":
-      return `Preview of ${total}. The full output is no longer available because its retention period ended.`;
+      return withTotal(
+        "Preview of {total}. The full output is no longer available because its retention period ended.",
+      );
     case "loading":
-      return `Loading the full output (${total})…`;
+      return withTotal("Loading the full output ({total})…");
     case "error":
-      return `Failed to load the full output (${total}).`;
+      return withTotal("Failed to load the full output ({total}).");
     case "complete":
     case "loaded":
       return null;
@@ -166,10 +198,14 @@ function outputPreviewNoteText({
 }
 
 function OutputPreviewNote({ fullOutput, row }: OutputPreviewNoteProps) {
+  const language = useLanguage();
+  const t = useTranslate();
   if (row.outputPreview === undefined) {
     return null;
   }
   const text = outputPreviewNoteText({
+    language,
+    t,
     state: fullOutput.state,
     totalChars: row.outputPreview.totalChars,
   });
@@ -191,7 +227,7 @@ function OutputPreviewNote({ fullOutput, row }: OutputPreviewNoteProps) {
           className="h-6 cursor-pointer px-2"
         >
           <Icon name="RotateCcw" />
-          Retry
+          {t("Retry")}
         </Button>
       ) : null}
     </div>
@@ -199,12 +235,13 @@ function OutputPreviewNote({ fullOutput, row }: OutputPreviewNoteProps) {
 }
 
 function CommandWorkRowBody({ row }: CommandWorkRowBodyProps) {
+  const t = useTranslate();
   const fullOutput = useTimelineWorkRowFullOutput(row);
   return (
     <div className="space-y-1">
       <LazyTerminalOutputBlock
         commandLine={`$ ${row.command}`}
-        metadataLines={row.source ? [`source: ${row.source}`] : []}
+        metadataLines={row.source ? [`${t("source")}: ${row.source}`] : []}
         output={fullOutput.output}
         exitCode={row.exitCode}
         streaming={row.status === "pending"}

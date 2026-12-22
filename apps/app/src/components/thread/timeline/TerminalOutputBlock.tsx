@@ -4,6 +4,7 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { sanitizeTerminalOutput } from "@pult/text-utils";
 import { getDetailScrollMaxHeightClass } from "../../ui/detail-scroll-size.js";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
+import { useTranslate } from "@/lib/i18n";
 
 export interface TerminalOutputBlockProps {
   output: string;
@@ -66,6 +67,7 @@ export function TerminalOutputBlock({
   output,
   streaming,
 }: TerminalOutputBlockProps) {
+  const t = useTranslate();
   const renderedOutputHtml = useMemo(
     () =>
       output.length > 0
@@ -108,7 +110,7 @@ export function TerminalOutputBlock({
         ) : null}
         {showExitCode ? (
           <div className="mt-1.5 font-mono text-xs leading-tight text-muted-foreground">
-            exit code {exitCode}
+            {t("exit code")} {exitCode}
           </div>
         ) : null}
       </div>

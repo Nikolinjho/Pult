@@ -1,10 +1,12 @@
 import { Skeleton } from "@pult/shared-ui/skeleton";
+import { useTranslate } from "@/lib/i18n";
 
 export function TimelineRowBodyPlaceholder() {
+  const t = useTranslate();
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={t("Loading")}
       className="animate-in fade-in-0 fill-mode-backwards delay-150 duration-200"
     >
       <div className="space-y-1.5 rounded-lg border border-border bg-background px-3 py-3">

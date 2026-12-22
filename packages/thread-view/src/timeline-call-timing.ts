@@ -17,7 +17,7 @@ export interface TimelineCallTiming {
   calls: ReadonlyMap<string, TimelineCallInterval>;
   start: number;
   elapsedMs: number;
-  longest: TimelineCallInterval | null;
+  longest: TimelineCallInterval;
   partial: boolean;
 }
 
@@ -53,14 +53,11 @@ export function buildTimelineCallTiming(
     calls.set(row.id, interval);
     start = Math.min(start, interval.start);
     end = Math.max(end, interval.end);
-    if (
-      row.status === "completed" &&
-      (longest === null || interval.durationMs > longest.durationMs)
-    ) {
+    if (longest === null || interval.durationMs > longest.durationMs) {
       longest = interval;
     }
   }
-  return calls.size === 0
+  return longest === null
     ? null
     : { calls, start, elapsedMs: end - start, longest, partial };
 }

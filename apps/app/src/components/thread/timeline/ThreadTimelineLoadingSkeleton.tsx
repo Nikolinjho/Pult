@@ -1,8 +1,14 @@
 import { Skeleton } from "@pult/shared-ui/skeleton";
+import { useTranslate } from "@/lib/i18n";
 
 export function ThreadTimelineLoadingSkeleton() {
+  const t = useTranslate();
   return (
-    <div className="mt-6 space-y-5" role="status" aria-label="Loading thread">
+    <div
+      className="mt-6 space-y-5"
+      role="status"
+      aria-label={t("Loading thread")}
+    >
       <div className="flex justify-end px-2">
         <Skeleton className="h-12 w-3/5" />
       </div>

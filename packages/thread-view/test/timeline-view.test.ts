@@ -342,10 +342,26 @@ describe("Интервалы вызовов в группе", () => {
       partial: true,
       start: 100,
       elapsedMs: 100,
-      longest: { row: { id: "ok" } },
+      longest: { row: { id: "stopped" } },
     });
     expect(timing?.calls.size).toBe(3);
   });
+
+  it.each(["error", "interrupted"] as const)(
+    "считает самым долгим вызов со статусом %s, если его полоса длиннее",
+    (status) => {
+      const timing = buildTimelineCallTiming([
+        commandRow({ id: "ok", startedAt: 0, durationMs: 9_000 }),
+        commandRow({
+          id: "stuck",
+          status,
+          startedAt: 9_000,
+          durationMs: 11_000,
+        }),
+      ]);
+      expect(timing?.longest.row.id).toBe("stuck");
+    },
+  );
 });
 
 describe("buildTimelineViewRows", () => {

@@ -79,49 +79,6 @@ export function getFileChangeAction(change: FileChangeLike): FileChangeAction {
   return "edited";
 }
 
-export function getFileChangeActionPastTense(action: FileChangeAction): string {
-  switch (action) {
-    case "created":
-      return "Created";
-    case "deleted":
-      return "Deleted";
-    case "renamed":
-      return "Renamed";
-    case "edited":
-      return "Edited";
-  }
-}
-
-export function getFileChangeActionPresentTense(
-  action: FileChangeAction,
-): string {
-  switch (action) {
-    case "created":
-      return "Creating";
-    case "deleted":
-      return "Deleting";
-    case "renamed":
-      return "Renaming";
-    case "edited":
-      return "Editing";
-  }
-}
-
-export function getFileChangeActionInfinitive(
-  action: FileChangeAction,
-): string {
-  switch (action) {
-    case "created":
-      return "create";
-    case "deleted":
-      return "delete";
-    case "renamed":
-      return "rename";
-    case "edited":
-      return "edit";
-  }
-}
-
 export function formatFileChangePath({
   change,
   mode,

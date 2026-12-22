@@ -19,7 +19,12 @@ import {
   getFileChangeAction,
   type FileChangeAction,
 } from "./file-change-summary.js";
-import { plural } from "./format-helpers.js";
+import {
+  ENGLISH_TIMELINE_TITLE_LANGUAGE,
+  joinTitleCounts,
+  type TimelineTitleCount,
+  type TimelineTitleCountId,
+} from "./timeline-title-phrases.js";
 import {
   getTimelineActivityIntentDetailDedupeKey,
   hasTimelineExplorationIntent,
@@ -139,16 +144,8 @@ type TimelineWorkSummaryCategory =
   | "tools"
   | "webResearch";
 
-type TimelineWorkSummaryPhraseList = readonly string[];
-
 interface TimelineWorkSummaryRange extends TimelineRowBase {
   status: TimelineRowStatus;
-}
-
-function lowerFirst(value: string): string {
-  return value.length === 0
-    ? value
-    : `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
 }
 
 function getExploredFileIdentity(
@@ -326,29 +323,40 @@ function summarizeTimelineWork(
   return counts;
 }
 
-function explorationDetail(counts: TimelineWorkSummaryCounts): string | null {
-  const parts = counts.explorationKindOrder
-    .map((kind): string | null => {
-      switch (kind) {
-        case "files":
-          return counts.files > 0 ? plural(counts.files, "file") : null;
-        case "searches":
-          return counts.searches > 0
-            ? plural(counts.searches, "search", "searches")
-            : null;
-        case "lists":
-          return counts.lists > 0 ? plural(counts.lists, "list") : null;
-        default:
-          return assertNever(kind);
-      }
-    })
-    .filter((part): part is string => part !== null);
-  return parts.length === 0 ? null : parts.join(", ");
+const EXPLORATION_COUNT_IDS = {
+  files: { active: "filesExploring", completed: "filesExplored" },
+  searches: { active: "searchesExploring", completed: "searchesExplored" },
+  lists: { active: "listsExploring", completed: "listsExplored" },
+} as const satisfies Record<
+  TimelineExplorationKind,
+  Record<"active" | "completed", TimelineTitleCountId>
+>;
+
+function sharedVerbCounts(
+  counts: readonly TimelineTitleCount[],
+): TimelineTitleCount[] {
+  return counts
+    .filter(({ count }) => count > 0)
+    .map((count, index) =>
+      index === 0 ? count : { ...count, continued: true },
+    );
 }
 
-function approvalStatusSummaryLabel(
+function explorationCounts(
+  counts: TimelineWorkSummaryCounts,
+  active: boolean,
+): TimelineTitleCount[] {
+  return sharedVerbCounts(
+    counts.explorationKindOrder.map((kind) => ({
+      id: EXPLORATION_COUNT_IDS[kind][active ? "active" : "completed"],
+      count: counts[kind],
+    })),
+  );
+}
+
+function approvalStatusCounts(
   rows: readonly TimelineViewWorkRow[],
-): string | null {
+): TimelineTitleCount[] | null {
   let status: "waiting_for_approval" | "denied" | null = null;
   let commands = 0;
   let fileChanges = 0;
@@ -407,16 +415,19 @@ function approvalStatusSummaryLabel(
     return null;
   }
 
-  const details = [
-    commands > 0 ? plural(commands, "command") : null,
-    fileChanges > 0 ? plural(fileChanges, "file change") : null,
-    tools > 0 ? plural(tools, "tool") : null,
-  ].filter((detail): detail is string => detail !== null);
-  const detail = details.join(", ");
-
-  return status === "denied"
-    ? `Denied ${detail}`
-    : `Waiting for approval on ${detail}`;
+  return sharedVerbCounts(
+    status === "denied"
+      ? [
+          { id: "commandsDenied", count: commands },
+          { id: "fileChangesDenied", count: fileChanges },
+          { id: "toolsDenied", count: tools },
+        ]
+      : [
+          { id: "commandsWaiting", count: commands },
+          { id: "fileChangesWaiting", count: fileChanges },
+          { id: "toolsWaiting", count: tools },
+        ],
+  );
 }
 
 function getTimelineWorkSummaryCategory(
@@ -468,219 +479,138 @@ function getOrderedSummaryCategories(
   return categories;
 }
 
-const FILE_CHANGE_VERBS_PRESENT: Record<FileChangeAction, string> = {
-  created: "Creating",
-  deleted: "Deleting",
-  edited: "Editing",
-  renamed: "Renaming",
-};
+const FILE_CHANGE_COUNT_IDS = {
+  created: { active: "filesCreating", completed: "filesCreated" },
+  deleted: { active: "filesDeleting", completed: "filesDeleted" },
+  edited: { active: "filesEditing", completed: "filesEdited" },
+  renamed: { active: "filesRenaming", completed: "filesRenamed" },
+} as const satisfies Record<
+  FileChangeAction,
+  Record<"active" | "completed", TimelineTitleCountId>
+>;
 
-const FILE_CHANGE_VERBS_PAST: Record<FileChangeAction, string> = {
-  created: "Created",
-  deleted: "Deleted",
-  edited: "Edited",
-  renamed: "Renamed",
-};
-
-function fileChangeSummaryPhrase(
+function fileChangeCounts(
   counts: TimelineWorkSummaryCounts,
-  active: boolean,
-): string | null {
-  const present: { action: FileChangeAction; count: number }[] = (
+  phase: "active" | "completed",
+): TimelineTitleCount[] {
+  const present = (
     [
       ["created", counts.createdFiles],
       ["deleted", counts.deletedFiles],
       ["edited", counts.editedFiles],
       ["renamed", counts.renamedFiles],
     ] as const
-  )
-    .filter(([, count]) => count > 0)
-    .map(([action, count]) => ({ action, count }));
-
-  if (present.length === 0) return null;
-
-  if (present.length === 1) {
-    const { action, count } = present[0]!;
-    const verb = active
-      ? FILE_CHANGE_VERBS_PRESENT[action]
-      : FILE_CHANGE_VERBS_PAST[action];
-    return `${verb} ${plural(count, "file")}`;
-  }
-
-  const total = present.reduce((sum, p) => sum + p.count, 0);
-  const verb = active ? "Editing" : "Edited";
-  return `${verb} ${plural(total, "file")}`;
+  ).filter(([, count]) => count > 0);
+  const [only] = present;
+  return countWhenPositive(
+    FILE_CHANGE_COUNT_IDS[
+      only !== undefined && present.length === 1 ? only[0] : "edited"
+    ][phase],
+    counts.fileChanges,
+  );
 }
 
-function completedSummaryPhrase(
+function countWhenPositive(
+  id: TimelineTitleCountId,
+  count: number,
+): TimelineTitleCount[] {
+  return count > 0 ? [{ id, count }] : [];
+}
+
+function summaryCounts(
   category: TimelineWorkSummaryCategory,
   counts: TimelineWorkSummaryCounts,
-  exploration: string | null,
-): string | null {
+  active: boolean,
+): TimelineTitleCount[] {
   switch (category) {
     case "exploration":
-      return exploration ? `Explored ${exploration}` : null;
+      return explorationCounts(counts, active);
     case "commands":
-      return counts.commands > 0
-        ? `Ran ${plural(counts.commands, "command")}`
-        : null;
+      return countWhenPositive(
+        active ? "commandsRunning" : "commandsRan",
+        counts.commands,
+      );
     case "fileChanges":
-      return fileChangeSummaryPhrase(counts, false);
+      return fileChangeCounts(counts, active ? "active" : "completed");
     case "webResearch":
-      return webResearchSummaryPhrase(counts, false);
+      return webResearchCounts(counts, active);
     case "imageGenerations":
-      return imageGenerationSummaryPhrase(counts, false);
+      return countWhenPositive(
+        active ? "imagesGenerating" : "imagesGenerated",
+        counts.imageGenerations,
+      );
     case "imageViews":
-      return imageViewSummaryPhrase(counts, false);
+      return countWhenPositive(
+        active ? "imagesViewing" : "imagesViewed",
+        counts.imageViews,
+      );
     case "delegations":
-      return counts.delegations > 0
-        ? `Ran ${plural(counts.delegations, "subagent")}`
-        : null;
+      return countWhenPositive(
+        active ? "subagentsRunning" : "subagentsRan",
+        counts.delegations,
+      );
     case "tools":
-      return counts.tools > 0 ? `Ran ${plural(counts.tools, "tool")}` : null;
+      return countWhenPositive(
+        active ? "toolsRunning" : "toolsRan",
+        counts.tools,
+      );
     case "planUpdates":
-      return counts.planUpdates > 0
-        ? `Updated plan ${plural(counts.planUpdates, "time")}`
-        : null;
+      return countWhenPositive(
+        active ? "planUpdating" : "planUpdated",
+        counts.planUpdates,
+      );
     case "extensions":
-      return counts.extensions > 0
-        ? `Ran ${plural(counts.extensions, "plugin step")}`
-        : null;
+      return countWhenPositive(
+        active ? "pluginStepsRunning" : "pluginStepsRan",
+        counts.extensions,
+      );
     default:
       return assertNever(category);
   }
 }
 
-function activeSummaryPhrase(
-  category: TimelineWorkSummaryCategory,
-  counts: TimelineWorkSummaryCounts,
-  exploration: string | null,
-): string | null {
-  switch (category) {
-    case "exploration":
-      return exploration ? `Exploring ${exploration}` : null;
-    case "commands":
-      return counts.commands > 0
-        ? `Running ${plural(counts.commands, "command")}`
-        : null;
-    case "fileChanges":
-      return fileChangeSummaryPhrase(counts, true);
-    case "webResearch":
-      return webResearchSummaryPhrase(counts, true);
-    case "imageGenerations":
-      return imageGenerationSummaryPhrase(counts, true);
-    case "imageViews":
-      return imageViewSummaryPhrase(counts, true);
-    case "delegations":
-      return counts.delegations > 0
-        ? `Running ${plural(counts.delegations, "subagent")}`
-        : null;
-    case "tools":
-      return counts.tools > 0
-        ? `Running ${plural(counts.tools, "tool")}`
-        : null;
-    case "planUpdates":
-      return counts.planUpdates > 0 ? "Updating plan" : null;
-    case "extensions":
-      return counts.extensions > 0
-        ? `Running ${plural(counts.extensions, "plugin step")}`
-        : null;
-    default:
-      return assertNever(category);
-  }
-}
-
-function joinSummaryPhrases(phrases: TimelineWorkSummaryPhraseList): string {
-  return phrases
-    .map((phrase, index) => (index === 0 ? phrase : lowerFirst(phrase)))
-    .join(", ");
-}
-
-function webResearchSummaryPhrase(
+function webResearchCounts(
   counts: TimelineWorkSummaryCounts,
   active: boolean,
-): string | null {
-  const parts: string[] = [];
-  if (counts.webSearches > 0) {
-    parts.push(plural(counts.webSearches, "search query", "search queries"));
-  }
-  if (counts.webFetches > 0) {
-    parts.push(plural(counts.webFetches, "web page"));
-  }
-  if (parts.length === 0) return null;
-  const verb = active ? "Researching" : "Researched";
-  return `${verb} ${parts.join(", ")}`;
+): TimelineTitleCount[] {
+  return sharedVerbCounts([
+    {
+      id: active ? "searchQueriesResearching" : "searchQueriesResearched",
+      count: counts.webSearches,
+    },
+    {
+      id: active ? "webPagesResearching" : "webPagesResearched",
+      count: counts.webFetches,
+    },
+  ]);
 }
 
-function imageViewSummaryPhrase(
-  counts: TimelineWorkSummaryCounts,
-  active: boolean,
-): string | null {
-  if (counts.imageViews === 0) return null;
-  const verb = active ? "Viewing" : "Viewed";
-  return `${verb} ${plural(counts.imageViews, "image")}`;
-}
-
-function imageGenerationSummaryPhrase(
-  counts: TimelineWorkSummaryCounts,
-  active: boolean,
-): string | null {
-  if (counts.imageGenerations === 0) return null;
-  const verb = active ? "Generating" : "Generated";
-  return `${verb} ${plural(counts.imageGenerations, "image")}`;
-}
-
-interface TimelineWorkSummaryLabelParts {
-  verb: string;
-  rest: string;
-}
-
-export function buildTimelineWorkSummaryLabelParts(
+export function buildTimelineWorkSummaryCounts(
   row: TimelineWorkSummaryRow,
-  options: { active: boolean } = { active: false },
-): TimelineWorkSummaryLabelParts {
+  { active }: { active: boolean } = { active: false },
+): TimelineTitleCount[] {
   const work = row.children.filter((child) => child.kind === "work");
-  const approvalSummaryLabel = approvalStatusSummaryLabel(work);
-  if (approvalSummaryLabel !== null) {
-    return splitVerbAndRest(approvalSummaryLabel);
+  const approvalCounts = approvalStatusCounts(work);
+  if (approvalCounts !== null) {
+    return approvalCounts;
   }
-
   const counts = summarizeTimelineWork(work);
-  const active = options.active;
-  const exploration = explorationDetail(counts);
-
-  const phrases = getOrderedSummaryCategories(work)
-    .map((category) =>
-      active
-        ? activeSummaryPhrase(category, counts, exploration)
-        : completedSummaryPhrase(category, counts, exploration),
-    )
-    .filter((phrase): phrase is string => phrase !== null);
-
-  if (phrases.length === 0) {
-    return { verb: active ? "Working" : "Worked", rest: "" };
-  }
-
-  return splitVerbAndRest(joinSummaryPhrases(phrases));
+  const summary = getOrderedSummaryCategories(work).flatMap((category) =>
+    summaryCounts(category, counts, active),
+  );
+  return summary.length > 0
+    ? summary
+    : [{ id: active ? "working" : "worked", count: 0 }];
 }
 
 export function buildTimelineWorkSummaryLabel(
   row: TimelineWorkSummaryRow,
   options: { active: boolean } = { active: false },
 ): string {
-  const { verb, rest } = buildTimelineWorkSummaryLabelParts(row, options);
-  return rest.length === 0 ? verb : `${verb} ${rest}`;
-}
-
-function splitVerbAndRest(label: string): TimelineWorkSummaryLabelParts {
-  const spaceIndex = label.indexOf(" ");
-  if (spaceIndex === -1) {
-    return { verb: label, rest: "" };
-  }
-  return {
-    verb: label.slice(0, spaceIndex),
-    rest: label.slice(spaceIndex + 1),
-  };
+  return joinTitleCounts(
+    buildTimelineWorkSummaryCounts(row, options),
+    ENGLISH_TIMELINE_TITLE_LANGUAGE,
+  );
 }
 
 function mergeTimelineStatus(

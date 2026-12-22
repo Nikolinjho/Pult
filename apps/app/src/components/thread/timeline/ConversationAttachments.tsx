@@ -16,6 +16,7 @@ import { canSaveFileNatively, saveFile } from "@/lib/save-file";
 import { useAttachmentOpener } from "@/components/secondary-panel/AttachmentOpenerContext";
 import type { UserAttachmentImageSrcResolver } from "./types.js";
 import { useThreadTimelineNavigation } from "./ThreadTimelineNavigationContext";
+import { useTranslate } from "@/lib/i18n";
 
 interface ConversationImageItem {
   mediaType?: "image" | "video";
@@ -113,6 +114,7 @@ export function ConversationAttachments({
   imageItems,
   projectId,
 }: ConversationAttachmentsProps) {
+  const t = useTranslate();
   const onOpenLocalFileLink =
     useThreadTimelineNavigation()?.onOpenLocalFileLink;
   const openAttachment = useAttachmentOpener();
@@ -267,10 +269,10 @@ export function ConversationAttachments({
         </div>
       ) : null}
       <ImageLightbox
-        title="Attached media preview"
+        title={t("Attached media preview")}
         mediaType={currentImageItem?.mediaType}
         imageSrc={currentImageItem?.src ?? null}
-        imageAlt={currentImageItem?.alt ?? "Attached image"}
+        imageAlt={currentImageItem?.alt ?? t("Attached image")}
         hasMultipleImages={hasMultipleImages}
         onPrevious={() => {
           setExpandedImageIndex(

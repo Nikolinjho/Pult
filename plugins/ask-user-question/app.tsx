@@ -34,13 +34,16 @@ function AskUserQuestionInteraction({
     void cancel().catch(() => {});
   };
   if (!parsed.success) {
+    const russian = document.documentElement.lang === "ru";
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          This question could not be displayed.
+          {russian
+            ? "Не удалось показать этот вопрос."
+            : "This question could not be displayed."}
         </p>
         <Button type="button" variant="outline" onClick={handleCancel}>
-          Cancel
+          {russian ? "Отмена" : "Cancel"}
         </Button>
       </div>
     );

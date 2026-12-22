@@ -11,6 +11,7 @@ import { GitDiffCard } from "../../git-diff/GitDiffCard.js";
 import { EventCodeBlock } from "../../ui/event-code-block.js";
 import type { DiffPresentation } from "@pult/shared-ui/git-diff/renderers";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
+import { useTranslate } from "@/lib/i18n";
 
 export interface TimelineFileDiffBlockProps {
   change: TimelineFileChange;
@@ -84,6 +85,7 @@ export const TimelineFileDiffBlock = memo(function TimelineFileDiffBlock({
   change,
   workspaceRootPath,
 }: TimelineFileDiffBlockProps) {
+  const t = useTranslate();
   const renderedChange = useMemo(
     () => buildRenderedFileChange(change),
     [change],
@@ -105,7 +107,7 @@ export const TimelineFileDiffBlock = memo(function TimelineFileDiffBlock({
   if (renderablePatch === null && renderedChange.plainDiff === null) {
     return (
       <div className="rounded-md border border-border bg-surface-raised px-2 py-1.5 text-xs text-muted-foreground">
-        No diff available.
+        {t("No diff available.")}
       </div>
     );
   }

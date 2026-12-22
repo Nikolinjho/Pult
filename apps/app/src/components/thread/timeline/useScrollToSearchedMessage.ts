@@ -14,6 +14,7 @@ import { parseMessageLink } from "@pult/client-core";
 import { appToast } from "@/components/ui/app-toast";
 import { useBottomAnchoredScroll } from "@/components/ui/bottom-anchored-scroll-body.js";
 import { revealTimelineRow } from "./reveal-timeline-row.js";
+import { useTranslate } from "@/lib/i18n";
 
 interface SeqAnchoredRow {
   id: string;
@@ -351,6 +352,7 @@ export function useScrollToSearchedMessage(
     reportsMissingTarget = false,
   }: SearchMessagePaginationOptions = {},
 ): boolean {
+  const t = useTranslate();
   const { target, readLocationKey } = useSearchMessageLocation();
   const bottomAnchor = useBottomAnchoredScroll();
   const handledKeyRef = useRef<string | null>(null);
@@ -422,8 +424,8 @@ export function useScrollToSearchedMessage(
           handledKeyRef.current = targetLocationKey;
           setSettledLocationKey(targetLocationKey);
           if (reportsMissingTarget) {
-            appToast.message("Failed to load message", {
-              description: "Please try opening the link again.",
+            appToast.message(t("Failed to load message"), {
+              description: t("Please try opening the link again."),
             });
           }
         });
@@ -436,9 +438,10 @@ export function useScrollToSearchedMessage(
         !isLoadingOlderRows
       ) {
         handledKeyRef.current = targetLocationKey;
-        appToast.message("Message not found", {
-          description:
+        appToast.message(t("Message not found"), {
+          description: t(
             "It may have been removed by an edit or hidden by a context clear.",
+          ),
         });
       }
       return;
@@ -497,6 +500,7 @@ export function useScrollToSearchedMessage(
     readLocationKey,
     reportsMissingTarget,
     rows,
+    t,
     targetLocationKey,
     targetMatch,
     targetSeq,

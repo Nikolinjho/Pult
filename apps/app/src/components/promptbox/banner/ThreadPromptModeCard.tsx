@@ -1,5 +1,6 @@
 import type { ThreadTimelineActivePromptMode } from "@pult/domain";
 import { CollapsibleStackCard } from "@/components/promptbox/banner/CollapsibleStackCard";
+import { useTranslate } from "@/lib/i18n";
 
 interface ThreadPromptModeCardProps {
   activePromptMode: ThreadTimelineActivePromptMode | null;
@@ -10,6 +11,7 @@ export function ThreadPromptModeCard({
   activePromptMode,
   onExitPlanMode,
 }: ThreadPromptModeCardProps) {
+  const t = useTranslate();
   if (activePromptMode?.mode !== "plan") {
     return null;
   }
@@ -18,15 +20,15 @@ export function ThreadPromptModeCard({
 
   return (
     <CollapsibleStackCard
-      label="Plan"
-      title="Plan"
+      label={t("Plan")}
+      title={t("Plan")}
       icon="ListTodo"
       isActive
       {...(onExitPlanMode
         ? {
             dismiss: {
-              label: "Exit plan mode",
-              failureMessage: "Failed to exit Plan mode.",
+              label: t("Exit plan mode"),
+              failureMessage: t("Failed to exit Plan mode."),
               onDismiss: onExitPlanMode,
             },
           }
@@ -37,7 +39,7 @@ export function ThreadPromptModeCard({
           className="whitespace-pre-wrap text-xs leading-relaxed text-foreground/90"
           title={promptText}
         >
-          {hasPrompt ? promptText : "No prompt text."}
+          {hasPrompt ? promptText : t("No prompt text.")}
         </p>
       </div>
     </CollapsibleStackCard>

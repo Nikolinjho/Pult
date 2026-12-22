@@ -1,6 +1,7 @@
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { ProviderRequirementBanner } from "./ProviderRequirementBanner";
+import { fillTemplate, type Translate, useTranslate } from "@/lib/i18n";
 
 interface ProviderCliBannerProps {
   displayName: string;
@@ -15,27 +16,46 @@ interface ProviderCliBannerProps {
 function versionRequirementCopy(
   currentVersion: string | null,
   minimumSupportedVersion: string | null,
+  t: Translate,
 ): string {
   if (currentVersion !== null && minimumSupportedVersion !== null) {
-    return `Installed ${currentVersion}; version ${minimumSupportedVersion} or newer is required.`;
+    return fillTemplate(
+      t("Installed {current}; version {minimum} or newer is required."),
+      { current: currentVersion, minimum: minimumSupportedVersion },
+    );
   }
   if (currentVersion !== null) {
-    return `Installed ${currentVersion}; a newer version is required.`;
+    return fillTemplate(
+      t("Installed {current}; a newer version is required."),
+      { current: currentVersion },
+    );
   }
   if (minimumSupportedVersion !== null) {
-    return `Version ${minimumSupportedVersion} or newer is required.`;
+    return fillTemplate(t("Version {minimum} or newer is required."), {
+      minimum: minimumSupportedVersion,
+    });
   }
-  return "A newer version is required.";
+  return t("A newer version is required.");
 }
 
-export function providerCliBlockedReason({
-  displayName,
-  installed,
-}: {
-  displayName: string;
-  installed: boolean;
-}): string {
-  return `${installed ? "Update" : "Install"} ${displayName} before starting a thread.`;
+export function providerCliBlockedReason(
+  {
+    displayName,
+    installed,
+  }: {
+    displayName: string;
+    installed: boolean;
+  },
+  t: Translate,
+): string {
+  return fillTemplate(
+    t(
+      installed
+        ? "Update {name} before starting a thread."
+        : "Install {name} before starting a thread.",
+    ),
+    { name: displayName },
+  );
 }
 
 export function ProviderCliBanner({
@@ -47,19 +67,19 @@ export function ProviderCliBanner({
   actionRunning,
   onAction,
 }: ProviderCliBannerProps) {
-  const blockedReason = providerCliBlockedReason({ displayName, installed });
+  const t = useTranslate();
+  const blockedReason = providerCliBlockedReason({ displayName, installed }, t);
   return (
     <ProviderRequirementBanner
-      title={
-        installed
-          ? `${displayName} update required`
-          : `${displayName} not installed`
-      }
+      title={fillTemplate(
+        t(installed ? "{name} update required" : "{name} not installed"),
+        { name: displayName },
+      )}
       description={
         installed ? (
           <>
             {blockedReason}{" "}
-            {versionRequirementCopy(currentVersion, minimumSupportedVersion)}
+            {versionRequirementCopy(currentVersion, minimumSupportedVersion, t)}
           </>
         ) : (
           blockedReason
@@ -76,11 +96,11 @@ export function ProviderCliBanner({
           >
             {actionRunning ? (
               <>
-                <Icon name="Spinner" className="animate-spin" />
-                {installed ? "Updating…" : "Installing…"}
+                <Icon name="Spinner" className="motion-safe:animate-spin" />
+                {t(installed ? "Updating…" : "Installing…")}
               </>
             ) : (
-              `${installed ? "Update" : "Install"} ${displayName}`
+              `${t(installed ? "Update" : "Install")} ${displayName}`
             )}
           </Button>
         ) : null

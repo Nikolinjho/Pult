@@ -16,6 +16,7 @@ import {
   useDisclosureFocusHandoff,
   AnimatedDisclosureBody,
 } from "@pult/shared-ui/prompt-stack-disclosure";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 
 const HEADER_GROUP_CLASS = activityRowClass(
   "active",
@@ -59,6 +60,7 @@ export function CollapsibleActiveStackCard({
   dismiss,
   children,
 }: CollapsibleActiveStackCardProps) {
+  const t = useTranslate();
   const activity = isActive ? "active" : "pending";
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
     useDisclosureFocusHandoff(isExpanded, onToggle);
@@ -111,7 +113,10 @@ export function CollapsibleActiveStackCard({
           >
             <Icon
               name={dismiss.isPending ? "Loading" : "X"}
-              className={cn("size-3.5", dismiss.isPending && "animate-spin")}
+              className={cn(
+                "size-3.5",
+                dismiss.isPending && "motion-safe:animate-spin",
+              )}
               aria-hidden="true"
             />
           </button>
@@ -122,7 +127,7 @@ export function CollapsibleActiveStackCard({
         labelledBy={toggleId}
         isExpanded={isExpanded}
         collapsedBorder="none"
-        collapseLabel={`Collapse ${title}`}
+        collapseLabel={fillTemplate(t("Collapse {name}"), { name: title })}
         collapseRef={collapseRef}
         onCollapse={onCollapseClick}
       >

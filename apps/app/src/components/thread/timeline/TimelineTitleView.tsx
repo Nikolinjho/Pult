@@ -6,23 +6,30 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import type { InterfaceLanguage } from "@pult/domain";
 import {
   assertNever,
-  durationToCompactString,
   formatDiffStatsText,
   type TimelineTitle,
   type TimelineTitleAction,
   type TimelineTitleDecoration,
   type TimelineTitleSegment,
   type TimelineTitleSegmentAccent,
+  type TimelineTitleTemplate,
   type TimelineTitleTone,
 } from "@pult/thread-view";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { Icon } from "@pult/shared-ui/icon";
 import { DiffStatsTally } from "@pult/shared-ui/diff-stats-tally";
 import { RouteAnchor } from "@/components/ui/app-route-anchor.js";
-import { useLanguage } from "@/lib/i18n";
+import { durationText } from "@/lib/duration-text";
+import { translateRussian, useLanguage } from "@/lib/i18n";
 import { LiveDurationText } from "./LiveDurationText.js";
+import {
+  interruptedCountLabel,
+  titleStatusLabel,
+  useLocalizedTimelineTitle,
+} from "./timeline-title-language.js";
 import {
   ThreadTitleMentions,
   useResolveThreadTitle,
@@ -89,11 +96,24 @@ function badgeToneClass(tone: "neutral" | "destructive"): string {
     : "text-muted-foreground";
 }
 
-const russianStatusLabels = {
-  error: "ошибка",
-  interrupted: "прервано",
-  denied: "отказано",
-};
+const VERB_HIDDEN_IN_NARROW_CALLS: ReadonlySet<string> = new Set([
+  "Ran {content}",
+  "Ran tool {content}",
+  "Read {path}",
+] satisfies TimelineTitleTemplate[]);
+
+function hidesVerbInNarrowCalls({ phrase }: TimelineTitle): boolean {
+  return (
+    phrase.kind === "template" &&
+    VERB_HIDDEN_IN_NARROW_CALLS.has(phrase.template)
+  );
+}
+
+const STATUS_ICONS = {
+  error: "CircleX",
+  interrupted: "AlertCircle",
+  denied: "CircleX",
+} as const;
 const STATUS_DECORATION_TONE_CLASS = "text-subtle-foreground";
 const STATUS_DECORATION_TEXT_CLASS = cn(
   "font-mono text-xs font-normal leading-none",
@@ -128,6 +148,7 @@ function renderSegment(
     linkHref: string | null;
   },
   wrap: boolean,
+  className?: string,
 ): ReactNode {
   const widthClass = wrap
     ? "whitespace-pre-wrap"
@@ -144,6 +165,7 @@ function renderSegment(
     widthClass,
     toneClass,
     segment.shimmer ? "animate-shine" : null,
+    className,
   );
 
   if (interactive.linkHref !== null) {
@@ -209,7 +231,7 @@ function renderDecoration(
   decoration: TimelineTitleDecoration,
   index: number,
   tone: TimelineTitleTone,
-  russian: boolean,
+  language: InterfaceLanguage,
 ): ReactNode {
   const baseClass = cn("shrink-0 whitespace-pre", plainToneClass(tone));
 
@@ -221,8 +243,9 @@ function renderDecoration(
       return (
         <span key={index} className={durationClass}>
           {decoration.completedAt !== null ? (
-            durationToCompactString(
+            durationText(
               decoration.completedAt - decoration.startedAt,
+              language,
             )
           ) : (
             <LiveDurationText startedAt={decoration.startedAt} />
@@ -231,41 +254,59 @@ function renderDecoration(
       );
     }
     case "status": {
-      const durationText =
+      const elapsed =
         decoration.durationMs === null
           ? null
-          : durationToCompactString(decoration.durationMs);
+          : durationText(decoration.durationMs, language);
+      const toneClass =
+        decoration.status === "error" && decoration.emphasis
+          ? "text-destructive-text"
+          : undefined;
+      const label = titleStatusLabel(decoration.status, language);
       return (
         <span
           key={index}
           className={cn(
             "shrink-0 whitespace-pre",
             STATUS_DECORATION_TONE_CLASS,
-            "inline-flex items-baseline gap-1",
+            "inline-flex items-baseline gap-1 @max-sm/calls:self-center",
           )}
         >
-          {durationText ? (
-            <span className="tabular-nums">{durationText}</span>
-          ) : null}
+          {elapsed ? <span className="tabular-nums">{elapsed}</span> : null}
+          <span
+            aria-hidden="true"
+            title={label}
+            className={cn("hidden self-center @max-sm/calls:block", toneClass)}
+          >
+            <Icon name={STATUS_ICONS[decoration.status]} className="size-3.5" />
+          </span>
           {renderStatusDecorationText(
-            russian
-              ? russianStatusLabels[decoration.status]
-              : decoration.status,
-            decoration.status === "error" && decoration.emphasis
-              ? "text-destructive-text"
-              : undefined,
+            label,
+            cn("@max-sm/calls:sr-only", toneClass),
           )}
         </span>
       );
     }
     case "summary-status": {
       if (decoration.interruptedCount === 0) return null;
-      const text = russian
-        ? `Прервано ${decoration.interruptedCount}`
-        : `${decoration.interruptedCount} interrupted`;
+      const text = interruptedCountLabel(decoration.interruptedCount, language);
       return (
-        <span key={index} className="shrink-0 whitespace-pre">
-          {renderStatusDecorationText(text)}
+        <span
+          key={index}
+          className={cn(
+            "shrink-0 whitespace-pre @max-md/page:self-center",
+            STATUS_DECORATION_TONE_CLASS,
+          )}
+        >
+          <span
+            aria-hidden="true"
+            title={text}
+            className="hidden items-center gap-0.5 text-xs tabular-nums @max-md/page:flex"
+          >
+            <Icon name={STATUS_ICONS.interrupted} className="size-3.5" />
+            {decoration.interruptedCount}
+          </span>
+          {renderStatusDecorationText(text, "@max-md/page:sr-only")}
         </span>
       );
     }
@@ -295,16 +336,18 @@ function renderDecoration(
     }
     case "badge": {
       const badgeClass = badgeToneClass(decoration.tone);
+      const hint =
+        language === "ru" ? translateRussian(decoration.hint) : decoration.hint;
       return (
         <span
           key={index}
           className="inline-flex shrink-0 items-center self-center align-middle"
-          title={decoration.hint}
+          title={hint}
         >
           <Icon
             name={decoration.glyph}
             className={cn("size-3.5", badgeClass)}
-            aria-label={decoration.hint}
+            aria-label={hint}
           />
         </span>
       );
@@ -315,14 +358,15 @@ function renderDecoration(
 }
 
 export function TimelineTitleView({
-  title,
+  title: sourceTitle,
   onTitleAction,
   wrap = false,
   showNativeTooltip = true,
 }: TimelineTitleViewProps) {
+  const title = useLocalizedTimelineTitle(sourceTitle);
   const onClick =
     title.action && onTitleAction ? onTitleAction(title.action) : null;
-  const russian = useLanguage() === "ru";
+  const language = useLanguage();
   const resolveTitle = useResolveThreadTitle();
   const threadRoutePath = useThreadRoutePath();
   const plainTitle = title.decorations.some(
@@ -356,6 +400,9 @@ export function TimelineTitleView({
               title.tone,
               { onClick, linkHref },
               wrap,
+              index === 0 && !wrap && hidesVerbInNarrowCalls(title)
+                ? "@max-sm/calls:sr-only"
+                : undefined,
             )}
           </Fragment>
         );
@@ -363,7 +410,7 @@ export function TimelineTitleView({
       {title.decorations.map((decoration, index) => (
         <Fragment key={`decoration-${index}`}>
           {" "}
-          {renderDecoration(decoration, index, title.tone, russian)}
+          {renderDecoration(decoration, index, title.tone, language)}
         </Fragment>
       ))}
     </span>
@@ -373,11 +420,12 @@ export function TimelineTitleView({
 export function ExpandableTimelineTitle(props: TimelineTitleViewProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const { plain } = useLocalizedTimelineTitle(props.title);
   const overflowing = useIsOverflowing({
     axis: "vertical",
     elementRef: ref,
     enabled: !expanded,
-    measurementKey: props.title.plain,
+    measurementKey: plain,
   });
 
   return (

@@ -4,6 +4,7 @@ import { QuestionForm } from "@pult/shared-ui/question-form";
 import { useResolveThreadPendingInteraction } from "@/hooks/mutations/thread-interaction-mutations";
 import { useStopThread } from "@/hooks/mutations/thread-runtime-mutations";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
+import { useTranslate } from "@/lib/i18n";
 
 interface UserQuestionAnswerFormProps {
   interactionId: string;
@@ -18,14 +19,15 @@ export function UserQuestionAnswerForm({
   questions,
   threadId,
 }: UserQuestionAnswerFormProps) {
+  const t = useTranslate();
   const normalizedQuestions = useMemo(
     () =>
       questions.map((question, index) => ({
         ...question,
-        shortLabel: question.shortLabel ?? `Question ${index + 1}`,
+        shortLabel: question.shortLabel ?? `${t("Question")} ${index + 1}`,
         options: question.options ?? [],
       })),
-    [questions],
+    [questions, t],
   );
   const resolvePendingInteraction =
     useResolveThreadPendingInteraction(threadId);
@@ -34,7 +36,7 @@ export function UserQuestionAnswerForm({
   const error = resolvePendingInteraction.error
     ? getMutationErrorMessage({
         error: resolvePendingInteraction.error,
-        fallbackMessage: "Failed to submit answer",
+        fallbackMessage: t("Failed to submit answer"),
         lifecycleOperation: "resolve_interaction",
       })
     : null;

@@ -4,6 +4,7 @@ import type {
 } from "@pult/domain";
 import type { TimelineQuestionViewWorkRow } from "@pult/thread-view";
 import { formatPendingInteractionUserQuestionOptionLabel } from "@pult/core-ui";
+import { useTranslate } from "@/lib/i18n";
 
 interface QuestionWorkRowBodyProps {
   row: TimelineQuestionViewWorkRow;
@@ -32,6 +33,7 @@ export function QuestionWorkRowBody({ row }: QuestionWorkRowBodyProps) {
 }
 
 function AnsweredQuestionRow({ question, answer }: AnsweredQuestionRowProps) {
+  const t = useTranslate();
   const selectedLabels =
     answer?.selected.map((value) =>
       formatPendingInteractionUserQuestionOptionLabel({ question, value }),
@@ -52,7 +54,7 @@ function AnsweredQuestionRow({ question, answer }: AnsweredQuestionRowProps) {
           ) : null}
         </div>
       ) : (
-        <div className="mt-0.5 text-subtle-foreground">No answer</div>
+        <div className="mt-0.5 text-subtle-foreground">{t("No answer")}</div>
       )}
     </div>
   );

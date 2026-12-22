@@ -11,6 +11,7 @@ export {
   buildTimelineRowTitle,
   findActiveLatestBundleId,
   findTimelineFrontierRow,
+  formatTimelineDecorationText,
 } from "./timeline-row-title.js";
 export { hasTimelineExplorationIntent } from "./timeline-activity-intents.js";
 export {
@@ -38,11 +39,28 @@ export type {
   TimelineTitle,
   TimelineTitleAction,
   TimelineTitleDecoration,
-  TimelineTitleLink,
-  TimelineTitleSegment,
-  TimelineTitleSegmentAccent,
   TimelineTitleTone,
 } from "./timeline-row-title.js";
+export {
+  renderTimelineTitlePhrase,
+  TIMELINE_TITLE_COUNTS,
+  TIMELINE_TITLE_TEMPLATES,
+} from "./timeline-title-phrases.js";
+export type {
+  TimelineTitleCountId,
+  TimelineTitleLanguage,
+  TimelineTitleLink,
+  TimelineTitlePhrase,
+  TimelineTitleSegment,
+  TimelineTitleSegmentAccent,
+  TimelineTitleTemplate,
+} from "./timeline-title-phrases.js";
+export {
+  matchTimelineTitleLabel,
+  TIMELINE_TITLE_LABELS,
+  type TimelineTitleLabelOwner,
+  type TimelineTitleLabelScope,
+} from "./timeline-title-labels.js";
 export { THREAD_TIMELINE_EXCLUDED_EVENT_TYPES } from "./timeline-noise-events.js";
 export {
   extractShellCommandFromString,
@@ -53,6 +71,7 @@ export { formatShellCommandForDisplay } from "./shell-command-display.js";
 export {
   getFileChangeAction,
   getFileChangeDiffLines,
+  getFileChangeDiffStats,
   isPlainFileContentDiff,
 } from "./file-change-summary.js";
 export type { FileChangeAction } from "./file-change-summary.js";

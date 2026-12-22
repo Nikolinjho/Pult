@@ -10,7 +10,7 @@ import { Icon } from "@pult/shared-ui/icon";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { usePointerCoarse } from "@pult/shared-ui/hooks/use-pointer-coarse";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
-import { useTranslate } from "@/lib/i18n";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -294,6 +294,7 @@ function MessageActionMenuItems({
 }
 
 function MessageTimestampFooter({ timestamp }: { timestamp: number }) {
+  const language = useLanguage();
   const [now] = useState(() => new Date());
   return (
     <div
@@ -302,7 +303,7 @@ function MessageTimestampFooter({ timestamp }: { timestamp: number }) {
     >
       <MessageTime
         timestamp={timestamp}
-        label={formatDayMessageTime(timestamp, now)}
+        label={formatDayMessageTime(timestamp, now, language)}
       />
     </div>
   );
@@ -425,7 +426,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "Link" as const,
-            label: "Copy link",
+            label: t("Copy link"),
             onSelect: onCopyLink,
           },
         ]

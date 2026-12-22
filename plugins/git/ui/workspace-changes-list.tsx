@@ -83,14 +83,19 @@ export function WorkspaceChangesList<File extends WorkspaceChangedFile>({
   className = "max-h-32",
   onFileClick,
 }: WorkspaceChangesListProps<File>) {
+  const ru = document.documentElement.lang === "ru";
   if (files.length === 0) {
-    return <EmptyState message="No changed files detected." />;
+    return (
+      <EmptyState
+        message={ru ? "Изменённых файлов нет." : "No changed files detected."}
+      />
+    );
   }
 
-  const omittedFilesLabel = formatOmittedChangedFilesLabel({
-    fileCount,
-    files,
-  });
+  const omittedFilesLabel = formatOmittedChangedFilesLabel(
+    { fileCount, files },
+    ru,
+  );
 
   return (
     <ul className={cn("space-y-1 overflow-auto", className)}>

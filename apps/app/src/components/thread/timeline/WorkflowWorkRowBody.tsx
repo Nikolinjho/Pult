@@ -21,6 +21,10 @@ export function WorkflowWorkRowBody({
     );
   }
 
+  const errorShownOnAgent = row.workflow.agents.some(
+    (agent) =>
+      agent.state === "failed" && agent.error?.trim() === row.error?.trim(),
+  );
   return (
     <TimelineDetailScroll
       size={size}
@@ -30,7 +34,7 @@ export function WorkflowWorkRowBody({
       <WorkflowProgress
         progress={row.workflow}
         settled={row.status !== "pending"}
-        error={row.error}
+        error={errorShownOnAgent ? null : row.error}
         collapsiblePhases={collapsiblePhases}
       />
     </TimelineDetailScroll>

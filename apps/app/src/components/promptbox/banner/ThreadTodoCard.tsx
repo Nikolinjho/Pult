@@ -1,4 +1,5 @@
 import type {
+  InterfaceLanguage,
   ThreadTimelinePendingTodoItem,
   ThreadTimelinePendingTodoItemStatus,
   ThreadTimelinePendingTodos,
@@ -22,6 +23,7 @@ import {
   useDisclosureFocusHandoff,
   AnimatedDisclosureBody,
 } from "@pult/shared-ui/prompt-stack-disclosure";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 
 const STATUS_SORT_RANK: Record<ThreadTimelinePendingTodoItemStatus, number> = {
   in_progress: 0,
@@ -53,13 +55,22 @@ const TODO_HEADER_BUTTON_CLASS = activityRowClass(
 const TODO_ACTIVE_ROW_CLASS = "shadow-none ring-0";
 const TODO_ACTIVE_ICON_CLASS = "text-foreground";
 
-function getTodoSummary(items: readonly ThreadTimelinePendingTodoItem[]): {
+function getTodoSummary(
+  items: readonly ThreadTimelinePendingTodoItem[],
+  language: InterfaceLanguage,
+): {
   visible: string;
   aria: string;
 } {
   let completedCount = 0;
   for (const item of items) {
     if (item.status === "completed") completedCount += 1;
+  }
+  if (language === "ru") {
+    return {
+      visible: `Готово ${completedCount}/${items.length}`,
+      aria: `готово ${completedCount} из ${items.length}`,
+    };
   }
   return {
     visible: `${completedCount}/${items.length} complete`,
@@ -150,16 +161,18 @@ export function ThreadTodoCard({
   isExpanded,
   onToggle,
 }: ThreadTodoCardProps) {
+  const language = useLanguage();
+  const t = useTranslate();
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
     useDisclosureFocusHandoff(isExpanded, onToggle);
   const items = pendingTodos?.items ?? [];
   if (items.length === 0) {
     return null;
   }
-  const summary = getTodoSummary(items);
+  const summary = getTodoSummary(items, language);
   return (
     <PromptStackCard
-      ariaLabel="To-do list"
+      ariaLabel={t("To-do list")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -169,7 +182,7 @@ export function ThreadTodoCard({
           id={TOGGLE_ID}
           aria-expanded={isExpanded}
           aria-controls={BODY_ID}
-          aria-label={`To-do list: ${summary.aria}`}
+          aria-label={`${t("To-do list")}: ${summary.aria}`}
           ref={triggerRef}
           onClick={onTriggerClick}
           className={cn(
@@ -198,7 +211,7 @@ export function ThreadTodoCard({
         labelledBy={TOGGLE_ID}
         isExpanded={isExpanded}
         collapsedBorder="none"
-        collapseLabel="Collapse to-do list"
+        collapseLabel={t("Collapse to-do list")}
         collapseRef={collapseRef}
         onCollapse={onCollapseClick}
       >

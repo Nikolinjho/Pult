@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Skeleton } from "@pult/shared-ui/skeleton";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { ConversationTimeline } from "@/components/ui/conversation.js";
+import { useTranslate } from "@/lib/i18n";
 
 export function ThreadTimelinePanelLoadingSkeleton() {
   return (
@@ -21,10 +22,11 @@ export function ThreadChatLoadingBody({
   leadingContent: ReactNode;
   variant: "full" | "compact" | "timeline";
 }) {
+  const t = useTranslate();
   return (
     <div
       role="status"
-      aria-label="Loading conversation"
+      aria-label={t("Loading conversation")}
       className={cn(
         variant === "timeline"
           ? "px-2 pb-3 pt-3"

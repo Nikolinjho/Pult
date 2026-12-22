@@ -1,10 +1,12 @@
 import {
   RESTART_RESUME_RETRY_REASON,
+  type InterfaceLanguage,
   type QueuedMessagePayload,
   type QueuedMessageWaitingOn,
   type ThreadStatus,
 } from "@pult/domain";
 import type { IconName } from "@pult/shared-ui/icon";
+import { english, fillTemplate, translateRussian } from "@/lib/i18n";
 import { formatScheduledTime } from "@/lib/relative-time";
 
 const SUPERSEDED_WAIT_LINE = "Not sent · a newer message was sent after it";
@@ -14,18 +16,20 @@ const DAY_MS = 24 * HOUR_MS;
 
 export function formatQueuedMessageCountdown(
   remainingMs: number,
+  language: InterfaceLanguage,
 ): string | null {
   if (remainingMs <= 0) return null;
-  if (remainingMs < MINUTE_MS) {
-    return `in ${Math.ceil(remainingMs / 1000)}s`;
-  }
-  if (remainingMs < HOUR_MS) {
-    return `in ${Math.floor(remainingMs / MINUTE_MS)}m`;
-  }
-  if (remainingMs < DAY_MS) {
-    return `in ${Math.floor(remainingMs / HOUR_MS)}h`;
-  }
-  return `in ${Math.floor(remainingMs / DAY_MS)}d`;
+  const [count, unit, russianUnit] =
+    remainingMs < MINUTE_MS
+      ? [Math.ceil(remainingMs / 1000), "s", "с"]
+      : remainingMs < HOUR_MS
+        ? [Math.floor(remainingMs / MINUTE_MS), "m", "мин"]
+        : remainingMs < DAY_MS
+          ? [Math.floor(remainingMs / HOUR_MS), "h", "ч"]
+          : [Math.floor(remainingMs / DAY_MS), "d", "дн."];
+  return language === "ru"
+    ? `через ${count}\u00a0${russianUnit}`
+    : `in ${count}${unit}`;
 }
 
 export function isQueuedMessageSendNowAllowed({
@@ -97,6 +101,7 @@ export function queuedMessageWaitIcon(args: {
 
 export interface DescribeQueuedMessageWaitArgs {
   failureReason: string | null;
+  language: InterfaceLanguage;
   now: number;
   payload: QueuedMessagePayload;
   pluginDisplayName: string | null;
@@ -107,39 +112,58 @@ export interface DescribeQueuedMessageWaitArgs {
 
 export function queuedMessageFallbackTitle(args: {
   createdAt: number;
+  language: InterfaceLanguage;
   now: number;
   payload: QueuedMessagePayload;
 }): string {
-  if (args.payload.kind !== "retry") return "Queued message";
+  const t = args.language === "ru" ? translateRussian : english;
+  if (args.payload.kind !== "retry") return t("Queued message");
   if (args.payload.reason === RESTART_RESUME_RETRY_REASON) {
-    return `Resume after ${RESTART_RESUME_RETRY_REASON}`;
+    return t(`Resume after ${RESTART_RESUME_RETRY_REASON}`);
   }
-  return `Retry failed turn from ${formatScheduledTime({
-    now: args.now,
-    timestamp: args.createdAt,
-  })}`;
+  return fillTemplate(t("Retry failed turn from {time}"), {
+    time: formatScheduledTime({
+      language: args.language,
+      now: args.now,
+      timestamp: args.createdAt,
+    }),
+  });
 }
 
 export function describeQueuedMessageWait(
   args: DescribeQueuedMessageWaitArgs,
 ): string | null {
   if (args.failureReason !== null) return args.failureReason;
-  if (args.waitingOn?.kind === "superseded") return SUPERSEDED_WAIT_LINE;
+  const t = args.language === "ru" ? translateRussian : english;
+  if (args.waitingOn?.kind === "superseded") return t(SUPERSEDED_WAIT_LINE);
+  const scheduledTime = (timestamp: number) =>
+    formatScheduledTime({
+      language: args.language,
+      now: args.now,
+      timestamp,
+    });
 
   if (args.payload.kind === "retry") {
     const resume = args.payload.reason === RESTART_RESUME_RETRY_REASON;
     const parts: string[] = resume ? [] : [args.payload.reason];
     if (args.waitingOn?.kind === "plugin") {
       parts.push(
-        `held by ${args.pluginDisplayName ?? args.waitingOn.pluginId} · ${args.waitingOn.reason}`,
+        fillTemplate(t("held by {plugin} · {reason}"), {
+          plugin: args.pluginDisplayName ?? args.waitingOn.pluginId,
+          reason: args.waitingOn.reason,
+        }),
       );
     }
     if (args.sendAt !== null) {
       parts.push(
-        `${resume ? "resuming" : "retrying"} at ${formatScheduledTime({ now: args.now, timestamp: args.sendAt })}`,
+        fillTemplate(t(resume ? "resuming at {time}" : "retrying at {time}"), {
+          time: scheduledTime(args.sendAt),
+        }),
       );
     }
-    parts.push(`attempt ${args.payload.attempt}`);
+    parts.push(
+      fillTemplate(t("attempt {count}"), { count: args.payload.attempt }),
+    );
     return parts.join(" · ");
   }
 
@@ -149,25 +173,34 @@ export function describeQueuedMessageWait(
     case "thread-busy":
       return null;
     case "turn-starting":
-      return args.threadStatus === "error"
-        ? "Turn didn't start · sends on the next turn"
-        : "Waiting for turn to start";
+      return t(
+        args.threadStatus === "error"
+          ? "Turn didn't start · sends on the next turn"
+          : "Waiting for turn to start",
+      );
     case "stopping":
-      return "Sending when the thread stops";
+      return t("Sending when the thread stops");
     case "time":
       return args.sendAt === null
-        ? "Scheduled"
-        : `Scheduled for ${formatScheduledTime({ now: args.now, timestamp: args.sendAt })}`;
+        ? t("Scheduled")
+        : fillTemplate(t("Scheduled for {time}"), {
+            time: scheduledTime(args.sendAt),
+          });
     case "provisioning":
-      return "Waiting for workspace";
+      return t("Waiting for workspace");
     case "host-offline":
-      return `Waiting for ${args.waitingOn.hostName} to be ready`;
+      return fillTemplate(t("Waiting for {host} to be ready"), {
+        host: args.waitingOn.hostName,
+      });
     case "interaction":
-      return "Waiting for your reply";
+      return t("Waiting for your reply");
     case "app-update":
-      return "Sending after Pult restarts to update";
+      return t("Sending after Pult restarts to update");
     case "plugin":
-      return `Held by ${args.pluginDisplayName ?? args.waitingOn.pluginId} · ${args.waitingOn.reason}`;
+      return fillTemplate(t("Held by {plugin} · {reason}"), {
+        plugin: args.pluginDisplayName ?? args.waitingOn.pluginId,
+        reason: args.waitingOn.reason,
+      });
   }
 }
 

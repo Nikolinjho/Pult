@@ -1416,7 +1416,7 @@ function RootComposeSurface({
       blockingProviderCliStatus === null
         ? undefined
         : {
-            message: providerCliBlockedReason(blockingProviderCliStatus),
+            message: providerCliBlockedReason(blockingProviderCliStatus, t),
             reason: blockingProviderCliStatus.installed
               ? "agent_update"
               : "agent_missing",

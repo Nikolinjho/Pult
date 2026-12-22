@@ -18,8 +18,12 @@ import {
   AnimatedDisclosureBody,
 } from "@pult/shared-ui/prompt-stack-disclosure";
 import { WorkflowPhaseStrip } from "@pult/shared-ui/workflow-progress";
+import { fillTemplate, type Translate, useTranslate } from "@/lib/i18n";
 
-function agentProgressLabel(workflow: TimelineWorkflowWorkRow): string | null {
+function agentProgressLabel(
+  workflow: TimelineWorkflowWorkRow,
+  t: Translate,
+): string | null {
   const agents = workflow.workflow?.agents ?? [];
   if (agents.length === 0) {
     return null;
@@ -27,7 +31,10 @@ function agentProgressLabel(workflow: TimelineWorkflowWorkRow): string | null {
   const settled = agents.filter((agent) =>
     isSettledWorkflowAgentState(agent.state),
   ).length;
-  return `${settled}/${agents.length} agents`;
+  return fillTemplate(t("{done}/{total} agents"), {
+    done: settled,
+    total: agents.length,
+  });
 }
 
 interface ThreadWorkflowCardProps {
@@ -41,8 +48,9 @@ export function ThreadWorkflowSummary({
 }: {
   workflow: TimelineWorkflowWorkRow;
 }) {
+  const t = useTranslate();
   const name = workflow.workflowName ?? workflow.description;
-  const progress = agentProgressLabel(workflow);
+  const progress = agentProgressLabel(workflow, t);
   return (
     <>
       <Icon
@@ -82,6 +90,7 @@ export function ThreadWorkflowCard({
   isExpanded,
   onToggle,
 }: ThreadWorkflowCardProps) {
+  const t = useTranslate();
   const bodyId = useId();
   const toggleId = useId();
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
@@ -117,7 +126,7 @@ export function ThreadWorkflowCard({
         labelledBy={toggleId}
         isExpanded={isExpanded}
         collapsedBorder="none"
-        collapseLabel={`Collapse workflow ${name}`}
+        collapseLabel={fillTemplate(t("Collapse workflow {name}"), { name })}
         collapseRef={collapseRef}
         onCollapse={onCollapseClick}
       >

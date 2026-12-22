@@ -12,6 +12,7 @@ import {
   BUBBLE_ALIGN_INSET_CLASS,
   PROSE_COLUMN_INSET_CLASS,
 } from "./MessageActionBar.js";
+import { useTranslate } from "@/lib/i18n";
 
 export type MessageMetadataProps = {
   slots: readonly PluginMessageMetadataSlot[];
@@ -36,6 +37,7 @@ export const MessageMetadata = memo(function MessageMetadata({
 }: MessageMetadataProps & {
   placement: ExperimentalMessageMetadataPlacement;
 }) {
+  const t = useTranslate();
   const message = useMemo<ExperimentalMessageMetadataContext>(
     () => ({
       id,
@@ -63,7 +65,7 @@ export const MessageMetadata = memo(function MessageMetadata({
               "has-[>*>*]:mb-1",
             )
       }
-      aria-label="Message metadata"
+      aria-label={t("Message metadata")}
       data-message-action-metadata={placement === "actionRow" ? "" : undefined}
     >
       {contributions.map((slot) =>

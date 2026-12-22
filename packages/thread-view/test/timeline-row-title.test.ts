@@ -22,6 +22,12 @@ import {
   type TimelineViewWorkRow,
 } from "../src/index.js";
 import { formatTimelineDecorationText } from "../src/timeline-row-title.js";
+import {
+  ENGLISH_TIMELINE_TITLE_LANGUAGE,
+  fillTitleTemplate,
+  renderTimelineTitlePhrase,
+  TIMELINE_TITLE_TEMPLATES,
+} from "../src/timeline-title-phrases.js";
 import type {
   TimelineViewDelegationWorkRow,
   TimelineWorkSummaryRow,
@@ -523,7 +529,7 @@ describe("buildTimelineRowTitle", () => {
       });
 
       expect(title.plain).toBe(expectedPlain);
-      expect(title.segments[0]?.text).toBe("Permission denied:");
+      expect(title.segments[0]?.text).toMatch(/^Permission denied:/u);
       expect(title.tone).toBe("summary");
     },
   );
@@ -534,14 +540,14 @@ describe("buildTimelineRowTitle", () => {
       expectedPlain: "Waiting for permission to use Bash",
       lifecycle: "pending",
       shimmer: true,
-      expectedSegments: ["Waiting for permission", "to use", "Bash"],
+      expectedSegments: ["Waiting for permission to use", "Bash"],
     },
     {
       decorationTexts: [],
       expectedPlain: "Delivering permission to use Bash",
       lifecycle: "resolving",
       shimmer: true,
-      expectedSegments: ["Delivering permission", "to use", "Bash"],
+      expectedSegments: ["Delivering permission to use", "Bash"],
     },
     {
       decorationTexts: [],
@@ -618,6 +624,55 @@ describe("buildTimelineRowTitle", () => {
     expect(title.segments.map((s) => s.text)).toContain(`(${statusReason})`);
   });
 
+  it("не добавляет пробел после скобки, когда у прерванного запроса нет инструмента", () => {
+    const title = buildTimelineRowTitle(
+      permissionGrantApprovalRow({
+        lifecycle: "interrupted",
+        statusReason: "Thread stopped by user request",
+        toolName: null,
+      }),
+      DEFAULT_OPTIONS,
+    );
+
+    expect(title.plain).toBe(
+      "Permission grant interrupted (Thread stopped by user request)",
+    );
+    expect(title.segments.map(({ text }) => text)).toEqual([
+      "Permission grant interrupted",
+      "(Thread stopped by user request)",
+    ]);
+  });
+
+  it.each(TIMELINE_TITLE_TEMPLATES)(
+    "не меняет пробелы шаблона «%s»",
+    (template) => {
+      const slotNames = [...template.matchAll(/\{(\w+)\}/gu)].map(
+        ([, name]) => name ?? "",
+      );
+      const values = Object.fromEntries(
+        slotNames.map((name) => [name, `orbit-${name}`]),
+      );
+      const slots = Object.fromEntries(
+        slotNames.map((name) => [
+          name,
+          {
+            text: `orbit-${name}`,
+            em: new RegExp(`(^|\\s)\\{${name}\\}(\\s|$)`, "u").test(template),
+            shimmer: false,
+            truncate: true,
+          },
+        ]),
+      );
+      const segments = renderTimelineTitlePhrase(
+        { kind: "template", template, slots, style: { shimmer: false } },
+        ENGLISH_TIMELINE_TITLE_LANGUAGE,
+      );
+      expect(segments.map(({ text }) => text).join(" ")).toBe(
+        fillTitleTemplate(template, values),
+      );
+    },
+  );
+
   it("uses a permissions fallback for grant requests without a tool name", () => {
     const title = buildTimelineRowTitle(
       permissionGrantApprovalRow({ lifecycle: "pending", toolName: null }),
@@ -632,34 +687,27 @@ describe("buildTimelineRowTitle", () => {
       expectedPlain: "Waiting for approval to edit files",
       lifecycle: "waiting",
       shimmer: true,
-      verb: "Waiting for approval to edit",
     },
     {
       expectedPlain: "Permission denied: file changes",
       lifecycle: "denied",
       shimmer: false,
-      verb: "Permission denied:",
     },
   ] satisfies Array<{
     expectedPlain: string;
     lifecycle: FileEditApprovalLifecycle;
     shimmer: boolean;
-    verb: string;
   }>)(
     "renders typed file edit approval lifecycle $lifecycle",
-    ({ expectedPlain, lifecycle, shimmer, verb }) => {
+    ({ expectedPlain, lifecycle, shimmer }) => {
       const title = buildTimelineRowTitle(
         fileEditApprovalRow(lifecycle),
         DEFAULT_OPTIONS,
       );
 
       expect(title.plain).toBe(expectedPlain);
-      expect(title.segments.map((s) => s.text)).toEqual([
-        verb,
-        lifecycle === "waiting" ? "files" : "file changes",
-      ]);
+      expect(title.segments.map((s) => s.text)).toEqual([expectedPlain]);
       expect(title.segments[0]?.shimmer).toBe(shimmer);
-      expect(title.segments[1]?.em).toBe(true);
     },
   );
 
@@ -870,10 +918,9 @@ describe("buildTimelineRowTitle", () => {
     expect(title.plain).toBe("Worker 3 assigned to parent");
     expect(title.segments.map((s) => s.text)).toEqual([
       "Worker 3",
-      "assigned to",
-      "parent",
+      "assigned to parent",
     ]);
-    expect(title.segments[2]?.link).toBeUndefined();
+    expect(title.segments[1]?.link).toBeUndefined();
   });
 
   it("links the parent by id when the parent title is null but the id is present", () => {

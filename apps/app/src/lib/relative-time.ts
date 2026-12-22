@@ -54,6 +54,7 @@ export function formatRelativeTime(args: FormatRelativeTimeArgs): string {
 }
 
 interface FormatScheduledTimeArgs {
+  language: InterfaceLanguage;
   timestamp: number;
   now: number;
 }
@@ -61,9 +62,11 @@ interface FormatScheduledTimeArgs {
 export function formatScheduledTime({
   timestamp,
   now,
+  language,
 }: FormatScheduledTimeArgs): string {
+  const locale = language === "ru" ? "ru" : undefined;
   const target = new Date(timestamp);
-  const clock = target.toLocaleTimeString(undefined, {
+  const clock = target.toLocaleTimeString(locale, {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -78,9 +81,9 @@ export function formatScheduledTime({
     return clock;
   }
   if (daysAhead === 1) {
-    return `Tomorrow ${clock}`;
+    return `${language === "ru" ? "завтра" : "Tomorrow"} ${clock}`;
   }
-  const date = target.toLocaleDateString(undefined, {
+  const date = target.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
   });

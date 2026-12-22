@@ -146,6 +146,7 @@ export function ChangedFilesSegmentView({
 }) {
   const focusTarget = part === "summary" ? "trigger" : "collapse";
   const focusRef = useFocusHandoff(threadId, focusTarget, isExpanded);
+  const ru = document.documentElement.lang === "ru";
   if (part === "summary") {
     const tally = toChangeTally(section.stats);
     const prefix = CHANGED_FILES_KIND_PREFIX[section.kind];
@@ -164,12 +165,12 @@ export function ChangedFilesSegmentView({
         }
         label={
           <>
-            {prefix} · {renderChangeSummary(tally)}
+            {prefix} · {renderChangeSummary(tally, ru)}
           </>
         }
-        compactLabel={renderChangeSummary(tally)}
+        compactLabel={renderChangeSummary(tally, ru)}
         hideLabelInCompact={segments.length > 2}
-        ariaLabel={`Changed files: ${prefix}, ${formatChangeSummary(tally)}`}
+        ariaLabel={`${ru ? "Изменённые файлы" : "Changed files"}: ${prefix}, ${formatChangeSummary(tally, ru)}`}
         isExpanded={isExpanded}
         onToggle={() => {
           if (!isExpanded) pendingFocus.set(threadId, "collapse");
@@ -185,7 +186,9 @@ export function ChangedFilesSegmentView({
       id={BODY_ID}
       labelledBy={TOGGLE_ID}
       isExpanded={isExpanded}
-      collapseLabel="Collapse changed files"
+      collapseLabel={
+        ru ? "Свернуть изменённые файлы" : "Collapse changed files"
+      }
       collapseRef={focusRef}
       onCollapse={() => {
         pendingFocus.set(threadId, "trigger");

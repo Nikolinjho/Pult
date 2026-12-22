@@ -15,6 +15,11 @@ import {
 } from "@/lib/plugin-slots";
 import { useStopThread } from "@/hooks/mutations/thread-runtime-mutations";
 import { sdk } from "@/lib/sdk";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
+import {
+  getMutationErrorMessage,
+  isNetworkTransportError,
+} from "@/lib/mutation-errors";
 
 export interface PluginPendingInteractionRequest {
   pluginId: string;
@@ -33,12 +38,21 @@ interface PluginPendingInteractionComposerProps {
   collapsedByDefault: boolean;
 }
 
+function submissionErrorMessage(cause: unknown): string {
+  const fallbackMessage =
+    cause instanceof Error ? cause.message : String(cause);
+  return isNetworkTransportError(cause)
+    ? getMutationErrorMessage({ error: cause, fallbackMessage })
+    : fallbackMessage;
+}
+
 export function PluginPendingInteractionComposer({
   interaction,
   request,
   origin,
   collapsedByDefault,
 }: PluginPendingInteractionComposerProps) {
+  const t = useTranslate();
   const pendingInteractions = usePluginSlotKind("pendingInteractions");
   const pluginName = usePluginDisplayName(request.pluginId);
   const pluginSettled = usePluginFrontendSettled(request.pluginId);
@@ -67,7 +81,7 @@ export function PluginPendingInteractionComposer({
         });
       } catch (cause) {
         setSubmitting(false);
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(submissionErrorMessage(cause));
         throw cause;
       }
     },
@@ -88,11 +102,11 @@ export function PluginPendingInteractionComposer({
       }
     } catch (cause) {
       setSubmitting(false);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(submissionErrorMessage(cause));
       throw cause;
     }
   }, [origin, interaction.id, interaction.threadId, stopThread]);
-  const dismissLabel = origin === "plugin" ? "Cancel" : "Stop turn";
+  const dismissLabel = t(origin === "plugin" ? "Cancel" : "Stop turn");
 
   return (
     <PendingInteractionShell
@@ -106,9 +120,14 @@ export function PluginPendingInteractionComposer({
         <>
           {inline ? null : (
             <p className="mb-4 text-xs text-muted-foreground">
-              {origin === "plugin"
-                ? `Requested by ${pluginName}`
-                : `Asked by the agent through ${pluginName}`}
+              {fillTemplate(
+                t(
+                  origin === "plugin"
+                    ? "Requested by {plugin}"
+                    : "Asked by the agent through {plugin}",
+                ),
+                { plugin: pluginName },
+              )}
             </p>
           )}
           {slot ? (
@@ -119,7 +138,10 @@ export function PluginPendingInteractionComposer({
               crashFallback={
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    The plugin form crashed. {dismissLabel} to continue.
+                    {fillTemplate(
+                      t("The plugin form crashed. {action} to continue."),
+                      { action: dismissLabel },
+                    )}
                   </p>
                   <Button
                     type="button"
@@ -150,7 +172,10 @@ export function PluginPendingInteractionComposer({
           ) : pluginSettled ? (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                The plugin form is unavailable. {dismissLabel} to continue.
+                {fillTemplate(
+                  t("The plugin form is unavailable. {action} to continue."),
+                  { action: dismissLabel },
+                )}
               </p>
               <Button
                 type="button"
@@ -165,7 +190,9 @@ export function PluginPendingInteractionComposer({
             <div
               className="space-y-3"
               aria-busy="true"
-              aria-label={`Loading the ${pluginName} form`}
+              aria-label={fillTemplate(t("Loading the {plugin} form"), {
+                plugin: pluginName,
+              })}
               data-testid="plugin-interaction-loading"
             >
               <Skeleton className="h-4 w-2/3" />

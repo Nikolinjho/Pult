@@ -146,6 +146,7 @@ import {
   MACHINE_SERVER_ACCESS_TITLE,
   machineServerAccessBlockedReason,
 } from "@/components/machines/machine-server-access";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 
 type NewThreadComposerSelectionScope = "new-thread" | "component-local";
 
@@ -730,6 +731,7 @@ export function NewThreadComposer({
   focusRequest,
   children,
 }: NewThreadComposerProps) {
+  const t = useTranslate();
   const navigate = useNavigate();
   const [localPromptBoxFocusRequest, setLocalPromptBoxFocusRequest] = useState<
     number | null
@@ -2125,8 +2127,8 @@ export function NewThreadComposer({
               options.banner ??
               (machineServerAccessReason !== null ? (
                 <ProviderRequirementBanner
-                  title={MACHINE_SERVER_ACCESS_TITLE}
-                  description={machineServerAccessReason}
+                  title={t(MACHINE_SERVER_ACCESS_TITLE)}
+                  description={t(machineServerAccessReason)}
                   action={
                     <Button
                       type="button"
@@ -2136,13 +2138,15 @@ export function NewThreadComposer({
                         void navigate(getSettingsRoutePath("machines"))
                       }
                     >
-                      Set up machine access
+                      {t("Set up machine access")}
                     </Button>
                   }
                 />
               ) : setupRequiredProvider === null ? null : (
                 <ProviderRequirementBanner
-                  title={`${setupRequiredProvider.displayName} needs configuration`}
+                  title={fillTemplate(t("{name} needs configuration"), {
+                    name: setupRequiredProvider.displayName,
+                  })}
                   description={environmentSetupRequiredReason}
                   action={
                     <Button
@@ -2157,7 +2161,9 @@ export function NewThreadComposer({
                         )
                       }
                     >
-                      Configure {setupRequiredProvider.displayName}
+                      {fillTemplate(t("Configure {name}"), {
+                        name: setupRequiredProvider.displayName,
+                      })}
                     </Button>
                   }
                 />
@@ -2283,6 +2289,7 @@ export function NewThreadComposer({
       setupRequiredProvider,
       environmentSetupRequiredReason,
       navigate,
+      t,
       environmentProviderInputsSlot,
       machineProviderInputs.control,
       inputsControlProviderIds,

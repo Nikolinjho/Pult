@@ -96,21 +96,21 @@ describe("Шкала вызовов в ленте", () => {
     ];
     const view = render(timeline(rows, "ru"));
     const header = screen.getByRole("button", {
-      name: /36 с · Дольше всего · checks 18 с/,
+      name: /36\sс · Дольше всего · checks 18\sс/,
     });
     expect(screen.queryByRole("group", { name: "Время вызовов" })).toBeNull();
     fireEvent.click(header);
     const group = within(screen.getByRole("group", { name: "Время вызовов" }));
     expect(group.getByText("5 операций за 36 с")).toBeTruthy();
     const selected = group.getByRole("button", {
-      name: "checks · 12 с–30 с (18 с)",
+      name: /^checks · 12\sс–30\sс\s\(18\sс\)$/,
       pressed: true,
     });
     const bar = selected.querySelector<HTMLElement>("[style]");
     expect(bar?.style.width).toBe("50%");
     expect(parseFloat(bar?.style.left ?? "")).toBeCloseTo(100 / 3);
-    expect(group.getByRole("status").textContent).toContain(
-      "Параллельно с «analysis» 12 с. Вместе 18 с.",
+    expect(group.getByRole("status").textContent).toMatch(
+      /Параллельно с «analysis» 12\sс\. Вместе 18\sс\.$/,
     );
     fireEvent.click(group.getByRole("button", { name: /analysis ·/ }));
     expect(group.getByRole("status").textContent).toContain(
@@ -126,9 +126,48 @@ describe("Шкала вызовов в ленте", () => {
       "Overlapped with “checks” for 12s. Together they took 18s.",
     );
     fireEvent.click(group.getByRole("button", { name: /report ·/ }));
-    expect(group.getByRole("status").textContent).toBe("report · 30s–36s (6s)");
+    expect(group.getByRole("status").textContent).toMatch(
+      /^report · 30s–36s\s\(6s\)$/,
+    );
     fireEvent.click(group.getByRole("button", { name: /^Ran checks/ }));
     expect(await screen.findByText("All checks passed")).toBeTruthy();
+  });
+
+  it("оставляет в заголовке группы только общее время, а самый долгий вызов показывает в подсказке", () => {
+    const view = render(timeline([checks, analysis], "ru"));
+    const header = screen.getByRole("button", { expanded: false });
+    const tooltip = header.querySelector<HTMLElement>("[title]");
+    expect(tooltip?.title).toMatch(
+      /^Выполнено 2 команды\n18\sс\nДольше всего · checks 18\sс$/,
+    );
+    expect(screen.getByText(/Дольше всего/).classList.contains("sr-only")).toBe(
+      true,
+    );
+
+    view.rerender(timeline([checks, { ...analysis, completedAt: null }], "ru"));
+    expect(screen.getByText("· по известным отметкам")).toBeTruthy();
+    expect(header.querySelector<HTMLElement>("[title]")?.title).toMatch(
+      /18\sс · по известным отметкам\nДольше всего · checks 18\sс$/,
+    );
+  });
+
+  it("называет самым долгим вызов с ошибкой и сохраняет цвет ошибки", () => {
+    render(
+      timeline([analysis, { ...checks, status: "error", exitCode: 1 }], "en"),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /18s · Longest · checks 18s/ }),
+    );
+    const bar = screen.getByRole("button", {
+      name: /^checks ·/,
+      pressed: true,
+    });
+    expect(bar.querySelector(".bg-destructive-text")).toBeTruthy();
+    expect(
+      screen
+        .getByText(/^checks · 0–18s/)
+        .classList.contains("text-destructive-text"),
+    ).toBe(true);
   });
 
   it("пересчитывает заголовок и полосы открытой группы по мере завершения вызовов", () => {
@@ -140,7 +179,7 @@ describe("Шкала вызовов в ленте", () => {
     const view = render(timeline([pending, analysis], "en"));
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Timed calls · 12s · Longest · analysis 12s/,
+        name: /12s · timed calls only · Longest · analysis 12s/,
       }),
     );
     expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
@@ -224,14 +263,14 @@ describe("Фильтр ошибок инструментов", () => {
       screen.getByRole("radio", { name: "Ошибки 1", checked: true }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /^Ran (checks|index)/ }),
+      screen.queryByRole("button", { name: /^Выполнено (checks|index)/ }),
     ).toBeNull();
     expect(screen.getByText("1 операция за 2 с")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe(
-      "validate · 0–2 с (2 с)",
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^validate · 0–2\sс\s\(2\sс\)$/,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Ran validate ошибка/ }),
+      screen.getByRole("button", { name: /Выполнено validate ошибка/ }),
     );
     const output = await screen.findByText("Missing input");
     expect(
@@ -241,10 +280,10 @@ describe("Фильтр ошибок инструментов", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Все 3" }));
     expect(screen.getByText("Missing input")).toBe(output);
     expect(
-      screen.getByRole("button", { name: /^Ran index прервано/ }),
+      screen.getByRole("button", { name: /^Выполнено index прервано/ }),
     ).toBeTruthy();
     expect(screen.getByText("3 операции за 18 с")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Ran checks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Выполнено checks" }));
     expect(await screen.findByText("All checks passed")).toBeTruthy();
     fireEvent.click(badge);
     expect(screen.queryByText("All checks passed")).toBeNull();
@@ -374,7 +413,7 @@ describe("Фильтр ошибок инструментов", () => {
     ).toBeTruthy();
     expect(screen.getByText("Path missing")).toBeTruthy();
     expect(screen.getByText("1 операция за 500 мс")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Ran tool list/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Вызван list/ })).toBeNull();
   });
 
   it("разделяет фильтры соседних групп и сохраняет настройку скрытых инструментов", () => {
@@ -386,7 +425,7 @@ describe("Фильтр ошибок инструментов", () => {
         shell: "hidden",
       }),
     );
-    const hidden = screen.getByRole("button", { name: /3 hidden/ });
+    const hidden = screen.getByRole("button", { name: /Скрыто 3 вызова/ });
     const visible = screen.getByRole("button", { name: /Дольше всего/ });
     fireEvent.click(visible);
     fireEvent.click(
@@ -400,9 +439,11 @@ describe("Фильтр ошибок инструментов", () => {
       screen.getByRole("radio", { name: "Все 3", checked: false }),
     ).toBeTruthy();
     expect(screen.getByText("validate")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Ran validate/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Выполнено validate/ }),
+    ).toBeNull();
     expect(screen.queryByText("index")).toBeNull();
-    expect(screen.getByRole("button", { name: /^Ran tool read/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Вызван read/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Все 3" }));
     expect(screen.getByText("index")).toBeTruthy();
     expect(screen.queryByText("Missing input")).toBeNull();

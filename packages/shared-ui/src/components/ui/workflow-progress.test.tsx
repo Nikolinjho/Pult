@@ -13,8 +13,8 @@ import { WorkflowProgress, WorkflowStatusPill } from "./workflow-progress";
 afterEach(cleanup);
 
 it.each([
-  ["ru", "Ошибка", "Закрыть", "попытка 2", "1 мин 02 с", "1,5 тыс. ток."],
-  ["en", "Failed", "Close", "attempt 2", "1m02s", "1.5k tok"],
+  ["ru", "Ошибка", "Закрыть", "попытка 2", "1 мин 2 с", "1,5 тыс. ток."],
+  ["en", "Failed", "Close", "attempt 2", "1m 2s", "1.5k tok"],
 ] as const)(
   "использует язык приложения в диалоге и строках процесса (%s)",
   (language, status, close, attempt, duration, tokens) => {

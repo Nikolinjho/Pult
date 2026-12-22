@@ -12,7 +12,13 @@ import {
   type ThreadContextSegmentEntry,
   type ThreadContextSegmentPart,
 } from "@/components/plugin/PluginThreadContextSegments";
-import { useTranslate } from "@/lib/i18n";
+import {
+  fillTemplate,
+  pluralLabel,
+  renderTemplate,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 import { definePluginApp } from "@/lib/plugin-app-definition";
 import { collectCoreContributionSlots } from "@/lib/core-contributions";
 import {
@@ -52,7 +58,6 @@ import {
   activityRowClass,
   activityTextClass,
 } from "@pult/shared-ui/activity-row-styles";
-import { formatPendingInteractionSummary } from "@pult/core-ui";
 import { InlinePendingInteractionContext } from "@/components/thread/pending-interactions/PendingInteractionShell";
 import { ThreadPendingInteractionBanners } from "@/components/thread/pending-interactions/ThreadPendingInteractionBanner";
 import { CONTEXT_CARD_SEGMENT_CLASS } from "@pult/shared-ui/chrome-style-tokens";
@@ -76,7 +81,7 @@ import {
   ThreadTitle,
   useThreadTitleDisplayText,
 } from "@/components/thread/ThreadTitleMentions";
-import { childThreadNoun } from "@/lib/child-thread-copy";
+import { pendingInteractionSummary } from "@/lib/pending-interaction-summary";
 import { SIDEBAR_WORKING_STATUS_COLOR_CLASS } from "@pult/shared-ui/sidebar-row-classes";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
@@ -192,22 +197,19 @@ const SECTION_IDS = {
 
 const PARENT_SECTION_COPY: Record<
   ThreadPromptParentThreadSection["relationship"],
-  { verb: string; bodyLead: string; ariaPrefix: string }
+  { summary: string; body: string }
 > = {
   parent: {
-    verb: "Parent",
-    bodyLead: "This thread is a child of ",
-    ariaPrefix: "Parent",
+    summary: "Parent {thread}",
+    body: "This thread is a child of {thread}.",
   },
   fork: {
-    verb: "Forked from",
-    bodyLead: "This thread was forked from ",
-    ariaPrefix: "Forked from",
+    summary: "Forked from {thread}",
+    body: "This thread was forked from {thread}.",
   },
   handoff: {
-    verb: "Continued from",
-    bodyLead: "This thread continues the work of ",
-    ariaPrefix: "Continued from",
+    summary: "Continued from {thread}",
+    body: "This thread continues the work of {thread}.",
   },
 };
 
@@ -226,17 +228,37 @@ function useParentSectionAriaLabel(
   const parentThreadTitle = useThreadTitleDisplayText(
     section.parentThreadTitle,
   );
-  return `${PARENT_SECTION_COPY[section.relationship].ariaPrefix} ${parentThreadTitle}`;
+  return fillTemplate(
+    useTranslate()(PARENT_SECTION_COPY[section.relationship].summary),
+    { thread: parentThreadTitle },
+  );
 }
 
 const PARENT_THREAD_TITLE_CLASS =
   "text-foreground/90 underline underline-offset-2";
+
+function ParentThreadLink({
+  section,
+}: {
+  section: ThreadPromptParentThreadSection;
+}) {
+  return (
+    <NavLink to={section.href}>
+      <ThreadTitle
+        title={section.parentThreadTitle}
+        className={PARENT_THREAD_TITLE_CLASS}
+        inline
+      />
+    </NavLink>
+  );
+}
 
 function ParentThreadInlineSegment({
   section,
 }: {
   section: ThreadPromptParentThreadSection;
 }) {
+  const t = useTranslate();
   const ariaLabel = useParentSectionAriaLabel(section);
   return (
     <div
@@ -252,14 +274,9 @@ function ParentThreadInlineSegment({
         aria-hidden="true"
       />
       <span className="min-w-0 truncate">
-        {PARENT_SECTION_COPY[section.relationship].verb}{" "}
-        <NavLink to={section.href}>
-          <ThreadTitle
-            title={section.parentThreadTitle}
-            className={PARENT_THREAD_TITLE_CLASS}
-            inline
-          />
-        </NavLink>
+        {renderTemplate(t(PARENT_SECTION_COPY[section.relationship].summary), {
+          thread: <ParentThreadLink section={section} />,
+        })}
       </span>
     </div>
   );
@@ -309,26 +326,21 @@ function ParentThreadSectionBody({
   collapseRef: RefObject<HTMLButtonElement | null>;
   onCollapse: () => void;
 }) {
+  const t = useTranslate();
   return (
     <AnimatedDisclosureBody
       collapsedBorder="reserve"
       id={SECTION_IDS.parentThread.body}
       labelledBy={SECTION_IDS.parentThread.toggle}
       isExpanded={isExpanded}
-      collapseLabel="Collapse parent thread"
+      collapseLabel={t("Collapse parent thread")}
       collapseRef={collapseRef}
       onCollapse={onCollapse}
     >
       <div className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
-        {PARENT_SECTION_COPY[section.relationship].bodyLead}
-        <NavLink to={section.href}>
-          <ThreadTitle
-            title={section.parentThreadTitle}
-            className={PARENT_THREAD_TITLE_CLASS}
-            inline
-          />
-        </NavLink>
-        .
+        {renderTemplate(t(PARENT_SECTION_COPY[section.relationship].body), {
+          thread: <ParentThreadLink section={section} />,
+        })}
       </div>
     </AnimatedDisclosureBody>
   );
@@ -473,6 +485,8 @@ function ChildThreadsBody({
   pendingInteractions: readonly ChildThreadQuestion[];
   onOpenQuestion: (interactionId: string) => void;
 }) {
+  const language = useLanguage();
+  const t = useTranslate();
   return (
     <ul className="max-h-40 space-y-0.5 overflow-y-auto px-3 pt-1.5">
       {items.map((item) => {
@@ -487,7 +501,7 @@ function ChildThreadsBody({
               <Icon
                 name="CircleQuestion"
                 className="size-3.5 shrink-0 text-muted-foreground/75 no-underline"
-                aria-label="Needs input"
+                aria-label={t("Needs input")}
               />
             ) : (
               <Icon
@@ -496,15 +510,16 @@ function ChildThreadsBody({
                   "size-3.5 shrink-0 animate-spin no-underline motion-reduce:animate-none",
                   SIDEBAR_WORKING_STATUS_COLOR_CLASS,
                 )}
-                aria-label="Working"
+                aria-label={t("Working")}
               />
             )}
             {pending ? (
               <ChildQuestionSummary
                 childTitle={<ThreadTitle title={item.title} tooltip />}
-                question={formatPendingInteractionSummary({
-                  interaction: pending.interaction,
-                })}
+                question={pendingInteractionSummary(
+                  pending.interaction,
+                  language,
+                )}
               />
             ) : (
               <ThreadTitle title={item.title} tooltip className="flex-1" />
@@ -558,6 +573,7 @@ function ChildQuestionSummary({
 }
 
 function ChildThreadsHeaderIcon({ needsInput }: { needsInput: boolean }) {
+  const t = useTranslate();
   return needsInput ? (
     <span className="relative mr-1 inline-flex shrink-0">
       <Icon
@@ -569,7 +585,7 @@ function ChildThreadsHeaderIcon({ needsInput }: { needsInput: boolean }) {
         <Icon
           name="CircleQuestion"
           className="size-3 text-foreground/80"
-          aria-label="Needs input"
+          aria-label={t("Needs input")}
         />
       </span>
     </span>
@@ -591,12 +607,13 @@ function ChildQuestionBackHeader({
   needsInput: boolean;
   onBack: () => void;
 }) {
+  const t = useTranslate();
   return (
     <button
       ref={backButtonRef}
       type="button"
       id={SECTION_IDS.childThreads.toggle}
-      aria-label="Back to active child threads"
+      aria-label={t("Back to active child threads")}
       onClick={onBack}
       className={activityRowClass(
         "active",
@@ -618,7 +635,7 @@ function ChildQuestionBackHeader({
           "min-w-0 flex-1 truncate text-left font-normal",
         )}
       >
-        Active child threads
+        {t("Active child threads")}
       </span>
     </button>
   );
@@ -639,11 +656,14 @@ function ChildQuestionBody({
   onStep: (offset: 1 | -1) => void;
   onClose: (childThreadId: string) => void;
 }) {
-  const position = `${index + 1} of ${total}`;
-  const childTitle = useThreadTitleDisplayText(current.childTitle);
-  const question = formatPendingInteractionSummary({
-    interaction: current.interaction,
+  const language = useLanguage();
+  const t = useTranslate();
+  const position = fillTemplate(t("{position} of {total}"), {
+    position: index + 1,
+    total,
   });
+  const childTitle = useThreadTitleDisplayText(current.childTitle);
+  const question = pendingInteractionSummary(current.interaction, language);
   const form = useMemo(
     () => (
       <InlinePendingInteractionContext.Provider
@@ -677,7 +697,7 @@ function ChildQuestionBody({
           <div className="-mr-1.5 flex shrink-0 items-center text-xs">
             <button
               type="button"
-              aria-label="Previous question"
+              aria-label={t("Previous question")}
               onClick={() => onStep(-1)}
               className={CHILD_QUESTION_STEP_BUTTON_CLASS}
             >
@@ -692,7 +712,7 @@ function ChildQuestionBody({
             </span>
             <button
               type="button"
-              aria-label="Next question"
+              aria-label={t("Next question")}
               onClick={() => onStep(1)}
               className={CHILD_QUESTION_STEP_BUTTON_CLASS}
             >
@@ -706,7 +726,7 @@ function ChildQuestionBody({
         ) : null}
       </div>
       <span aria-live="polite" className="sr-only">
-        {total > 1 ? `Question ${position}` : ""}
+        {total > 1 ? `${t("Question")} ${position}` : ""}
       </span>
       <div className="mt-1.5">{form}</div>
     </div>
@@ -764,6 +784,8 @@ function ActiveChildThreadsCard({
   isExpanded: boolean;
   onToggle: () => void;
 }) {
+  const language = useLanguage();
+  const t = useTranslate();
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
     useDisclosureFocusHandoff(isExpanded, onToggle);
   const cardRef = useRef<HTMLElement>(null);
@@ -904,9 +926,7 @@ function ActiveChildThreadsCard({
   const collapsedQuestion = newestQuestion
     ? {
         childTitle: newestQuestion.childTitle,
-        text: formatPendingInteractionSummary({
-          interaction: newestQuestion.interaction,
-        }),
+        text: pendingInteractionSummary(newestQuestion.interaction, language),
       }
     : null;
   const backToChildThreads = () => {
@@ -916,10 +936,18 @@ function ActiveChildThreadsCard({
   };
   const showBackHeader = currentQuestion !== undefined && items.length > 1;
   const needsInput = items.some((item) => item.hasPendingInteraction);
+  const activeCount = pluralLabel(language, items.length, {
+    en: ["{count} active child thread", "{count} active child threads"],
+    ru: [
+      "{count} активный дочерний тред",
+      "{count} активных дочерних треда",
+      "{count} активных дочерних тредов",
+    ],
+  });
   return (
     <PromptStackCard
       rootRef={cardRef}
-      ariaLabel="Child threads"
+      ariaLabel={t("Child threads")}
       onKeyDown={closeQuestionOnEscape}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
@@ -939,8 +967,8 @@ function ActiveChildThreadsCard({
           aria-controls={SECTION_IDS.childThreads.body}
           aria-label={
             collapsedQuestion
-              ? `${items.length} active ${childThreadNoun(items.length)}, needs input: ${newestQuestionTitle}: ${collapsedQuestion.text}`
-              : `${items.length} active ${childThreadNoun(items.length)}`
+              ? `${activeCount}, ${t("needs input")}: ${newestQuestionTitle}: ${collapsedQuestion.text}`
+              : activeCount
           }
           onClick={onTriggerClick}
           className={activityRowClass(
@@ -968,7 +996,7 @@ function ActiveChildThreadsCard({
                 "min-w-0 flex-1 truncate text-left font-normal",
               )}
             >
-              Active child threads
+              {t("Active child threads")}
             </span>
           )}
           <PromptStackCountSlot count={items.length} />
@@ -1013,7 +1041,17 @@ function ActiveChildThreadsCard({
             buttonRef={collapseRef}
             className="rounded-none"
             controlsId={SECTION_IDS.childThreads.body}
-            label={`Collapse ${items.length} ${childThreadNoun(items.length)}`}
+            label={pluralLabel(language, items.length, {
+              en: [
+                "Collapse {count} child thread",
+                "Collapse {count} child threads",
+              ],
+              ru: [
+                "Свернуть {count} дочерний тред",
+                "Свернуть {count} дочерних треда",
+                "Свернуть {count} дочерних тредов",
+              ],
+            })}
             onCollapse={onCollapseClick}
           />
         )}
@@ -1207,6 +1245,7 @@ function ReadOnlyContextBanner({
   expandedSegment,
   onToggleSegment,
 }: ReadOnlyContextBannerProps) {
+  const t = useTranslate();
   const isStatusExpanded =
     expandedSegment === STATUS_KEY && description !== null;
   const statusFocus = useDisclosureFocusHandoff(isStatusExpanded, () =>
@@ -1229,7 +1268,7 @@ function ReadOnlyContextBanner({
     ) : null;
   return (
     <PromptStackCard
-      ariaLabel="Thread history"
+      ariaLabel={t("Thread history")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -1277,7 +1316,9 @@ function ReadOnlyContextBanner({
           id={SECTION_IDS.status.body}
           labelledBy={SECTION_IDS.status.toggle}
           isExpanded={isStatusExpanded}
-          collapseLabel={`Collapse ${statusLabel.toLowerCase()}`}
+          collapseLabel={fillTemplate(t("Collapse {name}"), {
+            name: statusLabel.toLowerCase(),
+          })}
           collapseRef={statusFocus.collapseRef}
           onCollapse={statusFocus.onCollapseClick}
         >
@@ -1300,6 +1341,7 @@ function WritableContextBanner({
   expandedSegment: string | null;
   onToggleSegment: (key: string) => void;
 }) {
+  const t = useTranslate();
   const { entries, observers } = useThreadContextSegments(
     input,
     coreThreadContextSegments,
@@ -1336,7 +1378,7 @@ function WritableContextBanner({
       {observers}
       {entries.length > 0 ? (
         <PromptStackCard
-          ariaLabel="Thread context before sending"
+          ariaLabel={t("Thread context before sending")}
           className="overflow-hidden"
           style={{ minHeight: PROMPT_CONTEXT_BANNER_COLLAPSED_HEIGHT }}
         >
@@ -1371,6 +1413,7 @@ export function ThreadPromptContextBanner({
   expandedSegment,
   onToggleSegment,
 }: ThreadPromptContextBannerProps) {
+  const t = useTranslate();
   const isReadOnly =
     archivedSection !== null || environmentGoneSection !== null;
   const parentFocus = useDisclosureFocusHandoff(
@@ -1395,23 +1438,27 @@ export function ThreadPromptContextBanner({
         <ReadOnlyContextBanner
           input={input}
           iconName={environmentGoneSection ? "CircleX" : "Archive"}
-          statusLabel={
-            environmentGoneCopy?.label ?? ARCHIVED_THREAD_STATUS_LABEL
+          statusLabel={t(
+            environmentGoneCopy?.label ?? ARCHIVED_THREAD_STATUS_LABEL,
+          )}
+          description={
+            environmentGoneCopy === null
+              ? null
+              : t(environmentGoneCopy.description)
           }
-          description={environmentGoneCopy?.description ?? null}
           statusAction={
             archivedSection?.onUnarchive ? (
               <PendingBannerActionButton
                 pending={Boolean(archivedSection.unarchivePending)}
-                label="Unarchive"
-                pendingLabel="Unarchiving..."
+                label={t("Unarchive")}
+                pendingLabel={t("Unarchiving...")}
                 onClick={archivedSection.onUnarchive}
               />
             ) : environmentGoneSection?.onRestore ? (
               <PendingBannerActionButton
                 pending={Boolean(environmentGoneSection.restorePending)}
-                label="Restore workspace"
-                pendingLabel="Restoring..."
+                label={t("Restore workspace")}
+                pendingLabel={t("Restoring...")}
                 onClick={environmentGoneSection.onRestore}
               />
             ) : null

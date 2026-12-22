@@ -37,6 +37,7 @@ import { InlinePendingInteractionContext } from "@/components/thread/pending-int
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
 import { AppCommandProvider } from "@/components/commands/AppCommandProvider";
 import { sdk } from "@/lib/sdk";
+import { LanguageContext } from "@/lib/i18n";
 
 vi.mock(
   "@/hooks/queries/system-queries",
@@ -303,7 +304,7 @@ describe("PluginPendingInteractionComposer", () => {
     expect(screen.getByText("2", { selector: "kbd" })).toBeDefined();
     fireEvent.keyDown(window, { key: "2" });
     expect(
-      screen.getByRole("button", { name: "Deny" }).getAttribute("aria-pressed"),
+      screen.getByRole("radio", { name: "Deny" }).getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
     await vi.waitFor(() =>
@@ -597,5 +598,52 @@ describe("PluginPendingInteractionComposer", () => {
     );
     expect(screen.getByText(/form crashed/i)).toBeDefined();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
+  });
+
+  it("показывает на русском источник вопроса, сбой формы и сетевую ошибку", async () => {
+    vi.spyOn(sdk.threads.interactions, "respond").mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+    document.documentElement.lang = "ru";
+    function Renderer({ submit }: PluginPendingInteractionProps) {
+      return (
+        <button type="button" onClick={() => void submit("x").catch(() => {})}>
+          Send
+        </button>
+      );
+    }
+    registerSecretsBranding("Secrets");
+    setPluginSlotRegistrations(
+      "secrets",
+      registrations([{ id: "secret-request", component: Renderer }]),
+    );
+    const composer = (origin: "plugin" | "provider") => (
+      <LanguageContext.Provider value="ru">
+        <PluginPendingInteractionComposer
+          collapsedByDefault={false}
+          interaction={interaction}
+          request={secretsRequest}
+          origin={origin}
+        />
+      </LanguageContext.Provider>
+    );
+    try {
+      const view = renderComposer(composer("plugin"));
+      expect(screen.getByText("Запрос от плагина Secrets")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      expect(await screen.findByText(/^Сервер недоступен\./u)).toBeDefined();
+      view.unmount();
+      resetPluginSlotStoreForTest();
+      markPluginFrontendsSettled();
+      renderComposer(composer("provider"));
+      expect(
+        screen.getByText("Вопрос агента через плагин Secrets"),
+      ).toBeDefined();
+      expect(
+        screen.getByText(/Форма плагина недоступна.*«Остановить выполнение»/u),
+      ).toBeDefined();
+    } finally {
+      document.documentElement.lang = "";
+    }
   });
 });

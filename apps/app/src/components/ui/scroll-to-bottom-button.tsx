@@ -1,5 +1,6 @@
 import { cn } from "@pult/shared-ui/lib/utils";
 import { Icon } from "@pult/shared-ui/icon";
+import { useTranslate } from "@/lib/i18n";
 
 interface ScrollToBottomButtonProps {
   visible: boolean;
@@ -12,6 +13,7 @@ export function ScrollToBottomButton({
   active = false,
   onClick,
 }: ScrollToBottomButtonProps) {
+  const t = useTranslate();
   return (
     <div className="flex h-0 items-center justify-center">
       <button
@@ -22,7 +24,7 @@ export function ScrollToBottomButton({
             ? "translate-y-0 opacity-100"
             : "pointer-events-none invisible translate-y-2 opacity-0",
         )}
-        aria-label="Scroll to latest event"
+        aria-label={t("Scroll to latest event")}
         type="button"
       >
         {}

@@ -13,6 +13,7 @@ import { promptMentionClipboardDataAttributes } from "@pult/client-core";
 import type { PromptMentionLinkResolver } from "@pult/client-core";
 import { useThreadRoutePath } from "@/components/thread/ThreadTitleMentions";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
+import { useTranslate } from "@/lib/i18n";
 
 interface PromptMentionPillProps {
   interactive?: boolean;
@@ -101,9 +102,10 @@ export function MessageMentionPill({
   resource,
   threadId,
 }: MessageMentionPillProps) {
+  const t = useTranslate();
   const threadRoutePath = useThreadRoutePath();
   const projectId = resource.kind === "thread" ? resource.projectId : undefined;
-  const title = `${promptMentionTooltipLabel(resource)} · message`;
+  const title = `${promptMentionTooltipLabel(resource)} · ${t("message")}`;
   const labelNode = (
     <>
       <PromptMentionIcon
@@ -111,7 +113,7 @@ export function MessageMentionPill({
         className="size-3.5 shrink-0 self-center text-muted-foreground"
       />
       <span className="truncate">{resource.label}</span>
-      <span className="shrink-0 text-muted-foreground">· message</span>
+      <span className="shrink-0 text-muted-foreground">· {t("message")}</span>
     </>
   );
   return (

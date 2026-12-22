@@ -130,7 +130,8 @@ const completedWorkflow: TimelineRow = workflowRow({
   taskStatus: "completed",
   workflow: completedSnapshot,
   usage: { totalTokens: 26674, toolUses: 0, durationMs: 3277 },
-  summary: 'Dynamic workflow "Tiny fixture workflow for Pult capture" completed',
+  summary:
+    'Dynamic workflow "Tiny fixture workflow for Pult capture" completed',
   durationMs: 3_301,
 });
 
@@ -142,6 +143,17 @@ const failedWorkflow: TimelineRow = workflowRow({
   workflow: failedSnapshot,
   usage: { totalTokens: 21340, toolUses: 0, durationMs: 2810 },
   error: "agent abandoned: user requested retry on all 3 attempts",
+  durationMs: 3_301,
+});
+
+const failedWorkflowWithOwnError: TimelineRow = workflowRow({
+  ...workflowRowBaseArgs,
+  id: "thr_fixture:workflow:task:wu7ol9ras:failed-own-error",
+  status: "error",
+  taskStatus: "failed",
+  workflow: failedSnapshot,
+  usage: { totalTokens: 21340, toolUses: 0, durationMs: 2810 },
+  error: "workflow stopped: the Summarize phase has no input",
   durationMs: 3_301,
 });
 
@@ -162,7 +174,8 @@ const degradedWorkflow: TimelineRow = workflowRow({
   taskStatus: "completed",
   workflow: null,
   usage: { totalTokens: 26674, toolUses: 0, durationMs: 3277 },
-  summary: 'Dynamic workflow "Tiny fixture workflow for Pult capture" completed',
+  summary:
+    'Dynamic workflow "Tiny fixture workflow for Pult capture" completed',
   durationMs: 3_301,
 });
 
@@ -212,13 +225,25 @@ export function Overview() {
       </StoryRow>
       <StoryRow
         label="failed"
-        hint="agent 2 exhausted retries; agent 3 user-skipped"
+        hint="agent 2 exhausted retries; the workflow error repeats the agent error, so it shows once"
       >
         <TimelineStage>
           <ThreadTimelineRows
             {...baseProps}
             initialExpanded={new Set([failedWorkflow.id])}
             timelineRows={[failedWorkflow]}
+          />
+        </TimelineStage>
+      </StoryRow>
+      <StoryRow
+        label="failed, own error"
+        hint="the workflow error differs from the agent error, so both stay"
+      >
+        <TimelineStage>
+          <ThreadTimelineRows
+            {...baseProps}
+            initialExpanded={new Set([failedWorkflowWithOwnError.id])}
+            timelineRows={[failedWorkflowWithOwnError]}
           />
         </TimelineStage>
       </StoryRow>

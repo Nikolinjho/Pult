@@ -8,14 +8,14 @@ import {
   type PointerEvent,
   type Ref,
 } from "react";
-import { formatQueuedMessagePreview } from "@pult/client-core";
+import { queuedMessagePreview } from "@/lib/queued-message-preview";
 import {
   customScheduleAt,
   formatDateInputValue,
 } from "@pult/shared-ui/lib/schedule-time";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { durationToCompactString } from "@pult/thread-view";
+import { durationText } from "@/lib/duration-text";
 import { useLanguage, useTranslate } from "@/lib/i18n";
 import { SEND_TIME_STEP, type GroupSchedule } from "./queued-message-schedule";
 
@@ -172,18 +172,6 @@ function TimeHandle({
   );
 }
 
-function waitLabel(ms: number, russian: boolean) {
-  const duration = durationToCompactString(ms);
-  if (!russian) return duration;
-  const units: Record<string, string> = {
-    ms: " мс",
-    s: " с",
-    m: " мин",
-    h: " ч",
-  };
-  return duration.replace(/ms|h|m|s/g, (unit) => units[unit]);
-}
-
 export function QueuedMessageGroupScale(props: ScaleProps) {
   const { schedule } = props;
   const { rows, start, end, togetherAt } = schedule;
@@ -238,7 +226,7 @@ export function QueuedMessageGroupScale(props: ScaleProps) {
             {rows.map(({ message, selected, time }) => {
               const label = message.systemNotice
                 ? t("System notice")
-                : formatQueuedMessagePreview(message.content);
+                : queuedMessagePreview(message.content, language);
               const left = time === null ? 0 : position(time, schedule);
               return (
                 <li
@@ -271,7 +259,7 @@ export function QueuedMessageGroupScale(props: ScaleProps) {
                           <span className="text-muted-foreground">
                             {t("Wait {duration}").replace(
                               "{duration}",
-                              waitLabel(togetherAt - time, language === "ru"),
+                              durationText(togetherAt - time, language),
                             )}
                           </span>
                         )}

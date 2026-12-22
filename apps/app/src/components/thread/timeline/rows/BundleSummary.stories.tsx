@@ -4,6 +4,7 @@ import type {
   TimelineToolWorkRow,
 } from "@pult/server-contract";
 import type { ReactNode } from "react";
+import { LanguageContext } from "@/lib/i18n";
 import { ThreadTimelineRows } from "@/components/thread/timeline";
 import {
   StoryDraftPromptBox,
@@ -607,6 +608,83 @@ export function Overview() {
   );
 }
 
+function timedCommand(
+  id: string,
+  startSeconds: number,
+  seconds: number | null,
+  command: string,
+  status: TimelineRowStatus = "completed",
+): TimelineRow {
+  return commandRow({
+    id,
+    callId: id,
+    command,
+    status,
+    startedAt: 1777337400000 + startSeconds * 1000,
+    durationMs: seconds === null ? null : seconds * 1000,
+  });
+}
+
+const callTimingGroups: {
+  label: string;
+  hint: string;
+  rows: TimelineRow[];
+}[] = [
+  {
+    label: "complete timings",
+    hint: "the title stays whole; the tooltip names the longest call",
+    rows: [
+      timedCommand("full-scan", 0, 12, "scan --all"),
+      timedCommand("full-check", 4, 18, "check --workspace sample --verbose"),
+    ],
+  },
+  {
+    label: "partial timings",
+    hint: "one call has no end mark; the note shrinks before the title",
+    rows: [
+      timedCommand("partial-scan", 0, 12, "scan --all"),
+      timedCommand("partial-check", 4, null, "check --workspace sample"),
+    ],
+  },
+  {
+    label: "failed call is the longest",
+    hint: "the failed call counts and keeps the error color",
+    rows: [
+      timedCommand("failed-scan", 0, 9, "scan --all"),
+      timedCommand("failed-check", 9, 11, "check --all", "error"),
+    ],
+  },
+  {
+    label: "interrupted call is the longest",
+    hint: "the longest call is always the longest bar",
+    rows: [
+      timedCommand("stopped-scan", 0, 9, "scan --all"),
+      timedCommand("stopped-check", 9, 11, "check --all", "interrupted"),
+    ],
+  },
+];
+
+export function CallTiming() {
+  return (
+    <StoryCard>
+      {callTimingGroups.map(({ label, hint, rows }) => (
+        <StoryRow key={label} label={label} hint={hint}>
+          <TimelineStage>
+            <ThreadTimelineRows {...baseProps} timelineRows={rows} />
+            <div className="mt-4">
+              <ThreadTimelineRows
+                {...baseProps}
+                initialExpanded={new Set([bundleId(rows)])}
+                timelineRows={rows}
+              />
+            </div>
+          </TimelineStage>
+        </StoryRow>
+      ))}
+    </StoryCard>
+  );
+}
+
 const CONV_THREAD_ID = "thr_zeb7z9afmw";
 const CONV_TURN_ID = "conv-interleaved-turn";
 
@@ -740,5 +818,46 @@ export function Conversation() {
         </TimelineStage>
       </StoryRow>
     </StoryCard>
+  );
+}
+
+const narrowCallRows = [
+  toolRow({
+    id: "narrow-scan",
+    toolName: "scan",
+    startedAt: 1777337400000,
+    durationMs: 40,
+  }),
+  toolRow({
+    id: "narrow-check",
+    toolName: "check_workspace",
+    startedAt: 1777337400040,
+    durationMs: 60,
+    status: "error",
+  }),
+  toolRow({
+    id: "narrow-index",
+    toolName: "index_workspace",
+    startedAt: 1777337400100,
+    durationMs: 20,
+    status: "interrupted",
+  }),
+];
+
+export function CallTimingNarrow() {
+  return (
+    <div className="flex flex-wrap gap-6 p-4">
+      {(["ru", "en"] as const).map((language) => (
+        <LanguageContext.Provider key={language} value={language}>
+          <div className="@container/page w-72 max-w-full">
+            <ThreadTimelineRows
+              {...baseProps}
+              initialExpanded={new Set([bundleId(narrowCallRows)])}
+              timelineRows={narrowCallRows}
+            />
+          </div>
+        </LanguageContext.Provider>
+      ))}
+    </div>
   );
 }

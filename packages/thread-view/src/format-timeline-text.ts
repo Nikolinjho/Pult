@@ -373,9 +373,7 @@ function formatWorkSummary(
   if (timing) {
     const { longest } = timing;
     const label = `Timed calls · ${durationToCompactString(timing.elapsedMs)}`;
-    const detail = longest
-      ? ` · Longest · ${timelineCallName(longest)} ${durationToCompactString(longest.durationMs)}`
-      : "";
+    const detail = ` · Longest · ${timelineCallName(longest)} ${durationToCompactString(longest.durationMs)}`;
     lines.push(`  ${label}${detail}`);
     for (const call of timing.calls.values()) {
       const start = call.start - timing.start;

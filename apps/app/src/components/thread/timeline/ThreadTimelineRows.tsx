@@ -105,6 +105,7 @@ import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
 import { DelegationReplyRuler } from "./DelegationReplyRuler.js";
 import { flashSearchTarget } from "@/lib/search-flash";
 import {
+  TIMELINE_CALL_ROW_HEIGHT_CLASS,
   TimelineCallScale,
   TimelineCallSummary,
   useTimelineCallBar,
@@ -170,6 +171,7 @@ import {
   TimelineWindowingScrollRootContext,
   type TimelineWindowedItemRenderState,
 } from "./TimelineWindowedItems.js";
+import { useTranslate } from "@/lib/i18n";
 
 export interface ThreadTimelineRowsProps {
   initialExpanded?: ReadonlySet<string>;
@@ -264,7 +266,7 @@ interface TimelineExpandableRowViewProps {
   showAssistantMessageActions: boolean;
   summaryLine: string | null;
   title: TimelineTitle;
-  horizontalPadding: TimelineRowHorizontalPadding;
+  spacing: TimelineRowsListSpacing;
   row: Exclude<ThreadTimelineViewRow, { kind: "conversation" }>;
 }
 
@@ -461,7 +463,7 @@ function areTimelineExpandableRowViewPropsEqual(
     previous.hasCallTiming === next.hasCallTiming &&
     previous.summaryLine === next.summaryLine &&
     previous.title === next.title &&
-    previous.horizontalPadding === next.horizontalPadding &&
+    previous.spacing === next.spacing &&
     (previous.row === next.row ||
       timelineRowRenderSignature(previous.row) ===
         timelineRowRenderSignature(next.row))
@@ -929,6 +931,7 @@ const ConversationRowContent = memo(function ConversationRowContent({
   mobileActionDisplay,
   streaming,
 }: ConversationRowContentProps) {
+  const t = useTranslate();
   const composerHost = usePluginComposerHost();
   const {
     canSpawnChild,
@@ -1000,9 +1003,10 @@ const ConversationRowContent = memo(function ConversationRowContent({
               window.location.origin,
             ).toString(),
             {
-              successMessage: "Message link copied",
-              errorMessage: "Failed to copy message link",
+              successMessage: t("Message link copied"),
+              errorMessage: t("Failed to copy message link"),
             },
+            t,
           );
         };
   const metadata: MessageMetadataProps = {
@@ -1140,16 +1144,17 @@ const ConversationRowContent = memo(function ConversationRowContent({
 });
 
 function TimelineUnreadDivider() {
+  const t = useTranslate();
   return (
     <div
       role="separator"
-      aria-label="New messages"
+      aria-label={t("New messages")}
       className={cn(
         "flex items-center gap-2 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-timeline-accent",
       )}
       data-testid="thread-unread-divider"
     >
-      <span className="shrink-0">New</span>
+      <span className="shrink-0">{t("New")}</span>
       <span className="h-px min-w-0 flex-1 bg-timeline-accent" aria-hidden />
     </div>
   );
@@ -1394,6 +1399,7 @@ function TimelineDetailLoadError({
   label: string;
   onRetry: () => void;
 }) {
+  const t = useTranslate();
   return (
     <div
       className={cn(
@@ -1401,7 +1407,7 @@ function TimelineDetailLoadError({
         timelineRowHorizontalPaddingClassName(horizontalPadding),
       )}
     >
-      <span>{label}</span>
+      <span>{t(label)}</span>
       <Button
         type="button"
         variant="outline"
@@ -1410,7 +1416,7 @@ function TimelineDetailLoadError({
         className="h-7 cursor-pointer border-destructive px-2 text-destructive-text hover:text-destructive-text"
       >
         <Icon name="RotateCcw" />
-        Retry
+        {t("Retry")}
       </Button>
     </div>
   );
@@ -1423,13 +1429,14 @@ function LoadEarlierTimelineDetailRow({
   isLoading: boolean;
   onClick: () => void;
 }) {
+  const t = useTranslate();
   return (
     <TimelineActionRowHeader
       disabled={isLoading}
       onClick={onClick}
       summaryClassName={PAST_ROW_DIM_CLASS_NAME}
     >
-      {isLoading ? "Loading earlier activity..." : "Load earlier activity"}
+      {t(isLoading ? "Loading earlier activity..." : "Load earlier activity")}
     </TimelineActionRowHeader>
   );
 }
@@ -1439,6 +1446,7 @@ function LazyTurnRowBody({
   row,
   showAssistantMessageActions,
 }: TurnRowBodyProps) {
+  const t = useTranslate();
   const { getViewRows, threadId } = useTimelineRendererStaticContext();
   const detail = useTimelineDetailRows(
     useTimelineDetailIdentity(row, threadId, null),
@@ -1482,7 +1490,7 @@ function LazyTurnRowBody({
       ) : (
         <TimelineStaticRowHeader>
           <span className={PAST_ROW_DIM_CLASS_NAME}>
-            Loading turn details...
+            {t("Loading turn details...")}
           </span>
         </TimelineStaticRowHeader>
       )}
@@ -1567,6 +1575,7 @@ function DelegationReplyTarget({ target }: { target: { id: string } | null }) {
 }
 
 function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
+  const t = useTranslate();
   const { getViewRows, projectId, resolveUserAttachmentImageSrc, threadId } =
     useTimelineRendererStaticContext();
   const detailIdentity = useTimelineDetailIdentity(row, row.threadId, null);
@@ -1650,7 +1659,7 @@ function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
               ) : (
                 <TimelineStaticRowHeader>
                   <span className={PAST_ROW_DIM_CLASS_NAME}>
-                    Loading subagent activity...
+                    {t("Loading subagent activity...")}
                   </span>
                 </TimelineStaticRowHeader>
               )
@@ -1840,6 +1849,7 @@ function SentThreadMessageRow({
   sentAt: number;
 }) {
   const context = useTimelineRendererStaticContext();
+  const t = useTranslate();
   const recipient = useSenderThreadMetadata(message.threadId);
   return (
     <GeneratedConversationMessage
@@ -1851,7 +1861,7 @@ function SentThreadMessageRow({
       resolveMentionLink={context.resolveMentionLink}
       sourceIsPluginSideChat={false}
       sourceKind="agent-recipient"
-      sourceName={recipient?.title ?? "Agent"}
+      sourceName={recipient?.title ?? t("Agent")}
       sourceProjectId={recipient?.projectId ?? null}
       sourceThreadId={message.threadId}
       systemMessageKind="unlabeled"
@@ -1923,6 +1933,10 @@ function TimelineRowView({
 
   const staticHeaderClass = cn(
     pastRowDimClassName({ activeLatestBundleId, row, scopeActive }),
+    spacing === "bundle" && [
+      TIMELINE_CALL_ROW_HEIGHT_CLASS,
+      "flex items-center",
+    ],
     hasCallTiming && "max-w-1/2 @sm/calls:max-w-2/5",
   );
   if (titleState.kind === "compact-activity-intents") {
@@ -2014,7 +2028,7 @@ function TimelineRowView({
       summaryLine={summaryLine}
       title={title}
       hasCallTiming={hasCallTiming}
-      horizontalPadding={horizontalPadding}
+      spacing={spacing}
       compactActivityIntents={compactActivityIntents}
     />
   );
@@ -2035,9 +2049,10 @@ function TimelineExpandableRowView({
   showAssistantMessageActions,
   summaryLine,
   title,
-  horizontalPadding,
+  spacing,
   row,
 }: TimelineExpandableRowViewProps) {
+  const horizontalPadding = timelineRowHorizontalPadding(spacing);
   const { onTitleAction, threadId } = useTimelineRendererStaticContext();
   const preloadBody = usePreloadTimelineRowBody(row, threadId);
   const {
@@ -2103,15 +2118,20 @@ function TimelineExpandableRowView({
           : undefined
       }
       title={title}
-      headerClassName={
-        hasCallTiming ? "max-w-1/2 @sm/calls:max-w-2/5" : undefined
-      }
+      headerClassName={cn(
+        (spacing === "bundle" || calls !== undefined) &&
+          TIMELINE_CALL_ROW_HEIGHT_CLASS,
+        hasCallTiming && "max-w-1/2 @sm/calls:max-w-2/5",
+      )}
       titleContent={
         timing ? (
-          <>
-            <TimelineTitleView title={title} onTitleAction={onTitleAction} />
-            <TimelineCallSummary timing={timing} />
-          </>
+          <TimelineCallSummary timing={timing} title={title}>
+            <TimelineTitleView
+              title={title}
+              onTitleAction={onTitleAction}
+              showNativeTooltip={false}
+            />
+          </TimelineCallSummary>
         ) : row.kind === "work" && row.workKind === "command" ? (
           <TimelineTitleView
             title={title}

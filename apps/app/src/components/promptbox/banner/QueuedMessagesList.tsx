@@ -14,7 +14,13 @@ import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useTranslate } from "@/lib/i18n";
+import {
+  fillTemplate,
+  pluralLabel,
+  type Translate,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 import {
   QUEUE_EXIT_MS,
   useQueueRowExit,
@@ -37,6 +43,8 @@ import {
   queuedMessageHasWaitLine,
   queuedMessageWaitIcon,
 } from "@/lib/queued-message-wait";
+import { queuedMessagePreview } from "@/lib/queued-message-preview";
+import { queueTitle } from "@/components/promptbox/banner/LazyQueuedMessagesList";
 import type {
   QueuedMessageEditRequest,
   QueuedMessageGroupBoundaryRequest,
@@ -62,11 +70,14 @@ import {
   closestCenter,
   useSensor,
   useSensors,
+  type Active,
   type ClientRect,
   type Collision,
   type CollisionDetection,
+  type DndContextProps,
   type DragEndEvent,
   type Modifier,
+  type Over,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -79,6 +90,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { Transform } from "@dnd-kit/utilities";
 import type {
+  InterfaceLanguage,
   PromptInput,
   PromptTextMention,
   QueuedMessageSystemNotice,
@@ -108,10 +120,7 @@ import {
 } from "@pult/shared-ui/tooltip";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { cn } from "@pult/shared-ui/lib/utils";
-import {
-  countQueuedMessageAttachments,
-  formatQueuedMessagePreview,
-} from "@pult/client-core";
+import { countQueuedMessageAttachments } from "@pult/client-core";
 import {
   collectLeadQueuedMessageGroupIds,
   preserveLeadQueuedMessageGroupAfterReorder,
@@ -206,6 +215,38 @@ function queuedMarkdownPreviewClass(compact: boolean): string {
     compact ? "!text-xs !leading-4" : "!text-sm !leading-5",
   );
 }
+
+function russianDragSubject({ data, id }: Active): string {
+  return id === GROUP_DIVIDER_ID
+    ? "Граница группы"
+    : `Сообщение ${dragPosition(data)}`;
+}
+
+function dragPosition(data: Active["data"] | Over["data"]): number {
+  const index: unknown = data.current?.sortable?.index;
+  return typeof index === "number" ? index + 1 : 1;
+}
+
+const RUSSIAN_DRAG_ACCESSIBILITY: DndContextProps["accessibility"] = {
+  screenReaderInstructions: {
+    draggable:
+      "Чтобы взять сообщение, нажми пробел. Перемещай его стрелками. Чтобы оставить сообщение на новом месте, снова нажми пробел. Чтобы отменить, нажми Escape.",
+  },
+  announcements: {
+    onDragStart: ({ active }) =>
+      `${russianDragSubject(active)}: перемещение начато.`,
+    onDragOver: ({ active, over }) =>
+      over === null
+        ? `${russianDragSubject(active)}: вне очереди.`
+        : `${russianDragSubject(active)}: место ${dragPosition(over.data)}.`,
+    onDragEnd: ({ active, over }) =>
+      over === null
+        ? `${russianDragSubject(active)}: перемещение завершено.`
+        : `${russianDragSubject(active)}: оставлено на месте ${dragPosition(over.data)}.`,
+    onDragCancel: ({ active }) =>
+      `${russianDragSubject(active)}: перемещение отменено.`,
+  },
+};
 
 const QUEUED_MARKDOWN_REMARK_PLUGINS = [remarkGfm, remarkPromptMentions];
 
@@ -497,13 +538,14 @@ function visibleQueuedMessageTextChunks(
 function queuedMessageSenderLabel(
   queuedMessage: ThreadQueuedMessage,
   senderThreadMetadataById: ReadonlyMap<string, SenderThreadMetadata>,
+  t: Translate,
 ): string | null {
   if (queuedMessage.payload.kind === "retry") return null;
   if (queuedMessage.initiator !== "agent") return null;
   return (
     senderThreadMetadataById.get(queuedMessage.senderThreadId ?? "")?.title ??
     queuedMessage.senderThreadId ??
-    "Agent"
+    t("Agent")
   );
 }
 
@@ -580,8 +622,10 @@ function QueuedMessageFallbackTitle({
   compact: boolean;
   queuedMessage: ThreadQueuedMessage;
 }) {
+  const language = useLanguage();
   const now = useSecondTick();
   const title = queuedMessageFallbackTitle({
+    language,
     createdAt: queuedMessage.createdAt,
     now,
     payload: queuedMessage.payload,
@@ -593,8 +637,11 @@ function QueuedMessageFallbackTitle({
   );
 }
 
-function systemNoticeTitle(notice: QueuedMessageSystemNotice): string {
-  return systemMessageTitleSegments(notice.kind, notice.subject)
+function systemNoticeTitle(
+  notice: QueuedMessageSystemNotice,
+  language: InterfaceLanguage,
+): string {
+  return systemMessageTitleSegments(notice.kind, notice.subject, language)
     .map((segment) => segment.plainText ?? segment.text)
     .join(" ");
 }
@@ -606,7 +653,7 @@ function SystemNoticePreview({
   compact: boolean;
   notice: QueuedMessageSystemNotice;
 }) {
-  const title = systemNoticeTitle(notice);
+  const title = systemNoticeTitle(notice, useLanguage());
   return (
     <div
       data-queued-message-system-notice=""
@@ -632,12 +679,13 @@ function QueuedMessagePreview({
   queuedMessage: ThreadQueuedMessage;
   resolveMentionLink?: PromptMentionLinkResolver;
 }) {
+  const language = useLanguage();
   const preview = useMemo(
     () =>
-      formatQueuedMessagePreview(queuedMessage.content, {
+      queuedMessagePreview(queuedMessage.content, language, {
         truncate: false,
       }),
-    [queuedMessage.content],
+    [language, queuedMessage.content],
   );
   const markdownPreview = useMemo(
     () => buildQueuedMessagePreviewText(queuedMessage.content),
@@ -691,8 +739,10 @@ function QueuedMessageWaitLine({
   queuedMessage: ThreadQueuedMessage;
   threadStatus: ThreadStatus;
 }) {
+  const language = useLanguage();
   const now = useSecondTick();
   const label = describeQueuedMessageWait({
+    language,
     failureReason: queuedMessage.failureReason,
     now,
     payload: queuedMessage.payload,
@@ -708,7 +758,7 @@ function QueuedMessageWaitLine({
   const countdown =
     countdownInstant === null
       ? null
-      : formatQueuedMessageCountdown(countdownInstant - now);
+      : formatQueuedMessageCountdown(countdownInstant - now, language);
   return (
     <span
       data-queued-message-wait=""
@@ -837,6 +887,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
   isGroupBoundary,
   threadStatus,
 }: QueuedMessageRowProps) {
+  const language = useLanguage();
   const t = useTranslate();
   const actionsRef = useRef<HTMLDivElement>(null);
   const focusActionsOnExpandRef = useRef(false);
@@ -860,12 +911,16 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
   const sendAllowed =
     sendAction === "steer-when-ready" ||
     isQueuedMessageSendNowAllowed(queuedMessage);
-  const sendAriaLabel =
+  const numbered = (template: string) =>
+    fillTemplate(t(template), { number: index + 1 });
+  const sendAriaLabel = numbered(
     sendAction === "steer-when-ready"
-      ? `Steer queued message ${index + 1} when ready`
-      : `Send queued message ${index + 1} now`;
-  const sendLabel =
-    sendAction === "steer-when-ready" ? "Steer when ready" : "Send now";
+      ? "Steer queued message {number} when ready"
+      : "Send queued message {number} now",
+  );
+  const sendLabel = t(
+    sendAction === "steer-when-ready" ? "Steer when ready" : "Send now",
+  );
   const {
     attributes,
     isDragging,
@@ -913,7 +968,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
             !dragDisabled && "cursor-grab active:cursor-grabbing",
           )}
           disabled={dragDisabled}
-          aria-label={`Reorder queued message ${index + 1}`}
+          aria-label={numbered("Reorder queued message {number}")}
           {...attributes}
           {...listeners}
         >
@@ -949,11 +1004,14 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                     "group-hover/dispatch-row:opacity-0 group-focus-within/dispatch-row:opacity-0 [@media(hover:none)]:opacity-0",
                 )}
                 role="img"
-                aria-label={
-                  attachmentCount === 1
-                    ? "1 attachment"
-                    : `${attachmentCount} attachments`
-                }
+                aria-label={pluralLabel(language, attachmentCount, {
+                  en: ["{count} attachment", "{count} attachments"],
+                  ru: [
+                    "{count} вложение",
+                    "{count} вложения",
+                    "{count} вложений",
+                  ],
+                })}
               >
                 <Icon name="FileAttachment" className="size-3.5" aria-hidden />
                 <span aria-hidden>{attachmentCount}</span>
@@ -972,9 +1030,9 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                     "inline-flex min-w-0 items-center gap-1",
                     (isProcessing || hasWaitLine) && "max-w-[40%] shrink-0",
                   )}
-                  title={`From ${senderLabel}`}
+                  title={`${t("From")} ${senderLabel}`}
                 >
-                  <span className="shrink-0">From</span>
+                  <span className="shrink-0">{t("From")}</span>
                   {queuedMessage.initiator === "agent" &&
                   queuedMessage.senderThreadId !== null ? (
                     <span className="flex min-w-0 [&>.prompt-mention-pill]:text-2xs">
@@ -1067,13 +1125,13 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                             queuedMessageIndex: index,
                           })
                         }
-                        aria-label={`Edit queued message ${index + 1}`}
+                        aria-label={numbered("Edit queued message {number}")}
                       >
                         <Icon name="Edit" className="size-4" aria-hidden />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent className="max-md:hidden">
-                      Edit
+                      {t("Edit")}
                     </TooltipContent>
                   </Tooltip>
                 ) : null}
@@ -1115,13 +1173,13 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                       )}
                       disabled={actionDisabled}
                       onClick={() => onDelete(queuedMessage.id)}
-                      aria-label={`Delete queued message ${index + 1}`}
+                      aria-label={numbered("Delete queued message {number}")}
                     >
                       <Icon name="Trash2" className="size-4" aria-hidden />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent className="max-md:hidden">
-                    Delete
+                    {t("Delete")}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -1140,7 +1198,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
                 mobileActionsExpanded && "hidden",
               )}
               disabled={actionDisabled}
-              aria-label={`Queued message ${index + 1} actions`}
+              aria-label={numbered("Queued message {number} actions")}
               aria-expanded={mobileActionsExpanded}
               onClick={(event) => {
                 focusActionsOnExpandRef.current = event.detail === 0;
@@ -1157,6 +1215,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
 });
 
 function SortableGroupBoundaryHandle({ disabled }: { disabled: boolean }) {
+  const t = useTranslate();
   const {
     active,
     attributes,
@@ -1198,7 +1257,7 @@ function SortableGroupBoundaryHandle({ disabled }: { disabled: boolean }) {
                       "pointer-events-auto cursor-grabbing border-border bg-background text-foreground opacity-100 shadow-sm",
                   )}
                   disabled={disabled}
-                  aria-label="Messages above send together"
+                  aria-label={t("Messages above send together")}
                   {...attributes}
                   {...listeners}
                 >
@@ -1210,7 +1269,7 @@ function SortableGroupBoundaryHandle({ disabled }: { disabled: boolean }) {
                 </button>
               </TooltipTrigger>
               <TooltipContent className="max-md:hidden">
-                Messages above send together
+                {t("Messages above send together")}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -1255,6 +1314,7 @@ function QueuedMessageInlineEditorSlot({
 }: {
   editor: QueuedMessageInlineEditor;
 }) {
+  const t = useTranslate();
   const [typeaheadLayout, setTypeaheadLayout] =
     useState<QueuedEditorTypeaheadLayout>({ height: 0, isOpen: false });
   const typeaheadReservation = typeaheadLayout.isOpen
@@ -1267,8 +1327,10 @@ function QueuedMessageInlineEditorSlot({
     >
       <OverflowFade placement="above" tone="surface-raised" className="z-10" />
       <InlineMessageEditorFrame
-        cancelLabel="Stop editing queued message"
-        label={`Editing queued message ${editor.queuedMessageIndex + 1}`}
+        cancelLabel={t("Stop editing queued message")}
+        label={fillTemplate(t("Editing queued message {number}"), {
+          number: editor.queuedMessageIndex + 1,
+        })}
         onCancel={editor.onDismiss}
       >
         <QueuedEditorTypeaheadLayoutContext.Provider value={setTypeaheadLayout}>
@@ -1323,6 +1385,7 @@ function QueuedMessagesCard({
   onExpandedChange,
   threadStatus,
 }: QueuedMessagesListProps & ReturnType<typeof useQueueRows>) {
+  const language = useLanguage();
   const t = useTranslate();
   const senderThreadMetadataById = useSenderThreadMetadataById();
   const processingLabels = {
@@ -1698,6 +1761,7 @@ function QueuedMessagesCard({
           senderLabel={queuedMessageSenderLabel(
             queuedMessage,
             senderThreadMetadataById,
+            t,
           )}
           resolveMentionLink={resolveMentionLink}
           index={messageIndex}
@@ -1752,7 +1816,7 @@ function QueuedMessagesCard({
   return (
     <PromptStackCard
       rootRef={surfaceRef}
-      ariaLabel="Queued messages"
+      ariaLabel={t("Queued messages")}
       style={{
         height: closing ? 0 : surfaceHeight,
         ...(exiting ? { transitionDuration: `${QUEUE_EXIT_MS}ms` } : {}),
@@ -1775,7 +1839,7 @@ function QueuedMessagesCard({
         <button
           ref={triggerRef}
           type="button"
-          aria-label="Toggle queued messages"
+          aria-label={t("Toggle queued messages")}
           aria-expanded={isExpanded}
           aria-controls={listId}
           onClick={onTriggerClick}
@@ -1785,13 +1849,16 @@ function QueuedMessagesCard({
             isExpanded && "border-b border-border/35",
           )}
         >
-          <span className="font-normal">Queue</span>
+          <span className="font-normal">{queueTitle(language)}</span>
           {isExpanded || systemNoticeCount === 0 ? null : (
             <span
               data-queued-messages-system-count=""
               className="shrink-0 text-2xs text-subtle-foreground"
             >
-              · {systemNoticeCount} from Pult
+              ·{" "}
+              {fillTemplate(t("{count} from Pult"), {
+                count: systemNoticeCount,
+              })}
             </span>
           )}
           {isExpanded ? null : (
@@ -1821,6 +1888,9 @@ function QueuedMessagesCard({
         >
           <div ref={topSentinelRef} aria-hidden className="h-px w-full" />
           <DndContext
+            accessibility={
+              language === "ru" ? RUSSIAN_DRAG_ACCESSIBILITY : undefined
+            }
             sensors={sensors}
             collisionDetection={queuedMessageCollisionDetection}
             modifiers={[restrictToListBounds, snapGroupBoundaryToRowStroke]}
@@ -1862,7 +1932,7 @@ function QueuedMessagesCard({
               attachedToComposer && !inlineEditor && "-mb-3 min-h-7.5 pb-3",
             )}
             controlsId={listId}
-            label="Collapse queued messages"
+            label={t("Collapse queued messages")}
             onCollapse={onCollapseClick}
           />
         </div>

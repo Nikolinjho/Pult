@@ -2,8 +2,16 @@ import { lifecycleApiErrorSchema } from "@pult/server-contract";
 
 export const COMMIT_FAILED_TITLE = "Commit failed";
 const FALLBACK_MESSAGE = "Failed to start git action";
-const NETWORK_TRANSPORT_ERROR_MESSAGE =
-  "Could not reach the server. Check that it is running and try again.";
+const NETWORK_TRANSPORT_ERROR_MESSAGES = {
+  en: "Could not reach the server. Check that it is running and try again.",
+  ru: "Сервер недоступен. Проверь, что он работает, и попробуй снова.",
+} as const;
+
+function networkTransportErrorMessage(): string {
+  const russian =
+    typeof document !== "undefined" && document.documentElement.lang === "ru";
+  return NETWORK_TRANSPORT_ERROR_MESSAGES[russian ? "ru" : "en"];
+}
 const HTTP_STATUS_PREFIX_PATTERN = /^HTTP \d{3}:\s*/u;
 
 function normalize(message: string): string | null {
@@ -79,7 +87,7 @@ export function commitErrorMessage(error: unknown): string {
     );
   }
   if (error.name !== "AbortError" && isNetworkTransportError(error.message)) {
-    return NETWORK_TRANSPORT_ERROR_MESSAGE;
+    return networkTransportErrorMessage();
   }
   return normalize(error.message) ?? FALLBACK_MESSAGE;
 }

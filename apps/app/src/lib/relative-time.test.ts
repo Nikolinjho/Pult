@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  formatRelativeTime,
-  formatScheduledTime,
-} from "./relative-time";
+import { formatRelativeTime, formatScheduledTime } from "./relative-time";
 
 const NOW = 1_700_000_000_000;
 const MINUTE = 60 * 1000;
@@ -39,9 +36,13 @@ describe("formatScheduledTime", () => {
         hour: "numeric",
         minute: "2-digit",
       });
-      expect(formatScheduledTime({ timestamp: target.getTime(), now })).toBe(
-        `${prefix}${clock}`,
-      );
+      expect(
+        formatScheduledTime({
+          language: "en",
+          timestamp: target.getTime(),
+          now,
+        }),
+      ).toBe(`${prefix}${clock}`);
     }
 
     for (const offset of [-1, 2]) {
@@ -54,9 +55,13 @@ describe("formatScheduledTime", () => {
         hour: "numeric",
         minute: "2-digit",
       });
-      expect(formatScheduledTime({ timestamp: target.getTime(), now })).toBe(
-        `${date} ${clock}`,
-      );
+      expect(
+        formatScheduledTime({
+          language: "en",
+          timestamp: target.getTime(),
+          now,
+        }),
+      ).toBe(`${date} ${clock}`);
     }
   });
 });

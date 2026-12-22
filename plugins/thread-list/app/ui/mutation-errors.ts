@@ -27,8 +27,16 @@ function extractErrorMessage(value: unknown): string | null {
   return extractErrorMessage(record.detail);
 }
 
-const NETWORK_TRANSPORT_ERROR_MESSAGE =
-  "Could not reach the server. Check that it is running and try again.";
+const NETWORK_TRANSPORT_ERROR_MESSAGES = {
+  en: "Could not reach the server. Check that it is running and try again.",
+  ru: "Сервер недоступен. Проверь, что он работает, и попробуй снова.",
+} as const;
+
+function networkTransportErrorMessage(): string {
+  const russian =
+    typeof document !== "undefined" && document.documentElement.lang === "ru";
+  return NETWORK_TRANSPORT_ERROR_MESSAGES[russian ? "ru" : "en"];
+}
 
 interface MutationErrorMessageOptions {
   error: unknown;
@@ -72,7 +80,7 @@ export function getMutationErrorMessage({
   fallbackMessage,
 }: MutationErrorMessageOptions): string {
   if (isNetworkTransportError(error)) {
-    return NETWORK_TRANSPORT_ERROR_MESSAGE;
+    return networkTransportErrorMessage();
   }
   const extractedMessage = extractErrorMessage(error);
   if (!extractedMessage) {

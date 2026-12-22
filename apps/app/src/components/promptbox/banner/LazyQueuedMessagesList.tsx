@@ -1,7 +1,11 @@
 import { useEffect, type ReactNode } from "react";
-import type { ThreadQueuedMessage, ThreadStatus } from "@pult/domain";
+import type {
+  InterfaceLanguage,
+  ThreadQueuedMessage,
+  ThreadStatus,
+} from "@pult/domain";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { formatQueuedMessagePreview } from "@pult/client-core";
+import { queuedMessagePreview } from "@/lib/queued-message-preview";
 import { queuedMessageFallbackTitle } from "@/lib/queued-message-wait";
 import { useSecondTick } from "@/hooks/useSecondTick";
 import {
@@ -17,6 +21,7 @@ import {
 import type { PromptMentionLinkResolver } from "@pult/client-core";
 import { defineSplit, SplitLoadFailure } from "@/lib/define-split";
 import type { QueuedMessageReorderRequest } from "@/lib/queued-message-reorder";
+import { useLanguage, useTranslate } from "@/lib/i18n";
 
 export type QueuedMessageProcessingAction = "send" | "edit" | "delete";
 export type QueuedMessageSendAction = "send-now" | "steer-when-ready";
@@ -66,6 +71,10 @@ export interface QueuedMessagesListProps {
   threadStatus: ThreadStatus;
 }
 
+export function queueTitle(language: InterfaceLanguage): string {
+  return language === "ru" ? "Очередь" : "Queue";
+}
+
 function QueuedMessagesCardFrame({
   attached,
   children,
@@ -79,9 +88,11 @@ function QueuedMessagesCardFrame({
   height: number;
   queuedMessageCount: number;
 }) {
+  const language = useLanguage();
+  const t = useTranslate();
   return (
     <PromptStackCard
-      ariaLabel="Queued messages"
+      ariaLabel={t("Queued messages")}
       style={{ height }}
       className={cn(
         "relative z-10 flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised-solid shadow-lift",
@@ -96,7 +107,7 @@ function QueuedMessagesCardFrame({
             expanded && "border-b border-border/35",
           )}
         >
-          <span className="font-normal">Queue</span>
+          <span className="font-normal">{queueTitle(language)}</span>
           <QueuedMessagesCountPill arrivals={0} count={queuedMessageCount} />
         </div>
       </header>
@@ -114,6 +125,7 @@ function isAttachedToComposer({
 
 function QueuedMessagesListLoading(props: QueuedMessagesListProps) {
   const windowHeight = useWindowHeight();
+  const language = useLanguage();
   const now = useSecondTick();
   if (!props.queuedMessages.length && !props.inlineEditor) return null;
   return (
@@ -136,8 +148,8 @@ function QueuedMessagesListLoading(props: QueuedMessagesListProps) {
             >
               <span className="truncate">
                 {message.payload.kind === "retry"
-                  ? queuedMessageFallbackTitle({ ...message, now })
-                  : formatQueuedMessagePreview(message.content)}
+                  ? queuedMessageFallbackTitle({ ...message, language, now })
+                  : queuedMessagePreview(message.content, language)}
               </span>
             </div>
           ))}
@@ -182,6 +194,7 @@ export function QueuedMessagesPendingCard({
 }: {
   queuedMessageCount: number;
 }) {
+  const t = useTranslate();
   useEffect(() => {
     void LazyQueuedMessagesList.preload();
   }, []);
@@ -192,7 +205,7 @@ export function QueuedMessagesPendingCard({
       height={QUEUED_MESSAGES_COLLAPSED_HEIGHT}
       queuedMessageCount={queuedMessageCount}
     >
-      <span role="status" aria-label="Loading queued messages" />
+      <span role="status" aria-label={t("Loading queued messages")} />
     </QueuedMessagesCardFrame>
   );
 }

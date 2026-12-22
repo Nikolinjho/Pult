@@ -9,6 +9,7 @@ import {
   formatTimelinePath,
   type TimelinePathDisplayMode,
 } from "./timeline-path-display.js";
+import { fillTitleTemplate } from "./timeline-title-phrases.js";
 
 export type TimelineExplorationWorkRow =
   | TimelineCommandWorkRow
@@ -60,27 +61,47 @@ export function timelineRowActivityIntents(
 const SKILL_FILE_NAME = "SKILL.md";
 const PLUGIN_CACHE_PATH_MARKERS = ["plugins", "cache"];
 
-interface FormatTimelineActivityIntentDetailArgs {
-  intent: TimelineActivityIntent;
-  pathMode: TimelinePathDisplayMode;
-  pending: boolean;
+export type TimelineKnownActivityIntent = Exclude<
+  TimelineActivityIntent,
+  { type: "unknown" }
+>;
+
+export type TimelineActivityIntentTemplate =
+  | "Read {path}"
+  | "Listed files"
+  | "Listed files in {path}"
+  | "Searched files"
+  | "Searched for {query}"
+  | "Searched for {query} in {path}"
+  | "Searched in {path}";
+
+export interface TimelineActivityIntentPhrase {
+  template: TimelineActivityIntentTemplate;
+  values: Readonly<Record<string, string>>;
 }
 
-interface TimelineActivityIntentTextParts {
-  prefix: string | null;
-  content: string;
+interface TimelineActivityIntentPhraseArgs {
+  intent: TimelineKnownActivityIntent;
+  pathMode: TimelinePathDisplayMode;
 }
 
-interface FormatTimelineActivityIntentDetailPartsArgs {
-  intent: TimelineActivityIntent;
-  pathMode: TimelinePathDisplayMode;
-  pending: boolean;
-}
+const PENDING_INTENT_TEMPLATES = {
+  "Read {path}": "Reading {path}",
+  "Listed files": "Listing files",
+  "Listed files in {path}": "Listing files in {path}",
+  "Searched files": "Searching files",
+  "Searched for {query}": "Searching for {query}",
+  "Searched for {query} in {path}": "Searching for {query} in {path}",
+  "Searched in {path}": "Searching in {path}",
+} as const satisfies Record<TimelineActivityIntentTemplate, string>;
 
-interface FormatTimelineActivityIntentTextArgs {
-  intent: TimelineActivityIntent;
-  pathMode: TimelinePathDisplayMode;
-  pending: boolean;
+export function activityIntentTemplate(
+  template: TimelineActivityIntentTemplate,
+  pending: boolean,
+):
+  | TimelineActivityIntentTemplate
+  | (typeof PENDING_INTENT_TEMPLATES)[TimelineActivityIntentTemplate] {
+  return pending ? PENDING_INTENT_TEMPLATES[template] : template;
 }
 
 export function primaryTimelineActivityIntent(
@@ -168,76 +189,47 @@ export function formatTimelineActivityIntentDetail({
   intent,
   pathMode,
   pending,
-}: FormatTimelineActivityIntentDetailArgs): string {
-  return joinTimelineActivityIntentTextParts(
-    formatTimelineActivityIntentDetailParts({ intent, pathMode, pending }),
-  );
+}: TimelineActivityIntentPhraseArgs & { pending: boolean }): string {
+  const { template, values } = timelineActivityIntentPhrase({
+    intent,
+    pathMode,
+  });
+  return fillTitleTemplate(activityIntentTemplate(template, pending), values);
 }
 
-export function formatTimelineActivityIntentDetailParts({
+export function timelineActivityIntentPhrase({
   intent,
   pathMode,
-  pending,
-}: FormatTimelineActivityIntentDetailPartsArgs): TimelineActivityIntentTextParts {
-  return formatTimelineActivityIntentText({ intent, pathMode, pending });
-}
-
-function joinTimelineActivityIntentTextParts({
-  content,
-  prefix,
-}: TimelineActivityIntentTextParts): string {
-  return prefix ? `${prefix} ${content}` : content;
-}
-
-function formatTimelineActivityIntentText({
-  intent,
-  pathMode,
-  pending,
-}: FormatTimelineActivityIntentTextArgs): TimelineActivityIntentTextParts {
+}: TimelineActivityIntentPhraseArgs): TimelineActivityIntentPhrase {
   switch (intent.type) {
-    case "read": {
+    case "read":
       return {
-        prefix: pending ? "Reading" : "Read",
-        content: formatReadTarget(intent, pathMode),
+        template: "Read {path}",
+        values: { path: formatReadTarget(intent, pathMode) },
       };
-    }
-    case "list_files": {
-      const verb = pending ? "Listing" : "Listed";
-      return {
-        prefix: verb,
-        content: intent.path ? `files in ${intent.path}` : "files",
-      };
-    }
-    case "search": {
-      const verb = pending ? "Searching" : "Searched";
+    case "list_files":
+      return intent.path
+        ? {
+            template: "Listed files in {path}",
+            values: { path: intent.path },
+          }
+        : { template: "Listed files", values: {} };
+    case "search":
       if (intent.query && intent.path) {
         return {
-          prefix: verb,
-          content: `for ${intent.query} in ${intent.path}`,
+          template: "Searched for {query} in {path}",
+          values: { query: intent.query, path: intent.path },
         };
       }
       if (intent.query) {
         return {
-          prefix: verb,
-          content: `for ${intent.query}`,
+          template: "Searched for {query}",
+          values: { query: intent.query },
         };
       }
-      if (intent.path) {
-        return {
-          prefix: verb,
-          content: `in ${intent.path}`,
-        };
-      }
-      return {
-        prefix: verb,
-        content: "files",
-      };
-    }
-    case "unknown":
-      return {
-        prefix: null,
-        content: intent.command,
-      };
+      return intent.path
+        ? { template: "Searched in {path}", values: { path: intent.path } }
+        : { template: "Searched files", values: {} };
     default:
       return assertNever(intent);
   }

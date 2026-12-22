@@ -31,6 +31,7 @@ import type {
   ThreadTimelineConsumerMessageAction,
   ThreadTimelineUnreadDividerPlacement,
 } from "./types.js";
+import { useTranslate } from "@/lib/i18n";
 
 export interface HostConnectionNotice {
   label: string;
@@ -168,6 +169,7 @@ export function ThreadTimelineSurface({
   unreadDividerAutoScroll,
   unreadDividerPlacement,
 }: ThreadTimelineSurfaceProps) {
+  const t = useTranslate();
   const showCatchUpIndicator =
     isCatchingUpTimeline &&
     !isThreadTimelinePending &&
@@ -219,7 +221,7 @@ export function ThreadTimelineSurface({
           (loadingContent ?? <DelayedThreadLoadingIndicator />)
         ) : timelineError ? (
           <TimelineStatusIndicator
-            label="Failed to load timeline"
+            label={t("Failed to load timeline")}
             className={timelineErrorClassName}
           />
         ) : timelineRowsWithPendingStop.length > 0 ? (
@@ -283,6 +285,7 @@ function LoadOlderMessages({
   isLoadingOlderTimelineRows: boolean;
   onLoadOlderRows: () => Promise<void> | void;
 }) {
+  const t = useTranslate();
   const { sentinelRef, isAutoLoadEnabled, loadOlderRows } =
     useAutoLoadOlderRows({
       hasOlderTimelineRows,
@@ -298,7 +301,7 @@ function LoadOlderMessages({
           aria-live="polite"
           role="status"
         >
-          {isLoadingOlderTimelineRows ? "Loading older messages…" : " "}
+          {isLoadingOlderTimelineRows ? t("Loading older messages…") : " "}
         </span>
       ) : (
         <Button
@@ -309,9 +312,11 @@ function LoadOlderMessages({
           disabled={isLoadingOlderTimelineRows}
         >
           <Icon name="ChevronUp" aria-hidden="true" />
-          {isLoadingOlderTimelineRows
-            ? "Loading older messages..."
-            : "Load older messages"}
+          {t(
+            isLoadingOlderTimelineRows
+              ? "Loading older messages..."
+              : "Load older messages",
+          )}
         </Button>
       )}
     </div>
@@ -324,6 +329,7 @@ const CATCH_UP_INDICATOR_LABEL = "Loading latest messages…";
 const CATCH_UP_INDICATOR_REVEAL_DELAY_MS = 1_000;
 
 function DelayedCatchUpIndicator() {
+  const t = useTranslate();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(
@@ -339,7 +345,7 @@ function DelayedCatchUpIndicator() {
     <TimelineStatusIndicator
       label={
         <span role="status" className="animate-shine">
-          {CATCH_UP_INDICATOR_LABEL}
+          {t(CATCH_UP_INDICATOR_LABEL)}
         </span>
       }
       className="mt-4 flex min-h-7 items-center"

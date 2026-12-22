@@ -25,11 +25,18 @@ import {
   PROMPT_STACK_INLAY_SEGMENT_CLASS,
 } from "./PromptStackCard";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
+import { useTranslate } from "@/lib/i18n";
 
 const MACHINE_STATUS_TOGGLE_ID = "machine-status-toggle";
 const MACHINE_STATUS_BODY_ID = "machine-status-body";
+const PHASE_LABELS = {
+  suspending: "Machine is pausing…",
+  suspended: "Machine is paused",
+  resuming: "Machine is resuming…",
+} as const;
 
 export function ThreadMachineStatus({ hostId }: { hostId: string }) {
+  const t = useTranslate();
   const hosts = useHosts();
   const { providers } = useSystemMachineProviders();
   const resume = useResumeHost();
@@ -49,7 +56,7 @@ export function ThreadMachineStatus({ hostId }: { hostId: string }) {
         resume.error
           ? getMutationErrorMessage({
               error: resume.error,
-              fallbackMessage: "Could not resume the machine.",
+              fallbackMessage: t("Could not resume the machine."),
             })
           : null
       }
@@ -71,13 +78,8 @@ export function ThreadMachineStatusBanner({
   error: string | null;
   onResume: () => void;
 }) {
-  const phaseWord =
-    phase === "resuming"
-      ? "resuming…"
-      : phase === "suspending"
-        ? "pausing…"
-        : "paused";
-  const status = `Machine is ${phaseWord}`;
+  const t = useTranslate();
+  const status = t(PHASE_LABELS[phase]);
   const detail = error && phase !== "resuming" ? error : null;
   const [isExpanded, setIsExpanded] = useState(false);
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
@@ -87,7 +89,7 @@ export function ThreadMachineStatusBanner({
   const expandable = detail !== null;
   return (
     <PromptStackCard
-      ariaLabel="Machine status"
+      ariaLabel={t("Machine status")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -133,7 +135,7 @@ export function ThreadMachineStatusBanner({
         {phase === "suspended" ? (
           <BannerActionSlot hideInTiny={false}>
             <PromptBannerActionButton onClick={onResume}>
-              {expandable ? "Retry" : "Resume"}
+              {t(expandable ? "Retry" : "Resume")}
             </PromptBannerActionButton>
           </BannerActionSlot>
         ) : null}
@@ -144,7 +146,7 @@ export function ThreadMachineStatusBanner({
           id={MACHINE_STATUS_BODY_ID}
           labelledBy={MACHINE_STATUS_TOGGLE_ID}
           isExpanded={isExpanded}
-          collapseLabel="Collapse machine status"
+          collapseLabel={t("Collapse machine status")}
           collapseRef={collapseRef}
           onCollapse={onCollapseClick}
         >

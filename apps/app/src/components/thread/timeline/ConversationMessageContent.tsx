@@ -80,6 +80,7 @@ import {
   useThreadTimelineNavigation,
 } from "./ThreadTimelineNavigationContext";
 import { markStreamTrace } from "@/lib/stream-trace";
+import { useTranslate } from "@/lib/i18n";
 
 interface ConversationMessageContentBaseProps {
   actionMetadata?: ReactNode;
@@ -350,6 +351,7 @@ function UserConversationMessage({
   threadId,
   turnRequest,
 }: UserConversationMessageProps) {
+  const t = useTranslate();
   const linkRouting = useMessageLinkRouting(threadId);
   const automationDue =
     initiator === "user" ? parseAutomationDueMessage(text) : null;
@@ -358,8 +360,8 @@ function UserConversationMessage({
       ? {
           sourceKind: "agent" as const,
           sourceName: senderIsPluginSideChat
-            ? "side chat"
-            : (senderThreadTitle ?? "Agent"),
+            ? t("side chat")
+            : (senderThreadTitle ?? t("Agent")),
           sourceProjectId: senderThreadProjectId,
           sourceThreadId: senderThreadId,
           sourceIsPluginSideChat: senderIsPluginSideChat,
@@ -375,7 +377,7 @@ function UserConversationMessage({
         : automationDue !== null
           ? {
               sourceKind: "automation" as const,
-              sourceName: "Automation",
+              sourceName: t("Automation"),
               sourceProjectId: null,
               sourceThreadId: null,
               sourceIsPluginSideChat: false,
@@ -443,7 +445,7 @@ function UserConversationMessage({
                 mutePrefixLength={mutePrefixLength || undefined}
               />
             ) : (
-              <p className="text-muted-foreground">Sent attachments</p>
+              <p className="text-muted-foreground">{t("Sent attachments")}</p>
             )}
             <ConversationAttachments
               align="end"

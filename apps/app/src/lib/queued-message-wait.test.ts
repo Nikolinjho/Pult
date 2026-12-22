@@ -32,6 +32,7 @@ function describeWait(
   } = {},
 ): string | null {
   return describeQueuedMessageWait({
+    language: "en",
     failureReason: overrides.failureReason ?? null,
     now: overrides.now ?? NOW,
     payload: { kind: "inline" },
@@ -115,6 +116,7 @@ describe("describeQueuedMessageWait", () => {
   it("leads a retry with why it is being retried, then when and which attempt", () => {
     expect(
       describeQueuedMessageWait({
+        language: "en",
         failureReason: null,
         now: NOW,
         payload: {
@@ -131,6 +133,7 @@ describe("describeQueuedMessageWait", () => {
     ).toBe(`Rate limited · retrying at ${clockAt(NOW + HOUR)} · attempt 2`);
     expect(
       describeQueuedMessageWait({
+        language: "en",
         failureReason: null,
         now: NOW,
         payload: {
@@ -197,6 +200,7 @@ describe("queuedMessageFallbackTitle", () => {
   it("names the failed turn a retry row re-submits", () => {
     expect(
       queuedMessageFallbackTitle({
+        language: "en",
         createdAt: NOW,
         now: NOW,
         payload: {
@@ -217,10 +221,16 @@ describe("queuedMessageFallbackTitle", () => {
       reason: "Pult restarted",
     };
     expect(
-      queuedMessageFallbackTitle({ createdAt: NOW, now: NOW, payload }),
+      queuedMessageFallbackTitle({
+        language: "en",
+        createdAt: NOW,
+        now: NOW,
+        payload,
+      }),
     ).toBe("Resume after Pult restarted");
     expect(
       describeQueuedMessageWait({
+        language: "en",
         failureReason: null,
         now: NOW,
         payload,
@@ -265,18 +275,18 @@ describe("isQueuedMessageSendNowAllowed", () => {
 
 describe("formatQueuedMessageCountdown", () => {
   it("stays silent once the instant is due", () => {
-    expect(formatQueuedMessageCountdown(0)).toBeNull();
-    expect(formatQueuedMessageCountdown(-1)).toBeNull();
+    expect(formatQueuedMessageCountdown(0, "en")).toBeNull();
+    expect(formatQueuedMessageCountdown(-1, "en")).toBeNull();
   });
 
   it("steps up a unit exactly at each boundary", () => {
-    expect(formatQueuedMessageCountdown(1)).toBe("in 1s");
-    expect(formatQueuedMessageCountdown(MINUTE - 1)).toBe("in 60s");
-    expect(formatQueuedMessageCountdown(MINUTE)).toBe("in 1m");
-    expect(formatQueuedMessageCountdown(HOUR - 1)).toBe("in 59m");
-    expect(formatQueuedMessageCountdown(HOUR)).toBe("in 1h");
-    expect(formatQueuedMessageCountdown(24 * HOUR - 1)).toBe("in 23h");
-    expect(formatQueuedMessageCountdown(24 * HOUR)).toBe("in 1d");
+    expect(formatQueuedMessageCountdown(1, "en")).toBe("in 1s");
+    expect(formatQueuedMessageCountdown(MINUTE - 1, "en")).toBe("in 60s");
+    expect(formatQueuedMessageCountdown(MINUTE, "en")).toBe("in 1m");
+    expect(formatQueuedMessageCountdown(HOUR - 1, "en")).toBe("in 59m");
+    expect(formatQueuedMessageCountdown(HOUR, "en")).toBe("in 1h");
+    expect(formatQueuedMessageCountdown(24 * HOUR - 1, "en")).toBe("in 23h");
+    expect(formatQueuedMessageCountdown(24 * HOUR, "en")).toBe("in 1d");
   });
 });
 
@@ -308,5 +318,35 @@ describe("queuedMessageCountdownInstant", () => {
         waitingOn: { kind: "time" },
       }),
     ).toBeNull();
+  });
+});
+
+describe("строки ожидания на русском", () => {
+  const wait = (
+    waitingOn: Parameters<typeof describeQueuedMessageWait>[0]["waitingOn"],
+    sendAt: number | null = null,
+  ) =>
+    describeQueuedMessageWait({
+      failureReason: null,
+      language: "ru",
+      now: NOW,
+      payload: { kind: "inline" },
+      pluginDisplayName: "Orbit",
+      sendAt,
+      threadStatus: "active",
+      waitingOn,
+    });
+
+  it("переводит время отправки и ожидание", () => {
+    expect(wait({ kind: "time" }, NOW + HOUR)).toMatch(
+      /^Запланировано на .*\d{2}:\d{2}$/u,
+    );
+    expect(wait({ kind: "provisioning" })).toBe("Ждёт workspace");
+    expect(wait({ kind: "interaction" })).toBe("Ждёт твоего ответа");
+  });
+
+  it("переводит обратный отсчёт", () => {
+    expect(formatQueuedMessageCountdown(5_000, "ru")).toBe("через 5\u00a0с");
+    expect(formatQueuedMessageCountdown(2 * HOUR, "ru")).toBe("через 2\u00a0ч");
   });
 });

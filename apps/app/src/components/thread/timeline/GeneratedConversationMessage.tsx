@@ -10,6 +10,7 @@ import {
 import { generatePath } from "react-router-dom";
 import type { TimelineUserConversationRow } from "@pult/server-contract";
 import type {
+  InterfaceLanguage,
   PromptTextMention,
   SystemMessageKind,
   SystemMessageSubject,
@@ -35,8 +36,7 @@ import { ExpandableTimelineRow } from "./ExpandableTimelineRow.js";
 import { NESTED_TIMELINE_GROUP_LINE_CLASS_NAME } from "./timeline-nested-group-line.js";
 import type { TimelineTitleActionResolver } from "./TimelineTitleView.js";
 import type {} from "./types.js";
-import { turnRequestLabel } from "@pult/client-core";
-import { TurnRequestLabel } from "./TurnRequestLabel.js";
+import { TurnRequestLabel, useTurnRequestLabel } from "./TurnRequestLabel.js";
 import { formatShortMessageTime, MessageTime } from "./message-time.js";
 import { useIsOverflowing } from "./conversation-message-overflow.js";
 import { PromptMentionPill } from "./ConversationMessageMentions.js";
@@ -49,6 +49,15 @@ import {
 } from "@pult/client-core";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 import { sliceUtf16Head } from "@pult/text-utils";
+import {
+  english,
+  pluralLabel,
+  type Translate,
+  translateRussian,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
+import { segmentsTimelineTitle } from "./timeline-title-language.js";
 
 interface AutomationLink {
   automationId: string;
@@ -107,6 +116,7 @@ interface TimelineTitleSegmentArgs {
 }
 
 interface GeneratedConversationTitleArgs {
+  language: InterfaceLanguage;
   sourceKind: GeneratedConversationSourceKind;
   sourceName: string;
   sourceThreadId: string | null;
@@ -203,74 +213,107 @@ function subjectSegment(
   });
 }
 
-const SYSTEM_MESSAGE_FALLBACK_SEGMENTS: TimelineTitleSegment[] = [
-  timelineTitleSegment({
-    em: false,
-    link: null,
-    shimmer: false,
-    text: "System Message",
-    truncate: true,
-  }),
-];
+type TitleSlots = Readonly<Record<string, TimelineTitleSegment>>;
 
-function threadSubjectTitleSegments(
-  subject: SystemMessageSubject | null,
-  verb: string,
+function titleSegments(
+  template: string,
+  slots: TitleSlots = {},
 ): TimelineTitleSegment[] {
-  if (subject === null || subject.kind !== "thread") {
-    return SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
-  }
+  return template
+    .split(/(\{\w+\})/u)
+    .map((part) => slots[part.slice(1, -1)] ?? verbSegment(part.trim()))
+    .filter((segment) => segment.text.length > 0);
+}
+
+function systemMessageFallbackSegments(t: Translate): TimelineTitleSegment[] {
   return [
-    subjectSegment(subject.threadName, subject.threadId),
-    verbSegment(verb),
+    timelineTitleSegment({
+      em: false,
+      link: null,
+      shimmer: false,
+      text: t("System Message"),
+      truncate: true,
+    }),
   ];
 }
+
+const THREAD_SUBJECT_TEMPLATES = {
+  "ownership-assigned": "{thread} assigned to you",
+  "ownership-removed": "{thread} unassigned",
+  "child-needs-attention": "{thread} needs attention",
+  "child-completed": "{thread} finished",
+  "child-failed": "{thread} failed",
+  "child-interrupted": "{thread} was interrupted",
+} as const satisfies Partial<Record<SystemMessageKind, string>>;
 
 export function systemMessageTitleSegments(
   systemMessageKind: SystemMessageKind,
   subject: SystemMessageSubject | null,
+  language: InterfaceLanguage,
 ): TimelineTitleSegment[] {
+  const t = language === "ru" ? translateRussian : english;
   switch (systemMessageKind) {
     case "ownership-assigned":
-      return threadSubjectTitleSegments(subject, "assigned to you");
     case "ownership-removed":
-      return threadSubjectTitleSegments(subject, "unassigned");
-    case "ownership-batch":
-      return subject !== null && subject.kind === "thread-batch"
-        ? [verbSegment(`Ownership changed for ${subject.count} threads`)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
     case "child-needs-attention":
-      return threadSubjectTitleSegments(subject, "needs attention");
     case "child-completed":
-      return threadSubjectTitleSegments(subject, "finished");
     case "child-failed":
-      return threadSubjectTitleSegments(subject, "failed");
     case "child-interrupted":
-      return threadSubjectTitleSegments(subject, "was interrupted");
+      return subject?.kind === "thread"
+        ? titleSegments(t(THREAD_SUBJECT_TEMPLATES[systemMessageKind]), {
+            thread: subjectSegment(subject.threadName, subject.threadId),
+          })
+        : systemMessageFallbackSegments(t);
+    case "ownership-batch":
+      return subject?.kind === "thread-batch"
+        ? titleSegments(
+            pluralLabel(language, subject.count, {
+              en: [
+                "Ownership changed for {count} threads",
+                "Ownership changed for {count} threads",
+              ],
+              ru: [
+                "Родитель изменён у {count} треда",
+                "Родитель изменён у {count} тредов",
+                "Родитель изменён у {count} тредов",
+              ],
+            }),
+          )
+        : systemMessageFallbackSegments(t);
     case "child-outcome-batch":
-      return subject !== null && subject.kind === "thread-batch"
-        ? [verbSegment(`${subject.count} threads updated`)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+      return subject?.kind === "thread-batch"
+        ? titleSegments(
+            pluralLabel(language, subject.count, {
+              en: ["{count} threads updated", "{count} threads updated"],
+              ru: [
+                "Обновлён {count} тред",
+                "Обновлено {count} треда",
+                "Обновлено {count} тредов",
+              ],
+            }),
+          )
+        : systemMessageFallbackSegments(t);
     case "tool-result-delivered":
-      return subject !== null && subject.kind === "tool-call"
-        ? [
-            verbSegment("Delivered"),
-            subjectSegment(subject.toolName, null),
-            verbSegment("result"),
-          ]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+      return subject?.kind === "tool-call"
+        ? titleSegments(t("Delivered {tool} result"), {
+            tool: subjectSegment(subject.toolName, null),
+          })
+        : systemMessageFallbackSegments(t);
     case "environment-directory-updated":
-      return subject !== null && subject.kind === "directory"
-        ? [verbSegment("Continued in"), subjectSegment(subject.path, null)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+      return subject?.kind === "directory"
+        ? titleSegments(t("Continued in {path}"), {
+            path: subjectSegment(subject.path, null),
+          })
+        : systemMessageFallbackSegments(t);
     case "project-context-updated":
-      return [verbSegment("Project context updated")];
+      return titleSegments(t("Project context updated"));
     case "unlabeled":
-      return SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+      return systemMessageFallbackSegments(t);
   }
 }
 
 export function generatedConversationTitle({
+  language,
   sourceKind,
   sourceName,
   sourceThreadId,
@@ -278,8 +321,7 @@ export function generatedConversationTitle({
   systemMessageKind,
   systemMessageSubject,
 }: GeneratedConversationTitleArgs): TimelineTitle {
-  const agentLeadIn =
-    sourceKind === "agent-recipient" ? "Sent to" : "Message from";
+  const t = language === "ru" ? translateRussian : english;
   const sideChatAction =
     sourceIsPluginSideChat && sourceThreadId !== null
       ? ({ kind: "open-plugin-side-chat", threadId: sourceThreadId } as const)
@@ -291,13 +333,9 @@ export function generatedConversationTitle({
   const segments: TimelineTitleSegment[] =
     sourceKind === "agent" || sourceKind === "agent-recipient"
       ? [
-          timelineTitleSegment({
-            em: false,
-            link: null,
-            shimmer: false,
-            text: agentLeadIn,
-            truncate: false,
-          }),
+          verbSegment(
+            t(sourceKind === "agent-recipient" ? "Sent to" : "Message from"),
+          ),
           timelineTitleSegment({
             em: true,
             link: sourceLink,
@@ -307,18 +345,14 @@ export function generatedConversationTitle({
           }),
         ]
       : sourceKind === "automation"
-        ? [verbSegment("Automation")]
-        : systemMessageTitleSegments(systemMessageKind, systemMessageSubject);
+        ? [verbSegment(t("Automation"))]
+        : systemMessageTitleSegments(
+            systemMessageKind,
+            systemMessageSubject,
+            language,
+          );
 
-  return {
-    action: sideChatAction,
-    decorations: [],
-    plain: segments
-      .map((segment) => segment.plainText ?? segment.text)
-      .join(" "),
-    segments,
-    tone: "default",
-  };
+  return segmentsTimelineTitle(segments, sideChatAction);
 }
 
 function generatedConversationEmptyText(
@@ -401,7 +435,8 @@ function GeneratedAgentSourceTitle({
   const sourceDisplayName = useThreadTitleDisplayText(sourceName);
   const sourceTitleAction =
     title.action && onTitleAction ? onTitleAction(title.action) : null;
-  const leadIn = title.segments[0]?.text ?? "Message from";
+  const t = useTranslate();
+  const leadIn = title.segments[0]?.text ?? t("Message from");
 
   return (
     <span
@@ -453,11 +488,13 @@ function GeneratedAutomationTitle({
   requestLabel,
   timestamp,
 }: GeneratedAutomationTitleProps) {
+  const language = useLanguage();
+  const t = useTranslate();
   const [now] = useState(() => new Date());
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap text-sm leading-5">
       {automationLink === null ? (
-        <span className="shrink-0">Automation</span>
+        <span className="shrink-0">{t("Automation")}</span>
       ) : (
         <RouteAnchor
           href={generatePath(AUTOMATION_DETAIL_ROUTE_PATH, {
@@ -468,7 +505,7 @@ function GeneratedAutomationTitle({
           onClick={stopRowToggle}
           onKeyDown={stopRowToggleKey}
         >
-          Automation
+          {t("Automation")}
         </RouteAnchor>
       )}
       <span aria-hidden="true" className="shrink-0 text-subtle-foreground">
@@ -476,7 +513,7 @@ function GeneratedAutomationTitle({
       </span>
       <MessageTime
         timestamp={timestamp}
-        label={formatShortMessageTime(timestamp, now)}
+        label={formatShortMessageTime(timestamp, now, language)}
         className="shrink-0 text-subtle-foreground"
       />
       {requestLabel === null ? null : (
@@ -541,7 +578,9 @@ export const GeneratedConversationMessage = memo(
         }),
       [mentions, messageText.length, trimStartLength],
     );
-    const requestLabel = turnRequestLabel(turnRequest);
+    const language = useLanguage();
+    const t = useTranslate();
+    const requestLabel = useTurnRequestLabel(turnRequest);
     const titleRequestLabel =
       sourceKind === "automation" && turnRequest.status !== "accepted"
         ? requestLabel
@@ -551,6 +590,7 @@ export const GeneratedConversationMessage = memo(
     const title = useMemo(
       () =>
         generatedConversationTitle({
+          language,
           sourceKind,
           sourceName,
           sourceThreadId,
@@ -559,6 +599,7 @@ export const GeneratedConversationMessage = memo(
           systemMessageSubject,
         }),
       [
+        language,
         sourceKind,
         sourceName,
         sourceThreadId,
@@ -693,7 +734,7 @@ export const GeneratedConversationMessage = memo(
               />
             ) : (
               <p className="text-muted-foreground">
-                {generatedConversationEmptyText(sourceKind)}
+                {t(generatedConversationEmptyText(sourceKind))}
               </p>
             )}
             <ConversationAttachments
@@ -722,6 +763,7 @@ export const GeneratedConversationMessage = memo(
         resolveMentionLink,
         sourceKind,
         suppressGeneratedAgentImages,
+        t,
         bodyRequestLabel,
         turnRequest,
       ],

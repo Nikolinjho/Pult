@@ -142,6 +142,63 @@ describe("WorkflowWorkRowBody", () => {
     expect(screen.getByText("Adversarial review")).toBeTruthy();
   });
 
+  it.each([
+    {
+      name: "показывает ошибку один раз, если она совпадает с ошибкой агента",
+      error: "Source index unavailable",
+      total: 1,
+    },
+    {
+      name: "сохраняет обе ошибки, если они различаются",
+      error: "Workflow stopped after two attempts",
+      total: 2,
+    },
+  ])("$name", ({ error, total }) => {
+    render(
+      <WorkflowWorkRowBody
+        row={workflowRow({
+          status: "error",
+          error,
+          workflow: {
+            ...progress,
+            agents: [
+              progress.agents[0]!,
+              {
+                ...progress.agents[1]!,
+                state: "failed",
+                error: "Source index unavailable",
+              },
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(/Source index unavailable|Workflow stopped/),
+    ).toHaveLength(total);
+    expect(screen.getByText(/— Source index unavailable/)).toBeTruthy();
+  });
+
+  it("показывает ошибку workflow, если агент с тем же текстом не завершился ошибкой", () => {
+    render(
+      <WorkflowWorkRowBody
+        row={workflowRow({
+          status: "error",
+          error: "Source index unavailable",
+          workflow: {
+            ...progress,
+            agents: [
+              { ...progress.agents[1]!, error: "Source index unavailable" },
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Source index unavailable")).toBeTruthy();
+  });
+
   it("still derives stopped agents when a workflow settles mid-flight", () => {
     render(
       <WorkflowWorkRowBody

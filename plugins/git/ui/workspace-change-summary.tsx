@@ -65,9 +65,12 @@ function formatWorkspaceChangedFilesLabel(
 
 export function formatOmittedChangedFilesLabel(
   stats: Pick<WorkspaceChangeStatsLike, "fileCount" | "files">,
+  ru = false,
 ): string | null {
   const omittedCount = stats.fileCount - stats.files.length;
   if (omittedCount <= 0) return null;
+  if (ru)
+    return `Не показано: ${formatWorkspaceChangedFilesLabel(omittedCount, true)}`;
   return `${omittedCount.toLocaleString()} more ${omittedCount === 1 ? "file" : "files"} not shown`;
 }
 

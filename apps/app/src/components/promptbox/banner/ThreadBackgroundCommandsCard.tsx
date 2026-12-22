@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { isBackgroundAgentTaskType } from "@pult/domain";
+import {
+  isBackgroundAgentTaskType,
+  type InterfaceLanguage,
+} from "@pult/domain";
 import type { TimelineWorkflowWorkRow } from "@pult/server-contract";
 import {
   PROMPT_STACK_CARD_HEADER_BUTTON_CLASS,
@@ -24,6 +27,13 @@ import {
   useDisclosureFocusHandoff,
   AnimatedDisclosureBody,
 } from "@pult/shared-ui/prompt-stack-disclosure";
+import {
+  fillTemplate,
+  pluralLabel,
+  type Translate,
+  useLanguage,
+  useTranslate,
+} from "@/lib/i18n";
 
 const BODY_ID = "thread-background-commands-card-body";
 const TOGGLE_ID = "thread-background-commands-card-toggle";
@@ -85,28 +95,61 @@ function backgroundActivityModel(row: TimelineWorkflowWorkRow): string | null {
 
 function backgroundActivityAriaLabel(
   row: TimelineWorkflowWorkRow,
+  t: Translate,
   label = backgroundActivityDisplay(row).label,
 ): string {
   const model = backgroundActivityModel(row);
+  const activity = `${t(label)}: ${row.description}`;
   return model
-    ? `${label}: ${row.description} · Model ${model}`
-    : `${label}: ${row.description}`;
+    ? `${activity} · ${fillTemplate(t("Model {model}"), { model })}`
+    : activity;
 }
 
 function compactBackgroundActivityLabel(
   rows: readonly TimelineWorkflowWorkRow[],
+  language: InterfaceLanguage,
 ): string {
   const agentCount = rows.filter((row) =>
     isBackgroundAgentTaskType(row.taskType),
   ).length;
   const commandCount = rows.length - agentCount;
   if (commandCount === 0) {
-    return `Running ${agentCount} background agent${agentCount === 1 ? "" : "s"}`;
+    return pluralLabel(language, agentCount, {
+      en: [
+        "Running {count} background agent",
+        "Running {count} background agents",
+      ],
+      ru: [
+        "Работает {count} фоновый агент",
+        "Работают {count} фоновых агента",
+        "Работает {count} фоновых агентов",
+      ],
+    });
   }
   if (agentCount === 0) {
-    return `Running ${commandCount} background command${commandCount === 1 ? "" : "s"}`;
+    return pluralLabel(language, commandCount, {
+      en: [
+        "Running {count} background command",
+        "Running {count} background commands",
+      ],
+      ru: [
+        "Работает {count} фоновая команда",
+        "Работают {count} фоновые команды",
+        "Работает {count} фоновых команд",
+      ],
+    });
   }
-  return `Running ${rows.length} background activities`;
+  return pluralLabel(language, rows.length, {
+    en: [
+      "Running {count} background activities",
+      "Running {count} background activities",
+    ],
+    ru: [
+      "Работает {count} фоновый процесс",
+      "Работают {count} фоновых процесса",
+      "Работает {count} фоновых процессов",
+    ],
+  });
 }
 
 function BackgroundActivitySummary({
@@ -116,6 +159,7 @@ function BackgroundActivitySummary({
   row: TimelineWorkflowWorkRow;
   showDuration: boolean;
 }) {
+  const t = useTranslate();
   const display = backgroundActivityDisplay(row);
   const model = backgroundActivityModel(row);
   return (
@@ -126,7 +170,7 @@ function BackgroundActivitySummary({
           activityMetaClass("active"),
         )}
       >
-        {display.runningPrefix}
+        {t(display.runningPrefix)}
       </span>
       <span
         className={cn("min-w-0 truncate", activityTextClass("active"))}
@@ -140,7 +184,7 @@ function BackgroundActivitySummary({
             "shrink-0 whitespace-nowrap font-mono text-2xs",
             activityMetaClass("active"),
           )}
-          title={`Model: ${model}`}
+          title={`${t("Model")}: ${model}`}
         >
           {model}
         </span>
@@ -171,6 +215,8 @@ export function ThreadBackgroundCommandsCard({
   isExpanded,
   onToggle,
 }: ThreadBackgroundCommandsCardProps) {
+  const language = useLanguage();
+  const t = useTranslate();
   const isCompactViewport = useIsCompactViewport();
   const cardRef = useRef<HTMLElement>(null);
   const [isCompactCard, setIsCompactCard] = useState<boolean | null>(null);
@@ -198,14 +244,14 @@ export function ThreadBackgroundCommandsCard({
   const useCompactSummary = isCompactCard ?? isCompactViewport;
   const canExpand = hasMore || useCompactSummary;
   const expandedRows = useCompactSummary ? commands : others;
-  const compactLabel = compactBackgroundActivityLabel(commands);
+  const compactLabel = compactBackgroundActivityLabel(commands, language);
   const primaryDisplay = backgroundActivityDisplay(primary);
   const groupLabel = backgroundActivityGroupLabel(commands);
 
   return (
     <PromptStackCard
       rootRef={cardRef}
-      ariaLabel={groupLabel}
+      ariaLabel={t(groupLabel)}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -219,7 +265,7 @@ export function ThreadBackgroundCommandsCard({
             aria-label={
               useCompactSummary
                 ? compactLabel
-                : backgroundActivityAriaLabel(primary, groupLabel)
+                : backgroundActivityAriaLabel(primary, t, groupLabel)
             }
             ref={triggerRef}
             onClick={onTriggerClick}
@@ -256,7 +302,7 @@ export function ThreadBackgroundCommandsCard({
               "active",
               "flex min-h-8 w-full min-w-0 cursor-default items-center gap-1.5 rounded-none px-3 py-1.5 text-xs text-foreground",
             )}
-            aria-label={backgroundActivityAriaLabel(primary)}
+            aria-label={backgroundActivityAriaLabel(primary, t)}
           >
             <Icon
               name={primaryDisplay.icon}
@@ -273,7 +319,7 @@ export function ThreadBackgroundCommandsCard({
           labelledBy={TOGGLE_ID}
           isExpanded={isExpanded}
           collapsedBorder="none"
-          collapseLabel={`Collapse ${groupLabel.toLowerCase()}`}
+          collapseLabel={t(`Collapse ${groupLabel.toLowerCase()}`)}
           collapseRef={collapseRef}
           onCollapse={onCollapseClick}
         >
@@ -308,7 +354,7 @@ export function ThreadBackgroundCommandsCard({
                   {model ? (
                     <span
                       className="shrink-0 whitespace-nowrap font-mono text-2xs text-subtle-foreground"
-                      title={`Model: ${model}`}
+                      title={`${t("Model")}: ${model}`}
                     >
                       {model}
                     </span>

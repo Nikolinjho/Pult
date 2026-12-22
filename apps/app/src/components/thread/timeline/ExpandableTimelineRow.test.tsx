@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ExpandableTimelineRow } from "./ExpandableTimelineRow";
 
 const title = {
+  phrase: { kind: "segments", segments: [] } as const,
   segments: [],
   decorations: [],
   tone: "default" as const,

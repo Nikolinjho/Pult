@@ -6,6 +6,7 @@ import {
   useIsOverflowing,
 } from "./conversation-message-overflow.js";
 import { TimelineDetailScroll } from "./TimelineDetailScroll.js";
+import { useTranslate } from "@/lib/i18n";
 
 interface ToolCallDetailBlockProps {
   toolName: string;
@@ -29,6 +30,7 @@ interface CollapsibleHeaderProps {
 }
 
 function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
+  const t = useTranslate();
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const overflows = useIsOverflowing({
@@ -59,7 +61,7 @@ function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
           <ConversationMessageInlineOverflowToggle
             buttonBackgroundClassName="bg-card"
             fadeFromClassName="from-card"
-            label="Show more"
+            label={t("Show more")}
             onToggle={() => setExpanded(true)}
           />
         ) : null}
@@ -72,7 +74,7 @@ function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
             className="text-muted-foreground hover:text-foreground"
             aria-expanded={true}
           >
-            Show less
+            {t("Show less")}
           </button>
         </div>
       ) : null}

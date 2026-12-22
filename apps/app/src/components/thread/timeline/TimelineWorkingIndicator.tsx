@@ -2,6 +2,8 @@ import { cn } from "@pult/shared-ui/lib/utils";
 import { ExpandableTimelineRow } from "./ExpandableTimelineRow.js";
 import { TimelineReasoningDetail } from "./TimelineReasoningDetail.js";
 import { TimelineStatusIndicator } from "./TimelineStatusIndicator.js";
+import { useTranslate } from "@/lib/i18n";
+import { segmentsTimelineTitle } from "./timeline-title-language.js";
 
 const INDICATOR_HEADER_CLASS_NAME = "min-h-7 items-center";
 
@@ -18,7 +20,8 @@ export function TimelineWorkingIndicator({
   details,
   reasoningId,
 }: TimelineWorkingIndicatorProps) {
-  const resolvedLabel = label ?? (isThinking ? "Thinking…" : "Working...");
+  const t = useTranslate();
+  const resolvedLabel = label ?? t(isThinking ? "Thinking…" : "Working...");
   const hasDetails = (details?.trim().length ?? 0) > 0;
 
   if (isThinking || hasDetails) {
@@ -28,15 +31,9 @@ export function TimelineWorkingIndicator({
           reasoningExpansionKey={reasoningId}
           expandable={hasDetails}
           headerClassName={INDICATOR_HEADER_CLASS_NAME}
-          title={{
-            segments: [
-              { text: resolvedLabel, em: false, shimmer: true, truncate: true },
-            ],
-            decorations: [],
-            tone: "default",
-            action: null,
-            plain: resolvedLabel,
-          }}
+          title={segmentsTimelineTitle([
+            { text: resolvedLabel, em: false, shimmer: true, truncate: true },
+          ])}
           renderBody={() => <TimelineReasoningDetail text={details ?? ""} />}
         />
       </div>
