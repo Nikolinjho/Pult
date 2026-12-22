@@ -178,6 +178,65 @@ describe("getMutationErrorMessage", () => {
   });
 });
 
+describe("сетевая ошибка на русском", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("переводится для каждой операции, а ответ сервера не меняется", () => {
+    vi.stubGlobal("document", { documentElement: { lang: "ru" } });
+    expect(
+      getMutationErrorMessage({
+        error: new TypeError("Failed to fetch"),
+        fallbackMessage: "Request failed.",
+      }),
+    ).toBe("Сервер недоступен. Проверь, что он работает, и попробуй снова.");
+    expect(
+      getMutationErrorMessage({
+        error: new HttpError({ message: "Commit failed", status: 409 }),
+        fallbackMessage: "Request failed.",
+      }),
+    ).toBe("Commit failed");
+  });
+});
+
+describe("безликие ответы HTTP", () => {
+  const failure = (message: string, body?: unknown) =>
+    new HttpError({ body, message, status: 500 });
+
+  it.each([
+    failure("Internal server error", {
+      code: "internal_error",
+      message: "Internal server error",
+    }),
+    failure("Service Unavailable"),
+    failure("Request failed with status 504"),
+    failure('{"ok":false}', { ok: false }),
+  ])("по запросу операции уступают запасному тексту: $message", (error) => {
+    const options = { error, fallbackMessage: "Try again." };
+    expect(
+      getMutationErrorMessage({
+        ...options,
+        prefersFallbackToGenericHttpFailure: true,
+      }),
+    ).toBe("Try again.");
+    expect(getMutationErrorMessage(options)).toBe(
+      error.message.replace("HTTP 500: ", ""),
+    );
+  });
+
+  it("не скрывают точное сообщение с кодом 500", () => {
+    expect(
+      getMutationErrorMessage({
+        error: failure("Thread changed twice", {
+          code: "internal_error",
+          message: "Thread changed twice",
+        }),
+        fallbackMessage: "Try again.",
+        prefersFallbackToGenericHttpFailure: true,
+      }),
+    ).toBe("Thread changed twice");
+  });
+});
+
 describe("shouldShowMutationErrorToast", () => {
   it("suppresses abort-like errors", () => {
     expect(

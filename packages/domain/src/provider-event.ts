@@ -15,6 +15,7 @@ import {
   turnRequestRejectedEventDataSchema,
 } from "./thread-events.js";
 import { jsonValueSchema } from "./json-value.js";
+import { threadEventFileChangeSchema } from "./thread-event-file-change.js";
 import {
   threadEventScopeSchema,
   validateThreadEventScope,
@@ -117,16 +118,6 @@ export const providerRateLimitStateSchema = z.object({
 export type ProviderRateLimitState = z.infer<
   typeof providerRateLimitStateSchema
 >;
-
-const threadEventFileChangeKindSchema = z.enum(["add", "delete", "update"]);
-
-const threadEventFileChangeSchema = z.object({
-  path: z.string(),
-  kind: threadEventFileChangeKindSchema,
-  movePath: z.string().optional(),
-  diff: z.string().optional(),
-});
-export type ThreadEventFileChange = z.infer<typeof threadEventFileChangeSchema>;
 
 const threadEventPlanStepStatusSchema = z.enum([
   "pending",

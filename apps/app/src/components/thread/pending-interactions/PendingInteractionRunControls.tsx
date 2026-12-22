@@ -15,8 +15,8 @@ export function PendingInteractionRunControls({
 }: PendingInteractionRunControlsProps) {
   const t = useTranslate();
   return (
-    <div className="flex min-w-0 items-center justify-between gap-2 pl-3">
-      <span className="min-w-0 truncate text-xs text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 pl-3">
+      <span className="max-w-full text-xs text-muted-foreground">
         {interactionCount > 1
           ? t("Requests waiting: {count}").replace(
               "{count}",
@@ -28,7 +28,7 @@ export function PendingInteractionRunControls({
         type="button"
         size="sm"
         variant="outline"
-        className="shrink-0"
+        className="ml-auto max-w-full shrink-0"
         disabled={isStopping}
         onClick={onStop}
       >

@@ -9,8 +9,10 @@ import type {
   PendingInteraction,
   PendingInteractionResolution,
   PendingInteractionRequestedPermissionProfile,
+  ThreadEventFileChange,
 } from "@pult/domain";
 import {
+  isApprovalPendingInteraction,
   isApprovalPendingInteractionPayload,
   isUserQuestionPendingInteractionPayload,
 } from "@pult/domain";
@@ -73,29 +75,10 @@ function summarizeRequestedMacOsPermissions(
 export function summarizePendingInteractionRequestedPermissions(
   permissions: PendingInteractionPermissionSummaryProfile,
 ): string[] {
-  const summaries: string[] = [];
-  if (permissions.network?.enabled === true) {
-    summaries.push("Network access");
-  }
-  if (permissions.fileSystem) {
-    if (permissions.fileSystem.read.length > 0) {
-      summaries.push(
-        permissions.fileSystem.read.length === 1
-          ? "Read 1 path"
-          : `Read ${permissions.fileSystem.read.length} paths`,
-      );
-    }
-    if (permissions.fileSystem.write.length > 0) {
-      summaries.push(
-        permissions.fileSystem.write.length === 1
-          ? "Write 1 path"
-          : `Write ${permissions.fileSystem.write.length} paths`,
-      );
-    }
-  }
-
   return [
-    ...summaries,
+    ...(permissions.fileSystem?.write ?? []).map((path) => `Write ${path}`),
+    ...(permissions.fileSystem?.read ?? []).map((path) => `Read ${path}`),
+    ...(permissions.network?.enabled === true ? ["Network access"] : []),
     ...summarizeRequestedMacOsPermissions(
       "macos" in permissions ? permissions.macos : null,
     ),
@@ -125,16 +108,30 @@ function summarizeCommandActions(
   });
 }
 
-function formatPermissionSummaryLine(
-  label: string,
+function formatSessionGrantLines(
   permissions: PendingInteractionGrantablePermissionProfile | null,
-): string | null {
-  if (permissions === null) {
-    return null;
+): string[] {
+  return permissions === null
+    ? []
+    : summarizePendingInteractionRequestedPermissions(permissions).map(
+        (summary) => `Session grant: ${summary}`,
+      );
+}
+
+function formatFileChangeLine(change: ThreadEventFileChange): string {
+  if (change.movePath !== undefined) {
+    return `Move ${change.path} -> ${change.movePath}`;
   }
-  const summaries =
-    summarizePendingInteractionRequestedPermissions(permissions);
-  return summaries.length > 0 ? `${label}: ${summaries.join(", ")}` : null;
+  switch (change.kind) {
+    case "add":
+      return `Write ${change.path}`;
+    case "delete":
+      return `Delete ${change.path}`;
+    case "update":
+      return `Edit ${change.path}`;
+    default:
+      return assertNever(change.kind);
+  }
 }
 
 export function formatPendingInteractionSubjectDetailLines(
@@ -151,30 +148,28 @@ export function formatPendingInteractionSubjectDetailLines(
       const actionLines = summarizeCommandActions(
         interaction.payload.subject.actions,
       ).map((action) => `Action: ${action}`);
-      const sessionGrant = formatPermissionSummaryLine(
-        "Session grant",
-        interaction.payload.subject.sessionGrant,
-      );
       return [
         `Command: ${interaction.payload.subject.command}`,
         ...(interaction.payload.subject.cwd
           ? [`Cwd: ${interaction.payload.subject.cwd}`]
           : []),
         ...actionLines,
-        ...(sessionGrant ? [sessionGrant] : []),
+        ...formatSessionGrantLines(interaction.payload.subject.sessionGrant),
       ];
     }
     case "file_change": {
-      const sessionGrant = formatPermissionSummaryLine(
-        "Session grant",
-        interaction.payload.subject.sessionGrant,
-      );
+      const fileLines = (
+        isApprovalPendingInteraction(interaction)
+          ? (interaction.fileChanges ?? [])
+          : []
+      ).map(formatFileChangeLine);
+      const { writeScope, sessionGrant } = interaction.payload.subject;
       return [
-        `Item: ${interaction.payload.subject.itemId}`,
-        ...(interaction.payload.subject.writeScope
-          ? [`Write root: ${interaction.payload.subject.writeScope}`]
+        ...fileLines,
+        ...(fileLines.length === 0 && writeScope !== null
+          ? [`Write root: ${writeScope}`]
           : []),
-        ...(sessionGrant ? [sessionGrant] : []),
+        ...formatSessionGrantLines(sessionGrant),
       ];
     }
     case "permission_grant": {

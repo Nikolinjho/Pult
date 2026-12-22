@@ -38,6 +38,7 @@ export * from "./timeline/optimistic-timeline-row.js";
 export * from "./timeline/timeline-merge.js";
 export * from "./timeline/deferred-content.js";
 
+export * from "./diff/file-change-diff.js";
 export * from "./diff/renderable-patch.js";
 
 export * from "./terminal/terminal-websocket-transport.js";

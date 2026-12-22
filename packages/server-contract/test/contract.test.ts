@@ -46,7 +46,7 @@ interface OptionalServerFieldGroup {
   reason: string;
 }
 
-const OPTIONAL_SERVER_FIELD_GROUP_LIMIT = 46;
+const OPTIONAL_SERVER_FIELD_GROUP_LIMIT = 47;
 
 const OPTIONAL_SERVER_FIELD_GROUPS: readonly OptionalServerFieldGroup[] = [
   {
@@ -293,6 +293,15 @@ const OPTIONAL_SERVER_FIELD_GROUPS: readonly OptionalServerFieldGroup[] = [
     reason:
       "A provider interaction carries an explicit origin only since Pult began recording which provider raised it; absence means an older row whose provider is still readable from the providerId, providerThreadId, and providerRequestId beside it.",
     fields: ["threadPendingInteractionsResponseSchema.origin"],
+  },
+  {
+    reason:
+      "A pending interaction carries fileChanges only when it asks to change files and the provider reported those files before the request. Within one, an absent movePath means the file keeps its path, and an absent diff means the provider named the file without its content.",
+    fields: [
+      "threadPendingInteractionsResponseSchema.fileChanges",
+      "threadPendingInteractionsResponseSchema.fileChanges.diff",
+      "threadPendingInteractionsResponseSchema.fileChanges.movePath",
+    ],
   },
   {
     reason:

@@ -1,4 +1,9 @@
-import { createQueuedThreadMessage, listQueuedThreadMessages } from "@pult/db";
+import {
+  createQueuedThreadMessage,
+  getLatestThreadSequence,
+  listStoredItemLifecycleRowsByItems,
+  listQueuedThreadMessages,
+} from "@pult/db";
 import {
   turnScope,
   USER_QUESTION_MAX_FREE_TEXT_LENGTH,
@@ -29,6 +34,7 @@ import {
 } from "../helpers/pending-interactions.js";
 import {
   seedEnvironment,
+  seedEvent,
   seedHostSession,
   seedThreadFixture,
   seedProjectWithSource,
@@ -407,6 +413,94 @@ describe("public thread interaction routes", () => {
       );
       expect(postResolveListResponse.status).toBe(200);
       await expect(readJson(postResolveListResponse)).resolves.toEqual([]);
+    });
+  });
+
+  it("отдаёт файлы и diff вместе с запросом на изменение файлов", async () => {
+    await withTestHarness(async (harness) => {
+      const { environment, thread } = seedThreadFixture(harness, {
+        session: { id: "host-public-thread-file-changes" },
+      });
+      const providerThreadId = "provider-thread-files";
+      const turnId = "turn-files";
+      const itemId = "item-files";
+      const fileChanges = [
+        {
+          path: "garden/plan.md",
+          kind: "update",
+          diff: "@@ -1 +1 @@\n-peas\n+beans\n",
+        },
+        { path: "garden/new.md", kind: "add", diff: "mint\n" },
+      ];
+      seedTurnStarted(harness.deps, {
+        threadId: thread.id,
+        turnId,
+        providerThreadId,
+      });
+      seedEvent(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        providerThreadId,
+        sequence:
+          getLatestThreadSequence(harness.deps.db, { threadId: thread.id }) + 1,
+        type: "item/started",
+        scope: turnScope(turnId),
+        data: {
+          item: {
+            type: "fileChange",
+            id: itemId,
+            changes: fileChanges,
+            status: "pending",
+            approvalStatus: null,
+          },
+        },
+      });
+      const register = (providerRequestId: string, requestItemId: string) => {
+        const result = registerPendingInteraction(
+          harness.deps,
+          harness.deps.pendingInteractions,
+          {
+            threadId: thread.id,
+            turnId,
+            providerId: "codex",
+            providerThreadId,
+            providerRequestId,
+            payload: createFileChangeApprovalPayload({ itemId: requestItemId }),
+          },
+        );
+        if (result.outcome === "rejected") {
+          throw new Error(result.reason);
+        }
+        return result.interaction.id;
+      };
+      const known = register("request-files", itemId);
+      const unknown = register("request-unknown", "item-unknown");
+      const path = `/api/v1/threads/${thread.id}/interactions`;
+
+      await expect(
+        readJson(await harness.app.request(`${path}/${known}`)),
+      ).resolves.toMatchObject({ id: known, fileChanges });
+      const list = await readJson(await harness.app.request(path));
+      expect(list).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: known, fileChanges }),
+          expect.not.objectContaining({ fileChanges: expect.anything() }),
+        ]),
+      );
+      await expect(
+        readJson(await harness.app.request(`${path}/${unknown}`)),
+      ).resolves.not.toHaveProperty("fileChanges");
+
+      const resolved = await harness.app.request(`${path}/${known}/resolve`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(createAllowOnceResolution()),
+      });
+      expect(resolved.status).toBe(200);
+      await expect(readJson(resolved)).resolves.toMatchObject({
+        status: "resolving",
+        fileChanges,
+      });
     });
   });
 
@@ -1384,6 +1478,103 @@ describe("public thread interaction routes", () => {
           ]),
         }),
       );
+    });
+  });
+
+  it("показывает файлы запроса в ожидающей строке хронологии", async () => {
+    await withTestHarness(async (harness) => {
+      const { environment, thread } = seedThreadFixture(harness, {
+        session: { id: "host-public-thread-file-timeline" },
+        thread: { status: "active" },
+      });
+      const providerThreadId = "provider-thread-file-timeline";
+      const turnId = "turn-file-timeline";
+      const itemId = "item-file-timeline";
+      const changes = [
+        {
+          path: "garden/plan.md",
+          kind: "update",
+          diff: "@@ -1 +1,2 @@\n-peas\n+beans\n+mint\n",
+        },
+        { path: "garden/new.md", kind: "add", diff: "sage\n" },
+      ];
+      seedTurnStarted(harness.deps, {
+        threadId: thread.id,
+        turnId,
+        providerThreadId,
+      });
+      seedEvent(harness.deps, {
+        threadId: thread.id,
+        environmentId: environment.id,
+        providerThreadId,
+        sequence:
+          getLatestThreadSequence(harness.deps.db, { threadId: thread.id }) + 1,
+        type: "item/started",
+        scope: turnScope(turnId),
+        data: {
+          item: {
+            type: "fileChange",
+            id: itemId,
+            changes,
+            status: "pending",
+            approvalStatus: null,
+          },
+        },
+      });
+      const registered = registerPendingInteraction(
+        harness.deps,
+        harness.deps.pendingInteractions,
+        {
+          threadId: thread.id,
+          turnId,
+          providerId: "codex",
+          providerThreadId,
+          providerRequestId: "request-file-timeline",
+          payload: createFileChangeApprovalPayload({ itemId }),
+        },
+      );
+      if (registered.outcome === "rejected") {
+        throw new Error(registered.reason);
+      }
+
+      const storedItem = listStoredItemLifecycleRowsByItems(harness.deps.db, {
+        items: [{ itemId, scopeKind: "turn", turnId }],
+        maxInlineOutputChars: null,
+        threadId: thread.id,
+      }).at(-1);
+      expect(JSON.parse(storedItem?.data ?? "null")).toMatchObject({
+        item: { approvalStatus: "waiting_for_approval", changes },
+      });
+
+      const response = await harness.app.request(
+        `/api/v1/threads/${thread.id}/timeline`,
+      );
+      expect(response.status).toBe(200);
+      const pendingRow = {
+        kind: "work",
+        workKind: "file-change",
+        callId: itemId,
+        status: "pending",
+        approvalStatus: "waiting_for_approval",
+      };
+      await expect(readJson(response)).resolves.toMatchObject({
+        rows: [
+          {
+            ...pendingRow,
+            change: {
+              ...changes[0],
+              diffStats: { added: 2, removed: 1 },
+            },
+          },
+          {
+            ...pendingRow,
+            change: {
+              ...changes[1],
+              diffStats: { added: 1, removed: 0 },
+            },
+          },
+        ],
+      });
     });
   });
 

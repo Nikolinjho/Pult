@@ -2417,7 +2417,7 @@ export interface ListStoredItemLifecycleRowsByItemsArgs {
 }
 
 export function listStoredItemLifecycleRowsByItems(
-  db: DbConnection,
+  db: DbQueryConnection,
   args: ListStoredItemLifecycleRowsByItemsArgs,
 ): StoredEventRow[] {
   const items = dedupeScopedItemRefs(args.items);

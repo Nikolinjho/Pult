@@ -11,20 +11,19 @@ import {
   buildPendingInteractionApprovalResolution,
   describePendingInteractionToolUse,
   formatApprovalDecisionLabel,
-  formatPendingInteractionSubjectDetailLines,
   type PendingInteractionToolUseAsk,
 } from "@pult/core-ui";
-import {
-  extractShellCommandFromString,
-  formatShellCommandForDisplay,
-} from "@pult/thread-view";
+import { toFileChangeWithStats } from "@pult/client-core";
+import { formatShellCommandForDisplay } from "@pult/thread-view";
 import {
   isPluginPendingInteraction,
   type ApprovalPendingInteractionPayload,
+  type InterfaceLanguage,
   type PendingInteraction,
   type PendingInteractionApprovalDecision,
   type PendingInteractionResolution,
   type PendingInteractionUserQuestionQuestion,
+  type ThreadEventFileChange,
 } from "@pult/domain";
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
@@ -37,7 +36,21 @@ import {
   classifyInteractionRequest,
   type InteractionRequestView,
 } from "./interaction-request";
-import { useLanguage } from "@/lib/i18n";
+import {
+  describeApprovalRequestHeader,
+  describeCommandGroups,
+  describeFileChangeGroups,
+  describePermissionGroups,
+  pathHeaderSubject,
+  requestedCommand,
+  requestedFileChanges,
+  textHeaderSubject,
+  type ApprovalDetailGroup,
+  type ApprovalRequestSubject,
+} from "./approval-request-view";
+import { ApprovalDetailGroups } from "./ApprovalDetailGroups";
+import { LazyApprovalFileChanges } from "./LazyApprovalFileChanges";
+import { pluralLabel, useLanguage } from "@/lib/i18n";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import {
   presentationIconName,
@@ -46,6 +59,7 @@ import {
 import { PluginCompactIconMask } from "@/components/plugin/PluginIcon";
 import { usePluginIconUrl } from "@/lib/plugin-logos";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { localizeTitleLabel } from "@/components/thread/timeline/timeline-title-language";
 
 interface ThreadPendingInteractionBannersProps {
   interactions: readonly PendingInteraction[];
@@ -58,15 +72,10 @@ interface PendingInteractionBannerProps {
   collapsedByDefault: boolean;
 }
 
-type ApprovalBannerSubject = Extract<
-  InteractionRequestView,
-  { family: "approval" }
->["subject"];
-
 interface ApprovalPendingInteractionBannerProps {
   interaction: PendingInteraction;
   payload: ApprovalPendingInteractionPayload;
-  subject: ApprovalBannerSubject;
+  subject: ApprovalRequestSubject;
   threadId: string;
   collapsedByDefault: boolean;
 }
@@ -90,10 +99,10 @@ const APPROVAL_DECISION_ORDER: Record<
 > = { deny: 0, allow_for_session: 1, allow_once: 2 };
 
 interface BuildApprovalSubjectInput {
-  ru: boolean;
-  interaction: PendingInteraction;
+  language: InterfaceLanguage;
+  fileChanges: readonly ThreadEventFileChange[];
   payload: ApprovalPendingInteractionPayload;
-  subject: ApprovalBannerSubject;
+  subject: ApprovalRequestSubject;
 }
 
 interface UseApprovalDecisionSubmissionArgs {
@@ -118,36 +127,40 @@ export function ThreadPendingInteractionBanners({
   const stackRef = useRef<HTMLDivElement>(null);
   const availableHeight = useStickyFooterAvailableHeight(stackRef, isStacked);
   const banners = interactions.map((interaction, index) => (
-    <PendingInteractionBanner
+    <PendingInteractionStackContext.Provider
       key={interaction.id}
-      interaction={interaction}
-      threadId={threadId}
-      collapsedByDefault={index > 0}
-    />
+      value={
+        isStacked ? { position: index + 1, total: interactions.length } : null
+      }
+    >
+      <PendingInteractionBanner
+        interaction={interaction}
+        threadId={threadId}
+        collapsedByDefault={index > 0}
+      />
+    </PendingInteractionStackContext.Provider>
   ));
   if (isInline) return banners;
   return (
-    <PendingInteractionStackContext.Provider value={isStacked}>
-      <div
-        ref={stackRef}
-        data-testid="pending-interaction-stack"
-        data-scrolling={isStacked ? "" : undefined}
-        style={
-          isStacked && availableHeight !== null
-            ? { maxHeight: `min(${Math.max(160, availableHeight)}px, 60dvh)` }
-            : undefined
-        }
-        className={
-          isStacked
-            ? "max-h-[60dvh] min-w-0 touch-pan-y overflow-y-auto overscroll-contain"
-            : "min-w-0"
-        }
-      >
-        <div className={cn("grid gap-2", PROMPT_STACK_TRACK_CLASS)}>
-          {banners}
-        </div>
+    <div
+      ref={stackRef}
+      data-testid="pending-interaction-stack"
+      data-scrolling={isStacked ? "" : undefined}
+      style={
+        isStacked && availableHeight !== null
+          ? { maxHeight: `min(${Math.max(160, availableHeight)}px, 60dvh)` }
+          : undefined
+      }
+      className={
+        isStacked
+          ? "max-h-[60dvh] min-w-0 touch-pan-y overflow-y-auto overscroll-contain"
+          : "min-w-0"
+      }
+    >
+      <div className={cn("grid gap-2", PROMPT_STACK_TRACK_CLASS)}>
+        {banners}
       </div>
-    </PendingInteractionStackContext.Provider>
+    </div>
   );
 }
 
@@ -231,6 +244,7 @@ function useApprovalDecisionSubmission({
         error: resolvePendingInteraction.error,
         fallbackMessage,
         lifecycleOperation: "resolve_interaction",
+        prefersFallbackToGenericHttpFailure: true,
       })
     : null;
   const submitDecision = (
@@ -260,7 +274,8 @@ function PlanReviewRequestBanner({
   threadId,
   collapsedByDefault,
 }: PlanReviewRequestBannerProps) {
-  const ru = useLanguage() === "ru";
+  const language = useLanguage();
+  const ru = language === "ru";
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
       fallbackMessage: ru
@@ -274,6 +289,10 @@ function PlanReviewRequestBanner({
   return (
     <PendingInteractionShell
       label={ru ? "Проверка плана" : "Plan review"}
+      subject={pathHeaderSubject(
+        planFilePath === null ? [] : [planFilePath],
+        language,
+      )}
       title={
         approval.reason ?? (ru ? "Перейти к реализации?" : "Ready to code?")
       }
@@ -313,16 +332,6 @@ function PlanReviewRequestBanner({
   );
 }
 
-function unwrapBacktickedCommand(command: string): string {
-  const trimmed = command.trim();
-  return trimmed.length > 2 &&
-    trimmed.startsWith("`") &&
-    trimmed.endsWith("`") &&
-    !trimmed.slice(1, -1).includes("`")
-    ? trimmed.slice(1, -1)
-    : command;
-}
-
 function ApprovalPendingInteractionBanner({
   interaction,
   payload,
@@ -330,23 +339,32 @@ function ApprovalPendingInteractionBanner({
   threadId,
   collapsedByDefault,
 }: ApprovalPendingInteractionBannerProps) {
-  const ru = useLanguage() === "ru";
+  const language = useLanguage();
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
-      fallbackMessage: ru
-        ? "Не удалось отправить решение"
-        : "Failed to resolve pending interaction",
+      fallbackMessage:
+        language === "ru"
+          ? "Не удалось отправить решение. Повтори попытку."
+          : "Failed to send your decision. Try again.",
       interaction,
       threadId,
     });
+  const fileChanges = requestedFileChanges(interaction);
   const view = useMemo(
-    () => buildApprovalSubject({ interaction, payload, subject, ru }),
-    [interaction, payload, subject, ru],
+    () => buildApprovalSubject({ fileChanges, payload, subject, language }),
+    [fileChanges, payload, subject, language],
   );
+  const header = describeApprovalRequestHeader({
+    fileChanges,
+    language,
+    payload,
+    subject,
+  });
 
   return (
     <PendingInteractionShell
-      label={ru ? "Запрос прав" : "Approval needed"}
+      label={header.label}
+      subject={header.subject}
       title={view.title}
       expandedByDefault={!collapsedByDefault}
       errorMessage={errorMessage}
@@ -384,6 +402,11 @@ function ThreadUserQuestionPendingInteractionBanner({
           : questions.length === 1
             ? "Question"
             : `${questions.length} questions`
+      }
+      subject={
+        questions[0] === undefined
+          ? null
+          : textHeaderSubject(questions[0].prompt)
       }
       expandedByDefault={!collapsedByDefault}
       testId="user-question-banner"
@@ -426,7 +449,7 @@ function ApprovalDecisionButtons({
       isLoading={loadingDecision === decision}
       onClick={() => onDecide(decision)}
       label={formatApprovalDecisionLabel(approval.subject, decision, language)}
-      className={index === 0 && decision === "deny" ? "mr-auto" : undefined}
+      className={index === 0 && decision === "deny" ? "@md:mr-auto" : undefined}
     />
   ));
 }
@@ -449,7 +472,7 @@ function ApprovalDecisionButton({
   label,
 }: ApprovalDecisionButtonProps) {
   const spinner = isLoading ? (
-    <Icon name="Spinner" className="size-3 animate-spin" />
+    <Icon name="Spinner" className="size-3 motion-safe:animate-spin" />
   ) : null;
   return (
     <Button
@@ -489,27 +512,6 @@ function approvalResolutionDecision(
     return null;
   }
   return resolution.decision;
-}
-
-function ApprovalDetailList({
-  className,
-  lines,
-}: {
-  className: string;
-  lines: readonly string[];
-}) {
-  return (
-    <ul
-      className={cn(
-        "min-w-0 max-w-full text-xs text-muted-foreground [overflow-wrap:anywhere]",
-        className,
-      )}
-    >
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
-      ))}
-    </ul>
-  );
 }
 
 function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
@@ -557,12 +559,15 @@ function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
 
 function CommandPreview({
   command,
-  detailLines,
+  cwd,
+  groups,
 }: {
   command: string;
-  detailLines: readonly string[];
+  cwd: string | null;
+  groups: readonly ApprovalDetailGroup[];
 }) {
-  const ru = useLanguage() === "ru";
+  const language = useLanguage();
+  const ru = language === "ru";
   const [showsAllLines, setShowsAllLines] = useState(false);
   const displayCommand = formatShellCommandForDisplay(command);
   const lines = displayCommand.split("\n");
@@ -594,89 +599,136 @@ function CommandPreview({
           onClick={() => setShowsAllLines((value) => !value)}
           className="block w-full border-t border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          {ru
-            ? showsAllLines
+          {showsAllLines
+            ? ru
               ? "Свернуть команду"
-              : "Показать команду целиком"
-            : showsAllLines
-              ? "Show less"
-              : hiddenLineCount === 1
-                ? "Show 1 more line"
-                : `Show ${hiddenLineCount} more lines`}
+              : "Show less"
+            : pluralLabel(language, hiddenLineCount, {
+                en: ["Show {count} more line", "Show {count} more lines"],
+                ru: [
+                  "Показать ещё {count} строку",
+                  "Показать ещё {count} строки",
+                  "Показать ещё {count} строк",
+                ],
+              })}
         </button>
       ) : null}
-      {detailLines.length > 0 ? (
-        <ApprovalDetailList
-          className="border-t border-border px-3 py-2"
-          lines={detailLines}
-        />
+      {cwd !== null || groups.length > 0 ? (
+        <div className="grid gap-2 border-t border-border px-3 py-2 text-xs">
+          {cwd === null ? null : (
+            <p className="wrap-anywhere text-muted-foreground">{cwd}</p>
+          )}
+          {groups.length === 0 ? null : (
+            <ApprovalDetailGroups groups={groups} />
+          )}
+        </div>
       ) : null}
     </div>
   );
 }
 
+function ApprovalDetailCard({
+  groups,
+}: {
+  groups: readonly ApprovalDetailGroup[];
+}) {
+  return (
+    <ApprovalDetailGroups
+      groups={groups}
+      className={cn(
+        getDetailScrollMaxHeightClass("base"),
+        "overflow-y-auto overscroll-contain rounded-md bg-card px-3 py-2",
+      )}
+    />
+  );
+}
+
+function FileChangeDetails({
+  fileChanges,
+  groups,
+}: {
+  fileChanges: readonly ThreadEventFileChange[];
+  groups: readonly ApprovalDetailGroup[];
+}) {
+  const changes = useMemo(
+    () => fileChanges.map(toFileChangeWithStats),
+    [fileChanges],
+  );
+  return (
+    <div className="grid gap-2">
+      {changes.length > 0 ? (
+        <LazyApprovalFileChanges changes={changes} />
+      ) : null}
+      {groups.length > 0 ? <ApprovalDetailCard groups={groups} /> : null}
+    </div>
+  );
+}
+
 function buildApprovalSubject({
-  ru,
-  interaction,
+  fileChanges,
+  language,
   payload,
   subject,
 }: BuildApprovalSubjectInput): ApprovalSubject {
+  const ru = language === "ru";
   switch (subject.kind) {
-    case "command": {
-      const rawCommand = subject.command;
-      const command = rawCommand
-        ? unwrapBacktickedCommand(
-            extractShellCommandFromString(rawCommand) ?? rawCommand,
-          )
-        : null;
-      const detailLines = formatPendingInteractionSubjectDetailLines(
-        interaction,
-      )
-        .filter(
-          (line) =>
-            !line.startsWith("Command: ") &&
-            line !== `Action: ${rawCommand}` &&
-            line !== `Action: ${command}`,
-        )
-        .map((line) =>
-          line.startsWith("Cwd: ") ? line.slice("Cwd: ".length) : line,
-        );
+    case "command":
       return {
         title:
           payload.reason ??
           (ru ? "Выполнить эту команду?" : "Do you want to run this command?"),
-        body: command ? (
-          <CommandPreview command={command} detailLines={detailLines} />
-        ) : null,
+        body: (
+          <CommandPreview
+            command={requestedCommand(subject)}
+            cwd={subject.cwd}
+            groups={describeCommandGroups(subject, language)}
+          />
+        ),
       };
-    }
-    case "file_change":
-    case "permission_grant": {
-      const detailLines =
-        formatPendingInteractionSubjectDetailLines(interaction);
+    case "file_change": {
+      const groups = describeFileChangeGroups(subject, fileChanges, language);
       return {
         title:
           payload.reason ??
-          (subject.kind === "file_change"
-            ? ru
-              ? "Внести эти изменения?"
-              : "Do you want to make these changes?"
-            : ru
-              ? "Предоставить эти права?"
-              : "Do you want to grant this permission?"),
+          (ru ? "Внести эти изменения?" : "Do you want to make these changes?"),
         body:
-          detailLines.length > 0 ? (
-            <ApprovalDetailList
-              className="rounded-md bg-card px-3 py-2"
-              lines={detailLines}
-            />
+          fileChanges.length > 0 || groups.length > 0 ? (
+            <FileChangeDetails fileChanges={fileChanges} groups={groups} />
           ) : null,
+      };
+    }
+    case "permission_grant": {
+      const groups = [
+        ...(subject.toolName === null
+          ? []
+          : [
+              {
+                id: "tool",
+                label: ru ? "Инструмент" : "Tool",
+                items: [subject.toolName],
+                isMonospace: true,
+              },
+            ]),
+        ...describePermissionGroups(subject.permissions, language, "request"),
+      ];
+      return {
+        title:
+          payload.reason ??
+          (ru
+            ? "Предоставить эти права?"
+            : "Do you want to grant this permission?"),
+        body: groups.length > 0 ? <ApprovalDetailCard groups={groups} /> : null,
       };
     }
     case "tool_use": {
       const ask = describePendingInteractionToolUse({ ...payload, subject });
       return {
-        title: ask.title,
+        title:
+          payload.reason ??
+          localizeTitleLabel(ask.title, "presentation", language, {
+            kind: "tool",
+            name: subject.tool,
+          }),
         body: <ToolUseAskCard ask={ask} />,
       };
     }

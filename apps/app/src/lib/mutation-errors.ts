@@ -1,6 +1,7 @@
 import { extractErrorMessage, toRecord } from "@pult/core-ui";
 import { appToast } from "@/components/ui/app-toast";
 import { asHttpError, getHttpErrorMessage } from "./http-error";
+import { documentTranslate } from "./i18n";
 import {
   describeLifecycleError,
   formatLifecycleErrorDescription,
@@ -11,11 +12,14 @@ const NETWORK_TRANSPORT_ERROR_MESSAGE =
   "Could not reach the server. Check that it is running and try again.";
 const GENERIC_REQUEST_FAILED_MESSAGE = "Request failed";
 const TRAILING_PERIOD_PATTERN = /\.$/u;
+const GENERIC_HTTP_FAILURE_PATTERN =
+  /^(?:internal server error|bad gateway|service unavailable|gateway time-?out|request failed(?: with status \d{3})?)\.?$/iu;
 
 interface MutationErrorMessageOptions {
   error: unknown;
   fallbackMessage: string;
   lifecycleOperation?: LifecycleErrorOperation | undefined;
+  prefersFallbackToGenericHttpFailure?: boolean;
 }
 
 interface MutationErrorMeta {
@@ -108,10 +112,17 @@ export function getMutationErrorMeta(
   };
 }
 
+function isGenericHttpFailure(body: unknown, message: string): boolean {
+  const hasUnreadableBody =
+    toRecord(body) !== null && extractErrorMessage(body) === null;
+  return hasUnreadableBody || GENERIC_HTTP_FAILURE_PATTERN.test(message);
+}
+
 export function getMutationErrorMessage({
   error,
   fallbackMessage,
   lifecycleOperation,
+  prefersFallbackToGenericHttpFailure = false,
 }: MutationErrorMessageOptions): string {
   const lifecycleErrorDescription = describeLifecycleError({
     error,
@@ -123,11 +134,16 @@ export function getMutationErrorMessage({
 
   const httpError = asHttpError(error);
   if (httpError !== null) {
-    return getHttpErrorMessage(httpError) ?? fallbackMessage;
+    const message = getHttpErrorMessage(httpError);
+    return message === null ||
+      (prefersFallbackToGenericHttpFailure &&
+        isGenericHttpFailure(httpError.body, message))
+      ? fallbackMessage
+      : message;
   }
 
   if (isNetworkTransportError(error)) {
-    return NETWORK_TRANSPORT_ERROR_MESSAGE;
+    return documentTranslate()(NETWORK_TRANSPORT_ERROR_MESSAGE);
   }
 
   const extractedMessage = extractErrorMessage(error);

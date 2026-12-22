@@ -3,6 +3,7 @@ import type {
   ApprovalPendingInteraction,
   PendingInteraction,
   PendingInteractionApprovalSubject,
+  ThreadEventFileChange,
   ThreadEventItemApprovalStatus,
   ThreadEventItem,
   ThreadEventScope,
@@ -18,6 +19,7 @@ import {
   getThread,
   type AppendStoredThreadEventArgs,
   type DbNotifier,
+  type DbQueryConnection,
   type DbTransaction,
 } from "@pult/db";
 import type { AppDeps } from "../../types.js";
@@ -25,6 +27,7 @@ import {
   appendThreadEvent,
   appendThreadEventInTransaction,
 } from "../threads/thread-events.js";
+import { listRequestedFileChanges } from "./pending-interaction-file-changes.js";
 
 interface PendingInteractionTimelineTransactionDeps {
   db: DbTransaction;
@@ -55,6 +58,7 @@ function interactionScope(interaction: PendingInteraction): ThreadEventScope {
 
 function buildApprovalItem(
   subject: ApprovalTimelineItemSubject,
+  fileChanges: ThreadEventFileChange[],
   status: ApprovalTimelineItemStatus,
   approvalStatus: ThreadEventItemApprovalStatus,
 ): ApprovalTimelineItem {
@@ -72,7 +76,7 @@ function buildApprovalItem(
       return {
         type: "fileChange",
         id: subject.itemId,
-        changes: [],
+        changes: fileChanges,
         status,
         approvalStatus,
       };
@@ -87,18 +91,24 @@ function buildApprovalItem(
 function approvalItemWrite(
   interaction: ApprovalPendingInteraction,
   subject: ApprovalTimelineItemSubject,
+  fileChanges: ThreadEventFileChange[],
 ): ApprovalTimelineItem | null {
   switch (interaction.status) {
     case "pending":
-      return buildApprovalItem(subject, "pending", "waiting_for_approval");
+      return buildApprovalItem(
+        subject,
+        fileChanges,
+        "pending",
+        "waiting_for_approval",
+      );
     case "resolving":
       return null;
     case "resolved":
       return interaction.resolution?.decision === "deny"
-        ? buildApprovalItem(subject, "interrupted", "denied")
+        ? buildApprovalItem(subject, fileChanges, "interrupted", "denied")
         : null;
     case "interrupted":
-      return buildApprovalItem(subject, "interrupted", null);
+      return buildApprovalItem(subject, fileChanges, "interrupted", null);
     default:
       return assertNever(interaction.status);
   }
@@ -121,7 +131,10 @@ function approvalItemSubject(
   }
 }
 
-function approvalItemWriteFor(interaction: PendingInteraction): {
+function approvalItemWriteFor(
+  db: DbQueryConnection,
+  interaction: PendingInteraction,
+): {
   interaction: ApprovalPendingInteraction;
   item: ApprovalTimelineItem;
 } | null {
@@ -132,14 +145,18 @@ function approvalItemWriteFor(interaction: PendingInteraction): {
   if (subject === null) {
     return null;
   }
-  const item = approvalItemWrite(interaction, subject);
+  const item = approvalItemWrite(
+    interaction,
+    subject,
+    listRequestedFileChanges(db, interaction),
+  );
   return item === null ? null : { interaction, item };
 }
 
 type PendingInteractionSubjectItemOwner = "server" | "provider";
 
 function buildPendingInteractionTimelineWrites(
-  db: Pick<AppDeps, "db">["db"] | DbTransaction,
+  db: DbQueryConnection,
   interaction: PendingInteraction,
   subjectItemOwner: PendingInteractionSubjectItemOwner,
 ): AppendStoredThreadEventArgs[] {
@@ -155,7 +172,9 @@ function buildPendingInteractionTimelineWrites(
     },
   ];
   const write =
-    subjectItemOwner === "server" ? approvalItemWriteFor(interaction) : null;
+    subjectItemOwner === "server"
+      ? approvalItemWriteFor(db, interaction)
+      : null;
   if (write !== null) {
     const { providerThreadId, turnId } = write.interaction;
     writes.push({

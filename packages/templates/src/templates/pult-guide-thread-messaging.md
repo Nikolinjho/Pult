@@ -95,7 +95,7 @@ Interactions:
 
   pult thread interactions list [id]         List a thread's pending and past interactions
   pult thread interactions show <interaction-id> [id]
-                                           Show one interaction (approval details, questions, or a plugin form's data)
+                                           Show one interaction (approval details with paths and file diffs, questions, or a plugin form's data)
   pult thread interactions approve <interaction-id> [id]
                                            Allow a command, file-change, plan, or tool-use approval
   pult thread interactions deny <interaction-id> [id]

@@ -8,6 +8,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import type { AppDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
+import { withRequestedFileChanges } from "../../services/interactions/pending-interaction-file-changes.js";
 import { requirePublicThread } from "../../services/lib/entity-lookup.js";
 
 const pendingInteractionIdSchema = z
@@ -39,32 +40,40 @@ export function registerThreadInteractionRoutes(
   get(routes.interactions, (context) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
     return context.json(
-      deps.pendingInteractions.listPendingThreadInteractions(thread.id),
+      deps.pendingInteractions
+        .listPendingThreadInteractions(thread.id)
+        .map((interaction) => withRequestedFileChanges(deps.db, interaction)),
     );
   });
 
   get(routes.interaction, (context) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
     return context.json(
-      deps.pendingInteractions.getThreadInteraction({
-        threadId: thread.id,
-        interactionId: parsePendingInteractionId(
-          context.req.param("interactionId"),
-        ),
-      }),
+      withRequestedFileChanges(
+        deps.db,
+        deps.pendingInteractions.getThreadInteraction({
+          threadId: thread.id,
+          interactionId: parsePendingInteractionId(
+            context.req.param("interactionId"),
+          ),
+        }),
+      ),
     );
   });
 
   post(routes.resolveInteraction, (context, payload) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
     return context.json(
-      deps.pendingInteractions.resolvePendingInteraction({
-        threadId: thread.id,
-        interactionId: parsePendingInteractionId(
-          context.req.param("interactionId"),
-        ),
-        resolution: payload,
-      }),
+      withRequestedFileChanges(
+        deps.db,
+        deps.pendingInteractions.resolvePendingInteraction({
+          threadId: thread.id,
+          interactionId: parsePendingInteractionId(
+            context.req.param("interactionId"),
+          ),
+          resolution: payload,
+        }),
+      ),
     );
   });
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { PendingInteraction, PendingInteractionPayload } from "@pult/domain";
+import type {
+  ApprovalPendingInteraction,
+  PendingInteraction,
+  PendingInteractionPayload,
+} from "@pult/domain";
 import {
   buildPendingInteractionApprovalResolution,
   formatPendingInteractionApprovalResolutionOutcome,
@@ -34,7 +38,7 @@ function createInteraction(
 }
 
 describe("pending interaction formatting", () => {
-  it("summarizes requested permissions consistently", () => {
+  it("показывает каждый путь и ставит запись перед чтением", () => {
     expect(
       summarizePendingInteractionRequestedPermissions({
         network: { enabled: true },
@@ -53,9 +57,10 @@ describe("pending interaction formatting", () => {
         },
       }),
     ).toEqual([
+      "Write /tmp/write-a",
+      "Read /tmp/read-a",
+      "Read /tmp/read-b",
       "Network access",
-      "Read 2 paths",
-      "Write 1 path",
       "macOS launch services",
       "macOS reminders",
       "macOS preferences (read only)",
@@ -142,6 +147,63 @@ describe("pending interaction formatting", () => {
         network: { enabled: true },
         fileSystem: null,
       },
+    });
+  });
+
+  describe("изменение файлов", () => {
+    const interaction: ApprovalPendingInteraction = {
+      id: "pint_files",
+      threadId: "thr_123",
+      turnId: "turn_123",
+      providerId: "codex",
+      providerThreadId: "provider-thread-123",
+      providerRequestId: "request-files",
+      status: "pending",
+      resolution: null,
+      statusReason: null,
+      createdAt: 1,
+      resolvedAt: null,
+      payload: {
+        kind: "approval",
+        subject: {
+          kind: "file_change",
+          itemId: "item_internal",
+          writeScope: "/workspace/garden",
+          sessionGrant: {
+            network: null,
+            fileSystem: { read: [], write: ["/workspace/garden"] },
+          },
+        },
+        reason: null,
+        availableDecisions: ["allow_once", "deny"],
+      },
+    };
+
+    it("называет каждый файл и действие с ним", () => {
+      expect(
+        formatPendingInteractionSubjectDetailLines({
+          ...interaction,
+          fileChanges: [
+            { path: "beds.md", kind: "add" },
+            { path: "plan.md", kind: "update" },
+            { path: "old.md", kind: "delete" },
+            { path: "draft.md", kind: "update", movePath: "final.md" },
+          ],
+        }),
+      ).toEqual([
+        "Write beds.md",
+        "Edit plan.md",
+        "Delete old.md",
+        "Move draft.md -> final.md",
+        "Session grant: Write /workspace/garden",
+      ]);
+    });
+
+    it("без списка файлов показывает папку записи и не выводит внутренний ID", () => {
+      expect(formatPendingInteractionSubjectDetailLines(interaction)).toEqual([
+        "Write root: /workspace/garden",
+        "Session grant: Write /workspace/garden",
+      ]);
     });
   });
 });

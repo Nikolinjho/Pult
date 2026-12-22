@@ -492,6 +492,50 @@ describe("pult thread interactions command output", () => {
     expect(errorOutput).toContain("does not offer choice 'qa'");
   });
 
+  it("показывает файлы и diff запроса на изменение файлов", async () => {
+    const getInteraction = vi.fn(async () => ({
+      ...fixtures.makePendingInteraction({
+        id: "int-files",
+        providerId: "codex",
+        threadId: "thread-files",
+        payload: {
+          kind: "approval",
+          reason: null,
+          availableDecisions: ["allow_once", "deny"],
+          subject: {
+            kind: "file_change",
+            itemId: "item-internal",
+            writeScope: null,
+            sessionGrant: null,
+          },
+        },
+      }),
+      fileChanges: [
+        {
+          path: "garden/plan.md",
+          kind: "update",
+          diff: "@@ -1 +1,2 @@\n-peas\n+beans\n+mint\n",
+        },
+        { path: "garden/beds.md", kind: "add", diff: "sage\n" },
+      ],
+    }));
+    stubServerApi({
+      "v1.threads.:id.interactions.:interactionId.$get": getInteraction,
+    });
+
+    await runCommand(
+      ["thread", "interactions", "show", "int-files", "thread-files"],
+      register,
+    );
+
+    const lines = collectLogLines(vi.mocked(console.log));
+    expect(lines).toContain("  Edit garden/plan.md");
+    expect(lines).toContain("  Write garden/beds.md");
+    expect(lines).toContain("  Diff garden/plan.md (+2 -1):");
+    expect(lines).toContain("    +mint");
+    expect(lines.join("\n")).not.toContain("item-internal");
+  });
+
   it("pult thread interactions show prints a provider's plugin-defined request with its form and data", async () => {
     const getInteraction = vi.fn(async () =>
       fixtures.makePendingInteraction({

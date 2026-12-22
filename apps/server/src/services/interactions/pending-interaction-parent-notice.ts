@@ -1,6 +1,8 @@
-import { formatPendingInteractionSubjectDetailLines } from "@pult/core-ui";
 import {
-  isApprovalPendingInteractionPayload,
+  formatPendingInteractionSubjectDetailLines,
+  formatPendingInteractionSummary,
+} from "@pult/core-ui";
+import {
   isPluginExtensionInteractionRequestPayload,
   isPluginPendingInteraction,
   isUserQuestionPendingInteractionPayload,
@@ -59,12 +61,14 @@ function truncateChildThreadBlockerSummary(summary: string): string {
   return `${sliceUtf16Head(summary, retainedLength).trimEnd()}${CHILD_THREAD_BLOCKER_SUMMARY_TRUNCATION_MARKER}`;
 }
 
-function pluginFormTitleLines(interaction: PendingInteraction): string[] {
-  const { payload } = interaction;
-  return isApprovalPendingInteractionPayload(payload) ||
-    isUserQuestionPendingInteractionPayload(payload)
-    ? []
-    : [payload.title];
+function limitSummaryLines(lines: readonly string[]): string[] {
+  const hiddenCount = lines.length - CHILD_THREAD_BLOCKER_SUMMARY_MAX_LINES;
+  return hiddenCount <= 0
+    ? [...lines]
+    : [
+        ...lines.slice(0, CHILD_THREAD_BLOCKER_SUMMARY_MAX_LINES),
+        `[... ${hiddenCount} more ${hiddenCount === 1 ? "line" : "lines"} ...]`,
+      ];
 }
 
 export function buildChildThreadBlockerSummary(
@@ -76,12 +80,14 @@ export function buildChildThreadBlockerSummary(
     );
   }
   const detailLines = formatPendingInteractionSubjectDetailLines(interaction);
-  const details = (
-    detailLines.length > 0 ? detailLines : pluginFormTitleLines(interaction)
-  )
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .slice(0, CHILD_THREAD_BLOCKER_SUMMARY_MAX_LINES);
+  const details = limitSummaryLines(
+    (detailLines.length > 0
+      ? detailLines
+      : [formatPendingInteractionSummary({ interaction })]
+    )
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0),
+  );
   if (details.length === 0) {
     return null;
   }

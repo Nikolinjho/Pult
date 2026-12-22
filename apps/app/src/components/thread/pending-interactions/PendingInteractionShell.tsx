@@ -13,7 +13,9 @@ import {
 } from "react";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
-import { useTranslate } from "@/lib/i18n";
+import { TruncateStart } from "@pult/shared-ui/truncate-start";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
+import type { RequestHeaderSubject } from "./approval-request-view";
 import { ExpandableLine } from "@/components/ui/expandable-line.js";
 import { isNonImeKey } from "@pult/shared-ui/lib/ime-keyboard";
 
@@ -22,10 +24,18 @@ export const InlinePendingInteractionContext = createContext<{
   close: () => void;
 } | null>(null);
 
-export const PendingInteractionStackContext = createContext(false);
+export const PendingInteractionStackContext = createContext<{
+  position: number;
+  total: number;
+} | null>(null);
+
+const ACCESSIBLE_SUBJECT_MAX_LENGTH = 200;
+const FOOTER_CLASS =
+  "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center";
 
 interface PendingInteractionShellProps {
   label: string;
+  subject?: RequestHeaderSubject | null;
   title?: string;
   expandedByDefault: boolean;
   errorMessage?: string | null;
@@ -36,6 +46,7 @@ interface PendingInteractionShellProps {
 
 export function PendingInteractionShell({
   label,
+  subject = null,
   title,
   expandedByDefault,
   errorMessage,
@@ -45,7 +56,7 @@ export function PendingInteractionShell({
 }: PendingInteractionShellProps) {
   const t = useTranslate();
   const inline = useContext(InlinePendingInteractionContext);
-  const isInScrollingStack = useContext(PendingInteractionStackContext);
+  const stack = useContext(PendingInteractionStackContext);
   const [isExpanded, setIsExpanded] = useState(expandedByDefault);
   const [previousExpandedByDefault, setPreviousExpandedByDefault] =
     useState(expandedByDefault);
@@ -56,7 +67,7 @@ export function PendingInteractionShell({
   const rootRef = useRef<HTMLElement>(null);
   const availableHeight = useStickyFooterAvailableHeight(
     rootRef,
-    inline !== null || (isExpanded && !isInScrollingStack),
+    inline !== null || (isExpanded && stack === null),
   );
   const fittedHeightStyle =
     availableHeight === null
@@ -74,13 +85,27 @@ export function PendingInteractionShell({
     }
   };
   const handleToggle = () => setIsExpanded((value) => !value);
+  const requestName = [
+    subject === null ? label : `${label}: ${accessibleSubject(subject)}`,
+    ...(stack === null
+      ? []
+      : [
+          fillTemplate(t("{position} of {total}"), {
+            position: stack.position,
+            total: stack.total,
+          }),
+        ]),
+  ].join(", ");
+  const toggleLabel = t(isExpanded ? "Hide details" : "Show details");
   const toggle = (
     <button
       ref={toggleRef}
       type="button"
       aria-controls={contentId}
       aria-expanded={isExpanded}
-      aria-label={t(isExpanded ? "Hide details" : "Show details")}
+      aria-label={
+        stack === null ? toggleLabel : `${toggleLabel}: ${requestName}`
+      }
       onClick={handleToggle}
       className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
@@ -114,11 +139,11 @@ export function PendingInteractionShell({
     return (
       <section
         ref={rootRef}
-        aria-label={label}
+        aria-label={requestName}
         data-testid={testId}
         data-presentation="inline"
         style={fittedHeightStyle}
-        className="flex min-h-0 min-w-0 flex-col text-xs text-muted-foreground"
+        className="@container flex min-h-0 min-w-0 flex-col text-xs text-muted-foreground"
       >
         <ThreadQuestionFormHost
           density="compact"
@@ -140,9 +165,7 @@ export function PendingInteractionShell({
               </div>
             ) : null}
             {footer ? (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {footer}
-              </div>
+              <div className={cn("mt-1.5", FOOTER_CLASS)}>{footer}</div>
             ) : null}
           </div>
         </ThreadQuestionFormHost>
@@ -153,7 +176,7 @@ export function PendingInteractionShell({
   return (
     <section
       ref={rootRef}
-      aria-label={label}
+      aria-label={requestName}
       data-testid={testId}
       data-expanded={isExpanded ? "" : undefined}
       onKeyDown={handleKeyDown}
@@ -170,7 +193,7 @@ export function PendingInteractionShell({
           type="button"
           aria-controls={contentId}
           aria-expanded={isExpanded}
-          aria-label={label}
+          aria-label={requestName}
           aria-describedby={errorMessage ? errorId : undefined}
           onClick={handleToggle}
           className="flex min-h-7 min-w-0 flex-1 items-center rounded-md text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -182,12 +205,19 @@ export function PendingInteractionShell({
             <span
               title={label}
               className={cn(
-                "min-w-0 text-xs font-medium text-foreground",
-                isExpanded ? "whitespace-normal" : "truncate",
+                "text-xs font-medium text-foreground",
+                isExpanded
+                  ? "min-w-0 whitespace-normal"
+                  : subject === null
+                    ? "min-w-0 truncate"
+                    : "shrink-0",
               )}
             >
               <BreakableLabel label={label} />
             </span>
+            {!isExpanded && subject !== null ? (
+              <CollapsedSubject subject={subject} />
+            ) : null}
           </span>
         </button>
         {toggle}
@@ -219,15 +249,48 @@ export function PendingInteractionShell({
               </div>
             ) : null}
             {footer ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {footer}
-              </div>
+              <div className={cn("mt-3", FOOTER_CLASS)}>{footer}</div>
             ) : null}
           </div>
         </ThreadQuestionFormHost>
       </Activity>
       {errorNode}
     </section>
+  );
+}
+
+function accessibleSubject(subject: RequestHeaderSubject): string {
+  const text = subject.fullText.replace(/\s+/gu, " ").trim();
+  return text.length <= ACCESSIBLE_SUBJECT_MAX_LENGTH
+    ? text
+    : `${text.slice(0, ACCESSIBLE_SUBJECT_MAX_LENGTH)}…`;
+}
+
+function CollapsedSubject({ subject }: { subject: RequestHeaderSubject }) {
+  return (
+    <span
+      data-testid="request-subject"
+      title={subject.fullText}
+      className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground"
+    >
+      {subject.format === "path" ? (
+        <TruncateStart className="min-w-0 font-mono">
+          {subject.text}
+        </TruncateStart>
+      ) : (
+        <span
+          className={cn(
+            "min-w-0 truncate",
+            subject.format === "code" && "font-mono",
+          )}
+        >
+          {subject.text}
+        </span>
+      )}
+      {subject.more === null ? null : (
+        <span className="shrink-0">{subject.more}</span>
+      )}
+    </span>
   );
 }
 

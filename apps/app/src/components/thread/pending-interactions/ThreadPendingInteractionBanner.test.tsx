@@ -17,6 +17,7 @@ import type {
   PendingInteraction,
   PluginPendingInteraction,
 } from "@pult/domain";
+import { PultHttpError } from "@pult/sdk/browser";
 import { LanguageContext } from "@/lib/i18n";
 import type { PluginPendingInteractionProps } from "@pult/plugin-sdk";
 import {
@@ -39,6 +40,7 @@ import { BottomAnchorContext } from "@/components/ui/bottom-anchored-scroll-body
 import { createInertScrollPositionKeeper } from "@/test/scroll-position-keeper";
 
 const mocks = vi.hoisted(() => ({
+  resolveError: null as Error | null,
   resolveMutateAsync: vi.fn(async () => ({})),
   stopMutateAsync: vi.fn(async () => undefined),
 }));
@@ -61,7 +63,7 @@ vi.mock("@/hooks/mutations/thread-interaction-mutations", () => ({
   useResolveThreadPendingInteraction: () => ({
     mutateAsync: mocks.resolveMutateAsync,
     isPending: false,
-    error: null,
+    error: mocks.resolveError,
   }),
   useCancelThreadPendingInteraction: () => ({
     mutate: vi.fn(),
@@ -228,6 +230,7 @@ afterEach(() => {
   resetPluginLogoStoreForTest();
   resetAllCrashedPluginSlotsForTest();
   resetPluginFrontendBootStateForTest();
+  mocks.resolveError = null;
   mocks.resolveMutateAsync.mockClear();
   mocks.stopMutateAsync.mockClear();
 });
@@ -676,7 +679,7 @@ describe("ThreadPendingInteractionBanner collapsed strip", () => {
     const preview = screen.getByTestId("command-preview");
     expect(preview.classList.contains("border")).toBe(false);
     const more = screen.getByRole("button", {
-      name: "Показать команду целиком",
+      name: "Показать ещё 2 строки",
     });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
@@ -694,7 +697,7 @@ describe("ThreadPendingInteractionBanner collapsed strip", () => {
     renderBanner(commandApproval);
     const banner = screen.getByTestId("approval-banner");
     expect(banner.hasAttribute("data-expanded")).toBe(true);
-    expect(screen.getByText("Approval needed")).toBeTruthy();
+    expect(screen.getByText("Command")).toBeTruthy();
     const preview = screen.getByTestId("command-preview");
     const pre = preview.querySelector("pre");
     expect(pre?.textContent).toContain("bash -n install.sh && echo OK");
@@ -727,19 +730,19 @@ describe("ThreadPendingInteractionBanner collapsed strip", () => {
   it("toggles through the title without submitting an approval", () => {
     renderBanner(commandApproval);
     const title = screen.getByRole("button", {
-      name: "Approval needed",
+      name: /^Command: python3/u,
     });
     title.focus();
     fireEvent.click(title);
     const collapsedTitle = screen.getByRole("button", {
-      name: "Approval needed",
+      name: /^Command: python3/u,
     });
     expect(collapsedTitle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(collapsedTitle);
     fireEvent.click(collapsedTitle);
     expect(
       screen
-        .getByRole("button", { name: "Approval needed" })
+        .getByRole("button", { name: /^Command: python3/u })
         .getAttribute("aria-expanded"),
     ).toBe("true");
     expect(mocks.resolveMutateAsync).not.toHaveBeenCalled();
@@ -836,23 +839,19 @@ describe("ThreadPendingInteractionBanner collapsed strip", () => {
     renderBanner(question);
     const banner = screen.getByTestId("user-question-banner");
     expect(banner.hasAttribute("data-expanded")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "AOption A" }));
+    fireEvent.click(screen.getByRole("radio", { name: "A" }));
     expect(
-      screen
-        .getByRole("button", { name: "AOption A" })
-        .getAttribute("aria-pressed"),
+      screen.getByRole("radio", { name: "A" }).getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
     expect(banner.hasAttribute("data-expanded")).toBe(false);
     expect(
-      isHidden(screen.getByRole("button", { name: "AOption A", hidden: true })),
+      isHidden(screen.getByRole("radio", { name: "A", hidden: true })),
     ).toBe(true);
     expect(banner.textContent).toContain("Which path should I take?");
     fireEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(
-      screen
-        .getByRole("button", { name: "AOption A" })
-        .getAttribute("aria-pressed"),
+      screen.getByRole("radio", { name: "A" }).getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
     expect(mocks.resolveMutateAsync).toHaveBeenCalledWith({
@@ -946,5 +945,242 @@ describe("ThreadPendingInteractionBanners", () => {
     expect(screen.getByTestId("pending-interaction-stack")).toBe(stack);
     expect(stack.hasAttribute("data-scrolling")).toBe(false);
     expect(stack.className).not.toContain("overflow-y-auto");
+  });
+});
+
+describe("Подробности запроса прав", () => {
+  const permissionRequest: ApprovalPendingInteraction = {
+    ...planReview,
+    id: "pint_permissions",
+    providerId: "codex",
+    payload: {
+      kind: "approval",
+      reason: null,
+      availableDecisions: ["allow_once", "deny"],
+      subject: {
+        kind: "permission_grant",
+        itemId: "item_internal",
+        toolName: null,
+        permissions: {
+          network: { enabled: true },
+          fileSystem: {
+            read: ["/workspace/garden/seeds", "/workspace/garden/soil"],
+            write: ["/workspace/garden/beds"],
+          },
+        },
+      },
+    },
+  };
+  const fileRequest: ApprovalPendingInteraction = {
+    ...permissionRequest,
+    id: "pint_files",
+    payload: {
+      kind: "approval",
+      reason: null,
+      availableDecisions: ["allow_once", "deny"],
+      subject: {
+        kind: "file_change",
+        itemId: "item_internal",
+        writeScope: null,
+        sessionGrant: null,
+      },
+    },
+  };
+
+  function groupTexts(): (string | null)[] {
+    return [
+      ...screen
+        .getByTestId("approval-detail-groups")
+        .querySelectorAll("dt, dd"),
+    ].map((element) => element.textContent);
+  }
+
+  it("показывает полные пути, запись стоит первой", () => {
+    renderBanner(permissionRequest, "ru");
+    expect(groupTexts()).toEqual([
+      "Запись",
+      "/workspace/garden/beds",
+      "Чтение",
+      "/workspace/garden/seeds",
+      "/workspace/garden/soil",
+      "Сеть",
+      "Доступ к сети",
+    ]);
+  });
+
+  it("показывает те же группы на английском", () => {
+    renderBanner(permissionRequest);
+    expect(groupTexts()).toEqual([
+      "Write",
+      "/workspace/garden/beds",
+      "Read",
+      "/workspace/garden/seeds",
+      "/workspace/garden/soil",
+      "Network",
+      "Network access",
+    ]);
+  });
+
+  it("показывает файлы, счётчики строк и diff до решения", async () => {
+    const { container } = renderBanner(
+      {
+        ...fileRequest,
+        fileChanges: [
+          {
+            path: "/workspace/garden/plan.md",
+            kind: "update",
+            diff: "@@ -1,2 +1,3 @@\n # Plan\n-peas\n+beans\n+carrots\n",
+          },
+          { path: "/workspace/garden/new.md", kind: "add", diff: "mint\n" },
+        ],
+      },
+      "ru",
+    );
+    const files = await screen.findByTestId("approval-file-changes");
+    expect(files.textContent).toContain("plan.md");
+    expect(files.textContent).toContain("new.md");
+    expect(files.textContent).toContain("2 файла");
+    expect(files.textContent).toContain("+3");
+    expect(files.textContent).toContain("Запись файла");
+    expect(container.textContent).not.toMatch(/новый файл/iu);
+    expect(container.textContent).not.toContain("item_internal");
+    expect(screen.getByRole("button", { name: "Отказать" })).toBeTruthy();
+  });
+
+  it("не обещает новый файл, если агент записывает его целиком", async () => {
+    const { container } = renderBanner({
+      ...fileRequest,
+      fileChanges: [
+        { path: "/workspace/garden/plan.md", kind: "add", diff: "mint\n" },
+      ],
+    });
+    const files = await screen.findByTestId("approval-file-changes");
+    expect(files.textContent).toContain("Write file");
+    fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
+    expect(screen.getByTestId("request-subject").textContent).toContain(
+      "/workspace/garden/plan.md",
+    );
+    expect(container.textContent).not.toMatch(/new file|create/iu);
+  });
+
+  it("без списка файлов показывает папку записи", () => {
+    renderBanner(
+      {
+        ...fileRequest,
+        payload: {
+          ...fileRequest.payload,
+          subject: {
+            kind: "file_change",
+            itemId: "item_internal",
+            writeScope: "/workspace/garden",
+            sessionGrant: null,
+          },
+        },
+      },
+      "ru",
+    );
+    expect(groupTexts()).toEqual(["Запись", "/workspace/garden"]);
+  });
+
+  it("без файлов и папки не показывает блок подробностей и внутренний ID", () => {
+    const { container } = renderBanner(fileRequest);
+    expect(screen.queryByTestId("approval-detail-groups")).toBeNull();
+    expect(screen.queryByTestId("approval-file-changes")).toBeNull();
+    expect(container.innerHTML).not.toContain("item_internal");
+  });
+
+  it.each([
+    ["en", "Failed to send your decision. Try again."],
+    ["ru", "Не удалось отправить решение. Повтори попытку."],
+  ] as const)(
+    "в ошибке отправки называет следующий шаг (%s)",
+    (language, text) => {
+      mocks.resolveError = new Error("");
+      renderBanner(permissionRequest, language);
+      expect(screen.getByText(text)).toBeTruthy();
+    },
+  );
+
+  function httpFailure(status: number, body: unknown, message: string) {
+    return new PultHttpError({ status, code: null, body, message });
+  }
+
+  it.each([
+    [
+      "ответ сервера 500",
+      httpFailure(
+        500,
+        { code: "internal_error", message: "Internal server error" },
+        "Internal server error",
+      ),
+    ],
+    ["пустой ответ 500", httpFailure(500, null, "Internal Server Error")],
+    ["ответ прокси 502", httpFailure(502, null, "Bad Gateway")],
+  ] as const)("заменяет безликую ошибку подсказкой: %s", (_name, error) => {
+    mocks.resolveError = error;
+    renderBanner(permissionRequest, "ru");
+    renderBanner(planReview, "ru");
+    renderBanner(planReview);
+    expect(
+      screen.getAllByText("Не удалось отправить решение. Повтори попытку."),
+    ).toHaveLength(2);
+    expect(
+      screen.getByText("Failed to submit your review. Try again."),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(/internal server error|bad gateway/iu),
+    ).toBeNull();
+  });
+
+  it("сохраняет точный ответ сервера о запросе, на который уже ответили", () => {
+    const message = "Pending interaction pint_permissions is already resolved";
+    mocks.resolveError = httpFailure(
+      409,
+      { code: "invalid_request", message },
+      message,
+    );
+    renderBanner(permissionRequest, "ru");
+    renderBanner(planReview, "ru");
+    expect(screen.getAllByText(message)).toHaveLength(2);
+  });
+
+  it("на узкой карточке ставит решения в столбец и сохраняет порядок фокуса", () => {
+    renderBanner(permissionRequest);
+    const deny = screen.getByRole("button", { name: "Deny" });
+    const allow = screen.getByRole("button", { name: "Allow once" });
+    const footer = deny.parentElement;
+    expect(footer?.classList.contains("flex-col")).toBe(true);
+    expect(footer?.classList.contains("@md:flex-row")).toBe(true);
+    expect([...(footer?.children ?? [])]).toEqual([deny, allow]);
+  });
+
+  it("в стопке свёрнутые карточки различаются предметом запроса и именем", () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <ThreadPendingInteractionBanners
+              interactions={[
+                chainedCommandApproval,
+                commandApproval,
+                permissionRequest,
+                { ...permissionRequest, id: "pint_permissions_repeat" },
+              ]}
+              threadId="thr_1"
+            />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </LanguageContext.Provider>,
+    );
+    const banners = screen.getAllByTestId("approval-banner");
+    const names = banners.map((banner) => banner.getAttribute("aria-label"));
+    expect(new Set(names).size).toBe(4);
+    expect(names[3]).toContain("4 из 4");
+    const subject = within(banners[2]!).getByTestId("request-subject");
+    expect(subject.textContent).toContain("/workspace/garden/beds");
+    expect(subject.textContent).toContain("ещё 2");
+    expect(subject.getAttribute("title")).toBe(
+      "/workspace/garden/beds\n/workspace/garden/seeds\n/workspace/garden/soil",
+    );
   });
 });

@@ -28,10 +28,16 @@ import {
   type PendingInteractionApprovalDecision,
   type PendingInteractionGrantablePermissionProfile,
   type PendingInteractionRequestedPermissionProfile,
+  type ThreadEventFileChange,
   PendingInteractionResolution,
   type UserQuestionPendingInteraction,
   type UserQuestionPendingInteractionPayload,
 } from "@pult/domain";
+import { toFileChangeWithStats } from "@pult/client-core";
+import {
+  getFileChangeDiffLines,
+  isPlainFileContentDiff,
+} from "@pult/thread-view";
 import { action } from "../../action.js";
 import { createCliPultSdk } from "../../client.js";
 import { printBorderlessTable } from "../../table.js";
@@ -232,6 +238,7 @@ function printApprovalInteraction(
       )) {
         console.log(`  ${line}`);
       }
+      printFileChangeDiffs(interaction.fileChanges ?? []);
       break;
     case "permission_grant":
       if (interaction.payload.subject.toolName) {
@@ -273,6 +280,24 @@ function printApprovalInteraction(
       console.log("  Scope: session");
     } else if (interaction.resolution.decision === "allow_once") {
       console.log("  Scope: turn");
+    }
+  }
+}
+
+function printFileChangeDiffs(changes: readonly ThreadEventFileChange[]): void {
+  for (const change of changes) {
+    if (!change.diff) {
+      continue;
+    }
+    const { added, removed } = toFileChangeWithStats(change).diffStats;
+    const lines = isPlainFileContentDiff(change)
+      ? getFileChangeDiffLines(change)
+      : change.diff.trimEnd().split("\n");
+    console.log(
+      `  Diff ${change.movePath ?? change.path} (+${added} -${removed}):`,
+    );
+    for (const line of lines) {
+      console.log(`    ${line}`);
     }
   }
 }

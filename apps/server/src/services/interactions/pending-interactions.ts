@@ -56,6 +56,7 @@ import {
   appendPendingInteractionTimelineEvent,
   appendPendingInteractionTimelineEventInTransaction,
 } from "./pending-interaction-timeline.js";
+import { withRequestedFileChanges } from "./pending-interaction-file-changes.js";
 import {
   PendingInteractionSerializationError,
   toPendingInteraction,
@@ -659,11 +660,15 @@ export class PendingInteractionLifecycle {
       deps: this.deps,
       threadId: interaction.threadId,
     });
-    emitPluginInteractionPending(thread, interaction);
+    const describedInteraction = withRequestedFileChanges(
+      this.deps.db,
+      interaction,
+    );
+    emitPluginInteractionPending(thread, describedInteraction);
     requestPendingInteractionParentNotice(
       { ...this.deps, pendingInteractions: this },
       thread,
-      interaction,
+      describedInteraction,
     );
   }
 

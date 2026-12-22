@@ -13,6 +13,7 @@ import {
   extensionKindSchema,
   isExtensionKind,
 } from "./provider-extension-kind.js";
+import { threadEventFileChangeSchema } from "./thread-event-file-change.js";
 
 export {
   PLUGIN_INTERACTION_MAX_PAYLOAD_BYTES,
@@ -631,6 +632,7 @@ const approvalPendingInteractionSchema =
   providerPendingInteractionBaseSchema.extend({
     payload: approvalPendingInteractionPayloadSchema,
     resolution: approvalPendingInteractionResolutionSchema.nullable(),
+    fileChanges: z.array(threadEventFileChangeSchema).min(1).optional(),
   });
 export type ApprovalPendingInteraction = z.infer<
   typeof approvalPendingInteractionSchema
