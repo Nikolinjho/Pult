@@ -34,8 +34,10 @@ describe("CodeRendererSettings", () => {
       </JotaiProvider>,
     );
 
-    expect(screen.queryByRole("button", { name: "Source code" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Diffs" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^Source code: /u }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Diffs: /u })).toBeNull();
   });
 
   it("pins Pult's diff renderer without touching the source-code choice", async () => {
@@ -55,11 +57,13 @@ describe("CodeRendererSettings", () => {
       </JotaiProvider>,
     );
 
-    const diffTrigger = screen.getByRole("button", { name: "Diffs" });
+    const diffTrigger = screen.getByRole("button", { name: /^Diffs: /u });
     expect(diffTrigger.textContent).toContain("Automatic");
 
     fireEvent.pointerDown(diffTrigger, { button: 0 });
-    fireEvent.click(await screen.findByRole("menuitem", { name: /built-in/u }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: /built-in/u }),
+    );
 
     expect(store.get(diffRendererProviderAtom)).toBe(
       BUILT_IN_REPLACEMENT_PROVIDER,
@@ -94,14 +98,14 @@ describe("CodeRendererSettings", () => {
       </JotaiProvider>,
     );
 
-    const trigger = screen.getByRole("button", { name: "Diffs" });
+    const trigger = screen.getByRole("button", { name: /^Diffs: /u });
     expect(trigger.textContent).toContain("Automatic");
     fireEvent.pointerDown(trigger, { button: 0 });
     expect(
-      screen.getByRole("menuitem", { name: /Chooses Inkwell diffs/u }),
+      screen.getByRole("menuitemradio", { name: /Chooses Inkwell diffs/u }),
     ).toBeTruthy();
     const items = screen
-      .getAllByRole("menuitem")
+      .getAllByRole("menuitemradio")
       .map((item) => item.textContent ?? "");
     expect(items).toHaveLength(4);
     expect(items[3]).toContain("Pult (built-in)");

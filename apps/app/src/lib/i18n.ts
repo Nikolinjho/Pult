@@ -1291,6 +1291,22 @@ const russian: Readonly<Record<string, string>> = {
   "Cancel question": "Отменить вопрос",
   "Press the question card's Cancel button.":
     "Нажать кнопку отмены на карточке вопроса.",
+  "Unread thread failed": "Непрочитанный тред завершился с ошибкой",
+  "Thread needs user input": "Тред ждёт твоего ответа",
+  "Thread working with unsubmitted draft":
+    "Тред работает, есть неотправленный черновик",
+  "Workflow running": "Выполняется workflow",
+  "Background agent running": "Работает фоновый агент",
+  "Background command running": "Выполняется фоновая команда",
+  "Plan mode active": "Включён режим плана",
+  "Thread working": "Тред работает",
+  "Queued message failed to send": "Не удалось отправить сообщение из очереди",
+  "Thread has a message waiting to send": "Сообщение в треде ждёт отправки",
+  "Thread has unsubmitted draft": "В треде есть неотправленный черновик",
+  "Unread thread succeeded": "Непрочитанный тред завершился успешно",
+  "Archived thread": "Тред в архиве",
+  "Default opener for .{extension} files":
+    "Приложение по умолчанию для файлов .{extension}",
 };
 
 export type Translate = (text: string) => string;

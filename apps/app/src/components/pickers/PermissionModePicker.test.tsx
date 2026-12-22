@@ -26,12 +26,46 @@ describe("PermissionModePicker", () => {
         supported
       />,
     );
-    const trigger = screen.getByRole("button", { name: "Permission mode" });
+    const trigger = screen.getByRole("button", {
+      name: "Permission mode: Approve for me",
+    });
     await expectNonmodalPicker({
       trigger,
       open: () => fireEvent.keyDown(trigger, { key: "Enter" }),
       content: () => screen.queryByRole("menu"),
     });
+  });
+
+  it.each([
+    ["мышью", (item: HTMLElement) => fireEvent.click(item)],
+    [
+      "клавиатурой",
+      (item: HTMLElement) => fireEvent.keyDown(item, { key: "Enter" }),
+    ],
+  ])("отмечает выбранный режим и выбирает другой %s", async (_, select) => {
+    const onChange = vi.fn();
+    render(
+      <PermissionModePicker
+        value="auto"
+        options={permissionOptions}
+        onChange={onChange}
+        supported
+      />,
+    );
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Permission mode: Approve for me" }),
+      { key: "Enter" },
+    );
+
+    const selected = await screen.findByRole("menuitemradio", {
+      name: "Approve for me",
+    });
+    expect(selected.getAttribute("aria-checked")).toBe("true");
+    const other = screen.getByRole("menuitemradio", { name: "Accept Edits" });
+    expect(other.getAttribute("aria-checked")).toBe("false");
+
+    select(other);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("accept-edits");
   });
 
   it("can show an effective display override without changing the selected value", () => {
@@ -51,7 +85,9 @@ describe("PermissionModePicker", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "Permission mode" });
+    const trigger = screen.getByRole("button", {
+      name: "Permission mode: Plan Mode",
+    });
     expect(trigger.textContent).toContain("Plan Mode");
     expect(trigger.textContent).not.toContain("Full Access");
   });

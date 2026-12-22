@@ -66,7 +66,7 @@ function renderSection({ compact = false } = {}) {
 }
 
 async function openPaletteMenu() {
-  fireEvent.pointerDown(screen.getByRole("button", { name: "Palette" }), {
+  fireEvent.pointerDown(screen.getByRole("button", { name: /^Palette: /u }), {
     button: 0,
   });
   return screen.findByRole("menu");
@@ -94,16 +94,16 @@ describe("palette hover preview", () => {
     const { onAppearanceThemePreview } = renderSection();
     await openPaletteMenu();
 
-    fireEvent.focus(screen.getByRole("menuitem", { name: /Nord/u }));
+    fireEvent.focus(screen.getByRole("menuitemradio", { name: /Nord/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith("nord");
 
-    fireEvent.blur(screen.getByRole("menuitem", { name: /Nord/u }));
+    fireEvent.blur(screen.getByRole("menuitemradio", { name: /Nord/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith(null);
 
-    fireEvent.focus(screen.getByRole("menuitem", { name: /^mine$/u }));
+    fireEvent.focus(screen.getByRole("menuitemradio", { name: /^mine$/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith("mine");
 
-    fireEvent.focus(screen.getByRole("menuitem", { name: /Ocean/u }));
+    fireEvent.focus(screen.getByRole("menuitemradio", { name: /Ocean/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith(
       "plugin:pack:ocean",
     );
@@ -111,9 +111,9 @@ describe("palette hover preview", () => {
 
   it("previews compact keyboard focus and clears it on blur or cancel", async () => {
     const { onAppearanceThemePreview } = renderSection({ compact: true });
-    fireEvent.click(screen.getByRole("button", { name: "Palette" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Palette: /u }));
 
-    const item = await screen.findByRole("menuitem", { name: /Nord/u });
+    const item = await screen.findByRole("menuitemradio", { name: /Nord/u });
     fireEvent.focus(item);
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith("nord");
 
@@ -126,11 +126,31 @@ describe("palette hover preview", () => {
     expect(onAppearanceThemePreview).toHaveBeenCalledWith(null);
   });
 
+  it("озвучивает выбранную палитру в имени кнопки и отмечает её в меню", async () => {
+    renderSection();
+    const trigger = screen.getByRole("button", { name: /^Palette: /u });
+    expect(trigger.getAttribute("aria-label")).toBe(
+      `Palette: ${trigger.textContent}`,
+    );
+    await openPaletteMenu();
+
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .filter((item) => item.getAttribute("aria-checked") === "true"),
+    ).toHaveLength(1);
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: /Nord/u })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
   it("clears the preview when the menu closes without a selection", async () => {
     const { onAppearanceThemePreview } = renderSection();
     const menu = await openPaletteMenu();
 
-    fireEvent.focus(screen.getByRole("menuitem", { name: /Nord/u }));
+    fireEvent.focus(screen.getByRole("menuitemradio", { name: /Nord/u }));
     onAppearanceThemePreview.mockClear();
     fireEvent.keyDown(menu, { key: "Escape" });
 
@@ -142,7 +162,7 @@ describe("palette hover preview", () => {
       renderSection();
     await openPaletteMenu();
 
-    const item = screen.getByRole("menuitem", { name: /Nord/u });
+    const item = screen.getByRole("menuitemradio", { name: /Nord/u });
     fireEvent.focus(item);
     onAppearanceThemePreview.mockClear();
     fireEvent.click(item);
@@ -155,12 +175,12 @@ describe("palette hover preview", () => {
   it("previews again after a selection once the menu reopens", async () => {
     const { onAppearanceThemePreview } = renderSection();
     await openPaletteMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Nord/u }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Nord/u }));
 
     await openPaletteMenu();
-    fireEvent.focus(screen.getByRole("menuitem", { name: /Dracula/u }));
+    fireEvent.focus(screen.getByRole("menuitemradio", { name: /Dracula/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith("dracula");
-    fireEvent.blur(screen.getByRole("menuitem", { name: /Dracula/u }));
+    fireEvent.blur(screen.getByRole("menuitemradio", { name: /Dracula/u }));
     expect(onAppearanceThemePreview).toHaveBeenLastCalledWith(null);
   });
 });

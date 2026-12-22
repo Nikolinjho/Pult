@@ -133,10 +133,10 @@ describe("PluginPermissionModePicker", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("auto"));
 
     fireEvent.pointerDown(
-      screen.getByRole("button", { name: "Permission mode" }),
+      screen.getByRole("button", { name: /^Permission mode: /u }),
       { button: 0 },
     );
-    const full = screen.getByRole("menuitem", { name: /Full Access/ });
+    const full = screen.getByRole("menuitemradio", { name: /Full Access/ });
     expect(full.getAttribute("data-disabled")).not.toBeNull();
     expect(full.textContent).toContain("selected machine's permission limit");
   });
@@ -225,7 +225,7 @@ describe("PluginPermissionModePicker", () => {
       { wrapper },
     );
 
-    const trigger = screen.getByRole("button", { name: "Permission mode" });
+    const trigger = screen.getByRole("button", { name: /^Permission mode: /u });
     expect(trigger.textContent).toContain("Full Access");
     expect(trigger.hasAttribute("disabled")).toBe(true);
   });
@@ -259,7 +259,7 @@ describe("PluginPermissionModePicker", () => {
     );
 
     const trigger = await screen.findByRole("button", {
-      name: "Permission mode",
+      name: /^Permission mode: /u,
     });
     expect(trigger.hasAttribute("disabled")).toBe(true);
     await waitFor(() =>

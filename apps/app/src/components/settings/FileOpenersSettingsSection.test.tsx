@@ -40,11 +40,26 @@ describe("FileOpenersSettingsSection", () => {
     expect(screen.getByText(".md files")).toBeDefined();
     expect(screen.getByText(".mdx files")).toBeDefined();
     const trigger = screen.getByRole("button", {
-      name: "Default opener for .md files",
+      name: /^Default opener for \.md files: /u,
     });
     expect(trigger.textContent).toContain("Automatic");
 
     await selectOption(trigger, /Built-in preview/u);
+    expect(trigger.getAttribute("aria-label")).toBe(
+      "Default opener for .md files: Built-in preview",
+    );
+    fireEvent.pointerDown(trigger, { button: 0 });
+    expect(
+      (
+        await screen.findByRole("menuitemradio", { name: "Built-in preview" })
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: /^Automatic/u })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(storedPreference()).toEqual({
       md: BUILT_IN_FILE_OPENER_PREFERENCE,
     });
@@ -59,7 +74,7 @@ describe("FileOpenersSettingsSection", () => {
 
 async function selectOption(trigger: HTMLElement, name: RegExp) {
   fireEvent.pointerDown(trigger, { button: 0 });
-  fireEvent.click(await screen.findByRole("menuitem", { name }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
 }
 
 function storedPreference(): Record<string, string> {

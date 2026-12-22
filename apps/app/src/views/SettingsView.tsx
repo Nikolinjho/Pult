@@ -319,6 +319,8 @@ function PaletteMenuItem({
 }: PaletteMenuItemProps) {
   return (
     <DropdownMenuItem
+      role="menuitemradio"
+      aria-checked={active}
       onFocus={() => onPreview(themeId)}
       onBlur={() => onPreview(null)}
       onSelect={() => onSelect(themeId)}
@@ -368,7 +370,7 @@ function FaviconColorSettingsControl({
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label={t("Favicon color")}
+            aria-label={`${t("Favicon color")}: ${t(FAVICON_COLOR_LABELS[faviconColor])}`}
             disabled={disabled}
           >
             <span className="flex min-w-0 items-center gap-2">
@@ -390,6 +392,8 @@ function FaviconColorSettingsControl({
           {FAVICON_COLOR_OPTIONS.map((option) => (
             <DropdownMenuItem
               key={option.value}
+              role="menuitemradio"
+              aria-checked={faviconColor === option.value}
               onSelect={() => onFaviconColorChange(option.value)}
             >
               <FaviconColorPreview value={option.value} />
@@ -428,6 +432,7 @@ function LocalOpenTargetPreferenceControl({
   preferredTargetId,
   targets,
 }: LocalOpenTargetPreferenceControlProps) {
+  const t = useSettingsTranslate();
   const compatibleTargets = useMemo(
     () =>
       targets.filter((target) =>
@@ -464,7 +469,7 @@ function LocalOpenTargetPreferenceControl({
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label={definition.label}
+            aria-label={`${t(definition.label)}: ${buttonLabel}`}
           >
             <span className="flex min-w-0 items-center gap-2">
               {selectedTargetId ? (
@@ -498,6 +503,8 @@ function LocalOpenTargetPreferenceControl({
             compatibleTargets.map((target) => (
               <DropdownMenuItem
                 key={target.id}
+                role="menuitemradio"
+                aria-checked={resolvedTarget?.id === target.id}
                 onSelect={() => onTargetChange(target.id)}
               >
                 <WorkspaceOpenTargetIcon target={target} className="size-5" />
@@ -713,7 +720,7 @@ export function AppearanceSettingsSection({
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label={t("Theme")}
+                  aria-label={`${t("Theme")}: ${t(THEME_PREFERENCE_LABELS[themePreference])}`}
                 >
                   {t(THEME_PREFERENCE_LABELS[themePreference])}
                   <Icon
@@ -729,6 +736,8 @@ export function AppearanceSettingsSection({
                 {THEME_PREFERENCE_OPTIONS.map((option) => (
                   <DropdownMenuItem
                     key={option.value}
+                    role="menuitemradio"
+                    aria-checked={themePreference === option.value}
                     onSelect={() => onThemePreferenceChange(option.value)}
                   >
                     {t(option.label)}
@@ -769,7 +778,7 @@ export function AppearanceSettingsSection({
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label={t("Palette")}
+                  aria-label={`${t("Palette")}: ${appPaletteLabel(appearance, pluginThemes)}`}
                   disabled={appearanceDisabled}
                 >
                   <span className="min-w-0 truncate">
@@ -940,7 +949,7 @@ export function GeneralSettingsSection({
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
                   disabled={generalSettingsDisabled}
-                  aria-label={t(FOLLOW_UP_BEHAVIOR_SETTING_LABEL)}
+                  aria-label={`${t(FOLLOW_UP_BEHAVIOR_SETTING_LABEL)}: ${t(followUpBehaviorLabel(followUpBehavior))}`}
                 >
                   {t(followUpBehaviorLabel(followUpBehavior))}
                   <Icon
@@ -956,6 +965,8 @@ export function GeneralSettingsSection({
                 {FOLLOW_UP_BEHAVIOR_OPTIONS.map((option) => (
                   <DropdownMenuItem
                     key={option.label}
+                    role="menuitemradio"
+                    aria-checked={followUpBehavior === option.value}
                     className="items-start"
                     onSelect={() => onFollowUpBehaviorChange(option.value)}
                   >

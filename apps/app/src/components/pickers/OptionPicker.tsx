@@ -97,7 +97,7 @@ export function OptionPicker<T extends string>({
       type="button"
       variant="ghost"
       size="sm"
-      aria-label={label}
+      aria-label={`${label}: ${selectedLabel}`}
       disabled={disabled}
       className={cn(
         OPTION_BASE_CLASS_NAME,
@@ -156,6 +156,8 @@ export function OptionPicker<T extends string>({
           return (
             <DropdownMenuItem
               key={option.value}
+              role="menuitemradio"
+              aria-checked={option.value === value}
               disabled={option.disabled}
               onSelect={() => onChange(option.value)}
               className={cn(

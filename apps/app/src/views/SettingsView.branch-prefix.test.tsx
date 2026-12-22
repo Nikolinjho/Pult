@@ -106,17 +106,19 @@ describe("выбор движка терминала", () => {
       terminalRenderer: "ghostty",
       onTerminalRendererChange: onChange,
     });
-    const trigger = screen.getByRole("button", { name: "Terminal renderer" });
+    const trigger = screen.getByRole("button", {
+      name: /^Terminal renderer: /u,
+    });
     expect(trigger.textContent).toContain("Ghostty (experimental)");
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    fireEvent.click(screen.getByRole("menuitem", { name: /^xterm\.js/u }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /^xterm\.js/u }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("xterm");
   });
 
   it("скрывает выбор, когда движок недоступен в клиенте", () => {
     renderSection();
     expect(
-      screen.queryByRole("button", { name: "Terminal renderer" }),
+      screen.queryByRole("button", { name: /^Terminal renderer: /u }),
     ).toBeNull();
   });
 });

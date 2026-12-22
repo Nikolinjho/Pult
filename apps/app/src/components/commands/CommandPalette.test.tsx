@@ -1481,9 +1481,9 @@ describe("CommandPalette", () => {
     expectText(match, "Matching");
     expectClasses(match, "bg-[var(--sidebar-search-match)]", "text-foreground");
     expectClasses(match?.closest(".pult-thread-title"), "text-foreground");
-    expect(
-      within(rows[1]).getByRole("img", { name: "Unread thread succeeded" }),
-    ).toBeTruthy();
+    const status = rows[1].querySelector("[data-palette-thread-status]");
+    expect(status?.getAttribute("role")).toBe("img");
+    expect(status?.getAttribute("aria-label")).toBe("Unread thread succeeded");
     expect(results.querySelector('[data-icon="Archive"]')).toBeNull();
     expectClasses(within(results).getByText("Active"), "px-2", "py-1");
     expectClasses(within(results).getByText("Archived"), "px-2", "py-1");
@@ -1506,9 +1506,7 @@ describe("CommandPalette", () => {
     ).toHaveLength(1);
     expect(
       rows[1].querySelector("[data-palette-thread-details]")?.lastElementChild,
-    ).toBe(
-      within(rows[1]).getByRole("img", { name: "Unread thread succeeded" }),
-    );
+    ).toBe(status);
   });
 
   it("caps mixed matches, expands sections independently, and resets on query changes", async () => {

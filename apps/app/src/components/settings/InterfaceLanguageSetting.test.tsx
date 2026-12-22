@@ -42,21 +42,21 @@ describe("Язык интерфейса", () => {
         </Provider>,
       );
       const trigger = screen.getByRole("button", {
-        name: "Interface language",
+        name: "Interface language: English",
       });
       expect(trigger.textContent).toContain("English");
       fireEvent.pointerDown(trigger, { button: 0 });
       fireEvent.click(
-        await screen.findByRole("menuitem", { name: /Русский/u }),
+        await screen.findByRole("menuitemradio", { name: /Русский/u }),
       );
       expect(store.get(languageAtom)).toBe("ru");
       expect(root.lang).toBe("ru");
-      expect(screen.getByRole("button", { name: "Язык интерфейса" })).toBe(
-        trigger,
-      );
+      expect(
+        screen.getByRole("button", { name: "Язык интерфейса: Русский" }),
+      ).toBe(trigger);
       expect(trigger.textContent).toContain("Русский");
       expect(
-        screen.getByRole("button", { name: "Ширина чата" }).textContent,
+        screen.getByRole("button", { name: /^Ширина чата: /u }).textContent,
       ).toContain("Узкая");
       expect(
         trigger

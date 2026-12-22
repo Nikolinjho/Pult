@@ -135,7 +135,7 @@ function FontSizeDropdown({
           variant="outline"
           size="sm"
           className={SIZE_TRIGGER_CLASS}
-          aria-label={label}
+          aria-label={`${label}: ${selected?.label ?? `${value} px`}`}
         >
           <span className="whitespace-nowrap tabular-nums">
             {selected?.label ?? `${value} px`}
@@ -147,6 +147,8 @@ function FontSizeDropdown({
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value ?? "default"}
+            role="menuitemradio"
+            aria-checked={option.value === value}
             onSelect={() => onChange(option.value)}
           >
             <span className="tabular-nums">{option.label}</span>
@@ -209,11 +211,13 @@ export function FontFamilyInput({
           <Button
             type="button"
             variant="outline"
-            aria-label={t(label)}
+            aria-label={`${t(label)}: ${value ?? placeholder}`}
             aria-invalid={missing || undefined}
             className={CHOICE_TRIGGER_CLASS}
           >
-            <span className="min-w-0 whitespace-normal wrap-anywhere text-left">{value ?? placeholder}</span>
+            <span className="min-w-0 whitespace-normal wrap-anywhere text-left">
+              {value ?? placeholder}
+            </span>
             <Icon
               name="ChevronDown"
               className={COARSE_POINTER_ICON_SIZE_CLASS}
@@ -531,7 +535,7 @@ export function ChatWidthSetting() {
               variant="outline"
               size="sm"
               className={CHOICE_TRIGGER_CLASS}
-              aria-label={t("Chat width")}
+              aria-label={`${t("Chat width")}: ${t(CHAT_WIDTH_LABELS[chatWidth])}`}
             >
               {t(CHAT_WIDTH_LABELS[chatWidth])}
               <Icon
@@ -547,6 +551,8 @@ export function ChatWidthSetting() {
             {CHAT_WIDTHS.map((width) => (
               <DropdownMenuItem
                 key={width}
+                role="menuitemradio"
+                aria-checked={chatWidth === width}
                 onSelect={() => setChatWidth(width)}
               >
                 {width === defaultValue

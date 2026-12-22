@@ -39,7 +39,10 @@ function ThreadDraftIndicator({
   isWorking: boolean;
   size: "default" | "compact";
 }) {
-  const label = threadIndicatorLabel(isWorking ? "working-draft" : "draft");
+  const t = useTranslate();
+  const label = t(
+    threadIndicatorLabel(isWorking ? "working-draft" : "draft") ?? "",
+  );
   return (
     <Icon
       name="Edit"
@@ -52,7 +55,7 @@ function ThreadDraftIndicator({
       )}
       {...(!isWorking && hideIdleLabel
         ? { "aria-hidden": true }
-        : { "aria-label": label ?? undefined })}
+        : { "aria-label": label })}
     />
   );
 }
@@ -119,7 +122,7 @@ export function ThreadStatusGlyph({
       <Icon
         name="Archive"
         className={iconSizeClass}
-        aria-label="Archived thread"
+        aria-label={t("Archived thread")}
       />
     );
   }
@@ -130,6 +133,9 @@ export function ThreadStatusGlyph({
     );
   }
 
+  const indicatorText = threadIndicatorLabel(indicator);
+  const indicatorLabel = indicatorText === null ? undefined : t(indicatorText);
+
   switch (indicator) {
     case "unread-error":
     case "queued-failed":
@@ -137,28 +143,26 @@ export function ThreadStatusGlyph({
         <Icon
           name="CircleX"
           className={cn("text-destructive", iconSizeClass)}
-          aria-label={threadIndicatorLabel(indicator) ?? undefined}
+          aria-label={indicatorLabel}
         />
       );
-    case "waiting-for-host": {
-      const label = t("Waiting for host");
+    case "waiting-for-host":
       return (
-        <span className="inline-flex" title={label}>
+        <span className="inline-flex" title={indicatorLabel}>
           <Icon
             name="CloudOff"
             className={cn("text-warning-text", iconSizeClass)}
-            aria-label={label}
+            aria-label={indicatorLabel}
           />
         </span>
       );
-    }
     case "waiting-for-input":
     case "queued-waiting":
       return (
         <Icon
           name={WAITING_ICONS[indicator]}
           className={cn("text-muted-foreground/75", iconSizeClass)}
-          aria-label={threadIndicatorLabel(indicator) ?? undefined}
+          aria-label={indicatorLabel}
         />
       );
     case "working-draft":
@@ -175,7 +179,7 @@ export function ThreadStatusGlyph({
             SIDEBAR_WORKING_STATUS_COLOR_CLASS,
             iconSizeClass,
           )}
-          aria-label={threadIndicatorLabel(indicator) ?? undefined}
+          aria-label={indicatorLabel}
         />
       );
     case "runtime":
@@ -187,7 +191,7 @@ export function ThreadStatusGlyph({
             SIDEBAR_WORKING_STATUS_COLOR_CLASS,
             iconSizeClass,
           )}
-          aria-label={threadIndicatorLabel(indicator) ?? undefined}
+          aria-label={indicatorLabel}
         />
       );
     case "draft":
@@ -201,8 +205,9 @@ export function ThreadStatusGlyph({
     case "unread-success":
       return (
         <span
+          role="img"
           className={SIDEBAR_SUCCESS_STATUS_DOT_CLASS}
-          aria-label={threadIndicatorLabel(indicator) ?? undefined}
+          aria-label={indicatorLabel}
         />
       );
     case "none":

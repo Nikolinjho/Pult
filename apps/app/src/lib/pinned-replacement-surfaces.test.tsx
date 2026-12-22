@@ -159,7 +159,9 @@ function setUp(surface: PinnedReplacementSurface) {
   const resolved = renderHook(() => surface.useResolvedTitle(), { wrapper });
   render(<surface.Settings />, { wrapper });
   const settingText = () =>
-    screen.getByRole("button", { name: surface.settingLabel }).textContent;
+    screen.getByRole("button", {
+      name: new RegExp(`^${surface.settingLabel}: `, "u"),
+    }).textContent;
   return { resolved, settingText };
 }
 

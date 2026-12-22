@@ -48,7 +48,7 @@ export function ChoiceDropdownSetting<Key extends string>({
               variant="outline"
               size="sm"
               className="h-auto min-h-8 min-w-0 flex-1 justify-between py-1 @min-[36rem]/settings:w-40 @min-[36rem]/settings:flex-none"
-              aria-label={t(triggerAriaLabel)}
+              aria-label={`${t(triggerAriaLabel)}: ${t(selected.title)}`}
               disabled={disabled}
             >
               <span className="min-w-0 whitespace-normal wrap-anywhere text-left">
@@ -64,6 +64,8 @@ export function ChoiceDropdownSetting<Key extends string>({
             {options.map((option) => (
               <DropdownMenuItem
                 key={option.key}
+                role="menuitemradio"
+                aria-checked={selected.key === option.key}
                 disabled={option.disabled}
                 onSelect={() => onSelect(option.key)}
                 className="flex items-start gap-2"

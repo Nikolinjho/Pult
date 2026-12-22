@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { settingDescriptions } from "./setting-descriptions";
 import { useMemo } from "react";
 import { Button } from "@pult/shared-ui/button";
@@ -88,6 +89,7 @@ function ExtensionOpenerControl({
   openers: PluginFileOpenerSlot[];
   preference: string;
 }) {
+  const t = useTranslate();
   const automaticOpener = openers[0];
   if (automaticOpener === undefined) return null;
 
@@ -114,7 +116,7 @@ function ExtensionOpenerControl({
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label={`Default opener for .${extension} files`}
+            aria-label={`${t("Default opener for .{extension} files").replace("{extension}", extension)}: ${selected.label}`}
           >
             <span className="min-w-0 truncate">{selected.label}</span>
             <Icon
@@ -130,6 +132,8 @@ function ExtensionOpenerControl({
           {options.map((option) => (
             <DropdownMenuItem
               key={option.key}
+              role="menuitemradio"
+              aria-checked={selected.key === option.key}
               onSelect={() => onSelect(option.key)}
             >
               <span className="min-w-0 truncate">{option.label}</span>

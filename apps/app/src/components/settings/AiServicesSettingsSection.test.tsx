@@ -119,13 +119,15 @@ describe("AiServicesSettingsSection", () => {
     const { wrapper } = createQueryClientTestHarness();
     render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
-    const titles = await screen.findByRole("button", { name: "Thread titles" });
+    const titles = await screen.findByRole("button", {
+      name: /^Thread titles: /u,
+    });
     await vi.waitFor(() => expect(titles.textContent).toContain("Automatic"));
     expect(
-      screen.getByRole("button", { name: "Commit messages" }).textContent,
+      screen.getByRole("button", { name: /^Commit messages: /u }).textContent,
     ).toContain("OpenRouter");
     expect(
-      screen.getByRole("button", { name: "Voice input" }).textContent,
+      screen.getByRole("button", { name: /^Voice input: /u }).textContent,
     ).toContain("Unavailable plugin");
     expect(screen.getByText(/Using Pult cloud\./u)).toBeTruthy();
   });
@@ -135,17 +137,23 @@ describe("AiServicesSettingsSection", () => {
     const { wrapper } = createQueryClientTestHarness();
     render(<AiServicesSettingsSection {...SECTION_PROPS} />, { wrapper });
 
-    const trigger = await screen.findByRole("button", { name: "Voice input" });
+    const trigger = await screen.findByRole("button", {
+      name: /^Voice input: /u,
+    });
     await vi.waitFor(() =>
       expect(trigger.textContent).toContain("Unavailable plugin"),
     );
     fireEvent.pointerDown(trigger, { button: 0 });
     expect(
-      await screen.findByRole("menuitem", { name: /^Codex/u }),
+      await screen.findByRole("menuitemradio", { name: /^Codex/u }),
     ).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: /^Pult cloud/u })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: /^OpenRouter/u })).toBeNull();
-    fireEvent.click(screen.getByRole("menuitem", { name: /^Off/u }));
+    expect(
+      screen.queryByRole("menuitemradio", { name: /^Pult cloud/u }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("menuitemradio", { name: /^OpenRouter/u }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /^Off/u }));
 
     await vi.waitFor(() => {
       const put = requests.find(

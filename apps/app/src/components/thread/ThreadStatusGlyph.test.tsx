@@ -37,11 +37,11 @@ describe("ThreadStatusGlyph", () => {
   );
 
   it.each([
-    ["en", "Waiting for host"],
-    ["ru", "Ожидание хоста"],
+    ["en", "Waiting for host", "Thread working"],
+    ["ru", "Ожидание хоста", "Тред работает"],
   ] as const)(
     "показывает статичный значок до возврата хоста (%s)",
-    (language, label) => {
+    (language, label, workingLabel) => {
       const { rerender } = render(
         <LanguageContext.Provider value={language}>
           <ThreadStatusGlyph
@@ -61,7 +61,7 @@ describe("ThreadStatusGlyph", () => {
         </LanguageContext.Provider>,
       );
       expect(screen.queryByLabelText(label)).toBeNull();
-      expect(screen.getByLabelText("Thread working").classList).toContain(
+      expect(screen.getByLabelText(workingLabel).classList).toContain(
         "animate-spin",
       );
     },
@@ -87,13 +87,30 @@ describe("ThreadStatusGlyph", () => {
     const { container, rerender } = render(
       <ThreadStatusGlyph indicator="unread-success" />,
     );
-    expect(screen.getByLabelText("Unread thread succeeded").tagName).toBe(
-      "SPAN",
-    );
+    expect(
+      screen.getByRole("img", { name: "Unread thread succeeded" }).tagName,
+    ).toBe("SPAN");
 
     rerender(<ThreadStatusGlyph indicator="none" />);
     expect(container.firstChild).toBeNull();
   });
+
+  it.each([
+    ["unread-success", "Непрочитанный тред завершился успешно"],
+    ["runtime", "Тред работает"],
+    ["draft", "В треде есть неотправленный черновик"],
+  ] satisfies [PluginSidebarThreadIndicator, string][])(
+    "переводит подпись статуса %s",
+    (indicator, label) => {
+      render(
+        <LanguageContext.Provider value="ru">
+          <ThreadStatusGlyph indicator={indicator} />
+        </LanguageContext.Provider>,
+      );
+
+      expect(screen.getByLabelText(label)).not.toBeNull();
+    },
+  );
 
   it("hides the idle draft glyph from assistive technology on request", () => {
     const { container } = render(

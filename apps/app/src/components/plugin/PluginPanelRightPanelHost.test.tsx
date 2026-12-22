@@ -1469,10 +1469,10 @@ describe("PluginPanelRightPanelHost", () => {
       await screen.findByRole("button", { name: "Show right panel" }),
     );
     fireEvent.pointerDown(
-      await screen.findByRole("button", { name: "Machine" }),
+      await screen.findByRole("button", { name: /^Machine: /u }),
       { button: 0 },
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: /Laptop/u }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Laptop/u }));
     fireEvent.click(screen.getByRole("button", { name: "Start terminal" }));
 
     await waitFor(() =>

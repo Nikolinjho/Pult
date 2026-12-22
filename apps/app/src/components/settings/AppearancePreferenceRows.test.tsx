@@ -65,7 +65,9 @@ it("выбирает системный шрифт с клавиатуры и н
       />
     </LanguageContext.Provider>,
   );
-  const trigger = screen.getByRole("button", { name: "Шрифт интерфейса" });
+  const trigger = screen.getByRole("button", {
+    name: "Шрифт интерфейса: Default",
+  });
   fireEvent.click(trigger);
   await screen.findByText("Example Mono");
   const search = screen.getByLabelText("Поиск шрифтов");
@@ -90,7 +92,7 @@ it("принимает имя вручную, если шрифт не найд�
     />,
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Monospace font family" }),
+    screen.getByRole("button", { name: "Monospace font family: Example Mono" }),
   );
   const search = await screen.findByLabelText("Search fonts");
   fireEvent.change(search, { target: { value: "  Custom Mono  " } });

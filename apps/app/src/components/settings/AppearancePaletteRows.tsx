@@ -85,7 +85,7 @@ export function DarkPaletteSetting({
               variant="outline"
               size="sm"
               className={TRIGGER_CLASS}
-              aria-label={t("Dark palette")}
+              aria-label={`${t("Dark palette")}: ${selectedName}`}
               disabled={disabled}
             >
               <span className="min-w-0 truncate">{selectedName}</span>
@@ -99,7 +99,11 @@ export function DarkPaletteSetting({
             align="end"
             className="min-w-[var(--radix-dropdown-menu-trigger-width)]"
           >
-            <DropdownMenuItem onSelect={() => setDarkPalette(null)}>
+            <DropdownMenuItem
+              role="menuitemradio"
+              aria-checked={darkPalette === null}
+              onSelect={() => setDarkPalette(null)}
+            >
               {t("Same as palette")}
               <CheckMark active={darkPalette === null} />
             </DropdownMenuItem>
@@ -107,6 +111,8 @@ export function DarkPaletteSetting({
             {entries.map((entry) => (
               <DropdownMenuItem
                 key={entry.id}
+                role="menuitemradio"
+                aria-checked={darkPalette === entry.id}
                 onSelect={() => setDarkPalette(entry.id)}
               >
                 <span className="min-w-0 truncate">{entry.name}</span>
@@ -192,7 +198,7 @@ export function PaletteFileSetting({
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
         >
-          <Icon name="Upload" className="size-3.5" />
+          <Icon name="ArrowUp" className="size-3.5" />
           {t("Import")}
         </Button>
         <Button
