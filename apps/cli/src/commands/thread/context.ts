@@ -65,7 +65,11 @@ export function registerContextCommand(
             );
           }
           const share = (tokens: number) =>
-            `${((tokens / snapshot.contextWindowTokens) * 100).toFixed(1)}%`;
+            (tokens / snapshot.contextWindowTokens).toLocaleString("en-US", {
+              style: "percent",
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            });
           for (const category of snapshot.categories) {
             const kind = category.kind === "used" ? "" : ` (${category.kind})`;
             const percent =

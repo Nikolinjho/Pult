@@ -195,7 +195,7 @@ const russian: Readonly<Record<string, string>> = {
   "Threshold {count}": "Порог {count}",
   "Estimate at the last measurement": "Оценка на момент последнего замера",
   "Breakdown measured {time}. Shares of {window}.":
-    "Состав измерен {time}. Доли считаются от окна {window}.",
+    "Состав измерен {time}, доли считаются от окна {window}",
   "No context breakdown yet. Not every provider reports it.":
     "Состава контекста пока нет. Его передают не все провайдеры.",
   Tokens: "Токены",
