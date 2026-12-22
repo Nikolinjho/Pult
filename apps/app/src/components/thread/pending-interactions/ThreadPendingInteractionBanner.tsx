@@ -1,5 +1,11 @@
-import { PendingInteractionShell } from "./PendingInteractionShell";
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  InlinePendingInteractionContext,
+  PendingInteractionShell,
+  PendingInteractionStackContext,
+} from "./PendingInteractionShell";
+import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { PROMPT_STACK_TRACK_CLASS } from "@/components/promptbox/banner/PromptStackCard";
+import { useStickyFooterAvailableHeight } from "@/components/thread/user-questions/useStickyFooterAvailableHeight";
 import {
   assertNever,
   buildPendingInteractionApprovalResolution,
@@ -107,7 +113,11 @@ export function ThreadPendingInteractionBanners({
   interactions,
   threadId,
 }: ThreadPendingInteractionBannersProps) {
-  return interactions.map((interaction, index) => (
+  const isInline = useContext(InlinePendingInteractionContext) !== null;
+  const isStacked = !isInline && interactions.length > 1;
+  const stackRef = useRef<HTMLDivElement>(null);
+  const availableHeight = useStickyFooterAvailableHeight(stackRef, isStacked);
+  const banners = interactions.map((interaction, index) => (
     <PendingInteractionBanner
       key={interaction.id}
       interaction={interaction}
@@ -115,6 +125,30 @@ export function ThreadPendingInteractionBanners({
       collapsedByDefault={index > 0}
     />
   ));
+  if (isInline) return banners;
+  return (
+    <PendingInteractionStackContext.Provider value={isStacked}>
+      <div
+        ref={stackRef}
+        data-testid="pending-interaction-stack"
+        data-scrolling={isStacked ? "" : undefined}
+        style={
+          isStacked && availableHeight !== null
+            ? { maxHeight: `min(${Math.max(160, availableHeight)}px, 60dvh)` }
+            : undefined
+        }
+        className={
+          isStacked
+            ? "max-h-[60dvh] min-w-0 touch-pan-y overflow-y-auto overscroll-contain"
+            : "min-w-0"
+        }
+      >
+        <div className={cn("grid gap-2", PROMPT_STACK_TRACK_CLASS)}>
+          {banners}
+        </div>
+      </div>
+    </PendingInteractionStackContext.Provider>
+  );
 }
 
 function PendingInteractionBanner({

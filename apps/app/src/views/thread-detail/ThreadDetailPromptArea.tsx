@@ -52,6 +52,7 @@ import {
   type CommittedComposerState,
   type CommittedComposerStateController,
 } from "@/components/promptbox/composer-selection-settle";
+import { PendingInteractionRunControls } from "@/components/thread/pending-interactions/PendingInteractionRunControls";
 import { ThreadPendingInteractionBanners } from "@/components/thread/pending-interactions/ThreadPendingInteractionBanner";
 import {
   type ComposerDraftStore,
@@ -2452,14 +2453,26 @@ export function ThreadDetailPromptArea({
       return null;
     }
     return (
-      <ThreadPendingInteractionBanners
-        interactions={orderedPendingInteractions}
-        threadId={thread.id}
-      />
+      <>
+        <ThreadPendingInteractionBanners
+          interactions={orderedPendingInteractions}
+          threadId={thread.id}
+        />
+        {isStopRequested || shouldQueueFollowUpMessage(runtimeDisplayStatus) ? (
+          <PendingInteractionRunControls
+            interactionCount={orderedPendingInteractions.length}
+            isStopping={isStopRequested}
+            onStop={handleStopThread}
+          />
+        ) : null}
+      </>
     );
   }, [
+    handleStopThread,
     hasPendingInteraction,
+    isStopRequested,
     orderedPendingInteractions,
+    runtimeDisplayStatus,
     shouldHideComposer,
     thread.id,
   ]);

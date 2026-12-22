@@ -2029,6 +2029,53 @@ describe("ThreadDetailPromptArea", () => {
     ).toEqual(["Plan banner", "Pending interaction"]);
   });
 
+  it("stops the run while requests are waiting for an answer", () => {
+    const active = makeThread({ id: "thr_waiting" });
+    renderPromptArea({
+      pendingInteractions: [
+        makePendingInteraction(),
+        { ...makePendingInteraction(), id: "pint_second" },
+      ],
+      thread: {
+        ...active,
+        status: "active",
+        runtime: { ...active.runtime, displayStatus: "active" },
+      },
+    });
+
+    expect(screen.getByText("Requests waiting: 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stop run" }));
+
+    expect(mocks.stopThreadMutate).toHaveBeenCalledWith("thr_waiting");
+  });
+
+  it("disables the stop control while the thread is stopping", () => {
+    const thread = makeThread();
+    renderPromptArea({
+      pendingInteractions: [makePendingInteraction()],
+      thread: {
+        ...thread,
+        status: "stopping",
+        runtime: { ...thread.runtime, displayStatus: "stopping" },
+      },
+    });
+
+    expect(
+      screen
+        .getByRole("button", { name: "Stopping…" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("offers no stop control when nothing is running", () => {
+    renderPromptArea({
+      pendingInteractions: [makePendingInteraction()],
+      thread: makeThread({ status: "idle" }),
+    });
+
+    expect(screen.queryByRole("button", { name: "Stop run" })).toBeNull();
+  });
+
   it("selects the provider fallback model for the next turn", () => {
     mocks.defaultExecutionOptions = {
       model: "claude-fable-5",

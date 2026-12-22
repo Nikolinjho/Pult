@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -926,5 +927,24 @@ describe("ThreadPendingInteractionBanners", () => {
     view.rerender(cards([second]));
 
     expect(expandedStates()).toEqual([true]);
+  });
+
+  it("scrolls several cards inside one height-limited stack", () => {
+    const first = questionCard("pint_first", "First?");
+    const second = questionCard("pint_second", "Second?");
+    const view = render(cards([first, second]));
+    const stack = screen.getByTestId("pending-interaction-stack");
+
+    expect(stack.hasAttribute("data-scrolling")).toBe(true);
+    expect(stack.className).toContain("overflow-y-auto");
+    expect(within(stack).getAllByTestId("user-question-banner")).toHaveLength(
+      2,
+    );
+
+    view.rerender(cards([second]));
+
+    expect(screen.getByTestId("pending-interaction-stack")).toBe(stack);
+    expect(stack.hasAttribute("data-scrolling")).toBe(false);
+    expect(stack.className).not.toContain("overflow-y-auto");
   });
 });

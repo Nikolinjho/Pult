@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { BottomAnchoredScrollBody } from "@/components/ui/bottom-anchored-scroll-body";
+import { PendingInteractionRunControls } from "./PendingInteractionRunControls";
+import type { PendingInteraction } from "@pult/domain";
 import { installTestPluginRuntime } from "@pult/plugin-sdk/testing/app";
 import { collectPluginAppRegistrations } from "@/lib/plugin-app-definition";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
@@ -312,6 +315,73 @@ export function ManySecretsInThread() {
           }}
         />
       </div>
+    </div>
+  );
+}
+
+function commandRequest(index: number): PendingInteraction {
+  return {
+    id: `command-${index}`,
+    threadId: "thread-demo",
+    turnId: "turn-demo",
+    providerId: "codex",
+    providerThreadId: "provider-demo",
+    providerRequestId: `request-${index}`,
+    status: "pending",
+    statusReason: null,
+    createdAt: index,
+    resolvedAt: null,
+    resolution: null,
+    payload: {
+      kind: "approval",
+      reason: null,
+      availableDecisions: ["allow_once", "deny"],
+      subject: {
+        kind: "command",
+        itemId: `command-${index}`,
+        command: `git commit -m "release ${index + 1}"`,
+        cwd: "/workspace/storefront",
+        actions: [],
+        sessionGrant: null,
+      },
+    },
+  };
+}
+
+export function ManyRequestsInThread() {
+  const [requests, setRequests] = useState(() =>
+    Array.from({ length: 20 }, (_, index) => commandRequest(index)),
+  );
+  return (
+    <div className="flex h-dvh flex-col">
+      <BottomAnchoredScrollBody
+        maxWidthClassName="max-w-3xl"
+        footer={
+          <div className="mx-auto grid w-full max-w-3xl gap-2 bg-background px-4 pb-4">
+            {requests.length > 0 ? (
+              <>
+                <ThreadPendingInteractionBanners
+                  interactions={requests}
+                  threadId="thread-demo"
+                />
+                <PendingInteractionRunControls
+                  interactionCount={requests.length}
+                  isStopping={false}
+                  onStop={() => setRequests([])}
+                />
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">Run stopped</p>
+            )}
+          </div>
+        }
+      >
+        {Array.from({ length: 40 }, (_, index) => (
+          <p key={index} className="py-2 text-sm">
+            Message {index + 1}
+          </p>
+        ))}
+      </BottomAnchoredScrollBody>
     </div>
   );
 }

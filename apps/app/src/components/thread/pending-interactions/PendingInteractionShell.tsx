@@ -22,6 +22,8 @@ export const InlinePendingInteractionContext = createContext<{
   close: () => void;
 } | null>(null);
 
+export const PendingInteractionStackContext = createContext(false);
+
 interface PendingInteractionShellProps {
   label: string;
   title?: string;
@@ -43,6 +45,7 @@ export function PendingInteractionShell({
 }: PendingInteractionShellProps) {
   const t = useTranslate();
   const inline = useContext(InlinePendingInteractionContext);
+  const isInScrollingStack = useContext(PendingInteractionStackContext);
   const [isExpanded, setIsExpanded] = useState(expandedByDefault);
   const [previousExpandedByDefault, setPreviousExpandedByDefault] =
     useState(expandedByDefault);
@@ -53,7 +56,7 @@ export function PendingInteractionShell({
   const rootRef = useRef<HTMLElement>(null);
   const availableHeight = useStickyFooterAvailableHeight(
     rootRef,
-    inline !== null || isExpanded,
+    inline !== null || (isExpanded && !isInScrollingStack),
   );
   const fittedHeightStyle =
     availableHeight === null
