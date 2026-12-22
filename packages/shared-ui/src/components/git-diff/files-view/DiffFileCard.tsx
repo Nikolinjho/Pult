@@ -533,7 +533,7 @@ function DiffFileCardBody({
   if (patchState.status === "error") {
     return (
       <div className={DIFF_FILE_CARD_NOTICE_CLASS}>
-        <span className="text-destructive">
+        <span className="text-destructive-text">
           {patchState.error ?? (ru ? "Не удалось загрузить изменения файла." : "Failed to load this file's diff.")}
         </span>
         <Button

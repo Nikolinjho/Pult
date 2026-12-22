@@ -567,7 +567,10 @@ export function MentionMenu({
             </span>
           </MenuStatusRow>
         ) : innerState.kind === "error" ? (
-          <MenuStatusRow onDismiss={onDismiss} className="text-destructive">
+          <MenuStatusRow
+            onDismiss={onDismiss}
+            className="text-destructive-text"
+          >
             {state.trigger === "command"
               ? t("Failed to load commands")
               : t("Failed to load suggestions")}

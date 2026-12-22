@@ -20,7 +20,7 @@ export function ResourceStatus({
           tone === "success" && "bg-success",
           tone === "warning" && "bg-warning",
           tone === "error" && "bg-destructive",
-          tone === "muted" && "bg-muted-foreground/50",
+          tone === "muted" && "bg-subtle-foreground",
         )}
       />
       <span className="truncate">{children}</span>

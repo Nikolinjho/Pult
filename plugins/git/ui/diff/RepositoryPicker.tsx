@@ -181,14 +181,14 @@ function MergeRequestName({
 }) {
   const ru = useDiffLanguage() === "ru";
   return (
-    <span
-      className={cn(
-        "flex min-w-0 flex-1 items-baseline gap-2",
-        !isLive(mergeRequest) && "opacity-60",
-      )}
-    >
+    <span className="flex min-w-0 flex-1 items-baseline gap-2">
       <MergeRequestMark mergeRequest={mergeRequest} />
-      <span className="min-w-0 truncate text-foreground">
+      <span
+        className={cn(
+          "min-w-0 truncate",
+          isLive(mergeRequest) ? "text-foreground" : "text-subtle-foreground",
+        )}
+      >
         {mergeRequest.title}
       </span>
       {isLive(mergeRequest) ? null : (

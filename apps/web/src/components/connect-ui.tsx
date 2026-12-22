@@ -284,7 +284,7 @@ export function SignInView({
                 />
               </div>
               {error ? (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-sm text-destructive-text" role="alert">
                   {error}
                 </p>
               ) : null}

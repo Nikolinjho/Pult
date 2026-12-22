@@ -235,7 +235,12 @@ export function ResourceRow({
       )}
     >
       <span className="flex min-w-0 items-baseline gap-2">
-        <span className="min-w-0 truncate text-sm font-medium text-foreground">
+        <span
+          className={cn(
+            "min-w-0 truncate text-sm font-medium",
+            muted ? "text-subtle-foreground" : "text-foreground",
+          )}
+        >
           {title}
         </span>
         {titleMeta ? (
@@ -255,7 +260,6 @@ export function ResourceRow({
         hasLeading
           ? "grid-cols-[1.5rem_minmax(0,1fr)_auto]"
           : "grid-cols-[minmax(0,1fr)_auto]",
-        muted && "opacity-60",
         className,
       )}
       onClick={(event) => {
@@ -278,7 +282,12 @@ export function ResourceRow({
           openButton
         )}
         {description ? (
-          <span className="mt-0.5 block truncate text-xs leading-snug text-muted-foreground">
+          <span
+            className={cn(
+              "mt-0.5 block truncate text-xs leading-snug",
+              muted ? "text-subtle-foreground" : "text-muted-foreground",
+            )}
+          >
             {description}
           </span>
         ) : null}

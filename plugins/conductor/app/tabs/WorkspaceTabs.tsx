@@ -283,7 +283,7 @@ export function WorkspaceTabs({ threadId, environment }: WorkspaceTabsProps) {
                   <span className="text-success-foreground">
                     +{formatLineCount(workspaceChanges.insertions)}
                   </span>{" "}
-                  <span className="text-destructive">
+                  <span className="text-destructive-text">
                     -{formatLineCount(workspaceChanges.deletions)}
                   </span>
                 </span>

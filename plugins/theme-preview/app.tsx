@@ -2554,7 +2554,7 @@ function OverlaySpecimens() {
           <DropdownMenuItem>Open in split</DropdownMenuItem>
           <DropdownMenuItem>Copy link</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="text-destructive focus:text-destructive">
+          <DropdownMenuItem className="text-destructive-text focus:text-destructive-text">
             Archive
           </DropdownMenuItem>
         </DropdownMenuContent>

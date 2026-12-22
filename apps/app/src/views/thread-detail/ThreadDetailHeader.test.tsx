@@ -560,7 +560,7 @@ describe("ThreadDetailHeader", () => {
       const [main, ...rest] = actions;
       const button = await screen.findByRole("button", { name: main.label });
       expect(button.querySelector(`[data-icon="${main.icon}"]`)).not.toBeNull();
-      expect(button.classList.contains("text-destructive")).toBe(
+      expect(button.classList.contains("text-destructive-text")).toBe(
         main.variant === "destructive",
       );
       fireEvent.keyDown(document, { key: "Tab" });

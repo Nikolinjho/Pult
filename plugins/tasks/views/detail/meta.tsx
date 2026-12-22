@@ -177,7 +177,7 @@ export const THREAD_STATUS_META: Record<
   failed: {
     label: "Failed",
     dotClassName: "bg-destructive",
-    textClassName: "text-destructive",
+    textClassName: "text-destructive-text",
   },
 };
 
@@ -203,7 +203,7 @@ export const PR_STATE_META: Record<
   closed: {
     label: "Closed",
     icon: "GitPullRequestClosed",
-    textClassName: "text-destructive",
+    textClassName: "text-destructive-text",
   },
 };
 

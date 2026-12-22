@@ -412,7 +412,7 @@ function GeneratedAgentSourceTitle({
         {leadIn}
       </span>{" "}
       {sourceThreadId === null ? (
-        <span className="min-w-0 truncate font-medium text-foreground opacity-70">
+        <span className="min-w-0 truncate font-medium text-muted-foreground">
           {sourceDisplayName}
         </span>
       ) : (

@@ -78,7 +78,7 @@ export function LauncherSectionHeader({
       {count !== undefined ? (
         <span
           className={cn(
-            "font-mono text-muted-foreground opacity-80",
+            "font-mono text-muted-foreground",
             COARSE_POINTER_TEXT_SM_CLASS,
           )}
         >

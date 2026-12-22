@@ -563,7 +563,7 @@ export function DetailView({ taskKey, onCanonicalKey }: DetailViewProps) {
   if (query.data === undefined) {
     return query.error ? (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-sm">
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-destructive-text">
           {query.error}
         </p>
         <Button size="sm" variant="outline" onClick={query.refresh}>

@@ -82,16 +82,16 @@ const AGENT_STATE_ICON: Record<
   WorkflowAgentDisplayState,
   { name: IconName; className: string }
 > = {
-  done: { name: "Check", className: "text-muted-foreground/60" },
-  failed: { name: "X", className: "text-destructive/80" },
-  skipped: { name: "X", className: "text-muted-foreground/45" },
-  cancelled: { name: "Pause", className: "text-muted-foreground/45" },
+  done: { name: "Check", className: "text-muted-foreground/75" },
+  failed: { name: "X", className: "text-destructive" },
+  skipped: { name: "X", className: "text-subtle-foreground" },
+  cancelled: { name: "Pause", className: "text-subtle-foreground" },
   running: {
     name: "Spinner",
     className: "animate-spin text-foreground motion-reduce:animate-none",
   },
-  queued: { name: "Circle", className: "text-muted-foreground/45" },
-  interrupted: { name: "Circle", className: "text-muted-foreground/45" },
+  queued: { name: "Circle", className: "text-subtle-foreground" },
+  interrupted: { name: "Circle", className: "text-subtle-foreground" },
 };
 
 function WorkflowAgentStateIcon({
@@ -767,7 +767,7 @@ export function WorkflowStatusPill({
     >
       {entry.icon === null ? (
         <span
-          className="size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
+          className="size-1.5 shrink-0 rounded-full bg-subtle-foreground"
           aria-hidden="true"
         />
       ) : (

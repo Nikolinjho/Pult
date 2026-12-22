@@ -64,7 +64,7 @@ export function LimitNotificationCard({
         ? "Claude Code"
         : limit.providerId);
   const tone = limit.blocked
-    ? "text-destructive"
+    ? "text-destructive-text"
     : warning
       ? "text-warning"
       : "text-foreground";

@@ -160,7 +160,7 @@ function ConcurrencyLimitSettings() {
         className={
           error === null
             ? "text-sm text-muted-foreground"
-            : "text-sm text-destructive"
+            : "text-sm text-destructive-text"
         }
         role={error === null ? "status" : "alert"}
       >
@@ -237,7 +237,7 @@ function ConcurrencyLimitSettings() {
           />
         ) : failed ? (
           <div
-            className="flex flex-wrap items-center gap-2 text-xs text-destructive"
+            className="flex flex-wrap items-center gap-2 text-xs text-destructive-text"
             role="alert"
           >
             {ru
@@ -369,11 +369,11 @@ function ConcurrencyLimitSettings() {
 
       <div className="flex min-h-5 justify-end" aria-live="polite">
         {invalidField !== null ? (
-          <span className="text-xs text-destructive" role="alert">
+          <span className="text-xs text-destructive-text" role="alert">
             {validationMessage}
           </span>
         ) : error !== null ? (
-          <span className="text-xs text-destructive" role="alert">
+          <span className="text-xs text-destructive-text" role="alert">
             {error}
           </span>
         ) : (

@@ -880,7 +880,7 @@ function GitDiffCardContextExpansionFooter({
           <>
             {status === "error" ? (
               <>
-                <span className="text-destructive">
+                <span className="text-destructive-text">
                   {ru
                     ? "Не удалось загрузить соседние строки."
                     : "Couldn't load surrounding context."}

@@ -201,7 +201,7 @@ function TaskCard({
       </div>
       {preview}
       {error && (
-        <p role="alert" className="mt-1.5 text-xs text-destructive">
+        <p role="alert" className="mt-1.5 text-xs text-destructive-text">
           {error}
         </p>
       )}

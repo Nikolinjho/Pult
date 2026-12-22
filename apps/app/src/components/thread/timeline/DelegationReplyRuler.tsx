@@ -225,7 +225,7 @@ export function DelegationReplyRuler({
               key={tick}
               className={cn(
                 "absolute left-2 h-0.5 rounded-full",
-                distance < 4 ? "bg-timeline-accent" : "bg-subtle-foreground/50",
+                distance < 4 ? "bg-timeline-accent" : "bg-subtle-foreground/75",
               )}
               style={{
                 top:

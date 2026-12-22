@@ -82,10 +82,7 @@ export function ModelLoadErrorMessage({
         {formatModelLoadErrorSummary({ providerLabel, t })}
       </span>
       {reason === null ? null : (
-        <ExpandableText
-          expandLabel={t("Show details")}
-          className="mt-1 opacity-80"
-        >
+        <ExpandableText expandLabel={t("Show details")} className="mt-1">
           {helpUrl === undefined ? (
             reason
           ) : (
@@ -102,10 +99,7 @@ export function ModelLoadErrorMessage({
         </ExpandableText>
       )}
       {signInGuidance === null ? null : (
-        <ExpandableText
-          expandLabel={t("Show details")}
-          className="mt-1 opacity-80"
-        >
+        <ExpandableText expandLabel={t("Show details")} className="mt-1">
           {signInGuidance}
         </ExpandableText>
       )}

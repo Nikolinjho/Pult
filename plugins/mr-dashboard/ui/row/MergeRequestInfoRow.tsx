@@ -101,7 +101,7 @@ function MergeRequestListItem({
         className={cn(
           "flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 text-xs transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
           selected ? "bg-state-active text-foreground" : "text-muted-foreground",
-          dimmed && !selected && "opacity-60",
+          dimmed && !selected && "text-subtle-foreground",
         )}
       >
         <span

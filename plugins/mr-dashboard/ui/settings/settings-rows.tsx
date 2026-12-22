@@ -37,7 +37,7 @@ export function SettingRow({
           {label}
         </div>
         {description === undefined ? null : (
-          <div className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+          <div className="mt-0.5 text-xs leading-snug text-subtle-foreground">
             {description}
           </div>
         )}
@@ -99,7 +99,7 @@ export function ChoiceDropdown<Value extends string>({
 export function InlineError({ message }: { message: string | null }) {
   if (message === null) return null;
   return (
-    <p className="text-xs text-destructive" role="alert">
+    <p className="text-xs text-destructive-text" role="alert">
       {message}
     </p>
   );

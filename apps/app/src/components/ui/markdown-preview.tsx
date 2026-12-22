@@ -1787,9 +1787,7 @@ function MarkdownFrontmatter({ source }: { source: string }) {
           const value = line.slice(separator + 1).trim();
           return (
             <div key={index} className="contents">
-              <span className="font-medium text-muted-foreground/70">
-                {key}
-              </span>
+              <span className="font-medium text-muted-foreground">{key}</span>
               <span className="min-w-0 break-words">{value}</span>
             </div>
           );
@@ -1797,7 +1795,7 @@ function MarkdownFrontmatter({ source }: { source: string }) {
         return (
           <div
             key={index}
-            className="col-span-2 whitespace-pre-wrap break-words text-muted-foreground/80"
+            className="col-span-2 whitespace-pre-wrap break-words text-muted-foreground"
           >
             {line}
           </div>

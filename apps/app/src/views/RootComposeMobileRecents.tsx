@@ -338,7 +338,6 @@ function MobileRecentThreadRow({
               className={cn(
                 "absolute left-2 size-3 text-subtle-foreground transition-transform duration-150 group-hover:text-muted-foreground group-focus-visible:text-muted-foreground",
                 !isCollapsed && "rotate-90",
-                depth > 0 && "opacity-60",
               )}
               aria-hidden="true"
             />

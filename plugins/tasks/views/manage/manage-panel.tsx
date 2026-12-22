@@ -117,7 +117,7 @@ function LabelEditorRow({
       {error && (
         <p
           role="alert"
-          className="w-full wrap-anywhere text-xs text-destructive"
+          className="w-full wrap-anywhere text-xs text-destructive-text"
         >
           {russian
             ? "Не удалось сохранить метку. Попробуй ещё раз."
@@ -162,7 +162,7 @@ function LabelsSection() {
 
   if (projects.data === undefined) {
     return projects.error ? (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-sm text-destructive-text">
         {projects.error}
       </p>
     ) : null;
@@ -278,7 +278,7 @@ function LabelsSection() {
       {labels.error && (
         <div
           role="alert"
-          className="flex items-center gap-2 text-xs text-destructive"
+          className="flex items-center gap-2 text-xs text-destructive-text"
         >
           {labels.error}
           <Button size="sm" variant="ghost" onClick={labels.refresh}>
@@ -297,7 +297,7 @@ function LabelsSection() {
         }}
       />
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {error}
         </p>
       ) : null}
@@ -473,7 +473,7 @@ function PresetsSection() {
         </table>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {error}
         </p>
       ) : null}
@@ -681,7 +681,7 @@ function FoldersSection() {
         </div>
       )}
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {error}
         </p>
       ) : null}

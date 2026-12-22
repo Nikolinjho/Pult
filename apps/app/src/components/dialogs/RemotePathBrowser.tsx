@@ -239,7 +239,7 @@ export function RemotePathBrowser({
           error,
           fallbackMessage: "Couldn't read this folder.",
         })}
-        messageClassName="text-destructive"
+        messageClassName="text-destructive-text"
         className="px-2 py-3"
       />
     );
@@ -363,10 +363,7 @@ export function RemotePathBrowser({
               {crumbs.map((crumb, index) => (
                 <span key={crumb.path} className="flex items-center">
                   {index > 0 ? (
-                    <Icon
-                      name="ChevronRight"
-                      className="size-3 shrink-0 opacity-50"
-                    />
+                    <Icon name="ChevronRight" className="size-3 shrink-0" />
                   ) : null}
                   {index === 0 && roots.length > 1 ? (
                     <DropdownMenu>
@@ -385,7 +382,7 @@ export function RemotePathBrowser({
                           {crumb.label}
                           <Icon
                             name="ChevronDown"
-                            className="size-3 shrink-0 opacity-50"
+                            className="size-3 shrink-0"
                           />
                         </button>
                       </DropdownMenuTrigger>

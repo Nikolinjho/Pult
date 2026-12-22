@@ -82,8 +82,8 @@ export function SplitPaneMiniMap({
               slot.isMe
                 ? slot.isFocused
                   ? "fill-primary/70 stroke-none"
-                  : "fill-muted-foreground/45 stroke-none"
-                : "fill-none stroke-muted-foreground/30",
+                  : "fill-muted-foreground stroke-none"
+                : "fill-none stroke-muted-foreground",
             )}
           />
         );

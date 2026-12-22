@@ -45,7 +45,7 @@ export function CommitsSectionView({
           renderItem={(commit) => (
             <InfoListRow
               leading={
-                <span className="size-[7px] rounded-full border border-subtle-foreground/60 bg-background group-hover:border-subtle-foreground" />
+                <span className="size-[7px] rounded-full border border-subtle-foreground bg-background group-hover:border-subtle-foreground" />
               }
               name={commit.subject}
               title={commit.subject}

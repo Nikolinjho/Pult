@@ -263,7 +263,7 @@ function ChevronDownIcon() {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="shrink-0 opacity-50"
+      className="shrink-0 opacity-75"
     >
       <path d="m6 9 6 6 6-6" />
     </svg>

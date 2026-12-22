@@ -636,7 +636,7 @@ function InlineVisDirective({
     return (
       <div
         role="alert"
-        className="my-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        className="my-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
         title={source}
       >
         Failed to load {state.file}: {state.message}

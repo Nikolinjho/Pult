@@ -624,7 +624,7 @@ export function ThreadScreen({
             ) : undefined
           }
           timelineErrorClassName={
-            isPanelPresentation ? "mx-2 mt-4 text-destructive" : undefined
+            isPanelPresentation ? "mx-2 mt-4 text-destructive-text" : undefined
           }
           leadingContent={timelineHost.leadingContent}
           consumerMessageActions={timelineHost.consumerMessageActions}

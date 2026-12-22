@@ -146,7 +146,7 @@ export function GitDiffTabContent({
   if (error && result === undefined) {
     return (
       <GitDiffMessageSlot>
-        <div className="rounded-lg border border-surface-destructive-border bg-surface-destructive px-3 py-2 text-xs text-destructive">
+        <div className="rounded-lg border border-surface-destructive-border bg-surface-destructive px-3 py-2 text-xs text-destructive-text">
           <p>
             {error.message ||
               (ru

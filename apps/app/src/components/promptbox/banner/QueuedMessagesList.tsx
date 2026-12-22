@@ -944,7 +944,7 @@ const QueuedMessageRow = memo(function QueuedMessageRow({
               <span
                 data-queued-message-attachment=""
                 className={cn(
-                  "ml-auto inline-flex shrink-0 items-center gap-0.5 text-2xs text-subtle-foreground opacity-70 transition-opacity duration-[120ms] ease-out",
+                  "ml-auto inline-flex shrink-0 items-center gap-0.5 text-2xs text-subtle-foreground transition-opacity duration-[120ms] ease-out",
                   !isProcessing &&
                     "group-hover/dispatch-row:opacity-0 group-focus-within/dispatch-row:opacity-0 [@media(hover:none)]:opacity-0",
                 )}
@@ -1204,7 +1204,7 @@ function SortableGroupBoundaryHandle({ disabled }: { disabled: boolean }) {
                 >
                   <Icon
                     name="DragDropHorizontal"
-                    className="size-3.5 opacity-55 transition-opacity queue-boundary-row-hover:opacity-100 queue-boundary-row-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="size-3.5"
                     aria-hidden="true"
                   />
                 </button>

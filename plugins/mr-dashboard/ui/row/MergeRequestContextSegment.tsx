@@ -86,7 +86,7 @@ export function MergeRequestChip({
         selected
           ? "border-border bg-background text-foreground"
           : "border-transparent text-muted-foreground",
-        isDimmed(mergeRequest) && !selected && "opacity-60",
+        isDimmed(mergeRequest) && !selected && "text-subtle-foreground",
       )}
     >
       <span

@@ -988,7 +988,7 @@ export function ProductMap({
                     brandMark={brandMark}
                   />
                 </h2>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-subtle-foreground/75">
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-subtle-foreground">
                   {slides[index].blurb}
                 </p>
               </div>

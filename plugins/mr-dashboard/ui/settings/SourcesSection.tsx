@@ -66,7 +66,7 @@ export function ConnectionStatus({ source }: { source: SourceStatus }) {
   if (connection.state === "error")
     return (
       <span
-        className="flex max-w-56 items-center gap-1.5 text-xs text-destructive"
+        className="flex max-w-56 items-center gap-1.5 text-xs text-destructive-text"
         title={connection.error.message}
       >
         <span
@@ -227,7 +227,7 @@ function SourceForm({
             type="button"
             size="sm"
             variant="ghost"
-            className="ml-auto text-destructive"
+            className="ml-auto text-destructive-text"
             disabled={busy}
             onClick={removeSource}
           >

@@ -296,7 +296,7 @@ export function ListFilterBar({
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <span
                       aria-hidden
-                      className="size-2 rounded-full bg-muted-foreground/40"
+                      className="size-2 rounded-full bg-muted-foreground/75"
                     />
                     {name}
                     <span className="text-xs">

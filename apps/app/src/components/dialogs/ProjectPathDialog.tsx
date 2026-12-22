@@ -365,7 +365,9 @@ export function ProjectPathDialogContent({
               </p>
             ) : null}
             {validationMessage ? (
-              <p className="text-sm text-destructive">{validationMessage}</p>
+              <p className="text-sm text-destructive-text">
+                {validationMessage}
+              </p>
             ) : null}
           </div>
         ) : null}

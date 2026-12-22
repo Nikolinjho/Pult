@@ -77,7 +77,7 @@ function useRussian() {
 const WORKFLOW_STEPS_CLASS = cn(
   "min-w-0 [overflow-wrap:anywhere] [&_.truncate]:whitespace-normal [&_.whitespace-nowrap]:whitespace-normal",
   "[&_.ml-auto]:max-w-1/2 [&_.ring-1]:ring-0",
-  "[&_[class~='text-destructive/80']]:text-destructive-text [&_.font-mono]:text-subtle-foreground",
+  "[&_[class~='text-destructive']]:text-destructive-text [&_.font-mono]:text-subtle-foreground",
   "motion-reduce:[&_.transition-transform]:transition-none motion-reduce:[&_.animate-spin]:animate-none",
 );
 const WORKFLOW_PANEL_ACTION_ID = "workflow-run";

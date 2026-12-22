@@ -733,7 +733,7 @@ function ThreadRowComponent({
               <span
                 className={cn(
                   "pult-thread-title",
-                  isArchived && "text-muted-foreground opacity-51",
+                  isArchived && "text-subtle-foreground",
                   thread.isUnread &&
                     !isArchived &&
                     "font-medium text-foreground",

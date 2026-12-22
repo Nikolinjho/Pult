@@ -3618,7 +3618,7 @@ export function PromptBoxInternal({
 
                 {failedAttachmentRows}
                 {attachmentError && attachmentError !== failedUploads?.[0]?.reason ? (
-                  <div className="mx-3 mb-1 mt-1 text-xs text-destructive">
+                  <div className="mx-3 mb-1 mt-1 text-xs text-destructive-text">
                     {attachmentError}
                   </div>
                 ) : null}

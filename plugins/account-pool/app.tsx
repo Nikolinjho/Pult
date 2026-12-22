@@ -586,7 +586,6 @@ function AccountRow({
       <div
         className={cn(
           "group relative -mx-2 flex min-w-0 flex-1 select-none items-center gap-2 rounded-md px-2 py-2.5 transition-colors hover:bg-state-hover focus-within:bg-state-hover",
-          !account.enabled && "opacity-55",
         )}
       >
         <button
@@ -597,7 +596,14 @@ function AccountRow({
         >
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="min-w-0 wrap-anywhere text-sm font-medium text-foreground">
+              <span
+                className={cn(
+                  "min-w-0 wrap-anywhere text-sm font-medium",
+                  account.enabled
+                    ? "text-foreground"
+                    : "text-subtle-foreground",
+                )}
+              >
                 {account.label}
               </span>
               {email === null ? null : (

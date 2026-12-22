@@ -238,7 +238,7 @@ function MoreMenuRow({
         {...attributes}
         {...listeners}
         aria-label={t("Reorder {item}").replace("{item}", () => item.label)}
-        className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-subtle-foreground/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
+        className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-subtle-foreground hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
       >
         <Icon name="DragDropVertical" className="size-4" />
       </button>

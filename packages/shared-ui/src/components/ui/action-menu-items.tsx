@@ -43,7 +43,7 @@ export function ActionMenuItem({
         asChild={href !== undefined}
         className={cn(
           variant === "destructive" &&
-            "text-destructive focus:bg-destructive/15 focus:text-destructive data-[last-hovered]:bg-destructive/15 data-[last-hovered]:text-destructive",
+            "text-destructive-text focus:bg-destructive/15 focus:text-destructive-text data-[last-hovered]:bg-destructive/15 data-[last-hovered]:text-destructive-text",
         )}
         disabled={disabled}
         onSelect={onSelect}

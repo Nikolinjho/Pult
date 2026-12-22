@@ -127,7 +127,7 @@ export function TaskDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
 
   if (!validKey) {
     return (
-      <div className="my-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+      <div className="my-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive-text">
         Invalid task link. Expected a task key like TSK-4.
       </div>
     );

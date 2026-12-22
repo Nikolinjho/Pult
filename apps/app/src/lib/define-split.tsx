@@ -20,7 +20,7 @@ type FailureProps = { retry: () => void };
 
 export function SplitLoadFailure({ retry }: FailureProps) {
   return (
-    <p role="alert" className="p-3 text-sm text-destructive">
+    <p role="alert" className="p-3 text-sm text-destructive-text">
       Could not load.{" "}
       <button type="button" className="underline" onClick={retry}>
         Try again

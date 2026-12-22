@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip
 const SPLIT_BUTTON_TOOLBAR_CLASS = COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS;
 
 const SPLIT_BUTTON_DESTRUCTIVE_CLASS =
-  "text-destructive hover:text-destructive";
+  "text-destructive-text hover:text-destructive-text";
 
 function OptionalTooltip({
   children,

@@ -10,7 +10,7 @@ const alertVariants = cva(
       variant: {
         default: "bg-background text-foreground",
         destructive:
-          "border-destructive/50 text-destructive dark:border-destructive [&>[data-icon-root]]:text-destructive",
+          "border-destructive/50 text-destructive-text dark:border-destructive [&>[data-icon-root]]:text-destructive",
       },
     },
     defaultVariants: {

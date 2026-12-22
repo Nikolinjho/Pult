@@ -37,13 +37,13 @@ function WorkspaceChangesListItem<File extends WorkspaceChangedFile>({
 }: WorkspaceChangesListItemProps<File>) {
   const rowContent = (
     <>
-      <span className="text-xs leading-5 text-muted-foreground opacity-70">
+      <span className="text-xs leading-5 text-subtle-foreground">
         {formatWorkspaceFileStatus(file.status)}
       </span>
       <FilePathLink
         path={file.path}
         className={cn(
-          "opacity-70",
+          "text-muted-foreground",
           onFileClick ? "group-hover:underline" : undefined,
         )}
       />

@@ -110,8 +110,7 @@ function NavigationListRow({
           showsOptions &&
             (item.badge ? "pr-18 [@media(hover:none)]:pr-25" : "pr-7"),
           isContextMenuOpen && "bg-sidebar-accent text-sidebar-foreground",
-          item.isLoading &&
-            "text-sidebar-foreground/55 [&_[data-icon-root]]:opacity-60",
+          item.isLoading && "text-subtle-foreground",
         )}
         {...split.splitProps}
         onClick={(event) =>

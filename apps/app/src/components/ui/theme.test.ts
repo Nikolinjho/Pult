@@ -344,6 +344,65 @@ describe("theme.css Cadence text tokens", () => {
   }
 });
 
+const WEB_CSS = readFileSync(
+  join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../../../../web/src/components/ui/theme.css",
+  ),
+  "utf8",
+);
+
+function inkStepColor(block: string, token: string): OklchColor {
+  const percent = variableValue(block, token).match(
+    /var\(--ink\)\s+(?:calc\()?([\d.]+)%/,
+  )?.[1];
+  if (percent === undefined) throw new Error(`--${token} is not an ink step`);
+  const canvas = parseOklch(variableValue(block, "canvas"));
+  const ink = parseOklch(variableValue(block, "ink"));
+  const share = Number(percent) / 100;
+  return {
+    lightness: ink.lightness * share + canvas.lightness * (1 - share),
+    chroma: 0,
+    hueDegrees: 0,
+  };
+}
+
+describe("theme.css field borders and muted text", () => {
+  for (const [name, source] of [
+    ["app", css],
+    ["web", WEB_CSS],
+  ] as const) {
+    for (const mode of MODES) {
+      it(`${name} ${mode}: держит границу поля не ниже 3:1 к холсту`, () => {
+        const block = modeBlock(mode, source);
+
+        expect(
+          contrastRatio(
+            inkStepColor(block, "input"),
+            parseOklch(variableValue(block, "canvas")),
+          ),
+        ).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+
+  for (const mode of MODES) {
+    it(`${mode}: держит приглушённый текст не ниже 4.5:1 на холсте и сайдбаре`, () => {
+      const block = modeBlock(mode);
+      for (const surface of [
+        parseOklch(variableValue(block, "canvas")),
+        inkStepColor(block, "sidebar"),
+      ]) {
+        for (const token of ["muted-foreground", "subtle-foreground"]) {
+          expect(
+            contrastRatio(parseOklch(variableValue(block, token)), surface),
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  }
+});
+
 describe("theme.css terminal font token", () => {
   it("provides the existing terminal font stack as the default", () => {
     const fontFamily = variableValue(modeBlock("light"), "font-terminal");

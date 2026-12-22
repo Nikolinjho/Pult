@@ -302,7 +302,7 @@ function StatusDot({ tone }: { tone: Tone }) {
         tone === "ok" && "bg-success",
         tone === "warn" && "bg-warning",
         tone === "bad" && "bg-destructive",
-        tone === "muted" && "bg-muted-foreground/50",
+        tone === "muted" && "bg-subtle-foreground",
       )}
     />
   );

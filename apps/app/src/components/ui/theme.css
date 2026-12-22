@@ -582,7 +582,7 @@
   --border-seam-vertical: var(--border-seam);
   --input: color-mix(
     in oklch,
-    var(--ink) calc(29.5% * var(--pult-contrast, 1)),
+    var(--ink) calc(49% * var(--pult-contrast, 1)),
     var(--canvas)
   );
   /* Focus ring shares the primary accent — kept as one value so they can't
@@ -877,7 +877,7 @@
   --border-seam-vertical: var(--border-seam);
   --input: color-mix(
     in oklch,
-    var(--ink) calc(32.6% * var(--pult-contrast, 1)),
+    var(--ink) calc(50% * var(--pult-contrast, 1)),
     var(--canvas)
   );
   --ring: var(--primary);

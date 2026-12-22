@@ -287,7 +287,7 @@ it.each(["chronological", "project", "machine"] as const)(
     expect(archived.previousElementSibling).toBe(threads);
     const activeThread = within(threads).getByTitle("Active chat");
     const archivedThread = within(archived).getByTitle("Archived chat");
-    expect(archivedThread.classList).toContain("opacity-51");
+    expect(archivedThread.classList).toContain("text-subtle-foreground");
     expect(collectVisibleThreadIds(activeThread)).toEqual([
       "thr_active",
       "thr_archived",

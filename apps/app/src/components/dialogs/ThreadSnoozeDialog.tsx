@@ -152,7 +152,7 @@ function ThreadSnoozeForm({
           </div>
         ) : null}
         {visibleError === null ? null : (
-          <p className="text-destructive" role="alert">
+          <p className="text-destructive-text" role="alert">
             {visibleError}
           </p>
         )}

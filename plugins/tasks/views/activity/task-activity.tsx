@@ -248,7 +248,7 @@ function SystemEvent({ comment, nowMs }: { comment: Comment; nowMs: number }) {
               <span key={index}>{segment.text}</span>
             ),
         )}
-        <span className="text-muted-foreground/70">
+        <span className="text-subtle-foreground">
           {" · "}
           {formatRelativeTime(comment.createdAt, nowMs)}
         </span>
@@ -397,7 +397,7 @@ export function CommentComposer({ taskId, notificationTarget }: ComposerProps) {
         </div>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-2 text-xs text-destructive">
+        <div role="alert" className="mt-2 text-xs text-destructive-text">
           {error}
         </div>
       ) : null}
@@ -522,7 +522,7 @@ export function TaskActivity({ taskId }: TaskActivityProps) {
         )}
       >
         {feed.error ? (
-          <div className="text-xs text-destructive">{feed.error}</div>
+          <div className="text-xs text-destructive-text">{feed.error}</div>
         ) : null}
         {entries.length === 0 && !feed.isLoading && !feed.error ? (
           <div className="text-xs text-muted-foreground">

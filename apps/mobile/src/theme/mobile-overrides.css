@@ -90,7 +90,7 @@
   --border-hairline: color-mix(in oklch, var(--ink) 34%, var(--canvas));
   --border-seam: var(--border);
   --sidebar-border: color-mix(in oklch, var(--ink) 34%, var(--canvas));
-  --input: color-mix(in oklch, var(--ink) 40%, var(--canvas));
+  --input: color-mix(in oklch, var(--ink) 48%, var(--canvas));
   /* Translucent twins use alpha: 11% white over black is #1c1c1c. */
   --surface-raised: color-mix(in oklab, var(--ink) 11%, transparent);
   --surface-raised-solid: color-mix(in oklab, var(--ink) 22.7%, var(--canvas));

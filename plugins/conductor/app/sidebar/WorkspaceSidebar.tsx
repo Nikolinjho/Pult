@@ -216,7 +216,7 @@ function ChangeCounts({ changes }: { changes: WorkspaceChanges | undefined }) {
         </span>
       ) : null}
       {changes.deletions > 0 ? (
-        <span className="text-destructive">
+        <span className="text-destructive-text">
           -{formatLineCount(changes.deletions)}
         </span>
       ) : null}

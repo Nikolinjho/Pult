@@ -566,7 +566,7 @@ const SIDEBAR_SECTION_RENDERERS: Record<string, () => ReactNode> = {
       className="mx-1.5 flex-1 px-1.5 py-1.5"
       showChip={false}
     >
-      <span className="block px-2 pb-1 pt-1.5 text-xs text-subtle-foreground/75">
+      <span className="block px-2 pb-1 pt-1.5 text-xs text-subtle-foreground">
         Pinned
       </span>
       {SIDEBAR_THREADS.map((thread) => (
@@ -610,7 +610,7 @@ const SIDEBAR_SECTION_RENDERERS: Record<string, () => ReactNode> = {
           ) : null}
         </span>
       ))}
-      <span className="block px-2 pb-1 pt-2 text-xs text-subtle-foreground/75">
+      <span className="block px-2 pb-1 pt-2 text-xs text-subtle-foreground">
         Projects
       </span>
       {["acme-app", "dotfiles"].map((project) => (
@@ -1456,7 +1456,7 @@ function ThreadContextCardMark({ compact }: { compact: boolean }) {
         Changes
         <span className="ml-auto font-mono text-2xs">
           <span className="text-success">+12</span>{" "}
-          <span className="text-destructive">-3</span>
+          <span className="text-destructive-text">-3</span>
         </span>
       </span>
     </Mark>
@@ -2244,7 +2244,7 @@ export function ComposeScreenWireframe({
             </div>
 
             <div className="w-[210px] shrink-0 border-l border-border-seam bg-sidebar p-2">
-              <span className="block px-1.5 pb-1.5 pt-1 text-xs text-subtle-foreground/75">
+              <span className="block px-1.5 pb-1.5 pt-1 text-xs text-subtle-foreground">
                 Actions
               </span>
               <span className="flex h-6.5 items-center gap-2 rounded-md px-2">

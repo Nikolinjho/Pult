@@ -237,7 +237,7 @@ export function ThreadStorageSection({
       {filesError ? (
         <EmptyState
           message={describeStorageError(filesError)}
-          messageClassName="text-destructive"
+          messageClassName="text-destructive-text"
         />
       ) : filteredFiles.length === 0 ? (
         <EmptyState message="No files match search." />

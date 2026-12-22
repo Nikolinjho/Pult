@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const SIDEBAR_CONTENT_SELECTOR = '[data-sidebar="content"]';
 
 const SIDEBAR_GROUP_LABEL_BASE_CLASS =
-  "duration-200 flex shrink-0 items-center rounded-md px-1 text-xs font-medium text-sidebar-foreground/75 outline-none ring-sidebar-ring transition-[margin,opa] ease-linear focus-visible:ring-2 [&>[data-icon-root]]:size-4 [&>[data-icon-root]]:shrink-0";
+  "duration-200 flex shrink-0 items-center rounded-md px-1 text-xs font-medium text-subtle-foreground outline-none ring-sidebar-ring transition-[margin,opa] ease-linear focus-visible:ring-2 [&>[data-icon-root]]:size-4 [&>[data-icon-root]]:shrink-0";
 
 export function useSidebarContentElement(
   anchorRef: React.RefObject<HTMLElement | null>,

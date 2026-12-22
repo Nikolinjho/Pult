@@ -138,7 +138,7 @@ export function LabelPicker({
           {error && (
             <p
               role="alert"
-              className="wrap-anywhere p-2 text-xs text-destructive"
+              className="wrap-anywhere p-2 text-xs text-destructive-text"
             >
               {russian
                 ? "Не удалось создать метку. Попробуй ещё раз."
