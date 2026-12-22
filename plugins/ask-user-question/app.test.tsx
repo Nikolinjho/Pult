@@ -87,7 +87,7 @@ describe("question interaction adapter", () => {
     const slot = render(singleSelect, { submit });
 
     expect(slot.getAllByText("Which database should we use?")).toHaveLength(2);
-    fireEvent.click(getButtonByText(slot, "SQLite"));
+    fireEvent.click(slot.getByRole("radio", { name: "SQLite" }));
     fireEvent.click(getButtonByText(slot, "Submit answer"));
 
     expect(submit).toHaveBeenCalledTimes(1);

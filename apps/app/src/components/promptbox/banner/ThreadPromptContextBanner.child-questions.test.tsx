@@ -346,7 +346,7 @@ describe("ThreadPromptContextBanner child questions", () => {
   it("submits the answer to the open child's interaction", async () => {
     render(bannerElement(section([newest, middle, oldest])));
     fireEvent.click(screen.getByRole("button", { name: /Child thr_c/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Alpha" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     await waitFor(() => expect(mocks.resolve).toHaveBeenCalledTimes(1));
@@ -378,7 +378,7 @@ describe("ThreadPromptContextBanner child questions", () => {
   it("moves to the next question after an answer, keeping focus in the banner, then closes when none remain", () => {
     const { rerender } = render(bannerElement(section([newest, middle])));
     fireEvent.click(screen.getByRole("button", { name: /Child thr_b/ }));
-    screen.getByRole("button", { name: /^Alpha/ }).focus();
+    screen.getByRole("radio", { name: "Alpha" }).focus();
 
     rerender(bannerElement(section([middle])));
     expect(shownSource()).toBe("Child thr_c");
@@ -386,7 +386,7 @@ describe("ThreadPromptContextBanner child questions", () => {
       screen.getByRole("button", { name: "Back to active child threads" }),
     );
 
-    screen.getByRole("button", { name: /^Alpha/ }).focus();
+    screen.getByRole("radio", { name: "Alpha" }).focus();
     rerender(bannerElement(section([])));
     expect(openForm()).toBe(null);
     expect(screen.getByText("Investigate failing checks")).toBeTruthy();

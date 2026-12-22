@@ -143,6 +143,20 @@ function getButtonByText(
   return button;
 }
 
+function getOptionByText(
+  slot: ReturnType<typeof render>,
+  text: string,
+): HTMLButtonElement {
+  const option = slot
+    .getByText(text)
+    .closest("label")
+    ?.querySelector("[role=radio], [role=checkbox]");
+  if (!(option instanceof HTMLButtonElement)) {
+    throw new Error(`${text} is not rendered as an answer option`);
+  }
+  return option;
+}
+
 function expectActiveTab(slot: ReturnType<typeof render>, label: string) {
   expect(getButtonByText(slot, label).getAttribute("aria-pressed")).toBe(
     "true",
@@ -155,11 +169,11 @@ describe("answering a single-select question", () => {
     const secondKey = "thr_isolation:pint_second";
     try {
       const first = render(singleSelect, { draftKey: firstKey });
-      fireEvent.click(getButtonByText(first, "SQLite"));
+      fireEvent.click(getOptionByText(first, "SQLite"));
       first.unmount();
       const second = render(singleSelect, { draftKey: secondKey });
       expect(
-        getButtonByText(second, "SQLite").getAttribute("aria-pressed"),
+        getOptionByText(second, "SQLite").getAttribute("aria-checked"),
       ).toBe("false");
       second.unmount();
       const changed = render(
@@ -171,7 +185,7 @@ describe("answering a single-select question", () => {
         { draftKey: firstKey },
       );
       expect(
-        getButtonByText(changed, "SQLite").getAttribute("aria-pressed"),
+        getOptionByText(changed, "SQLite").getAttribute("aria-checked"),
       ).toBe("false");
       changed.unmount();
       window.localStorage.setItem(
@@ -180,13 +194,13 @@ describe("answering a single-select question", () => {
       );
       const corrupt = render(singleSelect, { draftKey: firstKey });
       expect(
-        getButtonByText(corrupt, "SQLite").getAttribute("aria-pressed"),
+        getOptionByText(corrupt, "SQLite").getAttribute("aria-checked"),
       ).toBe("false");
-      fireEvent.click(getButtonByText(corrupt, "SQLite"));
+      fireEvent.click(getOptionByText(corrupt, "SQLite"));
       corrupt.unmount();
       const repaired = render(singleSelect, { draftKey: firstKey });
       expect(
-        getButtonByText(repaired, "SQLite").getAttribute("aria-pressed"),
+        getOptionByText(repaired, "SQLite").getAttribute("aria-checked"),
       ).toBe("true");
       repaired.unmount();
     } finally {
@@ -204,7 +218,7 @@ describe("answering a single-select question", () => {
     const draftKey = "thr_quota:pint_quota";
     try {
       const slot = render(singleSelect, { draftKey });
-      fireEvent.click(getButtonByText(slot, "Other…"));
+      fireEvent.click(getOptionByText(slot, "Other…"));
       fireEvent.change(slot.getByLabelText("Database answer"), {
         target: { value: "Keep this answer" },
       });
@@ -225,7 +239,7 @@ describe("answering a single-select question", () => {
     const submit = vi.fn(async () => undefined);
     const slot = render(singleSelect, { submit });
     fireEvent.keyDown(document.body, { key: "2" });
-    expect(getButtonByText(slot, "SQLite").getAttribute("aria-pressed")).toBe(
+    expect(getOptionByText(slot, "SQLite").getAttribute("aria-checked")).toBe(
       "true",
     );
     fireEvent.keyDown(document.activeElement ?? document.body, {
@@ -293,7 +307,7 @@ describe("answering a single-select question", () => {
     );
     const submit = vi.fn(async () => undefined);
     const slot = render(singleSelect, { submit });
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const textarea = slot.getByLabelText("Database answer");
     fireEvent.change(textarea, { target: { value: "Custom" } });
     expect(fireEvent.keyDown(textarea, { key: "Enter" })).toBe(true);
@@ -344,7 +358,7 @@ describe("answering a single-select question", () => {
     const slot = render(singleSelect, { submit });
 
     expect(slot.getAllByText("Which database should we use?")).toHaveLength(2);
-    fireEvent.click(getButtonByText(slot, "SQLite"));
+    fireEvent.click(getOptionByText(slot, "SQLite"));
     fireEvent.click(getButtonByText(slot, "Submit answer"));
 
     expect(submit).toHaveBeenCalledTimes(1);
@@ -357,7 +371,7 @@ describe("answering a single-select question", () => {
     pane.isFocused = false;
     const slot = render(singleSelect);
     fireEvent.keyDown(window, { key: "1" });
-    expect(getButtonByText(slot, "Postgres").getAttribute("aria-pressed")).toBe(
+    expect(getOptionByText(slot, "Postgres").getAttribute("aria-checked")).toBe(
       "false",
     );
   });
@@ -367,7 +381,7 @@ describe("answering a single-select question", () => {
     const submitButton = getButtonByText(slot, "Submit answer");
 
     expect(submitButton.disabled).toBe(true);
-    fireEvent.click(getButtonByText(slot, "Postgres"));
+    fireEvent.click(getOptionByText(slot, "Postgres"));
     expect(submitButton.disabled).toBe(false);
   });
 
@@ -376,10 +390,10 @@ describe("answering a single-select question", () => {
     const preview = "CREATE TABLE users (id uuid primary key);";
 
     expect(slot.queryByText(preview)).toBeNull();
-    fireEvent.click(getButtonByText(slot, "Postgres"));
+    fireEvent.click(getOptionByText(slot, "Postgres"));
     expect(slot.getByText(preview)).toBeTruthy();
 
-    fireEvent.click(getButtonByText(slot, "SQLite"));
+    fireEvent.click(getOptionByText(slot, "SQLite"));
     expect(slot.queryByText(preview)).toBeNull();
   });
 
@@ -389,8 +403,8 @@ describe("answering a single-select question", () => {
     );
     const slot = render(singleSelect, { submit });
 
-    fireEvent.click(getButtonByText(slot, "Postgres"));
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Postgres"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const textarea = slot.getByLabelText("Database answer");
     fireEvent.change(textarea, { target: { value: "DuckDB" } });
     fireEvent.click(getButtonByText(slot, "Submit answer"));
@@ -403,14 +417,215 @@ describe("answering a single-select question", () => {
 
   it("ignores number keys typed into the free-text box", () => {
     const slot = render(singleSelect);
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const textarea = slot.getByLabelText("Database answer");
 
     fireEvent.keyDown(textarea, { key: "1" });
 
-    expect(getButtonByText(slot, "Postgres").getAttribute("aria-pressed")).toBe(
+    expect(getOptionByText(slot, "Postgres").getAttribute("aria-checked")).toBe(
       "false",
     );
+  });
+});
+
+describe("варианты ответа как нативный выбор", () => {
+  const questions = {
+    questions: [
+      ...singleSelect.questions,
+      {
+        ...singleSelect.questions[0]!,
+        id: "q1",
+        prompt: "Which extras?",
+        shortLabel: "Extras",
+        multiSelect: true,
+      },
+    ],
+  };
+  async function press(key: string) {
+    const target = document.activeElement!;
+    await act(async () => {
+      fireEvent.keyDown(target, { key });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.keyUp(document.activeElement!, { key });
+    });
+  }
+  const checked = (slot: ReturnType<typeof render>, role: string) =>
+    slot
+      .getAllByRole(role)
+      .map((option) => option.getAttribute("aria-checked"));
+
+  it("называет группу текстом вопроса и связывает вариант с описанием", () => {
+    const slot = render(singleSelect);
+    const group = slot.getByRole("radiogroup", {
+      name: "Which database should we use?",
+    });
+    expect(group.getAttribute("aria-required")).toBe("true");
+    const option = slot.getByRole("radio", { name: "SQLite" });
+    expect(
+      document.getElementById(option.getAttribute("aria-describedby")!)
+        ?.textContent,
+    ).toBe("Embedded, zero setup.");
+    expect(slot.queryByRole("group")).toBeNull();
+    expect(
+      slot
+        .getByRole("radio", { name: "Other…" })
+        .hasAttribute("aria-describedby"),
+    ).toBe(false);
+  });
+
+  it("называет группу флажков текстом вопроса", () => {
+    const slot = render({ questions: [questions.questions[1]!] });
+    expect(slot.getByRole("group", { name: "Which extras?" })).toBeTruthy();
+    fireEvent.click(slot.getByRole("checkbox", { name: "Postgres" }));
+    fireEvent.click(slot.getByRole("checkbox", { name: "SQLite" }));
+    expect(checked(slot, "checkbox")).toEqual(["true", "true", "false"]);
+  });
+
+  it("оставляет в группе одну точку остановки Tab", async () => {
+    const slot = render(singleSelect);
+    const stops = () =>
+      slot.getAllByRole("radio").filter((option) => option.tabIndex === 0);
+    act(() => slot.getByRole("radiogroup").focus());
+    expect(document.activeElement).toBe(getOptionByText(slot, "Postgres"));
+    expect(checked(slot, "radio")).toEqual(["false", "false", "false"]);
+    expect(stops()).toEqual([getOptionByText(slot, "Postgres")]);
+    await press("ArrowDown");
+    expect(stops()).toEqual([getOptionByText(slot, "SQLite")]);
+  });
+
+  it.each([
+    ["ArrowDown", "ArrowUp"],
+    ["ArrowRight", "ArrowLeft"],
+  ])(
+    "меняет ответ клавишами %s и %s без перехода и отправки",
+    async (forward, backward) => {
+      const submit = vi.fn(async () => undefined);
+      const slot = render(questions, { submit });
+      act(() => getOptionByText(slot, "Postgres").focus());
+      await press(forward);
+      expect(checked(slot, "radio")).toEqual(["false", "true", "false"]);
+      expect(document.activeElement).toBe(getOptionByText(slot, "SQLite"));
+      await press(backward);
+      expect(checked(slot, "radio")).toEqual(["true", "false", "false"]);
+      expectActiveTab(slot, "Database");
+      expect(submit).not.toHaveBeenCalled();
+    },
+  );
+
+  it("меняет ответ, даже если стрелку отпустили раньше, чем перешёл фокус", async () => {
+    const slot = render(singleSelect);
+    act(() => getOptionByText(slot, "Postgres").focus());
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+      fireEvent.keyUp(document.activeElement!, { key: "ArrowDown" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(document.activeElement).toBe(getOptionByText(slot, "SQLite"));
+    expect(checked(slot, "radio")).toEqual(["false", "true", "false"]);
+  });
+
+  it("не уводит фокус в поле, когда «Другой ответ» выбран стрелкой, и отдаёт его по Enter", async () => {
+    const slot = render(singleSelect);
+    act(() => getOptionByText(slot, "SQLite").focus());
+    await press("ArrowDown");
+    const field = slot.getByLabelText("Database answer");
+    expect(document.activeElement).toBe(getOptionByText(slot, "Other…"));
+    await press("ArrowDown");
+    expect(checked(slot, "radio")).toEqual(["true", "false", "false"]);
+    expect(field.isConnected).toBe(false);
+    await press("ArrowUp");
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(document.activeElement).toBe(slot.getByLabelText("Database answer"));
+  });
+
+  it.each(["строке", "цифре"])(
+    "переводит фокус в поле уже выбранного «Другого ответа» по %s",
+    async (way) => {
+      const slot = render(singleSelect);
+      act(() => getOptionByText(slot, "SQLite").focus());
+      await press("ArrowDown");
+      if (way === "цифре") fireEvent.keyDown(document.body, { key: "3" });
+      else {
+        fireEvent.pointerDown(slot.getByText("Other…"));
+        fireEvent.click(slot.getByText("Other…"));
+      }
+      expect(document.activeElement).toBe(
+        slot.getByLabelText("Database answer"),
+      );
+    },
+  );
+
+  it("по Enter сначала выбирает вариант, затем переходит дальше", () => {
+    const slot = render(questions);
+    const option = getOptionByText(slot, "SQLite");
+    act(() => option.focus());
+    fireEvent.keyDown(option, { key: "Enter" });
+    expect(checked(slot, "radio")).toEqual(["false", "true", "false"]);
+    fireEvent.keyDown(option, { key: "Enter", repeat: true });
+    expectActiveTab(slot, "Database");
+    fireEvent.keyDown(option, { key: "Enter" });
+    expectActiveTab(slot, "Extras");
+  });
+
+  it("не пропускает вопросы и не отправляет форму, пока Enter удерживают", () => {
+    const submit = vi.fn(async () => undefined);
+    const optional = questions.questions.map((question) => ({
+      ...question,
+      required: false,
+    }));
+    const slot = render({ questions: optional }, { submit });
+    const option = getOptionByText(slot, "SQLite");
+    fireEvent.click(option);
+    act(() => option.focus());
+    fireEvent.keyDown(option, { key: "Enter" });
+    const root = document.activeElement!;
+    expect(root.hasAttribute("data-question-form")).toBe(true);
+    expect(fireEvent.keyDown(root, { key: "Enter", repeat: true })).toBe(false);
+    expectActiveTab(slot, "Extras");
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.keyDown(root, { key: "Enter" });
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("не отправляет ответ и не вставляет перенос, пока Enter удерживают в поле", () => {
+    const submit = vi.fn(async () => undefined);
+    const slot = render(singleSelect, { submit });
+    fireEvent.click(slot.getByText("Other…"));
+    const field = slot.getByLabelText("Database answer");
+    fireEvent.change(field, { target: { value: "Files" } });
+    expect(fireEvent.keyDown(field, { key: "Enter", repeat: true })).toBe(
+      false,
+    );
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("по Enter на флажке отправляет ответ и не снимает выбор", () => {
+    const submit = vi.fn(async () => undefined);
+    const slot = render({ questions: [questions.questions[1]!] }, { submit });
+    const option = getOptionByText(slot, "SQLite");
+    act(() => option.focus());
+    fireEvent.keyDown(option, { key: "Enter" });
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.keyDown(option, { key: "Enter" });
+    expect(submit).toHaveBeenCalledExactlyOnceWith({
+      answers: { q1: { selected: ["q0o1"] } },
+    });
+  });
+
+  it("выбирает вариант щелчком по описанию", () => {
+    const slot = render(singleSelect);
+    fireEvent.click(slot.getByText("Embedded, zero setup."));
+    expect(checked(slot, "radio")).toEqual(["false", "true", "false"]);
+  });
+
+  it("не меняет ответ в отключённой форме", () => {
+    const slot = render(singleSelect, { disabled: true });
+    fireEvent.click(slot.getByText("SQLite"));
+    fireEvent.keyDown(document.body, { key: "2" });
+    expect(checked(slot, "radio")).toEqual(["false", "false", "false"]);
+    expect(getOptionByText(slot, "SQLite").disabled).toBe(true);
   });
 });
 
@@ -463,31 +678,30 @@ describe("multi-select and multi-question flows", () => {
     expect(getButtonByText(slot, "Database").getAttribute("aria-current")).toBe(
       "step",
     );
-    const next = slot.getByRole("group").parentElement!;
+    const step = () => slot.container.querySelector("fieldset")!.parentElement!;
+    const next = step();
     expect(next.classList.contains("motion-safe:slide-in-from-right-4")).toBe(
       true,
     );
     fireEvent.keyDown(document.body, { key: "2" });
-    expect(slot.getByRole("group").parentElement).toBe(next);
+    expect(step()).toBe(next);
     expect(filled()).toEqual([false, true]);
     expect(progress.getAttribute("aria-valuetext")).toBe("Отвечено 1 из 2");
     expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
 
     fireEvent.click(getButtonByText(slot, "К вопросу № 1"));
     expect(slot.getByText("Вопрос 1 из 2")).toBeTruthy();
-    expect(
-      slot
-        .getByRole("group")
-        .parentElement?.classList.contains("motion-safe:slide-in-from-left-4"),
-    ).toBe(true);
+    expect(step().classList.contains("motion-safe:slide-in-from-left-4")).toBe(
+      true,
+    );
     expect(document.activeElement).toBe(
       slot.container.querySelector("[data-question-form]"),
     );
     expect(filled()).toEqual([false, true]);
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     expect(filled()).toEqual([true, true]);
     expect(getButtonByText(slot, "Отправить").disabled).toBe(false);
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     expect(filled()).toEqual([false, true]);
     expect(getButtonByText(slot, "Отправить").disabled).toBe(true);
   });
@@ -526,15 +740,15 @@ describe("multi-select and multi-question flows", () => {
     );
 
     expect(slot.getByText("Отвечено 0 из 4")).toBeTruthy();
-    fireEvent.click(getButtonByText(slot, "Metrics"));
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Metrics"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     expect(slot.getByText("Отвечено 1 из 4")).toBeTruthy();
     fireEvent.click(getButtonByText(slot, "Далее"));
     fireEvent.change(slot.getByRole("textbox"), { target: { value: "  " } });
     fireEvent.click(getButtonByText(slot, "Поля"));
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     fireEvent.click(getButtonByText(slot, "Итог"));
-    fireEvent.click(getButtonByText(slot, "Другой ответ…"));
+    fireEvent.click(getOptionByText(slot, "Другой ответ…"));
     fireEvent.change(slot.getByRole("textbox"), {
       target: { value: "Кратко" },
     });
@@ -583,20 +797,20 @@ describe("multi-select and multi-question flows", () => {
       { submit },
     );
     fireEvent.click(getButtonByText(slot, "Final"));
-    fireEvent.click(getButtonByText(slot, "Metrics"));
+    fireEvent.click(getOptionByText(slot, "Metrics"));
     expect(slot.getByText("Answered 1 of 4")).toBeTruthy();
     fireEvent.click(getButtonByText(slot, "Go to question 2"));
     expectActiveTab(slot, "Extras");
     expect(document.activeElement?.hasAttribute("data-question-form")).toBe(
       true,
     );
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     expect(slot.getByText("Go to question 3")).toBeTruthy();
     expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     expect(slot.getByText("Answered 1 of 4")).toBeTruthy();
     expect(slot.queryByText("Go to question 3")).toBeNull();
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     fireEvent.click(getButtonByText(slot, "Go to question 3"));
     fireEvent.keyDown(document.activeElement!, { key: "2" });
     expect(slot.getByText("Answered 3 of 4")).toBeTruthy();
@@ -645,10 +859,10 @@ describe("multi-select and multi-question flows", () => {
     const original = window.localStorage.getItem(storageKey);
     try {
       const slot = render(multi, { draftKey });
-      fireEvent.click(getButtonByText(slot, "Metrics"));
-      fireEvent.click(getButtonByText(slot, "Tracing"));
+      fireEvent.click(getOptionByText(slot, "Metrics"));
+      fireEvent.click(getOptionByText(slot, "Tracing"));
       fireEvent.click(getButtonByText(slot, "Next"));
-      fireEvent.click(getButtonByText(slot, "Other…"));
+      fireEvent.click(getOptionByText(slot, "Other…"));
       fireEvent.change(slot.getByLabelText("Database answer"), {
         target: { value: "  DuckDB\nwith extensions  " },
       });
@@ -663,10 +877,10 @@ describe("multi-select and multi-question flows", () => {
       );
       fireEvent.click(getButtonByText(restored, "Back"));
       expect(
-        getButtonByText(restored, "Metrics").getAttribute("aria-pressed"),
+        getOptionByText(restored, "Metrics").getAttribute("aria-checked"),
       ).toBe("true");
       expect(
-        getButtonByText(restored, "Tracing").getAttribute("aria-pressed"),
+        getOptionByText(restored, "Tracing").getAttribute("aria-checked"),
       ).toBe("true");
       restored.unmount();
 
@@ -676,7 +890,7 @@ describe("multi-select and multi-question flows", () => {
       window.localStorage.setItem(`pult.question-draft.v1:${freshKey}`, saved!);
       const reloaded = render(multi, { draftKey: freshKey });
       expect(
-        getButtonByText(reloaded, "Metrics").getAttribute("aria-pressed"),
+        getOptionByText(reloaded, "Metrics").getAttribute("aria-checked"),
       ).toBe("true");
       fireEvent.click(getButtonByText(reloaded, "Next"));
       expect(reloaded.getByLabelText("Database answer")).toHaveProperty(
@@ -702,7 +916,7 @@ describe("multi-select and multi-question flows", () => {
           throw new Error("offline");
         });
         const slot = render(singleSelect, { draftKey, [action]: handler });
-        fireEvent.click(getButtonByText(slot, "SQLite"));
+        fireEvent.click(getOptionByText(slot, "SQLite"));
         const buttonLabel = action === "submit" ? "Submit answer" : "Cancel";
         await act(async () =>
           fireEvent.click(getButtonByText(slot, buttonLabel)),
@@ -717,7 +931,7 @@ describe("multi-select and multi-question flows", () => {
         );
         const restored = render(singleSelect, { draftKey, [action]: handler });
         expect(
-          getButtonByText(restored, "SQLite").getAttribute("aria-pressed"),
+          getOptionByText(restored, "SQLite").getAttribute("aria-checked"),
         ).toBe("true");
         fireEvent.click(getButtonByText(restored, buttonLabel));
         expect(window.localStorage.getItem(storageKey)).not.toBeNull();
@@ -726,7 +940,7 @@ describe("multi-select and multi-question flows", () => {
         expect(window.localStorage.getItem(storageKey)).toBeNull();
         const cleared = render(singleSelect, { draftKey });
         expect(
-          getButtonByText(cleared, "SQLite").getAttribute("aria-pressed"),
+          getOptionByText(cleared, "SQLite").getAttribute("aria-checked"),
         ).toBe("false");
         cleared.unmount();
       } finally {
@@ -746,14 +960,14 @@ describe("multi-select and multi-question flows", () => {
           draftKey,
           [action]: async () => {},
         });
-        fireEvent.click(getButtonByText(slot, "SQLite"));
+        fireEvent.click(getOptionByText(slot, "SQLite"));
         const buttonLabel = action === "submit" ? "Submit answer" : "Cancel";
         await act(async () =>
           fireEvent.click(getButtonByText(slot, buttonLabel)),
         );
         expect(window.localStorage.getItem(storageKey)).toBeNull();
         expect(
-          getButtonByText(slot, "SQLite").getAttribute("aria-pressed"),
+          getOptionByText(slot, "SQLite").getAttribute("aria-checked"),
         ).toBe("true");
         expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);
         expect(getButtonByText(slot, "Cancel").disabled).toBe(true);
@@ -788,12 +1002,12 @@ describe("multi-select and multi-question flows", () => {
     const slot = render(multi, { submit });
 
     expectActiveTab(slot, "Extras");
-    fireEvent.click(getButtonByText(slot, "Metrics"));
-    fireEvent.click(getButtonByText(slot, "Tracing"));
+    fireEvent.click(getOptionByText(slot, "Metrics"));
+    fireEvent.click(getOptionByText(slot, "Tracing"));
     fireEvent.click(getButtonByText(slot, "Next"));
 
     expectActiveTab(slot, "Database");
-    fireEvent.click(getButtonByText(slot, "Postgres"));
+    fireEvent.click(getOptionByText(slot, "Postgres"));
     fireEvent.click(getButtonByText(slot, "Submit answer"));
 
     expect(submit).toHaveBeenCalledTimes(1);
@@ -830,7 +1044,7 @@ describe("multi-select and multi-question flows", () => {
     expect(slot.getByText("Go to question 1")).toBeTruthy();
     expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);
     fireEvent.click(getButtonByText(slot, "Back"));
-    fireEvent.click(getButtonByText(slot, "SQLite"));
+    fireEvent.click(getOptionByText(slot, "SQLite"));
     fireEvent.click(getButtonByText(slot, "Next"));
     fireEvent.click(getButtonByText(slot, "Submit answer"));
 
@@ -843,7 +1057,7 @@ describe("multi-select and multi-question flows", () => {
     const submit = vi.fn(async () => undefined);
     const cancel = vi.fn(async () => undefined);
     const slot = render(multi, { submit, cancel });
-    const metrics = getButtonByText(slot, "Metrics");
+    const metrics = getOptionByText(slot, "Metrics");
     fireEvent.click(metrics);
     metrics.focus();
 
@@ -857,7 +1071,7 @@ describe("multi-select and multi-question flows", () => {
     expect(
       getButtonByText(slot, "Submit answer").getAttribute("aria-keyshortcuts"),
     ).toBe("Control+Enter");
-    const sqlite = getButtonByText(slot, "SQLite");
+    const sqlite = getOptionByText(slot, "SQLite");
     fireEvent.click(sqlite);
     sqlite.focus();
     fireEvent.keyDown(sqlite, { key: "Enter", ctrlKey: true });
@@ -872,7 +1086,7 @@ describe("multi-select and multi-question flows", () => {
 
   it("moves to the next question with Enter in a free-text field and keeps arrows for the text", () => {
     const slot = render(multi);
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const textarea = slot.getByLabelText("Extras answer");
     fireEvent.change(textarea, { target: { value: "Logs" } });
     expect(fireEvent.keyDown(textarea, { key: "ArrowRight" })).toBe(true);
@@ -889,7 +1103,7 @@ describe("multi-select and multi-question flows", () => {
   it("cancels with the cancel shortcut from the card and from its free-text field", () => {
     const cancel = vi.fn(async () => undefined);
     const slot = render(multi, { cancel });
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     fireEvent.keyDown(slot.getByLabelText("Extras answer"), {
       key: ".",
       ctrlKey: true,
@@ -901,7 +1115,7 @@ describe("multi-select and multi-question flows", () => {
     const submit = vi.fn(async () => undefined);
     const cancel = vi.fn(async () => undefined);
     const slot = render(multi, { submit, cancel });
-    fireEvent.click(getButtonByText(slot, "Metrics"));
+    fireEvent.click(getOptionByText(slot, "Metrics"));
     const composer = document.createElement("textarea");
     document.body.append(composer);
     try {
@@ -924,7 +1138,7 @@ describe("question answer dictation", () => {
   it("appends a transcript to the latest edited answer without submitting", async () => {
     const submit = vi.fn(async () => undefined);
     const slot = render(singleSelect, { submit });
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const input = slot.getByRole("textbox");
     fireEvent.change(input, { target: { value: "Initial" } });
     const recording = vi.mocked(useVoiceInput).mock.calls.at(-1)?.[0];
@@ -943,13 +1157,13 @@ describe("question answer dictation", () => {
 
   it("ignores late transcripts after the custom answer is closed", async () => {
     const slot = render(singleSelect);
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     fireEvent.change(slot.getByRole("textbox"), {
       target: { value: "Keep this" },
     });
     const recording = vi.mocked(useVoiceInput).mock.calls.at(-1)?.[0];
-    fireEvent.click(getButtonByText(slot, "Postgres"));
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Postgres"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     await act(async () => {
       await recording?.onTranscript("discard this", "insert");
     });
@@ -970,7 +1184,7 @@ describe("question answer dictation", () => {
     });
     const submit = vi.fn(async () => undefined);
     const slot = render(singleSelect, { submit });
-    fireEvent.click(getButtonByText(slot, "Other…"));
+    fireEvent.click(getOptionByText(slot, "Other…"));
     const input = slot.getByRole("textbox");
     fireEvent.change(input, { target: { value: "Typed answer" } });
     expect(getButtonByText(slot, "Submit answer").disabled).toBe(true);

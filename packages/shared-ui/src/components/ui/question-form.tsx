@@ -12,6 +12,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -20,9 +21,11 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "./button";
+import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { CONTROL_HOVER_TRANSITION } from "./motion";
 import { OverflowFade } from "./overflow-fade";
+import { RadioGroup, RadioGroupItem } from "./radio-group";
 import { VoiceInputTextarea } from "./voice-input-textarea";
 import { usePointerCoarse } from "./hooks/use-pointer-coarse";
 import { observeSharedResize } from "../../lib/shared-resize-observer";
@@ -46,11 +49,15 @@ const TAB_FADE_WIDTH_PX = 24;
 interface QuestionOptionRowProps {
   checked: boolean;
   density: QuestionFormHost["density"];
+  disabled: boolean;
   label: string;
   description?: string;
   multiSelect: boolean;
-  onSelect: () => void;
+  onCheckedChange: () => void;
+  onClick?: () => void;
+  onEnter: () => void;
   shortcut?: QuestionShortcut;
+  value: string;
 }
 
 function autoGrowTextarea(
@@ -79,45 +86,87 @@ function useAutoGrow(
   );
 }
 
+function forwardModifiedEnter(event: KeyboardEvent<HTMLButtonElement>): void {
+  event.stopPropagation();
+  event.currentTarget.closest("[data-question-form]")?.dispatchEvent(
+    new window.KeyboardEvent(event.type, {
+      bubbles: true,
+      cancelable: true,
+      key: event.key,
+      code: event.code,
+      repeat: event.repeat,
+      shiftKey: event.shiftKey,
+      metaKey: event.metaKey,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+    }),
+  );
+}
+
 function QuestionOptionRow({
   checked,
   density,
+  disabled,
   label,
   description,
   multiSelect,
-  onSelect,
+  onCheckedChange,
+  onClick,
+  onEnter,
   shortcut,
+  value,
 }: QuestionOptionRowProps) {
+  const labelId = useId();
+  const descriptionId = useId();
+  const controlProps = {
+    "aria-labelledby": labelId,
+    "aria-describedby": description ? descriptionId : undefined,
+    "aria-keyshortcuts": shortcut?.ariaKeyshortcuts,
+    className: "shrink-0 focus-visible:ring-0",
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>): void => {
+      if (!isNonImeKey(event, "Enter")) return;
+      if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+        forwardModifiedEnter(event);
+        return;
+      }
+      event.preventDefault();
+      if (!event.repeat) onEnter();
+    },
+  };
   return (
-    <button
-      type="button"
-      aria-pressed={checked}
-      aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
-      onClick={onSelect}
+    <label
+      onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left motion-reduce:transition-none",
+        "flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left motion-reduce:transition-none has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring",
         CONTROL_HOVER_TRANSITION,
-        checked ? "bg-surface-selected" : "hover:bg-state-hover",
+        disabled ? "cursor-not-allowed" : "cursor-pointer",
+        checked
+          ? "bg-surface-selected"
+          : disabled
+            ? undefined
+            : "hover:bg-state-hover",
       )}
     >
-      <span
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center border",
-          multiSelect ? "rounded" : "rounded-full",
-          checked
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-input",
-        )}
-      >
-        {checked ? <Icon name="Check" className="size-3" aria-hidden /> : null}
-      </span>
+      {multiSelect ? (
+        <Checkbox
+          {...controlProps}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+        />
+      ) : (
+        <RadioGroupItem {...controlProps} value={value} />
+      )}
       {density === "compact" ? (
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-          <span className="min-w-0 break-words text-xs text-foreground">
+          <span
+            id={labelId}
+            className="min-w-0 break-words text-xs text-foreground"
+          >
             {label}
           </span>
           {description ? (
             <span
+              id={descriptionId}
               title={description}
               className="min-w-0 grow basis-24 truncate text-xs text-muted-foreground"
             >
@@ -127,9 +176,14 @@ function QuestionOptionRow({
         </span>
       ) : (
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-foreground">{label}</span>
+          <span id={labelId} className="block text-xs text-foreground">
+            {label}
+          </span>
           {description ? (
-            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+            <span
+              id={descriptionId}
+              className="mt-0.5 block text-xs leading-snug text-muted-foreground"
+            >
               {description}
             </span>
           ) : null}
@@ -143,7 +197,7 @@ function QuestionOptionRow({
           {shortcut.label}
         </kbd>
       ) : null}
-    </button>
+    </label>
   );
 }
 
@@ -367,10 +421,11 @@ interface QuestionInputBlockProps {
   disabled: boolean;
   question: Question;
   state: QuestionAnswerState;
+  focusFreeText: boolean;
   onToggleOption: (optionValue: string) => void;
-  onSelectOther: () => void;
+  onSelectOther: (byArrowKey: boolean) => void;
+  onContinue: () => void;
   onFreeTextChange: (value: string) => void;
-  onFreeTextSubmit: () => void;
   onVoiceInputActiveChange: (active: boolean) => void;
   shortcuts: ReadonlyMap<string, QuestionShortcut>;
 }
@@ -382,20 +437,27 @@ function QuestionInputBlock({
   disabled,
   question,
   state,
+  focusFreeText,
   onToggleOption,
   onSelectOther,
+  onContinue,
   onFreeTextChange,
-  onFreeTextSubmit,
   onVoiceInputActiveChange,
   shortcuts,
 }: QuestionInputBlockProps) {
+  const legendId = useId();
   const freeTextRef = useRef<HTMLTextAreaElement>(null);
+  const arrowKeyRef = useRef(false);
   const isPointerCoarse = usePointerCoarse();
   const resizeFreeTextArea = useAutoGrow(freeTextRef, {
     minHeight: FREE_TEXT_MIN_HEIGHT,
     maxHeight: FREE_TEXT_MAX_HEIGHT,
   });
   const options = question.options;
+  const otherValue = String(options.length);
+  const singleSelect = !question.multiSelect && options.length > 0;
+  const hasFreeTextOnly = state.otherSelected && state.selected.length === 0;
+  const hasChoice = state.otherSelected || state.selected.length > 0;
   const freeTextLabel = ru
     ? `Ответ на вопрос «${question.shortLabel}»`
     : `${question.shortLabel} answer`;
@@ -419,12 +481,79 @@ function QuestionInputBlock({
       return;
     }
     event.preventDefault();
-    onFreeTextSubmit();
+    if (!event.repeat) onContinue();
   };
 
+  const selectOther = (): void => onSelectOther(arrowKeyRef.current);
+  const handleEnter = (select: () => void): void => {
+    if (hasChoice) onContinue();
+    else select();
+  };
+  const selectedIndex = options.findIndex((option) =>
+    state.selected.includes(option.value),
+  );
+  const optionsClassName = cn(
+    "space-y-0.5",
+    showPrompt || !question.required ? "mt-1" : undefined,
+  );
+  const optionRows = (
+    <>
+      {options.map((option: QuestionOption, index) => {
+        const checked = state.selected.includes(option.value);
+        const select = (): void => onToggleOption(option.value);
+        return (
+          <div key={option.value}>
+            <QuestionOptionRow
+              checked={checked}
+              density={density}
+              disabled={disabled}
+              label={option.label}
+              description={option.description}
+              multiSelect={question.multiSelect}
+              onCheckedChange={select}
+              onEnter={() => handleEnter(select)}
+              shortcut={shortcuts.get(String(index))}
+              value={String(index)}
+            />
+            {checked && option.preview ? (
+              <QuestionOptionPreview preview={option.preview} />
+            ) : null}
+          </div>
+        );
+      })}
+      {question.allowFreeText && options.length > 0 ? (
+        <QuestionOptionRow
+          checked={state.otherSelected}
+          density={density}
+          disabled={disabled}
+          label={ru ? "Другой ответ…" : "Other…"}
+          multiSelect={question.multiSelect}
+          onCheckedChange={selectOther}
+          onClick={() => {
+            if (singleSelect && !arrowKeyRef.current && !isPointerCoarse)
+              freeTextRef.current?.focus();
+          }}
+          onEnter={() => {
+            if (hasFreeTextOnly && !state.otherText.trim())
+              freeTextRef.current?.focus();
+            else handleEnter(selectOther);
+          }}
+          shortcut={shortcuts.get(otherValue)}
+          value={otherValue}
+        />
+      ) : null}
+    </>
+  );
+
   return (
-    <fieldset disabled={disabled} className="min-w-0">
-      <legend className="sr-only">{question.prompt}</legend>
+    <fieldset
+      disabled={disabled}
+      role={singleSelect ? "presentation" : undefined}
+      className="min-w-0"
+    >
+      <legend id={legendId} className="sr-only">
+        {question.prompt}
+      </legend>
       {showPrompt && question.prompt ? (
         <div className="text-xs font-medium text-foreground">
           {question.prompt}
@@ -435,49 +564,50 @@ function QuestionInputBlock({
           {ru ? "Необязательно" : "Optional"}
         </div>
       )}
-      <div
-        className={cn(
-          "space-y-0.5",
-          showPrompt || !question.required ? "mt-1" : undefined,
-        )}
-      >
-        {options.map((option: QuestionOption, index) => {
-          const checked = state.selected.includes(option.value);
-          return (
-            <div key={option.value}>
-              <QuestionOptionRow
-                checked={checked}
-                density={density}
-                label={option.label}
-                description={option.description}
-                multiSelect={question.multiSelect}
-                onSelect={() => onToggleOption(option.value)}
-                shortcut={shortcuts.get(String(index))}
-              />
-              {checked && option.preview ? (
-                <QuestionOptionPreview preview={option.preview} />
-              ) : null}
-            </div>
-          );
-        })}
-        {question.allowFreeText && options.length > 0 ? (
-          <QuestionOptionRow
-            checked={state.otherSelected}
-            density={density}
-            label={ru ? "Другой ответ…" : "Other…"}
-            multiSelect={question.multiSelect}
-            onSelect={onSelectOther}
-            shortcut={shortcuts.get(String(options.length))}
-          />
-        ) : null}
-      </div>
+      {singleSelect ? (
+        <RadioGroup
+          aria-labelledby={legendId}
+          className={cn("block", optionsClassName)}
+          disabled={disabled}
+          onKeyDownCapture={(event) => {
+            arrowKeyRef.current = event.key.startsWith("Arrow");
+          }}
+          onPointerDownCapture={() => {
+            arrowKeyRef.current = false;
+          }}
+          onFocus={({ target }) => {
+            if (
+              arrowKeyRef.current &&
+              target.getAttribute("aria-checked") === "false"
+            )
+              target.click();
+          }}
+          onValueChange={(value) => {
+            const option = options[Number(value)];
+            if (option) onToggleOption(option.value);
+            else selectOther();
+          }}
+          required={question.required}
+          value={
+            state.otherSelected
+              ? otherValue
+              : selectedIndex >= 0
+                ? String(selectedIndex)
+                : null
+          }
+        >
+          {optionRows}
+        </RadioGroup>
+      ) : (
+        <div className={optionsClassName}>{optionRows}</div>
+      )}
       {state.otherSelected ? (
         <VoiceInputTextarea
           ref={freeTextRef}
           aria-label={freeTextLabel}
           value={state.otherText}
           rows={1}
-          autoFocus={!isPointerCoarse}
+          autoFocus={focusFreeText && !isPointerCoarse}
           autoComplete="off"
           onValueChange={onFreeTextChange}
           onVoiceInputActiveChange={onVoiceInputActiveChange}
@@ -519,6 +649,7 @@ export function QuestionForm({
   const disabled = inputDisabled || settledAction !== null;
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [focusFreeText, setFocusFreeText] = useState(true);
   const [direction, setDirection] = useState<"forward" | "backward" | null>(
     null,
   );
@@ -568,6 +699,7 @@ export function QuestionForm({
 
   const handleToggleOption = useCallback(
     (question: Question, optionValue: string): void => {
+      setFocusFreeText(true);
       updateQuestionState(question, (state) => {
         if (question.multiSelect) {
           const selected = state.selected.includes(optionValue)
@@ -582,7 +714,8 @@ export function QuestionForm({
   );
 
   const handleSelectOther = useCallback(
-    (question: Question): void => {
+    (question: Question, byArrowKey = false): void => {
+      setFocusFreeText(!byArrowKey);
       updateQuestionState(question, (state) =>
         question.multiSelect
           ? { ...state, otherSelected: !state.otherSelected }
@@ -611,6 +744,7 @@ export function QuestionForm({
       setDirection(index > currentIndex ? "forward" : "backward");
     }
     setReviewing(review);
+    setFocusFreeText(true);
     setCurrentIndex(index);
     if (review) formRef.current?.focus();
   };
@@ -678,7 +812,11 @@ export function QuestionForm({
       if (choice.kind === "option") {
         handleToggleOption(currentQuestion, choice.value);
         formRef.current?.focus();
-      } else handleSelectOther(currentQuestion);
+      } else {
+        handleSelectOther(currentQuestion);
+        if (!currentQuestion.multiSelect)
+          formRef.current?.querySelector("textarea")?.focus();
+      }
       return true;
     });
   }, [
@@ -720,7 +858,7 @@ export function QuestionForm({
         )
           return;
         event.preventDefault();
-        handleAdvance();
+        if (!event.repeat) handleAdvance();
       }}
       className="-m-1 flex min-h-0 flex-col overflow-x-clip rounded-md p-1 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
     >
@@ -754,15 +892,18 @@ export function QuestionForm({
           disabled={disabled}
           question={currentQuestion}
           state={currentState}
+          focusFreeText={focusFreeText}
           onToggleOption={(optionValue) =>
             handleToggleOption(currentQuestion, optionValue)
           }
-          onSelectOther={() => handleSelectOther(currentQuestion)}
+          onSelectOther={(byArrowKey) =>
+            handleSelectOther(currentQuestion, byArrowKey)
+          }
+          onContinue={() => runAction("submit")}
           onFreeTextChange={(value) =>
             handleFreeTextChange(currentQuestion, value)
           }
           onVoiceInputActiveChange={setVoiceBusy}
-          onFreeTextSubmit={() => runAction("submit")}
           shortcuts={shortcuts}
         />
       </div>

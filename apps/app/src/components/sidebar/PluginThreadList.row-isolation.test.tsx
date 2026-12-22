@@ -141,7 +141,7 @@ it("renders only the changed row on a thread update, and no row while typing an 
   expect([...renderedRows]).toEqual(["thr_1"]);
 
   const question = within(screen.getByRole("region", { name: "Question" }));
-  fireEvent.click(question.getByRole("button", { name: /Other/ }));
+  fireEvent.click(question.getByRole("radio", { name: /Other/ }));
   const answer = question.getByRole("textbox");
   renderedRows.clear();
   for (const value of ["b", "bl", "blu", "blue"]) {
