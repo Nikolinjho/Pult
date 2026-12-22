@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "language",
+  "type": "registry:lib",
+  "title": "language",
+  "description": "Pult lib \"language\" — vendored from the Pult app's own source (version-matched to this Pult release).",
+  "dependencies": [
+    "@pult/domain"
+  ],
+  "files": [
+    {
+      "path": "registry/lib/language.ts",
+      "content": "import { createContext, useContext } from \"react\";\nimport { getUiPreferenceDefault, type InterfaceLanguage } from \"@pult/domain\";\n\nexport const LanguageContext = createContext<InterfaceLanguage>(\n  getUiPreferenceDefault(\"appearance.language\"),\n);\n\nexport function useLanguage() {\n  return useContext(LanguageContext);\n}\n",
+      "type": "registry:lib",
+      "target": "lib/language.ts"
+    }
+  ]
+}

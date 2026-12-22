@@ -6,6 +6,11 @@
 - **Thread title rules:** Settings → AI services → Thread title rules, or `bb settings general threadTitleInstructions '<rules>'`, adds your naming rules to the thread title prompt, for example `<project> · <task in 2–5 words>`.
 - **Quick open follows the agent and your worktrees:** Quick open file and `pult thread workspace-folders` now also add repositories that the agent names in its replies or works in through its tools (command folders, read, changed, and searched files), not only ones you name. Git worktrees of a registered project are included too, even when they were created with plain `git worktree add` outside Pult; they show as `storefront · compact-card-v2` with the branch in the tooltip, and file search inside them respects `.gitignore`. A machine that cannot list worktrees keeps showing its checkouts.
 - An AI service whose status check takes up to 5 seconds is no longer skipped as "Not responding". Codex on a busy machine regularly needed 2–3 seconds, so thread titles fell back to the start of the prompt.
+- **Читаемость.** Второстепенный текст, подписи и сообщения об ошибках стали контрастнее в светлой и тёмной теме. Рамки полей ввода, флажков и контурных кнопок заметнее. Непрочитанный тред отмечает синяя точка, красный цвет остался для ошибок.
+- **Русский интерфейс.** Переведены названия и описания команд в разделе «Клавиатура», палитре команд и поиске настроек. Переведены и страницы компьютеров, удалённого доступа, провайдеров, AI-сервисов и браузера, а также статусы тредов.
+- **Экраны ошибок.** Если тред не найден, с этого экрана можно начать новый. При сбое загрузки треда видна причина и кнопка повтора вместо бесконечной заглушки. Загрузку проектов тоже можно повторить.
+- **Доступность.** Скринридер называет текущее значение в списках выбора и отмечает выбранный пункт. Маленькие переключатели легче нажать. При системной настройке «Уменьшить движение» меню и подсказки появляются без сдвига и масштабирования.
+- **Иконки и названия.** Вместо молнии вернулись нужные иконки в поиске настроек, файлах, статистике провайдеров и загрузке палитры. Название «Claude Code» в выборе модели помещается целиком.
 
 ## 0.64.0
 
