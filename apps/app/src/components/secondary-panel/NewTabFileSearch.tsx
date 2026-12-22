@@ -775,7 +775,7 @@ export function NewTabFileSearch({
           <Icon
             name="Spinner"
             className={cn(
-              "pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground",
+              "pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 motion-safe:animate-spin text-muted-foreground",
               COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
             )}
           />
@@ -918,7 +918,7 @@ function NewTabResults({
       iconName={
         showError ? "AlertCircle" : showLoading ? "Spinner" : "FileQuestion"
       }
-      iconClassName={showLoading ? "animate-spin" : undefined}
+      iconClassName={showLoading ? "motion-safe:animate-spin" : undefined}
       message={
         showError
           ? "Search failed."

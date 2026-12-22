@@ -33,7 +33,7 @@ export function ThreadUnarchiveButton({
           t("Unarchive")
         )
       ) : isPending ? (
-        <Icon name="Spinner" className="size-3 animate-spin" />
+        <Icon name="Spinner" className="size-3 motion-safe:animate-spin" />
       ) : (
         <Icon name="ArchiveRestore" className="size-3" />
       )}

@@ -483,7 +483,7 @@ export function RootComposeMobileRecents({
             <Icon
               name="Loading"
               className={cn(
-                "shrink-0 animate-spin",
+                "shrink-0 motion-safe:animate-spin",
                 SIDEBAR_WORKING_STATUS_COLOR_CLASS,
                 COARSE_POINTER_ICON_SIZE_CLASS,
               )}

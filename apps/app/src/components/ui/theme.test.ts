@@ -403,6 +403,89 @@ describe("theme.css field borders and muted text", () => {
   }
 });
 
+function encodeChannel(linear: number): number {
+  const value = Math.min(1, Math.max(0, linear));
+  return value <= 0.0031308
+    ? 12.92 * value
+    : 1.055 * value ** (1 / 2.4) - 0.055;
+}
+
+function decodeChannel(encoded: number): number {
+  return encoded <= 0.04045
+    ? encoded / 12.92
+    : ((encoded + 0.055) / 1.055) ** 2.4;
+}
+
+type ScreenColor = readonly [number, number, number];
+
+function screenColor(block: string, token: string): ScreenColor {
+  const { red, green, blue } = oklchToLinearRgb(
+    parseOklch(variableValue(block, token)),
+  );
+  return [encodeChannel(red), encodeChannel(green), encodeChannel(blue)];
+}
+
+function paintOver(
+  block: string,
+  token: string,
+  source: "ink" | "destructive",
+  backdrop: ScreenColor,
+  contrast = 1,
+): ScreenColor {
+  const percent = variableValue(block, token).match(
+    new RegExp(
+      `var\\(--${source}\\)\\s+(?:calc\\()?([\\d.]+)%[^;]*,\\s*transparent`,
+    ),
+  )?.[1];
+  if (percent === undefined) {
+    throw new Error(`--${token} is not a translucent ${source} step`);
+  }
+  const alpha = (Number(percent) / 100) * contrast;
+  const [red, green, blue] = screenColor(block, source);
+  const mix = (paint: number, below: number) =>
+    paint * alpha + below * (1 - alpha);
+  return [
+    mix(red, backdrop[0]),
+    mix(green, backdrop[1]),
+    mix(blue, backdrop[2]),
+  ];
+}
+
+function screenContrast(first: ScreenColor, second: ScreenColor): number {
+  const luminance = ([red, green, blue]: ScreenColor) =>
+    0.2126 * decodeChannel(red) +
+    0.7152 * decodeChannel(green) +
+    0.0722 * decodeChannel(blue);
+  const [darker, lighter] = [luminance(first), luminance(second)].sort(
+    (left, right) => left - right,
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+describe("theme.css error text on error surfaces", () => {
+  for (const mode of MODES) {
+    for (const contrast of [1, 1.5]) {
+      it(`${mode}, контраст ${contrast}: держит текст ошибки не ниже 4.5:1 на холсте и внутри карточек`, () => {
+        const block = modeBlock(mode);
+        const canvas = screenColor(block, "canvas");
+        const text = screenColor(block, "destructive-text");
+        for (const backdrop of [
+          canvas,
+          paintOver(block, "surface-raised", "ink", canvas, contrast),
+          paintOver(block, "surface-recessed", "ink", canvas, contrast),
+        ]) {
+          expect(
+            screenContrast(
+              text,
+              paintOver(block, "surface-destructive", "destructive", backdrop),
+            ),
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+});
+
 describe("theme.css terminal font token", () => {
   it("provides the existing terminal font stack as the default", () => {
     const fontFamily = variableValue(modeBlock("light"), "font-terminal");

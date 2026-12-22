@@ -244,7 +244,7 @@ function SecretRequestInteraction({
           {pendingAction === "submit" ? (
             <HugeiconsIcon
               icon={Loading03Icon}
-              className="size-3 animate-spin"
+              className="size-3 motion-safe:animate-spin"
               aria-hidden="true"
             />
           ) : null}

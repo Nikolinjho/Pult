@@ -421,7 +421,7 @@ export function EnvironmentPickerUI({
                 name={isLoading ? "Spinner" : selected.icon}
                 className={cn(
                   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
-                  isLoading && "animate-spin",
+                  isLoading && "motion-safe:animate-spin",
                 )}
               />
             ) : (

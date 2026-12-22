@@ -391,7 +391,7 @@ function AddPluginDialogContent({
           }}
         >
           {install.isPending ? (
-            <Icon name="Spinner" className="animate-spin" />
+            <Icon name="Spinner" className="motion-safe:animate-spin" />
           ) : null}
           {`Install ${initial?.displayName ?? "plugin"}`}
         </Button>

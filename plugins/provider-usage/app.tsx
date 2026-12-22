@@ -922,7 +922,8 @@ export function ProviderUsageStatusContent({
             name="RotateCcw"
             aria-hidden="true"
             className={
-              "size-3.5 " + (snapshot.isRefreshing ? "animate-spin" : "")
+              "size-3.5 " +
+              (snapshot.isRefreshing ? "motion-safe:animate-spin" : "")
             }
           />
         </button>

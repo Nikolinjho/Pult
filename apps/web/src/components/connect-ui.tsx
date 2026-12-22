@@ -88,7 +88,7 @@ export function Spinner() {
   return (
     <HugeiconsIcon
       icon={Loading03Icon}
-      className="size-3.5 shrink-0 animate-spin text-subtle-foreground"
+      className="size-3.5 shrink-0 motion-safe:animate-spin text-subtle-foreground"
       aria-hidden
     />
   );

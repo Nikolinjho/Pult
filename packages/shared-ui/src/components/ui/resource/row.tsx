@@ -175,7 +175,7 @@ export function ResourceActionButton({
           >
             <Icon
               name={loading ? "Loading" : icon}
-              className={cn("size-4", loading && "animate-spin")}
+              className={cn("size-4", loading && "motion-safe:animate-spin")}
             />
           </Button>
         </TooltipTrigger>

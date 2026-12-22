@@ -89,7 +89,10 @@ export function VoiceRecordingBar({
               )}
             >
               {isConfirming ? (
-                <Icon name="Spinner" className="size-4 animate-spin" />
+                <Icon
+                  name="Spinner"
+                  className="size-4 motion-safe:animate-spin"
+                />
               ) : (
                 <Icon
                   name="Square"
@@ -119,7 +122,10 @@ export function VoiceRecordingBar({
               )}
             >
               {isSending ? (
-                <Icon name="Spinner" className="size-4 animate-spin" />
+                <Icon
+                  name="Spinner"
+                  className="size-4 motion-safe:animate-spin"
+                />
               ) : (
                 <Icon name={submitIcon} className="size-4" />
               )}

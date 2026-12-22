@@ -69,7 +69,11 @@ export function ResourceInstallControl({
     >
       {pending ? (
         <span className="inline-flex items-center justify-center gap-1.5">
-          <Icon name="Loading" className="size-3.5 animate-spin" aria-hidden />
+          <Icon
+            name="Loading"
+            className="size-3.5 motion-safe:animate-spin"
+            aria-hidden
+          />
           {presentation === "label" ? pendingLabel : null}
         </span>
       ) : (

@@ -154,6 +154,16 @@ describe("Движение деталей значков", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it("не двигает значок, который вращается с учётом prefers-reduced-motion", () => {
+    const button = render(
+      <button>
+        <Icon name="RotateCw" className="motion-safe:animate-spin" />
+      </button>,
+    ).getByRole("button");
+    fireEvent.pointerOver(button);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
   it("прерывает собственные эффекты при уменьшении движения и отключении обработчиков", () => {
     const button = render(
       <button>

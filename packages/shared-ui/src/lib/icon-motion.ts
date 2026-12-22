@@ -22,7 +22,7 @@ const controlSelector = [
   "[data-slot=command-item]",
 ].join(",");
 const skip =
-  "[disabled], [aria-disabled=true], [inert], [data-nav-rail-badge], [data-icon-pending], .animate-spin, [data-icon=Spinner], [data-icon=Loading]";
+  "[disabled], [aria-disabled=true], [inert], [data-nav-rail-badge], [data-icon-pending], .animate-spin, .motion-safe\\:animate-spin, [data-icon=Spinner], [data-icon=Loading]";
 
 type Play = (
   element: Element,

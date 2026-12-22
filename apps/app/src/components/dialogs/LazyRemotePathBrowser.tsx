@@ -12,7 +12,7 @@ export const LazyRemotePathBrowser = defineSplit<
   loading: () => (
     <EmptyState
       icon="Spinner"
-      iconClassName="animate-spin"
+      iconClassName="motion-safe:animate-spin"
       message="Loading folders…"
       className="px-2 py-3"
     />

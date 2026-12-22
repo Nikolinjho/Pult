@@ -175,7 +175,10 @@ function RefreshTasksButton() {
           >
             <Icon
               name="RotateCcw"
-              className={cn("size-3.5", isRefreshing && "animate-spin")}
+              className={cn(
+                "size-3.5",
+                isRefreshing && "motion-safe:animate-spin",
+              )}
             />
           </Button>
         </TooltipTrigger>

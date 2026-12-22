@@ -124,7 +124,7 @@ export function VoiceInputTextarea({
                   name={voice.isProcessing ? "Spinner" : "Square"}
                   className={
                     voice.isProcessing
-                      ? "size-4 animate-spin"
+                      ? "size-4 motion-safe:animate-spin"
                       : "size-3.5 fill-current [&_*]:stroke-0"
                   }
                 />

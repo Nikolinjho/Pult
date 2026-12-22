@@ -113,7 +113,7 @@ export function OnboardingLayout({
       onClick={confirmCancelSignIn ? undefined : onPrimary}
     >
       {primaryBusy ? (
-        <Icon name="Spinner" aria-hidden className="animate-spin" />
+        <Icon name="Spinner" aria-hidden className="motion-safe:animate-spin" />
       ) : null}
       {t(primaryLabel)}
       {primaryBusy ? null : <Icon name="ArrowRight" aria-hidden />}
@@ -390,7 +390,11 @@ function AgentActionButton({
   return (
     <Button size="sm" variant="outline" disabled={busy} onClick={onClick}>
       {busy ? (
-        <Icon name="Spinner" aria-hidden className="size-4 animate-spin" />
+        <Icon
+          name="Spinner"
+          aria-hidden
+          className="size-4 motion-safe:animate-spin"
+        />
       ) : (
         <ProviderIcon
           providerKind="agent"
@@ -423,7 +427,11 @@ function RetryButton({
   return (
     <Button size="sm" variant="outline" disabled={retrying} onClick={onClick}>
       {retrying ? (
-        <Icon name="Spinner" aria-hidden className="size-4 animate-spin" />
+        <Icon
+          name="Spinner"
+          aria-hidden
+          className="size-4 motion-safe:animate-spin"
+        />
       ) : null}
       {t("Retry")}
     </Button>
@@ -481,7 +489,7 @@ function AgentRow({
                 <Icon
                   name="Spinner"
                   aria-hidden
-                  className="size-3.5 shrink-0 animate-spin text-subtle-foreground"
+                  className="size-3.5 shrink-0 motion-safe:animate-spin text-subtle-foreground"
                 />
               ) : null}
               {hasSubline ? (
@@ -742,7 +750,11 @@ export function ProjectsStep({
     return (
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Icon name="Spinner" aria-hidden className="size-3.5 animate-spin" />
+          <Icon
+            name="Spinner"
+            aria-hidden
+            className="size-3.5 motion-safe:animate-spin"
+          />
           {t("Looking for git repos you've touched recently…")}
         </div>
         <ul className={ONBOARDING_LIST_CLASS}>

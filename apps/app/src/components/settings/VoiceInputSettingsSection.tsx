@@ -148,7 +148,10 @@ export function VoiceInputSettingsSectionContent({
             >
               <Icon
                 name="RotateCcw"
-                className={cn("size-3.5", isLoading && "animate-spin")}
+                className={cn(
+                  "size-3.5",
+                  isLoading && "motion-safe:animate-spin",
+                )}
               />
             </Button>
           </TooltipTrigger>

@@ -247,7 +247,7 @@ export function RemotePathBrowser({
     body = (
       <EmptyState
         icon="Spinner"
-        iconClassName="animate-spin"
+        iconClassName="motion-safe:animate-spin"
         message="Loading…"
         className="px-2 py-3"
       />
@@ -497,7 +497,9 @@ export function RemotePathBrowser({
                 >
                   <Icon
                     name={createFolder.isPending ? "Spinner" : "Check"}
-                    className={cn(createFolder.isPending && "animate-spin")}
+                    className={cn(
+                      createFolder.isPending && "motion-safe:animate-spin",
+                    )}
                   />
                 </Button>
                 <Button

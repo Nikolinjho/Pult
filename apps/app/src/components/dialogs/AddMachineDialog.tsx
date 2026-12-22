@@ -579,7 +579,7 @@ export function ManualMachineSetupView({
             <>
               <Icon
                 name="Spinner"
-                className="size-4 shrink-0 animate-spin text-muted-foreground"
+                className="size-4 shrink-0 motion-safe:animate-spin text-muted-foreground"
               />
               <span role="status" className="text-sm text-muted-foreground">
                 {command === null

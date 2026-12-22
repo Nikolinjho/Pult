@@ -120,7 +120,11 @@ export function Lightbox({
 function RemovalSpinner() {
   return (
     <span role="status" aria-label="Removing" className="inline-flex">
-      <Icon name="Spinner" className="size-3.5 animate-spin" aria-hidden />
+      <Icon
+        name="Spinner"
+        className="size-3.5 motion-safe:animate-spin"
+        aria-hidden
+      />
     </span>
   );
 }

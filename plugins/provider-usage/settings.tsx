@@ -466,7 +466,10 @@ export function UsageSettingsContent({
             >
               <Icon
                 name="RotateCcw"
-                className={cn("size-3.5", loading && "animate-spin")}
+                className={cn(
+                  "size-3.5",
+                  loading && "motion-safe:animate-spin",
+                )}
               />
               {retry &&
                 (ru

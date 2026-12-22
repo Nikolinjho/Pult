@@ -970,7 +970,7 @@ function StoragePage({
           }
         >
           {busyActions.has(cleanup.feedback.id ?? "") && (
-            <Icon name="Spinner" className="animate-spin" />
+            <Icon name="Spinner" className="motion-safe:animate-spin" />
           )}
           {cleanup.action}
         </Button>
@@ -1056,7 +1056,7 @@ function StoragePage({
               >
                 <Icon
                   name="RotateCcw"
-                  className={scanning ? "animate-spin" : ""}
+                  className={scanning ? "motion-safe:animate-spin" : ""}
                 />
                 {scanning
                   ? ru
@@ -2021,7 +2021,10 @@ function StoragePage({
                     onClick={() => setCleanup(suggestion.cleanup)}
                   >
                     {cleanupBusy("largeFileCleanup") && (
-                      <Icon name="Spinner" className="animate-spin" />
+                      <Icon
+                        name="Spinner"
+                        className="motion-safe:animate-spin"
+                      />
                     )}
                     {suggestion.action}
                   </Button>
@@ -2048,7 +2051,7 @@ function StoragePage({
                   >
                     <Icon
                       name="RotateCcw"
-                      className={scanningAll ? "animate-spin" : ""}
+                      className={scanningAll ? "motion-safe:animate-spin" : ""}
                     />
                     {scanningAll
                       ? ru
@@ -2437,7 +2440,7 @@ function CleanupRow({
           aria-busy={busy}
           onClick={onAction}
         >
-          {busy && <Icon name="Spinner" className="animate-spin" />}
+          {busy && <Icon name="Spinner" className="motion-safe:animate-spin" />}
           {action}
         </Button>
       </div>
@@ -2611,7 +2614,7 @@ function MachineRow({
         >
           <Icon
             name="RotateCcw"
-            className={cn("size-4", scanning && "animate-spin")}
+            className={cn("size-4", scanning && "motion-safe:animate-spin")}
           />
         </Button>
         <Icon
@@ -2973,7 +2976,7 @@ function RowActionButton({
           >
             <Icon
               name={busy ? "Spinner" : "Trash2"}
-              className={cn("size-4", busy && "animate-spin")}
+              className={cn("size-4", busy && "motion-safe:animate-spin")}
             />
           </Button>
         </TooltipTrigger>

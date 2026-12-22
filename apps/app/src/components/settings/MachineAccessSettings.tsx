@@ -167,7 +167,10 @@ export function MachineAccessSettingsContent({
               role="status"
               className="flex h-8 items-center gap-2 text-xs text-subtle-foreground"
             >
-              <Icon name="Spinner" className="size-3.5 animate-spin" />
+              <Icon
+                name="Spinner"
+                className="size-3.5 motion-safe:animate-spin"
+              />
               {t("Loading connection settings…")}
             </p>
           ) : (

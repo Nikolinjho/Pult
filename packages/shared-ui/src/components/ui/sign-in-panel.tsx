@@ -197,7 +197,7 @@ export function PendingStatus({ children }: { children: ReactNode }) {
       <Icon
         name="Spinner"
         aria-hidden
-        className="size-3.5 shrink-0 animate-spin text-subtle-foreground"
+        className="size-3.5 shrink-0 motion-safe:animate-spin text-subtle-foreground"
       />
       {children}
     </p>
@@ -253,7 +253,11 @@ export function CodeEntryForm({
         disabled={pending || !canSubmit}
       >
         {pending ? (
-          <Icon name="Spinner" aria-hidden className="size-4 animate-spin" />
+          <Icon
+            name="Spinner"
+            aria-hidden
+            className="size-4 motion-safe:animate-spin"
+          />
         ) : null}
         {submitLabel}
       </Button>

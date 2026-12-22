@@ -332,7 +332,11 @@ function MenuSectionHeader({
           aria-label={refreshing ? t("Updating results") : undefined}
           className={cn("flex", !refreshing && "invisible")}
         >
-          <Icon name="Spinner" className="size-3 animate-spin" aria-hidden />
+          <Icon
+            name="Spinner"
+            className="size-3 motion-safe:animate-spin"
+            aria-hidden
+          />
         </span>
       </span>
       {onDismiss ? <CloseSuggestionsButton onDismiss={onDismiss} /> : null}
@@ -559,7 +563,10 @@ export function MentionMenu({
             onDismiss={onDismiss}
             className="text-muted-foreground"
           >
-            <Icon name="Spinner" className="size-3.5 animate-spin" />
+            <Icon
+              name="Spinner"
+              className="size-3.5 motion-safe:animate-spin"
+            />
             <span>
               {state.trigger === "command"
                 ? t("Searching commands…")

@@ -480,7 +480,9 @@ it("spins the development trash button immediately and only toasts completion", 
   expect(button.getAttribute("aria-busy")).toBe("true");
   expect(button.hasAttribute("disabled")).toBe(true);
   expect(
-    button.querySelector('[data-icon="Spinner"].animate-spin'),
+    button.querySelector(
+      '[data-icon="Spinner"][class~="motion-safe:animate-spin"]',
+    ),
   ).not.toBeNull();
   expect(document.querySelector("[data-sonner-toast]")).toBeNull();
   fireEvent.click(button);
@@ -609,7 +611,9 @@ it("shows scan progress immediately and waits for the updated report before toas
   fireEvent.click(await page.findByRole("button", { name: "Rescan machine" }));
   const button = page.getByRole("button", { name: "Scanning…" });
   expect(button.hasAttribute("disabled")).toBe(true);
-  expect(button.querySelector(".animate-spin")).not.toBeNull();
+  expect(
+    button.querySelector('[class~="motion-safe:animate-spin"]'),
+  ).not.toBeNull();
   expect(document.querySelector("[data-sonner-toast]")).toBeNull();
   hosts[0]!.scan = { state: "scanning", startedAt: Date.now() };
   await act(async () => finish());

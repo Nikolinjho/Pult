@@ -62,7 +62,7 @@ function PluginInstallJobControl({
               <Icon
                 name="Spinner"
                 className={cn(
-                  "col-start-1 row-start-1 size-3.5 animate-spin",
+                  "col-start-1 row-start-1 size-3.5 motion-safe:animate-spin",
                   !cancelling &&
                     "group-hover/install:opacity-0 group-focus-visible/install:opacity-0",
                 )}
