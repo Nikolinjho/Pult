@@ -301,6 +301,128 @@ describe("Тур по интерфейсу", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("после базового тура предлагает новые возможности и показывает их на экране нового треда", async () => {
+    const action = vi.fn();
+    const close = vi.fn();
+    render(
+      <LanguageContext.Provider value="ru">
+        <MemoryRouter initialEntries={["/threads/thr_sample"]}>
+          <Routes>
+            <Route
+              path="/threads/:threadId"
+              element={
+                <div data-app-composer-role="primary">
+                  <div data-follow-up-composer="">
+                    <div data-composer-box="" />
+                  </div>
+                </div>
+              }
+            />
+            <Route
+              path="/"
+              element={
+                <main>
+                  <div data-app-composer-role="primary">
+                    <div data-composer-box="">
+                      <button type="button" onClick={action}>
+                        <span data-icon="Plus" />
+                      </button>
+                    </div>
+                    <div data-new-thread-footer="">
+                      <button
+                        type="button"
+                        data-promptbox-environment-control=""
+                        onClick={action}
+                      />
+                      <span data-promptbox-permission-control="">
+                        <button type="button" onClick={action} />
+                      </span>
+                    </div>
+                  </div>
+                  <div data-nav-rail-item="__bb__/automations">
+                    <button type="button" onClick={action} />
+                  </div>
+                  <div data-nav-rail-item="pult-guide/features">
+                    <button type="button" onClick={action} />
+                  </div>
+                  <div data-footer-item="builtin:mobile">
+                    <a href="/settings/mobile">iPhone</a>
+                  </div>
+                  <button
+                    type="button"
+                    data-nav-rail-settings=""
+                    onClick={action}
+                  />
+                </main>
+              }
+            />
+          </Routes>
+          <InterfaceTour onClose={close} />
+        </MemoryRouter>
+      </LanguageContext.Provider>,
+    );
+    await screen.findByText("Продолжи разговор");
+    click("Что нового");
+    await screen.findByRole("dialog", { name: "Новые возможности" });
+    const seen: (string | undefined)[] = [];
+    for (let step = 1; step <= 7; step += 1) {
+      await screen.findByText(`Шаг ${step} из 7`);
+      seen.push(highlight().dataset.tourHighlight);
+      expect(screen.queryByRole("button", { name: "Что нового" })).toBeNull();
+      if (step < 7) click("Далее");
+    }
+    expect(seen).toEqual([
+      "environment",
+      "permissions",
+      "actions",
+      "automations",
+      "phone",
+      "limits",
+      "features",
+    ]);
+    expect(close).not.toHaveBeenCalled();
+    click("Готово");
+    expect(close).toHaveBeenCalledExactlyOnceWith("finished");
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["без проекта подсвечивает выбор проекта", false, "20px"],
+    ["в проекте подсвечивает выбор worktree", true, "250px"],
+  ])("на шаге про worktree %s", async (_, hasEnvironment, left) => {
+    render(
+      <MemoryRouter>
+        <div data-app-composer-role="primary">
+          <div data-new-thread-footer="">
+            <button type="button" data-promptbox-project-control="" />
+            {hasEnvironment && (
+              <button
+                type="button"
+                data-promptbox-environment-control=""
+                data-x="250"
+              />
+            )}
+          </div>
+        </div>
+        <InterfaceTour initialTour="features" onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Keep tasks apart");
+    expect(highlight().style.left).toBe(left);
+  });
+
+  it("при скрытой боковой панели рассказывает, что в ней найти", async () => {
+    render(
+      <MemoryRouter>
+        <div data-app-composer-role="primary" />
+        <button type="button" data-sidebar="trigger" aria-expanded="false" />
+        <InterfaceTour initialTour="features" onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Find more in the sidebar");
+    expect(screen.getByText("Step 1 of 1")).toBeTruthy();
+  });
+
   it("позволяет закрыть тур без целей и находит появившиеся позже элементы", async () => {
     vi.useFakeTimers();
     const close = vi.fn();

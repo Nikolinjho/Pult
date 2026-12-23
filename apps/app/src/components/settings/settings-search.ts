@@ -139,6 +139,8 @@ export const SETTINGS_SEARCH_INDEX: Record<
           "welcome",
           "interface tour",
           "тур по интерфейсу",
+          "new features",
+          "новые возможности",
         ],
       },
       {

@@ -18,6 +18,7 @@ import { operationFailureReason } from "./onboarding-model";
 import { recordTelemetryEvent } from "./onboarding-telemetry";
 import { OnboardingErrorTelemetry } from "./OnboardingErrorTelemetry";
 import { StartInterfaceTour } from "./InterfaceTourButton";
+import type { TourKind } from "./interface-tour-targets";
 
 const InterfaceTour = lazy(() =>
   import("./InterfaceTour").then((module) => ({
@@ -53,9 +54,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const configQuery = useSystemConfig();
   const updateSettings = useUpdateGeneralSettings();
   const [firstRunClosed, setFirstRunClosed] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const startTour = useCallback(() => setTourOpen(true), []);
-  const closeTour = useCallback(() => setTourOpen(false), []);
+  const [tour, setTour] = useState<TourKind | null>(null);
+  const closeTour = useCallback(() => setTour(null), []);
   const [seenBefore] = useState(readOnboardingSeen);
 
   const settings = configQuery.data?.generalSettings;
@@ -79,11 +79,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }
 
   const app = (
-    <StartInterfaceTour.Provider value={startTour}>
+    <StartInterfaceTour.Provider value={setTour}>
       {children}
-      {tourOpen && (
+      {tour !== null && (
         <Suspense fallback={null}>
-          <InterfaceTour onClose={closeTour} />
+          <InterfaceTour initialTour={tour} onClose={closeTour} />
         </Suspense>
       )}
     </StartInterfaceTour.Provider>
@@ -97,7 +97,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
 
   const firstRun = settings.onboardingCompletedAt === null && !firstRunClosed;
   if (!firstRun && !firstRunClosed) return app;
-  if (firstRun && tourOpen) setTourOpen(false);
+  if (firstRun && tour !== null) setTour(null);
   const entry = seenBefore ? "replay" : "first_run";
 
   return (
@@ -126,7 +126,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                       onboardingCompletedAt: new Date().toISOString(),
                     },
                     {
-                      onSuccess: startTour,
+                      onSuccess: () => setTour("basics"),
                       onError: (error) => {
                         recordTelemetryEvent({
                           name: "onboarding_operation",

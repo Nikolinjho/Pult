@@ -25,6 +25,7 @@ import { useInterfaceTourCopy } from "./interface-tour-copy";
 import {
   tourCardPlacement,
   tourStepIndex,
+  type TourKind,
   type TourStep,
 } from "./interface-tour-targets";
 import { useInterfaceTourTargets } from "./useInterfaceTourTargets";
@@ -32,19 +33,38 @@ import { useInterfaceTourTargets } from "./useInterfaceTourTargets";
 type TourResult = "finished" | "closed";
 
 interface InterfaceTourProps {
+  initialTour?: TourKind;
   onClose: (result: TourResult) => void;
 }
 
-export function InterfaceTour({ onClose }: InterfaceTourProps) {
+export function InterfaceTour({
+  initialTour = "basics",
+  onClose,
+}: InterfaceTourProps) {
+  const [tour, setTour] = useState(initialTour);
   const { isRootView, isThreadView } = useRouteState();
-  if (!isRootView && !isThreadView) {
+  if (!isRootView && (tour === "features" || !isThreadView)) {
     return <Navigate to={getRootComposeRoutePath()} />;
   }
-  return <TourOverlay onClose={onClose} />;
+  return (
+    <TourOverlay
+      key={tour}
+      tour={tour}
+      onShowFeatures={() => setTour("features")}
+      onClose={onClose}
+    />
+  );
 }
 
-function TourOverlay({ onClose }: InterfaceTourProps) {
+interface TourOverlayProps {
+  tour: TourKind;
+  onShowFeatures: () => void;
+  onClose: (result: TourResult) => void;
+}
+
+function TourOverlay({ tour, onShowFeatures, onClose }: TourOverlayProps) {
   const copy = useInterfaceTourCopy();
+  const label = tour === "features" ? copy.featuresLabel : copy.label;
   const overlay = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -57,9 +77,9 @@ function TourOverlay({ onClose }: InterfaceTourProps) {
     enabled: compact,
   });
   const { steps, width, height, workspaceReady, timedOut } =
-    useInterfaceTourTargets(overlay);
+    useInterfaceTourTargets(overlay, tour);
   const [selected, setSelected] = useState<TourStep | null>(null);
-  const index = tourStepIndex(steps, selected);
+  const index = tourStepIndex(tour, steps, selected);
   const target = steps[index];
   const waiting =
     (compact && !isContentRealized) ||
@@ -102,7 +122,7 @@ function TourOverlay({ onClose }: InterfaceTourProps) {
       data-pult-portaled-overlay=""
       role="dialog"
       aria-modal="true"
-      aria-label={copy.label}
+      aria-label={label}
       aria-describedby={`${titleId} ${descriptionId}`}
       tabIndex={-1}
       className={cn(
@@ -146,7 +166,7 @@ function TourOverlay({ onClose }: InterfaceTourProps) {
         <div className="pointer-events-auto flex max-h-full w-full max-w-80 flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">
-              {copy.label}
+              {label}
             </span>
             <Button
               type="button"
@@ -197,6 +217,16 @@ function TourOverlay({ onClose }: InterfaceTourProps) {
             {current && !first && (
               <Button type="button" variant="ghost" size="sm" onClick={back}>
                 {copy.back}
+              </Button>
+            )}
+            {current && last && tour === "basics" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onShowFeatures}
+              >
+                {copy.showFeatures}
               </Button>
             )}
             {!waiting && (

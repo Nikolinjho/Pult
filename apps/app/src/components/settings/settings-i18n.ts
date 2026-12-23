@@ -76,7 +76,7 @@ const descriptions: Readonly<Record<string, string>> = {
   [settingDescriptions["Tool timeline"]]:
     "Выбери объём сведений о вызовах. Скрытые вызовы можно развернуть одной строкой.",
   [settingDescriptions["Setup guide"]]:
-    "Заново выбери агентов, плагины и проекты или пройди тур по рабочему экрану.",
+    "Заново выбери агентов, плагины и проекты или пройди тур по рабочему экрану и новым возможностям.",
   [settingDescriptions["Open links in the in-app browser"]]:
     "Открывать веб-страницы внутри Pult.",
   [settingDescriptions["Terminal renderer"]]:

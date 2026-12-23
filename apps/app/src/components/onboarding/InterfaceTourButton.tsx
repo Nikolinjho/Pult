@@ -2,10 +2,18 @@ import { createContext, startTransition, useContext } from "react";
 import { useAppCommandRunner } from "@/components/commands/AppCommandProvider";
 import { Button } from "@pult/shared-ui/button";
 import { useLanguage } from "@/lib/i18n";
+import type { TourKind } from "./interface-tour-targets";
 
-export const StartInterfaceTour = createContext<(() => void) | null>(null);
+export const StartInterfaceTour = createContext<
+  ((tour: TourKind) => void) | null
+>(null);
 
-export function InterfaceTourButton() {
+const labels = {
+  basics: { en: "Take the interface tour", ru: "Тур по интерфейсу" },
+  features: { en: "See new features", ru: "Новые возможности" },
+};
+
+export function InterfaceTourButton({ tour = "basics" }: { tour?: TourKind }) {
   const language = useLanguage();
   const start = useContext(StartInterfaceTour);
   const commands = useAppCommandRunner();
@@ -18,11 +26,11 @@ export function InterfaceTourButton() {
       onClick={(event) => {
         startTransition(() => {
           commands.dispatch("app.back", event.currentTarget);
-          start();
+          start(tour);
         });
       }}
     >
-      {language === "ru" ? "Тур по интерфейсу" : "Take the interface tour"}
+      {labels[tour][language === "ru" ? "ru" : "en"]}
     </Button>
   );
 }

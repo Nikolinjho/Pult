@@ -405,6 +405,7 @@ export function EnvironmentPickerUI({
           aria-label="Environment"
           aria-busy={isLoading}
           disabled={disabled}
+          data-promptbox-environment-control=""
           data-promptbox-shrinkable-control=""
           className={cn(
             OPTION_BASE_CLASS_NAME,

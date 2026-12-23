@@ -80,6 +80,15 @@
         "since": "2026-12-05"
       },
       {
+        "id": "feature-tour",
+        "section": "Appearance",
+        "title": "Tour of new features",
+        "description": "A short tour of worktrees, permissions, automations, phone access and limits, with each control highlighted.",
+        "where": "Settings → General → Setup guide → See new features",
+        "show": "settings:general",
+        "since": "2026-12-23"
+      },
+      {
         "id": "providers",
         "section": "Agents",
         "title": "Providers and models",

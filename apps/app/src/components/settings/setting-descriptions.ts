@@ -40,7 +40,7 @@ export const settingDescriptions = {
   "Tool timeline":
     "How much of each tool call the thread timeline shows. Hidden calls fold into one row you can open. Shell commands at Summary or below get short titles for reads, lists and searches.",
   "Setup guide":
-    "Choose agents, plugins and projects again, or take a tour of the workspace.",
+    "Choose agents, plugins and projects again, or take a tour of the workspace and new features.",
   "Open links in the in-app browser": "Open web links inside Pult.",
   "Terminal renderer":
     "Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects.",

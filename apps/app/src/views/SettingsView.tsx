@@ -1053,6 +1053,7 @@ export function GeneralSettingsSection({
                 {t("Show setup guide")}
               </Button>
               <InterfaceTourButton />
+              <InterfaceTourButton tour="features" />
             </div>
           </SettingsWithControl>
         </div>

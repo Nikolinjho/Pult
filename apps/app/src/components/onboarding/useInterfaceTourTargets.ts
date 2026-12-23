@@ -1,6 +1,10 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
-import { findTourTargets, type TourTarget } from "./interface-tour-targets";
+import {
+  findTourTargets,
+  type TourKind,
+  type TourTarget,
+} from "./interface-tour-targets";
 
 interface TourSnapshot {
   steps: TourTarget[];
@@ -11,6 +15,7 @@ interface TourSnapshot {
 
 export function useInterfaceTourTargets(
   overlayRef: RefObject<HTMLElement | null>,
+  tour: TourKind,
 ) {
   const [snapshot, setSnapshot] = useState<TourSnapshot>({
     steps: [],
@@ -25,18 +30,19 @@ export function useInterfaceTourTargets(
     if (!overlay) return;
 
     const timer = window.setTimeout(() => setTimedOut(true), 2500);
-    const stop = observeTourTargets(overlay, setSnapshot);
+    const stop = observeTourTargets(overlay, tour, setSnapshot);
     return () => {
       window.clearTimeout(timer);
       stop();
     };
-  }, [overlayRef]);
+  }, [overlayRef, tour]);
 
   return { ...snapshot, timedOut };
 }
 
 function observeTourTargets(
   overlay: HTMLElement,
+  tour: TourKind,
   update: (snapshot: TourSnapshot) => void,
 ) {
   let frame: number | null = null;
@@ -50,7 +56,7 @@ function observeTourTargets(
   };
   const measure = () => {
     frame = null;
-    const steps = findTourTargets(overlay);
+    const steps = findTourTargets(overlay, tour);
     const ready =
       workspaceReady ||
       document.querySelector(

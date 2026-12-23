@@ -7,7 +7,7 @@ function navigationItem(key: string) {
   return `[data-nav-rail-item="${key}"] button, [data-sidebar-navigation-item="${key}"] > button`;
 }
 
-const targets = [
+const basics = [
   [
     "start",
     `[data-sidebar-header-slot] [data-pult-plugin="navigation"] button, [data-sidebar-navigation-item="${navigation.newThread}"] > button`,
@@ -35,7 +35,27 @@ const targets = [
   ["tab", "button[data-panel-new-tab]"],
 ] as const;
 
-export type TourStep = (typeof targets)[number][0];
+const features = [
+  [
+    "environment",
+    `${primary} [data-new-thread-footer] [data-promptbox-environment-control], ${primary} [data-new-thread-footer]:not(:has([data-promptbox-environment-control])) [data-promptbox-project-control]`,
+  ],
+  [
+    "permissions",
+    `${primary} [data-new-thread-footer] [data-promptbox-permission-control] button`,
+  ],
+  ["actions", `${primary} [data-composer-box] button:has([data-icon="Plus"])`],
+  ["menu", '[data-sidebar="trigger"][aria-expanded="false"]'],
+  ["automations", navigationItem(navigation.automations)],
+  ["phone", '[data-footer-item="builtin:mobile"] > *'],
+  ["limits", "[data-nav-rail-settings]"],
+  ["features", navigationItem("pult-guide/features")],
+] as const;
+
+const tours = { basics, features };
+
+export type TourKind = keyof typeof tours;
+export type TourStep = (typeof tours)[TourKind][number][0];
 
 const unavailable = [
   "[hidden]",
@@ -70,8 +90,8 @@ function visibleBounds(element: HTMLElement, overlay: HTMLElement) {
   return { left, top, right, bottom };
 }
 
-export function findTourTargets(overlay: HTMLElement) {
-  const visible = targets.flatMap(([id, selector]) => {
+export function findTourTargets(overlay: HTMLElement, tour: TourKind) {
+  const visible = tours[tour].flatMap(([id, selector]) => {
     for (const element of document.querySelectorAll<HTMLElement>(selector)) {
       const bounds = visibleBounds(element, overlay);
       if (bounds) return [{ id, element, bounds }];
@@ -87,9 +107,13 @@ export function findTourTargets(overlay: HTMLElement) {
 
 export type TourTarget = ReturnType<typeof findTourTargets>[number];
 
-export function tourStepIndex(steps: TourTarget[], selected: TourStep | null) {
+export function tourStepIndex(
+  tour: TourKind,
+  steps: TourTarget[],
+  selected: TourStep | null,
+) {
   if (selected === null) return 0;
-  const order = targets.map(([id]) => id);
+  const order: TourStep[] = tours[tour].map(([id]) => id);
   const position = order.indexOf(selected);
   const index = steps.findIndex(({ id }) => order.indexOf(id) >= position);
   return index < 0 ? Math.max(steps.length - 1, 0) : index;

@@ -130,6 +130,7 @@ function renderGate(queryClient: QueryClient) {
         <OnboardingGate>
           <AppShell />
           <InterfaceTourButton />
+          <InterfaceTourButton tour="features" />
         </OnboardingGate>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -216,6 +217,12 @@ describe("OnboardingGate completion against the settings cache", () => {
       await screen.findByRole("dialog", { name: "Interface tour" }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close tour" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See new features" }));
+    fireEvent.keyDown(
+      await screen.findByRole("dialog", { name: "New features" }),
+      { key: "Escape" },
+    );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(currentCompletedAt(queryClient)).toBe(completedAt);
     expect(sdk.system.updateGeneralSettings).toHaveBeenCalledTimes(2);

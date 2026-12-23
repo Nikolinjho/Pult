@@ -2,6 +2,8 @@ import { useLanguage } from "@/lib/i18n";
 
 const english = {
   label: "Interface tour",
+  featuresLabel: "New features",
+  showFeatures: "What’s new",
   back: "Back",
   next: "Next",
   skip: "Skip",
@@ -64,10 +66,44 @@ const english = {
     title: "Open another tool",
     body: "Use the plus button to open a tool. In a thread with the Git and Files plugins, Diff shows changed lines and Files shows the workspace tree.",
   },
+  environment: {
+    title: "Keep tasks apart",
+    body: "Pick a project, then run each task in its own Git worktree. That way, agents won’t change each other’s files.",
+  },
+  permissions: {
+    title: "Decide when the agent asks",
+    body: "Choose what the agent does on its own and when it needs your approval. With Full Access, it never asks.",
+  },
+  actions: {
+    title: "Add more to a request",
+    body: "Use the plus button to attach files, pick a skill, ask for a plan first or set up an automation.",
+  },
+  menu: {
+    title: "Find more in the sidebar",
+    body: "Open Automations to run tasks on a schedule and What’s in Pult to see every feature. In Settings → Concurrency limit, choose how many threads and git pushes run at once.",
+  },
+  automations: {
+    title: "Run tasks on a schedule",
+    body: "Open Automations to run a prompt or a script at the times you choose. You don’t need to start each thread yourself.",
+  },
+  phone: {
+    title: "Continue on your phone",
+    body: "Connect your phone here. You can read replies, answer the agent’s questions and start tasks away from your computer.",
+  },
+  limits: {
+    title: "Keep your computer responsive",
+    body: "When too many threads or git pushes run at once, the rest wait. The limits depend on this computer’s memory. Change them in Settings → Concurrency limit.",
+  },
+  features: {
+    title: "Find everything else",
+    body: "What’s in Pult lists the features and marks new ones. Open a feature and select Show me to go to it.",
+  },
 };
 
 const russian: typeof english = {
   label: "Тур по интерфейсу",
+  featuresLabel: "Новые возможности",
+  showFeatures: "Что нового",
   back: "Назад",
   next: "Далее",
   skip: "Пропустить",
@@ -129,6 +165,38 @@ const russian: typeof english = {
   tab: {
     title: "Открой ещё один инструмент",
     body: "Нажми на плюс и выбери инструмент. В треде с плагинами Git и «Файлы» вкладка Diff покажет изменённые строки, а «Файлы» — дерево проекта.",
+  },
+  environment: {
+    title: "Не смешивай задачи",
+    body: "Выбери проект и запускай каждую задачу в отдельном Git worktree. Тогда агенты не будут менять файлы друг друга.",
+  },
+  permissions: {
+    title: "Реши, когда агенту спрашивать",
+    body: "Выбери, что агент делает сам, а на что просит разрешение. С полным доступом он не спрашивает ничего.",
+  },
+  actions: {
+    title: "Добавь к запросу больше",
+    body: "Нажми на плюс, чтобы прикрепить файлы, выбрать skill, попросить сначала план или настроить автоматизацию.",
+  },
+  menu: {
+    title: "Остальное – в боковой панели",
+    body: "В «Автоматизациях» можно запускать задачи по расписанию, а в What’s in Pult – посмотреть все функции. В настройках → Concurrency limit задаётся, сколько тредов и git push идут одновременно.",
+  },
+  automations: {
+    title: "Запускай задачи по расписанию",
+    body: "В «Автоматизациях» можно выбрать, когда запускать запрос или скрипт. Начинать каждый тред вручную не придётся.",
+  },
+  phone: {
+    title: "Продолжи с телефона",
+    body: "Подключи здесь телефон. С него можно читать ответы, отвечать на вопросы агента и запускать задачи, когда ты не за компьютером.",
+  },
+  limits: {
+    title: "Не перегружай компьютер",
+    body: "Когда тредов или git push слишком много, лишние ждут. Лимиты зависят от памяти компьютера. Изменить их можно в настройках → Concurrency limit.",
+  },
+  features: {
+    title: "Посмотри остальное",
+    body: "В What’s in Pult собраны функции, новые отмечены New. Открой нужную и нажми Show me, чтобы перейти к ней.",
   },
 };
 
