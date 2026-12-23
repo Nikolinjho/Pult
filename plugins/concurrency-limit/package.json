@@ -16,7 +16,29 @@
     },
     "server": "./server.ts",
     "app": "./app.tsx",
-    "host": "./host.ts"
+    "host": "./host.ts",
+    "experimental_features": [
+      {
+        "id": "git-push-queue",
+        "section": "Git",
+        "title": "Git push queue",
+        "description": "When a pre-push hook runs tests or a build, agents push in turn instead of all at once. The automatic limit depends on the machine's memory.",
+        "where": "Settings → Installed plugins → Concurrency limit",
+        "cli": "pult concurrency-limit push <host-id>",
+        "show": "settings:plugin:concurrency-limit",
+        "since": "2026-12-23"
+      },
+      {
+        "id": "automatic-thread-limit",
+        "section": "Agents",
+        "title": "Automatic thread limit",
+        "description": "New tasks wait when a machine runs as many threads as its cores and memory allow. You can set your own limit for each machine.",
+        "where": "Settings → Installed plugins → Concurrency limit",
+        "cli": "pult concurrency-limit status",
+        "show": "settings:plugin:concurrency-limit",
+        "since": "2026-12-23"
+      }
+    ]
   },
   "keywords": [
     "pult-plugin"

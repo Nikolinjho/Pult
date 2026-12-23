@@ -154,7 +154,7 @@ const russian: Readonly<Record<string, string>> = {
   "Allow notifications or send a test notification to this browser or desktop app.":
     "Разреши уведомления или отправь тестовое уведомление в этот браузер или приложение.",
   "Agent annotations": "Аннотации агента",
-  "Concurrent thread limit": "Лимит одновременных тредов",
+  "Thread and git push limits": "Лимиты тредов и git push",
   "Mac notification sound": "Звук уведомлений на Mac",
   "Auto uses the background event sounds below. Other choices apply to all notifications.":
     "В режиме Auto для каждого события звучит свой сигнал. Остальные варианты действуют на все уведомления.",
@@ -179,8 +179,8 @@ const russian: Readonly<Record<string, string>> = {
     "Сохраняй запросы из истории и используй их снова.",
   "Point to a page element and send a note to the agent.":
     "Отмечай элементы страницы и отправляй замечания агенту.",
-  "Queue new tasks when too many agents are running.":
-    "Ставь новые задачи в очередь, когда все агенты заняты.",
+  "Extra tasks and git pushes wait so this computer isn’t overloaded.":
+    "Лишние задачи и git push ждут, чтобы не перегружать компьютер.",
   "Search fonts": "Поиск шрифтов",
   "Search or enter a font name": "Найди или введи название шрифта",
   "Interface font family": "Шрифт интерфейса",

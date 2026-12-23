@@ -110,6 +110,35 @@ it("показывает фактические настройки плагин�
   expect(onChoose).toHaveBeenCalledWith("pult--files", false);
 });
 
+it.each([
+  [
+    "en",
+    "Thread and git push limits",
+    "Extra tasks and git pushes wait so this computer isn’t overloaded.",
+  ],
+  [
+    "ru",
+    "Лимиты тредов и git push",
+    "Лишние задачи и git push ждут, чтобы не перегружать компьютер.",
+  ],
+] as const)(
+  "рассказывает при первом запуске про лимиты и очередь git push (%s)",
+  (language, name, description) => {
+    render(
+      <LanguageContext.Provider value={language}>
+        <PluginChoices
+          plugins={[{ id: "concurrency-limit", enabled: true }]}
+          pending={undefined}
+          loading={false}
+          onRetry={vi.fn()}
+          onChoose={vi.fn()}
+        />
+      </LanguageContext.Provider>,
+    );
+    screen.getByRole("checkbox", { name, description, checked: true });
+  },
+);
+
 describe("AgentStep", () => {
   it("shows loaded agents in place while others are still loading", () => {
     renderAgents([

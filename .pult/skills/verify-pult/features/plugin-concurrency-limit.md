@@ -26,6 +26,7 @@ SKILL.md. Inspect nested `--help` before selecting flags and IDs.
 | Queued admission | Start more idle-thread turns than the cap permits; finish one admitted turn. | Excess starts wait; the next eligible turn begins when capacity is released. |
 | Steering an active turn | Steer an already active thread while the cap is full. | Existing active work accepts steering without requiring a second concurrency slot. |
 | Git push queue | Set the push limit to 1. In two test threads, push different branches of a throwaway repository whose pre-push hook sleeps. | The second push prints which thread it waits for, then starts by itself. The settings page and `pult concurrency-limit status` show one running and one waiting push. |
+| Introduction | Open first-run setup at the plugins step, then What's in Pult. Select Show me on Git push queue and Automatic thread limit. | Setup describes thread and push limits. Both cards open the Concurrency limit settings and become explored. |
 | Release and recovery | Finish, error, stop, and archive synthetic active threads; reconnect a host. | Admission is rechecked without leaked slots or duplicate starts. |
 | Configuration bounds | Try supported unlimited/numeric settings and out-of-range values using the plugin schema. | Accepted values persist; invalid values fail without changing the effective limit. |
 

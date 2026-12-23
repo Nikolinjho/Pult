@@ -988,8 +988,8 @@ const pluginChoices = [
   ],
   [
     "concurrency-limit",
-    "Concurrent thread limit",
-    "Queue new tasks when too many agents are running.",
+    "Thread and git push limits",
+    "Extra tasks and git pushes wait so this computer isn’t overloaded.",
   ],
 ] as const;
 
