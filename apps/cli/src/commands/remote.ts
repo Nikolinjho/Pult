@@ -51,7 +51,9 @@ export function formatRemoteAccessStatus(status: RemoteAccessStatus): string {
     );
   }
   if (status.enabled && !status.signInConfigured) {
-    lines.push("  Set a password with `pult remote password set`.");
+    lines.push(
+      "  No password or passkey. Sign a device in with `pult remote sign-in-link`, or set a password with `pult remote password set`.",
+    );
   }
   return lines.join("\n");
 }
@@ -212,6 +214,21 @@ export function registerRemoteCommands(
       }),
     );
 
+  remote
+    .command("sign-in-link")
+    .description(
+      "Create a one-time link that signs a device in without a password. Anyone who opens it first gets full access",
+    )
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(async (opts: JsonOptions) => {
+        const link = await sdk().remoteAccess.createSignInLink();
+        if (outputJson(opts, link)) return;
+        console.log(
+          `${link.url}\nWorks once, until ${new Date(link.expiresAt).toLocaleTimeString()}. Show it as a QR code: pult tailscale qr`,
+        );
+      }),
+    );
   remote
     .command("devices")
     .description("List devices that asked for or were given access")

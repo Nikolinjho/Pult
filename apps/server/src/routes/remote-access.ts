@@ -62,6 +62,14 @@ export function registerRemoteAccessRoutes(
     await run(() => service.setPublicOrigin(providerId, payload.origin));
     return context.json(service.status());
   });
+  post(routes.createSignInLink, async (context, payload) => {
+    return context.json(
+      await run(() => service.createSignInLink(payload.providerId)),
+    );
+  });
+  get(routes.signInLinkState, (context) => {
+    return context.json(service.signInLinkState(context.req.param("linkId")));
+  });
   get(routes.devices, (context) => {
     return context.json({ devices: service.devices() });
   });

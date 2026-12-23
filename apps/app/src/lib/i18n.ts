@@ -1422,8 +1422,6 @@ const russian: Readonly<Record<string, string>> = {
   "Off. Only this machine can open Pult.":
     "Выключено. Открыть Pult можно только на этом компьютере.",
   "Starting the sign-in listener…": "Запускаем сервис входа…",
-  "Set a password so other devices can sign in.":
-    "Задай пароль, чтобы входить с других устройств.",
   "Sign-in required at {origins}": "Вход с авторизацией по адресу {origins}",
   "Sign-in is required. Turn on a public route, such as Tailscale Funnel.":
     "Требуется вход. Включи публичный доступ, например через Tailscale Funnel.",
@@ -1449,10 +1447,14 @@ const russian: Readonly<Record<string, string>> = {
   "No activity yet.": "Пока ничего не происходило.",
   Change: "Изменить",
   "Set password": "Задать пароль",
-  "Open Pult from a phone or another browser through a public address. Every device must sign in and be allowed from this machine.":
-    "Открывай Pult с телефона или из другого браузера по публичному адресу. Каждое устройство должно войти и получить разрешение с этого компьютера.",
-  "A new device signs in with the password once, then can add a passkey for Face ID.":
-    "Новое устройство один раз входит по паролю, затем может добавить ключ доступа для Face ID.",
+  "Open Pult from a phone or another browser through a public address. Every device must sign in: with a one-time QR code, or with a password and your approval on this machine.":
+    "Открывай Pult с телефона или из другого браузера по публичному адресу. Каждое устройство должно войти: по одноразовому QR-коду или по паролю с подтверждением на этом компьютере.",
+  "A QR code is enough to sign a phone in. A password is optional, for devices that can't scan it. A signed-in device can add a passkey for Face ID.":
+    "Чтобы войти с телефона, хватит QR-кода. Пароль нужен только устройствам, которые не могут его отсканировать. После входа можно добавить ключ доступа для Face ID.",
+  "QR code": "QR-код",
+  "The phone signs in as soon as it scans the code. No password needed.":
+    "Телефон входит сразу после сканирования. Пароль не нужен.",
+  "Show in iPhone settings": "Открыть раздел iPhone",
   Password: "Пароль",
   "Devices waiting for approval show the same code on their screen.":
     "Устройство, которое ждёт подтверждения, показывает на экране тот же код.",
@@ -1479,8 +1481,8 @@ const russian: Readonly<Record<string, string>> = {
     "Не задан. Задать можно только с этого компьютера.",
   "Start a separate sign-in listener for public routes such as Tailscale Funnel. Every request through it needs a signed-in device; this machine keeps working without sign-in.":
     "Отдельный сервис входа для публичных адресов, например Tailscale Funnel. Через него проходят только устройства с выполненным входом. На этом компьютере вход не нужен.",
-  "Set the password here or with pult remote password set. Passkeys are added from a signed-in device.":
-    "Задай пароль здесь или командой pult remote password set. Ключи доступа добавляются с устройства, которое уже вошло.",
+  "Sign a phone in with the QR code in Settings → iPhone, or set a password here or with pult remote password set. Passkeys are added from a signed-in device.":
+    "Входи с телефона по QR-коду из раздела «Настройки → iPhone» или задай пароль здесь либо командой pult remote password set. Ключи доступа добавляются с устройства, которое уже вошло.",
   "Allow or deny devices waiting for approval, and revoke devices that should no longer sign in.":
     "Разрешай или отклоняй устройства в ожидании и отзывай доступ у лишних.",
   "Sign-ins, approvals, failed attempts and blocked requests from other devices.":

@@ -58,16 +58,22 @@ When a phone cannot run Tailscale (for example because another VPN is always
 on), Pult can be public at `https://<machine>.<tailnet>.ts.net` through
 Tailscale Funnel, behind a sign-in that Pult enforces itself:
 
-1. Settings → Remote access → **Allow sign-in from other devices**, then
-   **Set password** (at least 12 characters, only from the server's machine).
-   CLI: `pult remote enable`, `pult remote password set`.
+1. Settings → Remote access → **Allow sign-in from other devices**.
+   CLI: `pult remote enable`. A password is optional.
 2. Settings → Tailscale → Public access → **Turn on**, or
-   `pult tailscale funnel on`. Funnel must be allowed for the tailnet in the
+   `pult tailscale funnel-on`. Funnel must be allowed for the tailnet in the
    Tailscale admin console.
-3. Scan the QR code in Settings → iPhone. The phone signs in with the
-   password and shows a six-digit code; this machine shows "Allow iPhone
-   (Safari) to access Pult?" with the same code. Choose **Allow** (or
-   `pult remote approve <code>`). The phone can then add a passkey for Face ID.
+3. Settings → iPhone → **Connect phone**, then scan the QR code with the
+   phone camera. Pult opens already signed in. `pult tailscale qr` shows the
+   same kind of code in the terminal, and `pult remote sign-in-link` prints the
+   link itself.
+
+A device that cannot scan the code can use a password instead: **Set password**
+in Settings → Remote access (at least 12 characters, only from the server's
+machine) or `pult remote password set`. After the password it shows a six-digit
+code; this machine shows "Allow iPhone (Safari) to access Pult?" with the same
+code. Choose **Allow** (or `pult remote approve <code>`). A signed-in device can
+add a passkey for Face ID at `/remote-auth/sign-in`.
 
 How it is protected:
 
@@ -82,6 +88,11 @@ How it is protected:
 - Sessions are HttpOnly, Secure, SameSite=Strict cookies bound to an approved
   device; they expire after 30 days and after 7 idle days. Revoking a device
   ends its sessions and removes its passkeys.
+- A QR code carries a random 256-bit token that works once and expires after 2
+  minutes. Whoever scans it first is signed in without approval, so show it only
+  to your own phone. The token sits in the URL fragment, which browsers do not
+  send to servers; Pult keeps only its hash, in memory, and drops all codes when
+  remote access is turned off.
 - State-changing requests and WebSockets must come from the public origin
   (`Origin` checked, cross-site `Sec-Fetch-Site` refused); CORS allows only that
   origin, and only the registered public host is accepted.
@@ -89,11 +100,11 @@ How it is protected:
   repeated failures until the lock expires or `pult remote unlock`. Sign-ins,
   approvals and denied requests are in Settings → Remote access and
   `pult remote audit`. Passwords are stored as scrypt hashes; no secret is
-  placed in URLs or logs.
-- `funnel on` refuses while the gate is off, checks that the listener answers
+  placed in logs.
+- `funnel-on` refuses while the gate is off, checks that the listener answers
   401, and checks from outside that an anonymous request gets 401 before it
-  reports success. The plugin turns Funnel off when remote access is turned off
-  or no sign-in method is left, and `pult remote disable` closes the listener
+  reports success. The plugin turns Funnel off when remote access is turned off,
+  and `pult remote disable` closes the listener
   immediately.
 
 What remains exposed: anyone can reach the sign-in page and try passwords

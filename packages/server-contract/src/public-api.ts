@@ -1,9 +1,11 @@
 import {
   remoteAccessPasswordRequestSchema,
   remoteAccessPublicOriginRequestSchema,
+  remoteAccessSignInLinkRequestSchema,
   remoteAccessUpdateRequestSchema,
   type PathRemoteAccessCredentialId,
   type PathRemoteAccessDeviceId,
+  type PathRemoteAccessLinkId,
   type PathRemoteAccessProviderId,
   remoteAccessAuditQuerySchema,
   type RemoteAccessAuditQuery,
@@ -13,6 +15,9 @@ import {
   type RemoteAccessPasskeysResponse,
   type RemoteAccessPasswordRequest,
   type RemoteAccessPublicOriginRequest,
+  type RemoteAccessSignInLink,
+  type RemoteAccessSignInLinkRequest,
+  type RemoteAccessSignInLinkState,
   type RemoteAccessStatus,
   type RemoteAccessUpdateRequest,
 } from "./api/remote-access.js";
@@ -2506,6 +2511,20 @@ export const publicApiRoutes = {
         RemoteAccessPublicOriginRequest
       >(remoteAccessPublicOriginRequestSchema),
       response: jsonResponse<RemoteAccessStatus>(),
+    }),
+    createSignInLink: defineRoute({
+      path: "/remote-access/sign-in-links",
+      method: "post",
+      request: jsonRequest<EmptyInput, RemoteAccessSignInLinkRequest>(
+        remoteAccessSignInLinkRequestSchema,
+      ),
+      response: jsonResponse<RemoteAccessSignInLink>(),
+    }),
+    signInLinkState: defineRoute({
+      path: "/remote-access/sign-in-links/:linkId",
+      method: "get",
+      request: noRequest<PathRemoteAccessLinkId>(),
+      response: jsonResponse<RemoteAccessSignInLinkState>(),
     }),
     devices: defineRoute({
       path: "/remote-access/devices",

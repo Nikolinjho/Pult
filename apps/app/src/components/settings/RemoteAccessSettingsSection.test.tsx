@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from "react-router-dom";
 import { LanguageContext } from "@/lib/i18n";
 import {
   cleanup,
@@ -89,7 +90,12 @@ it("показывает ожидающее устройство с кодом �
   const calls: string[] = [];
   serve(baseStatus, calls);
   const { wrapper } = createQueryClientTestHarness();
-  render(<RemoteAccessSettingsSection />, { wrapper });
+  render(
+    <MemoryRouter>
+      <RemoteAccessSettingsSection />
+    </MemoryRouter>,
+    { wrapper },
+  );
   expect(await screen.findByText("iPhone (Safari)")).toBeTruthy();
   expect(screen.getByText(/Code 123 456/u)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Allow" }));
@@ -104,7 +110,12 @@ it("не даёт сохранить несовпадающие пароли", a
   const calls: string[] = [];
   serve(baseStatus, calls);
   const { wrapper } = createQueryClientTestHarness();
-  render(<RemoteAccessSettingsSection />, { wrapper });
+  render(
+    <MemoryRouter>
+      <RemoteAccessSettingsSection />
+    </MemoryRouter>,
+    { wrapper },
+  );
   fireEvent.click(await screen.findByRole("button", { name: "Change" }));
   fireEvent.change(screen.getByLabelText("New password"), {
     target: { value: "first long passphrase" },
@@ -127,7 +138,7 @@ it("описывает состояние шлюза", () => {
       passwordSet: false,
       signInConfigured: false,
     }),
-  ).toContain("Set a password");
+  ).toContain("https://box.example-tailnet.ts.net");
   expect(remoteAccessGateSummary(baseStatus)).toContain(
     "https://box.example-tailnet.ts.net",
   );
@@ -137,9 +148,11 @@ it("переводит раздел удалённого доступа на р�
   serve({ ...baseStatus, lockedUntil: Date.now() + 60_000 }, []);
   const { wrapper } = createQueryClientTestHarness();
   render(
-    <LanguageContext.Provider value="ru">
-      <RemoteAccessSettingsSection />
-    </LanguageContext.Provider>,
+    <MemoryRouter>
+      <LanguageContext.Provider value="ru">
+        <RemoteAccessSettingsSection />
+      </LanguageContext.Provider>
+    </MemoryRouter>,
     { wrapper },
   );
   expect(await screen.findByText(/Код 123 456/u)).toBeTruthy();
@@ -148,6 +161,11 @@ it("переводит раздел удалённого доступа на р�
   ).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Способы входа" })).toBeTruthy();
   expect(screen.getByText("Ждёт подтверждения")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "Открыть раздел iPhone" })
+      .getAttribute("href"),
+  ).toBe("/settings/mobile");
   expect(screen.getByRole("button", { name: "Разрешить" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Отклонить" })).toBeTruthy();
   expect(screen.getByRole("alert").className).toContain(

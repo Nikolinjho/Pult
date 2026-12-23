@@ -62,7 +62,6 @@ const DEFAULT_TIMING: TailscaleTiming = {
 export interface RemoteAccessGateStatus {
   enabled: boolean;
   gateActive: boolean;
-  signInConfigured: boolean;
   ingressUrl: string | null;
   gateId: string;
 }
@@ -70,6 +69,11 @@ export interface RemoteAccessGateStatus {
 export interface RemoteAccessGate {
   status(): Promise<RemoteAccessGateStatus>;
   setPublicOrigin(origin: string | null): Promise<void>;
+  createSignInLink(): Promise<{ id: string; url: string; expiresAt: number }>;
+  signInLinkState(linkId: string): Promise<{
+    status: "waiting" | "used" | "expired";
+    deviceLabel: string | null;
+  }>;
 }
 
 const FUNNEL_PORTS = [443, 8443, 10000] as const;
@@ -85,9 +89,6 @@ const FUNNEL_OFF: TailscaleFunnel = {
 export function gateRefusal(status: RemoteAccessGateStatus): string {
   if (!status.enabled) {
     return "Turn on remote access first (Settings → Remote access, or pult remote enable). Pult only opens Funnel behind its sign-in gate.";
-  }
-  if (!status.signInConfigured) {
-    return "Set a remote sign-in password first (Settings → Remote access, or pult remote password set). Pult only opens Funnel behind its sign-in gate.";
   }
   return "Pult's sign-in listener is not running yet. Check pult remote status, then try again.";
 }

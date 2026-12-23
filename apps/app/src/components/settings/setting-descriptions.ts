@@ -3,7 +3,7 @@ export const settingDescriptions = {
   "Allow sign-in from other devices":
     "Start a separate sign-in listener for public routes such as Tailscale Funnel. Every request through it needs a signed-in device; this machine keeps working without sign-in.",
   "Sign-in methods":
-    "Set the password here or with pult remote password set. Passkeys are added from a signed-in device.",
+    "Sign a phone in with the QR code in Settings → iPhone, or set a password here or with pult remote password set. Passkeys are added from a signed-in device.",
   Devices:
     "Allow or deny devices waiting for approval, and revoke devices that should no longer sign in.",
   "Recent activity":

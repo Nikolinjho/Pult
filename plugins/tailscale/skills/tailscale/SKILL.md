@@ -6,10 +6,15 @@ description: "Connect Tailscale, check, set up, or remove private Tailscale Serv
 # Tailscale
 
 Settings → iPhone displays a QR code after the address is verified. When Funnel
-is on, it encodes the public address (`kind: "public"`); otherwise the private
-tailnet address (`kind: "tailnet"`), for a phone on the same tailnet.
+is on, **Connect phone** shows a one-time sign-in code (`kind: "public"`): the
+phone that scans it first is signed in at once, without a password or approval.
+The code expires after 2 minutes. Otherwise the code holds the private tailnet
+address (`kind: "tailnet"`), for a phone on the same tailnet.
 `pult tailscale qr` prints the code in the terminal. With `--json` it returns
-`{url, svg, kind}`. The plugin RPC `qr` returns the same object, or null until ready.
+`{url, svg, kind, linkId, expiresAt}`. The plugin RPC `qr` returns the same
+object, or null until ready; `qrState` with `{linkId}` returns `waiting`, `used`
+or `expired`. While Funnel is on, the code gives full access to Pult: run `qr`
+only when the user asks, and never put its URL in messages, files or logs.
 
 The tailscale plugin makes this Pult reachable at
 `https://<machine>.<tailnet>.ts.net` through Tailscale Serve. On the Serve
@@ -48,7 +53,7 @@ route the tailnet is the access boundary; there is no Pult sign-in on it.
   refuses to remove an adopted one and prints the `tailscale serve` command
   that would.
 
-Only run `connect`, `setup`, `teardown`, or `funnel on|off` when the user
+Only run `connect`, `setup`, `teardown`, or `funnel-on|funnel-off` when the user
 asks: these change the server machine's Tailscale configuration.
 
 Status only reads; it never starts a service or initiates sign-in. The plugin
@@ -69,8 +74,8 @@ On Linux, a `setup` that fails with an operator message needs
 For a phone that cannot join the tailnet, Funnel makes Pult public at
 `https://<machine>.<tailnet>.ts.net`, always behind Pult's own sign-in gate.
 
-- `pult tailscale funnel on [--json]` refuses unless remote access is on and a
-  sign-in method exists (`pult remote enable`, `pult remote password set`).
+- `pult tailscale funnel-on [--json]` refuses unless remote access is on
+  (`pult remote enable`). A password is optional.
   It points Funnel at Pult's separate sign-in listener, never at the main
   port, checks locally that the listener answers 401, runs
   `tailscale funnel --bg --yes --https=<port> <listener>`, then checks from
@@ -80,13 +85,12 @@ For a phone that cannot join the tailnet, Funnel makes Pult public at
   and the monitor keeps checking. Port 443 is preferred; Pult's own Serve
   mapping on 443 moves to Pult's port so both routes keep working; otherwise
   8443 or 10000.
-- `pult tailscale funnel off [--json]` turns it off. `teardown` also does.
-- `pult tailscale funnel status [--json]` prints `funnel` (`state` `off` |
+- `pult tailscale funnel-off [--json]` turns it off. `teardown` also does.
+- `pult tailscale funnel-status [--json]` prints `funnel` (`state` `off` |
   `on` | `verifying` | `blocked`, `url`, `port`, `message`).
-- The monitor turns Funnel off by itself when remote access is disabled or no
-  sign-in method is left, and retargets it when the listener port changes.
+- The monitor turns Funnel off by itself when remote access is disabled, and retargets it when the listener port changes.
 
-Only run `funnel on` when the user asks: it publishes the server to the
+Only run `funnel-on` when the user asks: it publishes the server to the
 internet. A Funnel made by hand that points at Pult's main port is refused by
 Pult (403); `status` explains how to replace it.
 

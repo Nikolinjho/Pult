@@ -102,7 +102,7 @@ describe("tailscale settings section", () => {
     expect(slot.getByText(/reconnects by itself after Pult restarts/u)).toBeTruthy();
   });
 
-  it("включает публичный доступ и показывает публичный QR-код с подсказкой о входе", async () => {
+  it("включает публичный доступ и подключает телефон по одноразовому QR-коду", async () => {
     const funnelOn: TailscaleStatus = {
       ...served("pult"),
       funnel: {
@@ -114,6 +114,7 @@ describe("tailscale settings section", () => {
       },
     };
     let current: TailscaleStatus = served("pult");
+    let codes = 0;
     const slot = renderSlot(
       app.settingsSections.find(
         (section) => section.experimental_page === "mobile",
@@ -123,7 +124,20 @@ describe("tailscale settings section", () => {
         openUrl: () => true,
         rpc: {
           status: () => current,
-          qr: () => null,
+          qr: () => {
+            codes += 1;
+            return {
+              url: `https://mini.tail1234.ts.net/remote-auth/sign-in#link=${codes}`,
+              svg: "<svg xmlns='http://www.w3.org/2000/svg'/>",
+              kind: "public",
+              linkId: `link-${codes}`,
+              expiresAt: 1_700_000_120_000,
+            };
+          },
+          qrState: (input: unknown) =>
+            JSON.stringify(input).includes("link-1")
+              ? { status: "expired", deviceLabel: null }
+              : { status: "used", deviceLabel: "iPhone (Safari)" },
           funnelOn: () => {
             current = funnelOn;
             return funnelOn;
@@ -135,10 +149,51 @@ describe("tailscale settings section", () => {
     fireEvent.click(slot.getByRole("button", { name: "Turn on" }));
     await slot.findByText(/Public, sign-in required/u);
     expect(slot.rpcCalls.map((call) => call.method)).toContain("funnelOn");
+    expect(slot.queryByRole("img", { name: /QR code/u })).toBeNull();
+    expect(slot.rpcCalls.map((call) => call.method)).not.toContain("qr");
+    fireEvent.click(slot.getByRole("button", { name: "Connect phone" }));
+    expect(await slot.findByRole("img", { name: /signs in/u })).toBeTruthy();
     expect(
-      await slot.findByText(/sign in, then allow it on this machine/u),
+      await slot.findByText(/iPhone \(Safari\)/u, {}, { timeout: 8_000 }),
     ).toBeTruthy();
+    expect(codes).toBe(2);
+    expect(slot.queryByRole("img", { name: /signs in/u })).toBeNull();
     expect(slot.getByRole("button", { name: "Turn off" })).toBeTruthy();
+  });
+
+  it("показывает ошибку создания кода по-русски и даёт повторить", async () => {
+    const slot = renderSlot(
+      app.settingsSections.find(
+        (section) => section.experimental_page === "mobile",
+      )!,
+      {},
+      {
+        openUrl: () => true,
+        uiPreferences: { "appearance.language": "ru" },
+        rpc: {
+          status: () => ({
+            ...served("pult"),
+            funnel: {
+              state: "on",
+              url: "https://mini.tail1234.ts.net",
+              port: 443,
+              message: null,
+              checkedAt: 1_700_000_000_000,
+            },
+          }),
+          qr: () => {
+            throw new Error("Turn on remote access first");
+          },
+        },
+      },
+    );
+    fireEvent.click(
+      await slot.findByRole("button", { name: "Подключить телефон" }),
+    );
+    expect((await slot.findByRole("alert")).textContent).toContain(
+      "Не удалось создать код",
+    );
+    expect(slot.getByRole("button", { name: "Повторить" })).toBeTruthy();
   });
 
   it("не даёт включить Funnel, пока Tailscale не готов", async () => {

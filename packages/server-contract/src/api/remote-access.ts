@@ -67,6 +67,24 @@ export interface RemoteAccessAuditResponse {
   entries: RemoteAccessAuditEntry[];
 }
 
+export interface RemoteAccessSignInLink {
+  id: string;
+  url: string;
+  expiresAt: number;
+}
+
+export interface RemoteAccessSignInLinkState {
+  status: "waiting" | "used" | "expired";
+  deviceLabel: string | null;
+}
+
+export const remoteAccessSignInLinkRequestSchema = z
+  .object({ providerId: z.string().min(1).nullable() })
+  .strict();
+export type RemoteAccessSignInLinkRequest = z.infer<
+  typeof remoteAccessSignInLinkRequestSchema
+>;
+
 export const remoteAccessUpdateRequestSchema = z
   .object({ enabled: z.boolean() })
   .strict();
@@ -89,6 +107,7 @@ export type RemoteAccessPublicOriginRequest = z.infer<
 >;
 
 export type PathRemoteAccessDeviceId = { param: { deviceId: string } };
+export type PathRemoteAccessLinkId = { param: { linkId: string } };
 export type PathRemoteAccessProviderId = { param: { providerId: string } };
 export type PathRemoteAccessCredentialId = {
   param: { credentialId: string };

@@ -7,6 +7,7 @@ import {
   RemoteAccessService,
   SESSION_ABSOLUTE_MS,
   SESSION_IDLE_MS,
+  SIGN_IN_LINK_MS,
 } from "./service.js";
 
 const HOST = "box.example-tailnet.ts.net";
@@ -573,5 +574,128 @@ describe("шлюз удалённого входа", () => {
       ]),
     );
     expect(JSON.stringify(h.service.auditLog(50))).not.toContain(PASSWORD);
+  });
+});
+
+describe("вход по одноразовому QR-коду", () => {
+  let h: Harness;
+
+  beforeEach(async () => {
+    h = await createHarness();
+    h.service.clearPassword();
+  });
+
+  function tokenOf(url: string): string {
+    const parsed = new URL(url);
+    expect(parsed.origin).toBe(ORIGIN);
+    expect(parsed.search).toBe("");
+    return parsed.hash.replace("#link=", "");
+  }
+
+  function scan(token: string, cookies: string[] = []) {
+    return h.remote("/remote-auth/link", { ...post({ token }), cookies });
+  }
+
+  it("держит шлюз активным без пароля и всё равно не пускает без входа", async () => {
+    expect(h.service.status()).toMatchObject({
+      gateActive: true,
+      signInConfigured: false,
+    });
+    expect((await h.remote("/api/v1/ping")).status).toBe(401);
+  });
+
+  it("сразу пускает телефон без пароля и подтверждения", async () => {
+    const link = h.service.createSignInLink("tailscale");
+    expect(h.service.signInLinkState(link.id).status).toBe("waiting");
+    const response = await scan(tokenOf(link.url));
+    expect(response.status).toBe(200);
+    const ping = await h.remote("/api/v1/ping", {
+      cookies: cookiesFrom(response),
+    });
+    expect(ping.status).toBe(200);
+    expect(h.service.devices()).toMatchObject([
+      { label: "iPhone (Safari)", status: "approved" },
+    ]);
+    expect(h.service.signInLinkState(link.id)).toEqual({
+      status: "used",
+      deviceLabel: "iPhone (Safari)",
+    });
+  });
+
+  it("не принимает код второй раз", async () => {
+    const token = tokenOf(h.service.createSignInLink(null).url);
+    expect((await scan(token)).status).toBe(200);
+    const again = await scan(token);
+    expect(again.status).toBe(401);
+    expect(cookiesFrom(again)).toEqual([]);
+    expect(h.service.devices()).toHaveLength(1);
+  });
+
+  it("не принимает просроченный код", async () => {
+    const link = h.service.createSignInLink(null);
+    h.advance(SIGN_IN_LINK_MS);
+    expect((await scan(tokenOf(link.url))).status).toBe(401);
+    expect(h.service.signInLinkState(link.id).status).toBe("expired");
+    expect(h.service.devices()).toEqual([]);
+  });
+
+  it("гасит выданные коды при выключении удалённого доступа", async () => {
+    const token = tokenOf(h.service.createSignInLink(null).url);
+    await h.service.setEnabled(false);
+    expect(() => h.service.createSignInLink(null)).toThrow(
+      /Turn on remote access/u,
+    );
+    await h.service.setEnabled(true);
+    expect((await scan(token)).status).toBe(401);
+  });
+
+  it("не принимает код с чужого сайта", async () => {
+    const token = tokenOf(h.service.createSignInLink(null).url);
+    const response = await h.remote(
+      "/remote-auth/link",
+      post({ token }, { origin: "https://attacker.example" }),
+    );
+    expect(response.status).toBe(403);
+    expect((await scan(token)).status).toBe(200);
+  });
+
+  it("не заводит второе устройство при повторном входе и заводит новое после отзыва", async () => {
+    const first = await scan(tokenOf(h.service.createSignInLink(null).url));
+    const cookies = cookiesFrom(first);
+    await scan(tokenOf(h.service.createSignInLink(null).url), cookies);
+    const [device] = h.service.devices();
+    expect(h.service.devices()).toHaveLength(1);
+    h.service.revoke(device!.id);
+    expect((await h.remote("/api/v1/ping", { cookies })).status).toBe(401);
+    const renewed = await scan(
+      tokenOf(h.service.createSignInLink(null).url),
+      cookies,
+    );
+    const ping = await h.remote("/api/v1/ping", {
+      cookies: cookiesFrom(renewed),
+    });
+    expect(ping.status).toBe(200);
+  });
+
+  it("не выдаёт код без публичного адреса", () => {
+    h.service.setPublicOrigin("tailscale", null);
+    expect(() => h.service.createSignInLink("tailscale")).toThrow(
+      /no public address/u,
+    );
+  });
+
+  it("работает во время блокировки входа по паролю", async () => {
+    await h.service.setPassword(PASSWORD);
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await h.remote("/remote-auth/password", {
+        ...post(
+          { password: "wrong password here" },
+          { "x-forwarded-for": `203.0.113.${attempt}` },
+        ),
+      });
+    }
+    expect(h.service.status().lockedUntil).not.toBeNull();
+    const response = await scan(tokenOf(h.service.createSignInLink(null).url));
+    expect(response.status).toBe(200);
   });
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   definePluginApp,
+  experimental_useUiPreference,
   UrlLink,
   useRealtime,
   useRealtimeConnectionState,
@@ -18,7 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
-import { phoneQr } from "./src/phone-qr.js";
+import { tailnetQr } from "./src/phone-qr.js";
 import type { tailscaleRpcContract } from "./src/rpc.js";
 import {
   TAILSCALE_REALTIME_CHANNEL,
@@ -33,6 +34,170 @@ function errorText(error: unknown): string {
 function asStatus(value: unknown): TailscaleStatus | null {
   const parsed = tailscaleStatusSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+const RUSSIAN: Record<string, string> = {
+  "Connect phone": "Подключить телефон",
+  "Connect another phone": "Подключить ещё один",
+  "Creating the code…": "Создаём код…",
+  "QR code that signs in your phone": "QR-код для входа с телефона",
+  "Point the phone camera at the code to open Pult already signed in. The code works once and renews every 2 minutes. Don't show it to anyone: it gives full access to Pult.":
+    "Наведи камеру телефона на код, и Pult откроется без пароля. Код действует один раз и обновляется каждые 2 минуты. Никому его не показывай: он даёт полный доступ к Pult.",
+  Hide: "Скрыть",
+  "Try again": "Повторить",
+  "Couldn't create the code": "Не удалось создать код",
+  "Phone connected": "Телефон подключён",
+  "Remove access in Settings → Remote access.":
+    "Отозвать доступ можно в разделе «Настройки → Удалённый доступ».",
+  "Open Pult from any network, for a phone that can't join your tailnet. Every device must sign in: with a one-time QR code, or with a password and your approval on this machine.":
+    "Открывай Pult из любой сети, даже если телефон не может войти в tailnet. Каждое устройство должно войти: по одноразовому QR-коду или по паролю с подтверждением на этом компьютере.",
+};
+
+function useTranslate(): (text: string) => string {
+  const russian = experimental_useUiPreference("appearance.language") === "ru";
+  return (text) => (russian ? (RUSSIAN[text] ?? text) : text);
+}
+
+const QR_POLL_MS = 2_000;
+const QR_MAX_CODES = 5;
+
+type PhoneSignIn =
+  | { step: "idle" }
+  | { step: "loading" }
+  | { step: "code"; svg: string; linkId: string; codes: number }
+  | { step: "connected"; deviceLabel: string | null }
+  | { step: "failed"; message: string };
+
+function ConnectPhone() {
+  const t = useTranslate();
+  const rpc = useRpc<typeof tailscaleRpcContract>();
+  const [state, setState] = useState<PhoneSignIn>({ step: "idle" });
+  const request = useRef(0);
+
+  const show = useCallback(
+    (codes: number) => {
+      const current = ++request.current;
+      if (codes === 1) setState({ step: "loading" });
+      rpc.call("qr").then(
+        (qr) => {
+          if (current !== request.current) return;
+          setState(
+            qr === null || qr.linkId === null
+              ? { step: "failed", message: "" }
+              : { step: "code", svg: qr.svg, linkId: qr.linkId, codes },
+          );
+        },
+        (error: unknown) => {
+          if (current !== request.current) return;
+          setState({ step: "failed", message: errorText(error) });
+        },
+      );
+    },
+    [rpc],
+  );
+  const hide = () => {
+    request.current += 1;
+    setState({ step: "idle" });
+  };
+
+  useEffect(
+    () => () => {
+      request.current += 1;
+    },
+    [],
+  );
+
+  const linkId = state.step === "code" ? state.linkId : null;
+  const codes = state.step === "code" ? state.codes : 0;
+  useEffect(() => {
+    if (linkId === null) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = () => {
+      timer = setTimeout(() => {
+        rpc.call("qrState", { linkId }).then(
+          (result) => {
+            if (!active) return;
+            if (result.status === "used") {
+              setState({ step: "connected", deviceLabel: result.deviceLabel });
+            } else if (result.status === "waiting") {
+              poll();
+            } else if (codes < QR_MAX_CODES) {
+              show(codes + 1);
+            } else {
+              setState({ step: "idle" });
+            }
+          },
+          () => {
+            if (active) poll();
+          },
+        );
+      }, QR_POLL_MS);
+    };
+    poll();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [codes, linkId, rpc, show]);
+
+  if (state.step === "code") {
+    return (
+      <figure className="space-y-2 py-2">
+        <img
+          width={192}
+          height={192}
+          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(state.svg)}`}
+          alt={t("QR code that signs in your phone")}
+        />
+        <figcaption className="text-sm text-muted-foreground">
+          {t(
+            "Point the phone camera at the code to open Pult already signed in. The code works once and renews every 2 minutes. Don't show it to anyone: it gives full access to Pult.",
+          )}
+        </figcaption>
+        <Button size="sm" variant="outline" onClick={hide}>
+          {t("Hide")}
+        </Button>
+      </figure>
+    );
+  }
+  return (
+    <div className="space-y-1.5 py-1.5">
+      {state.step === "connected" ? (
+        <div role="status">
+          <p className="text-sm text-foreground">
+            {t("Phone connected")}
+            {state.deviceLabel === null ? "" : ` · ${state.deviceLabel}`}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {t("Remove access in Settings → Remote access.")}
+          </p>
+        </div>
+      ) : null}
+      {state.step === "failed" ? (
+        <p role="alert" className="text-xs text-destructive-text">
+          {t("Couldn't create the code")}
+          {state.message === "" ? "" : `: ${state.message}`}
+        </p>
+      ) : null}
+      <Button
+        size="sm"
+        disabled={state.step === "loading"}
+        aria-busy={state.step === "loading"}
+        onClick={() => show(1)}
+      >
+        {t(
+          state.step === "loading"
+            ? "Creating the code…"
+            : state.step === "failed"
+              ? "Try again"
+              : state.step === "connected"
+                ? "Connect another phone"
+                : "Connect phone",
+        )}
+      </Button>
+    </div>
+  );
 }
 
 type Tone = "ok" | "warn" | "bad" | "muted";
@@ -86,11 +251,14 @@ function FunnelBlock({
   status,
   run,
   busy,
+  mobile,
 }: {
   status: TailscaleStatus;
+  mobile: boolean;
   run: (method: TailscaleAction) => void;
   busy: boolean;
 }) {
+  const t = useTranslate();
   const { funnel } = status;
   const view = funnelView(status);
   const on = funnel.state !== "off";
@@ -123,8 +291,11 @@ function FunnelBlock({
       ) : null}
       <p className="text-xs text-muted-foreground">
         {funnel.message ??
-          "Open Pult from any network, for a phone that can't join your tailnet. Every device signs in, and new devices are allowed from this machine."}
+          t(
+            "Open Pult from any network, for a phone that can't join your tailnet. Every device must sign in: with a one-time QR code, or with a password and your approval on this machine.",
+          )}
       </p>
+      {mobile && funnel.state === "on" ? <ConnectPhone /> : null}
       <div className="pt-1.5">
         {on ? (
           <Button
@@ -536,7 +707,7 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
 
   const view = viewOf(status);
   const serve = status.serve;
-  const qr = mobile ? phoneQr(status) : null;
+  const qr = mobile && status.funnel.state === "off" ? tailnetQr(status) : null;
   const address = mobile ? qr?.url : serve?.url;
   return (
     <div className="space-y-2">
@@ -557,9 +728,7 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
               alt="QR code to open Pult on your phone"
             />
             <figcaption className="text-sm text-muted-foreground">
-              {qr.kind === "public"
-                ? "Scan on your iPhone, sign in, then allow it on this machine."
-                : "Connect your iPhone to the same tailnet before scanning."}
+              Connect your iPhone to the same tailnet before scanning.
             </figcaption>
           </figure>
         ) : null}
@@ -602,7 +771,7 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
           </div>
         ) : null}
       </div>
-      <FunnelBlock status={status} run={run} busy={busy} />
+      <FunnelBlock status={status} run={run} busy={busy} mobile={mobile} />
       {actionError !== null ? (
         <p role="alert" className="text-xs text-destructive-text">
           {actionError}

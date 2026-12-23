@@ -3,6 +3,8 @@ import type {
   RemoteAccessDevice,
   RemoteAccessDevicesResponse,
   RemoteAccessPasskeysResponse,
+  RemoteAccessSignInLink,
+  RemoteAccessSignInLinkState,
   RemoteAccessStatus,
 } from "@pult/server-contract";
 import { signalRequestArgs, type CreateSdkAreaArgs } from "./common.js";
@@ -16,6 +18,8 @@ export type {
   RemoteAccessPasskey,
   RemoteAccessPasskeysResponse,
   RemoteAccessPublicOrigin,
+  RemoteAccessSignInLink,
+  RemoteAccessSignInLinkState,
   RemoteAccessStatus,
 } from "@pult/server-contract";
 
@@ -32,6 +36,12 @@ export interface RemoteAccessArea {
     providerId: string;
     origin: string | null;
   }): Promise<RemoteAccessStatus>;
+  createSignInLink(args?: {
+    providerId?: string;
+  }): Promise<RemoteAccessSignInLink>;
+  signInLinkState(
+    args: RemoteAccessReadArgs & { linkId: string },
+  ): Promise<RemoteAccessSignInLinkState>;
   devices(args?: RemoteAccessReadArgs): Promise<RemoteAccessDevicesResponse>;
   approveDevice(args: { deviceId: string }): Promise<RemoteAccessDevice>;
   denyDevice(args: { deviceId: string }): Promise<RemoteAccessDevice>;
@@ -65,6 +75,19 @@ export function createRemoteAccessArea(
           param: { providerId: input.providerId },
           json: { origin: input.origin },
         }),
+      ),
+    createSignInLink: (input) =>
+      transport.readJson(
+        api()["sign-in-links"].$post({
+          json: { providerId: input?.providerId ?? null },
+        }),
+      ),
+    signInLinkState: (input) =>
+      transport.readJson(
+        api()["sign-in-links"][":linkId"].$get(
+          { param: { linkId: input.linkId } },
+          ...signalRequestArgs(input.signal),
+        ),
       ),
     devices: (input) =>
       transport.readJson(

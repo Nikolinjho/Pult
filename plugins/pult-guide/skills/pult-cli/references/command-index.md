@@ -43,6 +43,7 @@ This index lists every command path that the core CLI registers, including alias
 - `pult remote status`
 - `pult remote enable`
 - `pult remote disable`
+- `pult remote sign-in-link`
 - `pult remote devices`
 - `pult remote approve`
 - `pult remote deny`

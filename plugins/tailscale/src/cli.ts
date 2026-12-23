@@ -6,7 +6,6 @@ import {
   type PluginCliResult,
 } from "@pult/plugin-sdk";
 import { renderANSI } from "uqr";
-import { phoneQr } from "./phone-qr.js";
 import type { TailscaleControls } from "./rpc.js";
 import type { TailscaleStatus } from "./types.js";
 
@@ -20,13 +19,13 @@ const DESCRIPTION = [
   "or uses Pult's own port (https://<machine>.<tailnet>.ts.net:<Pult port>) when another service already has 443.",
   "It never replaces someone else's Serve mapping or shadows a service already listening on the tailnet address.",
   "A Serve mapping you made yourself that points at Pult is adopted as it is.",
-  "`pult tailscale qr` prints a QR code and address after verifying that private HTTPS reaches this server.",
+  "`pult tailscale qr` prints a QR code. With Funnel on, the code signs one phone in without a password, works once and expires after 2 minutes. Otherwise it is the verified private address.",
   "`pult tailscale teardown` removes only the mapping Pult created, and turns Funnel off.",
   "",
-  "`pult tailscale funnel on` makes Pult public at https://<machine>.<tailnet>.ts.net through Tailscale Funnel, for phones that can't join the tailnet.",
-  "It refuses unless Pult's remote sign-in gate is on (`pult remote enable` and `pult remote password set`).",
+  "`pult tailscale funnel-on` makes Pult public at https://<machine>.<tailnet>.ts.net through Tailscale Funnel, for phones that can't join the tailnet.",
+  "It refuses unless Pult's remote sign-in gate is on (`pult remote enable`).",
   "Funnel points at Pult's separate sign-in listener, never at its main port. Pult checks from outside that an anonymous request gets 401 before it reports success,",
-  "and turns Funnel off by itself if the sign-in gate goes off. `pult tailscale funnel off` turns it off; `pult tailscale funnel status` shows it.",
+  "and turns Funnel off by itself if the sign-in gate goes off. `pult tailscale funnel-off` turns it off; `pult tailscale funnel-status` shows it.",
   "When Pult's own Serve mapping holds port 443, Funnel moves it to Pult's port so both routes keep working.",
   "Tailscale must be installed, signed in, with MagicDNS and HTTPS certificates on in the tailnet.",
 ].join("\n");
@@ -167,12 +166,11 @@ export function registerTailscaleCli(
         }),
         qr: cliCommand({
           summary:
-            "Show the QR code for the phone address: the public Funnel address when it is on, otherwise the private one",
+            "Show the QR code for a phone: a one-time sign-in code when Funnel is on, otherwise the private address",
           options: { json: JSON_OPTION },
           run: (input) =>
             attempt(async () => {
-              const status = await controls.status();
-              const qr = phoneQr(status);
+              const qr = await controls.qr();
               if (!qr)
                 throw new Error(
                   "No verified phone address yet. Check pult tailscale status.",
@@ -181,7 +179,7 @@ export function registerTailscaleCli(
                 exitCode: 0,
                 stdout: input.options.json
                   ? asJson(qr)
-                  : `${renderANSI(qr.url, { border: 4 })}\n${qr.url}\n`,
+                  : `${renderANSI(qr.url, { border: 4 })}\n${qr.expiresAt === null ? "" : `Signs one phone in without a password, until ${new Date(qr.expiresAt).toLocaleTimeString()}. Don't share it.\n`}${qr.url}\n`,
               };
             }),
         }),

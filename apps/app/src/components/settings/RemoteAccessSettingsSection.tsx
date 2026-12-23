@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import type {
   RemoteAccessDevice,
   RemoteAccessStatus,
@@ -21,6 +22,7 @@ import {
   useRemoteAccessStatus,
 } from "@/hooks/queries/remote-access-queries";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
+import { getSettingsRoutePath } from "@/lib/route-paths";
 import { sdk } from "@/lib/sdk";
 import {
   english,
@@ -58,9 +60,6 @@ export function remoteAccessGateSummary(
   const t = language === "ru" ? translateRussian : english;
   if (!status.enabled) return t("Off. Only this machine can open Pult.");
   if (!status.listening) return t("Starting the sign-in listener…");
-  if (!status.signInConfigured) {
-    return t("Set a password so other devices can sign in.");
-  }
   const origins = status.publicOrigins.map((entry) => entry.origin);
   return origins.length > 0
     ? fillTemplate(t("Sign-in required at {origins}"), {
@@ -263,7 +262,7 @@ export function RemoteAccessSettingsSection() {
     <div className="space-y-6">
       <SettingsSection
         title="Remote access"
-        description="Open Pult from a phone or another browser through a public address. Every device must sign in and be allowed from this machine."
+        description="Open Pult from a phone or another browser through a public address. Every device must sign in: with a one-time QR code, or with a password and your approval on this machine."
         banner={
           current?.lockedUntil != null ? (
             <div
@@ -313,9 +312,21 @@ export function RemoteAccessSettingsSection() {
 
       <SettingsSection
         title="Sign-in methods"
-        description="A new device signs in with the password once, then can add a passkey for Face ID."
+        description="A QR code is enough to sign a phone in. A password is optional, for devices that can't scan it. A signed-in device can add a passkey for Face ID."
       >
         <SettingsRowList>
+          <div className="py-2.5 first:pt-0 last:pb-0">
+            <SettingsWithControl
+              label="QR code"
+              description="The phone signs in as soon as it scans the code. No password needed."
+            >
+              <Button size="sm" variant="outline" asChild>
+                <Link to={getSettingsRoutePath("mobile")}>
+                  {t("Show in iPhone settings")}
+                </Link>
+              </Button>
+            </SettingsWithControl>
+          </div>
           <div className="py-2.5 first:pt-0 last:pb-0">
             <SettingsWithControl
               label="Password"

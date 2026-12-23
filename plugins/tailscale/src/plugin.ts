@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { registerTailscaleCli } from "./cli.js";
 import { ManagedTailscale, type TailscaleConnection } from "./connection.js";
+import { phoneQr } from "./phone-qr.js";
 import { createRpcHandlers, tailscaleRpcContract } from "./rpc.js";
 import { systemTailscale, type LocateTailscale } from "./tailscale-cli.js";
 import {
@@ -60,7 +61,6 @@ function sdkRemoteAccess(pult: PultPluginApi): RemoteAccessGate {
       return {
         enabled: status.enabled,
         gateActive: status.gateActive,
-        signInConfigured: status.signInConfigured,
         ingressUrl: status.ingressUrl,
         gateId: status.gateId,
       };
@@ -71,6 +71,12 @@ function sdkRemoteAccess(pult: PultPluginApi): RemoteAccessGate {
         origin,
       });
     },
+    createSignInLink: () =>
+      pult.sdk.remoteAccess.createSignInLink({
+        providerId: TAILSCALE_PROVIDER_ID,
+      }),
+    signInLinkState: (linkId) =>
+      pult.sdk.remoteAccess.signInLinkState({ linkId }),
   };
 }
 
@@ -107,13 +113,14 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
           }));
     if (connection !== null) pult.onDispose(() => connection.dispose());
     let monitorWake = new AbortController();
+    const gate = options.remoteAccess ?? sdkRemoteAccess(pult);
     const tailscale = new Tailscale({
       locate: connection?.locate ?? options.locate ?? systemTailscale(),
       connection,
       target: () => pult.server.loopbackBaseUrl,
       ownership: kvOwnership(pult, OWNED_MAPPING_KEY),
       funnelOwnership: kvOwnership(pult, OWNED_FUNNEL_KEY),
-      gate: options.remoteAccess ?? sdkRemoteAccess(pult),
+      gate,
       ...(options.probePublic === undefined
         ? {}
         : { probePublic: options.probePublic }),
@@ -151,6 +158,9 @@ export function createTailscalePlugin(options: TailscalePluginOptions = {}) {
 
     const controls = {
       status: () => tailscale.status({ maxAgeMs: 0 }),
+      qr: async () =>
+        phoneQr(await tailscale.status({ maxAgeMs: 0 }), gate),
+      qrState: (linkId: string) => gate.signInLinkState(linkId),
       connect: async () => {
         try {
           return await tailscale.connect();

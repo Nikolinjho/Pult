@@ -1,14 +1,16 @@
 import { renderSVG } from "uqr";
+import type { RemoteAccessGate } from "./tailscale.js";
 import type { TailscaleStatus } from "./types.js";
 
-export function phoneQr(status: TailscaleStatus) {
-  if (status.funnel.state === "on" && status.funnel.url !== null) {
-    return {
-      url: status.funnel.url,
-      svg: renderSVG(status.funnel.url, { border: 4 }),
-      kind: "public" as const,
-    };
-  }
+export interface PhoneQr {
+  url: string;
+  svg: string;
+  kind: "public" | "tailnet";
+  linkId: string | null;
+  expiresAt: number | null;
+}
+
+export function tailnetQr(status: TailscaleStatus): PhoneQr | null {
   const { serve } = status;
   if (
     status.state !== "served" ||
@@ -20,6 +22,23 @@ export function phoneQr(status: TailscaleStatus) {
   return {
     url: serve.url,
     svg: renderSVG(serve.url, { border: 4 }),
-    kind: "tailnet" as const,
+    kind: "tailnet",
+    linkId: null,
+    expiresAt: null,
+  };
+}
+
+export async function phoneQr(
+  status: TailscaleStatus,
+  gate: Pick<RemoteAccessGate, "createSignInLink">,
+): Promise<PhoneQr | null> {
+  if (status.funnel.state !== "on") return tailnetQr(status);
+  const link = await gate.createSignInLink();
+  return {
+    url: link.url,
+    svg: renderSVG(link.url, { border: 4 }),
+    kind: "public",
+    linkId: link.id,
+    expiresAt: link.expiresAt,
   };
 }

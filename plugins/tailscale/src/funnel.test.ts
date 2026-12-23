@@ -29,7 +29,6 @@ function fakeGate(overrides: Partial<RemoteAccessGateStatus> = {}): Gate {
     status: {
       enabled: true,
       gateActive: true,
-      signInConfigured: true,
       ingressUrl: INGRESS,
       gateId: "gate-one",
       ...overrides,
@@ -74,6 +73,15 @@ async function load(
       setPublicOrigin: async (origin) => {
         gate.origins.push(origin);
       },
+      createSignInLink: async () => ({
+        id: "link-one",
+        url: `${PUBLIC_URL}/remote-auth/sign-in#link=one-time`,
+        expiresAt: 1_800_000_000_000,
+      }),
+      signInLinkState: async (linkId) => ({
+        status: linkId === "link-one" ? "used" : "expired",
+        deviceLabel: linkId === "link-one" ? "iPhone (Safari)" : null,
+      }),
     },
     probePublic: async (url) => {
       publicProbes.push(url);
@@ -98,15 +106,15 @@ describe("публичный доступ через Funnel", () => {
     expect(funnelCalls(cli)).toEqual([]);
   });
 
-  it("не включает Funnel без способа входа", async () => {
+  it("не включает Funnel, пока служба входа не запущена", async () => {
     const cli = new FakeTailscale();
     const { host } = await load(
       cli,
-      fakeGate({ gateActive: false, signInConfigured: false }),
+      fakeGate({ gateActive: false, ingressUrl: null }),
     );
     const result = await host.harness.runCli(["funnel-on"]);
     expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("pult remote password set");
+    expect(result.stderr).toContain("pult remote status");
     expect(funnelCalls(cli)).toEqual([]);
   });
 
@@ -139,7 +147,8 @@ describe("публичный доступ через Funnel", () => {
       url: string;
       kind: string;
     };
-    expect(qr).toMatchObject({ url: PUBLIC_URL, kind: "public" });
+    expect(new URL(qr.url).origin).toBe(PUBLIC_URL);
+    expect(qr.kind).toBe("public");
   });
 
   it("сразу выключает Funnel, если снаружи открывается без входа", async () => {
@@ -248,5 +257,25 @@ describe("публичный доступ через Funnel", () => {
     expect(cli.web.has(443)).toBe(false);
     const json = await host.harness.runCli(["funnel-status", "--json"]);
     expect(JSON.parse(json.stdout)).toMatchObject({ state: "off" });
+  });
+
+  it("отдаёт одноразовый QR-код для входа, пока Funnel включён", async () => {
+    const { host } = await load(new FakeTailscale(), fakeGate());
+    await host.harness.callRpc("funnelOn", null);
+    expect(await host.harness.callRpc("qr", null)).toMatchObject({
+      kind: "public",
+      url: `${PUBLIC_URL}/remote-auth/sign-in#link=one-time`,
+      linkId: "link-one",
+      svg: expect.stringContaining("<svg"),
+    });
+    expect(
+      await host.harness.callRpc("qrState", { linkId: "link-one" }),
+    ).toEqual({ status: "used", deviceLabel: "iPhone (Safari)" });
+    const terminal = await host.harness.runCli(["qr"]);
+    expect(terminal.stdout).toContain("without a password");
+    await host.harness.callRpc("funnelOff", null);
+    expect(await host.harness.callRpc("qr", null)).not.toMatchObject({
+      kind: "public",
+    });
   });
 });

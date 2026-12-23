@@ -33,6 +33,8 @@ import type {
   RemoteAccessAuditEntry,
   RemoteAccessDevice,
   RemoteAccessPasskey,
+  RemoteAccessSignInLink,
+  RemoteAccessSignInLinkState,
   RemoteAccessStatus,
 } from "@pult/server-contract";
 import { hashPassword, passwordProblem, verifyPassword } from "./password.js";
@@ -52,6 +54,9 @@ import {
 export const SESSION_ABSOLUTE_MS = 30 * 24 * 60 * 60_000;
 export const SESSION_IDLE_MS = 7 * 24 * 60 * 60_000;
 export const PENDING_APPROVAL_MS = 10 * 60_000;
+export const SIGN_IN_LINK_MS = 2 * 60_000;
+const SIGN_IN_LINK_RETENTION_MS = 10 * 60_000;
+const MAX_SIGN_IN_LINKS = 16;
 const CHALLENGE_MS = 5 * 60_000;
 const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60_000;
 const MAX_PENDING_DEVICES = 3;
@@ -100,6 +105,13 @@ export type ApprovalCheck =
   | { status: "approved"; sessionToken: string; deviceId: string }
   | { status: "denied" | "expired" | "unknown" };
 
+interface SignInLink {
+  tokenHash: string;
+  origin: string;
+  expiresAt: number;
+  usedByDeviceId: string | null;
+}
+
 interface Challenge {
   value: string;
   purpose: "register" | "authenticate";
@@ -122,6 +134,10 @@ export function hashToken(token: string): string {
 
 function newToken(): string {
   return randomBytes(32).toString("base64url");
+}
+
+function newDeviceId(): string {
+  return `rdev_${randomBytes(8).toString("hex")}`;
 }
 
 function newApprovalCode(): string {
@@ -163,6 +179,7 @@ export class RemoteAccessService {
   private readonly logWarn: RemoteAccessServiceOptions["logWarn"];
   private readonly publicOrigins = new Map<string, string>();
   private readonly challenges = new Map<string, Challenge>();
+  private readonly signInLinks = new Map<string, SignInLink>();
   private readonly lastDenialAudit = new Map<string, number>();
   private ingress: IngressController | null = null;
   private ingressPort: number | null = null;
@@ -248,7 +265,7 @@ export class RemoteAccessService {
       passwordSet: settings.passwordHash !== null,
       passkeyCount,
       signInConfigured,
-      gateActive: settings.enabled && listening && signInConfigured,
+      gateActive: settings.enabled && listening,
       gateId: this.gateId,
       publicOrigins: [...this.publicOrigins].map(([providerId, origin]) => ({
         providerId,
@@ -262,6 +279,7 @@ export class RemoteAccessService {
   async setEnabled(enabled: boolean): Promise<RemoteAccessStatus> {
     const before = getRemoteAccessSettings(this.db).enabled;
     updateRemoteAccessSettings(this.db, { enabled }, this.now());
+    if (!enabled) this.signInLinks.clear();
     if (before !== enabled) {
       this.audit(enabled ? "enabled" : "disabled", null, null, null);
     }
@@ -455,6 +473,128 @@ export class RemoteAccessService {
     return this.requestApproval(args.client);
   }
 
+  createSignInLink(providerId: string | null): RemoteAccessSignInLink {
+    if (!this.status().gateActive) {
+      throw new RemoteAccessError(
+        409,
+        "remote_access_disabled",
+        "Turn on remote access first",
+      );
+    }
+    const origin =
+      providerId === null
+        ? this.publicOrigins.values().next().value
+        : this.publicOrigins.get(providerId);
+    if (origin === undefined) {
+      throw new RemoteAccessError(
+        409,
+        "no_public_address",
+        "Pult has no public address yet. Turn on a public route, such as Tailscale Funnel.",
+      );
+    }
+    const now = this.now();
+    for (const [id, link] of this.signInLinks) {
+      if (
+        link.expiresAt + SIGN_IN_LINK_RETENTION_MS <= now ||
+        this.signInLinks.size >= MAX_SIGN_IN_LINKS
+      ) {
+        this.signInLinks.delete(id);
+      }
+    }
+    const id = randomUUID();
+    const token = newToken();
+    const expiresAt = now + SIGN_IN_LINK_MS;
+    this.signInLinks.set(id, {
+      tokenHash: hashToken(token),
+      origin,
+      expiresAt,
+      usedByDeviceId: null,
+    });
+    return {
+      id,
+      url: `${origin}/remote-auth/sign-in#link=${token}`,
+      expiresAt,
+    };
+  }
+
+  signInLinkState(id: string): RemoteAccessSignInLinkState {
+    const link = this.signInLinks.get(id);
+    if (link !== undefined && link.usedByDeviceId !== null) {
+      return {
+        status: "used",
+        deviceLabel:
+          getRemoteAccessDevice(this.db, link.usedByDeviceId)?.label ?? null,
+      };
+    }
+    return {
+      status:
+        link !== undefined && link.expiresAt > this.now()
+          ? "waiting"
+          : "expired",
+      deviceLabel: null,
+    };
+  }
+
+  signInWithLink(args: {
+    token: string;
+    origin: string;
+    deviceToken: string | undefined;
+    client: RemoteAccessClient;
+  }): { sessionToken: string; deviceToken: string } {
+    const tokenHash = hashToken(args.token);
+    const link = [...this.signInLinks.values()].find(
+      (entry) => entry.tokenHash === tokenHash,
+    );
+    if (
+      link === undefined ||
+      link.usedByDeviceId !== null ||
+      link.expiresAt <= this.now() ||
+      link.origin !== args.origin
+    ) {
+      this.recordDenied(args.client, "expired or used QR code");
+      throw new RemoteAccessError(
+        401,
+        "sign_in_link_expired",
+        "This QR code has expired or was already used. Scan a new one.",
+      );
+    }
+    const known =
+      args.deviceToken === undefined
+        ? null
+        : getRemoteAccessDeviceByToken(this.db, hashToken(args.deviceToken));
+    let deviceToken: string;
+    let deviceId: string;
+    if (
+      args.deviceToken !== undefined &&
+      known !== null &&
+      known.status === "approved"
+    ) {
+      deviceToken = args.deviceToken;
+      deviceId = known.id;
+    } else {
+      const now = this.now();
+      deviceToken = newToken();
+      deviceId = newDeviceId();
+      insertRemoteAccessDevice(this.db, {
+        id: deviceId,
+        label: deviceLabelFromUserAgent(args.client.userAgent),
+        userAgent: args.client.userAgent.slice(0, 512),
+        status: "approved",
+        approvalCode: newApprovalCode(),
+        tokenHash: hashToken(deviceToken),
+        createdAt: now,
+        decidedAt: now,
+        lastSeenAt: null,
+        lastIp: args.client.ip,
+      });
+    }
+    link.usedByDeviceId = deviceId;
+    const sessionToken = this.createSession(deviceId, args.client);
+    this.audit("signed-in", deviceId, args.client.ip, "QR code");
+    this.onChange();
+    return { sessionToken, deviceToken };
+  }
+
   private pendingDevices(): RemoteAccessDeviceRow[] {
     const now = this.now();
     pruneExpiredRemoteAccessPending(this.db, now - PENDING_APPROVAL_MS);
@@ -471,7 +611,7 @@ export class RemoteAccessService {
       );
     }
     const deviceToken = newToken();
-    const id = `rdev_${randomBytes(8).toString("hex")}`;
+    const id = newDeviceId();
     const approvalCode = newApprovalCode();
     insertRemoteAccessDevice(this.db, {
       id,

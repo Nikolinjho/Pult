@@ -229,10 +229,16 @@ keeps working without sign-in for this machine, the desktop app and the CLI.
   gate is active, and which public addresses are registered.
 - `pult remote enable` / `pult remote disable` start or stop the listener.
   Disabling it cuts every public route immediately.
+- `pult remote sign-in-link [--json]` prints a one-time link that signs a
+  device in at once, without a password or approval. It works once, for 2
+  minutes, and gives full access, so never share it. `pult tailscale qr`
+  shows such a link as a QR code while Funnel is on. A public address must be
+  registered first.
 - `pult remote password set` prompts for the sign-in password (at least 12
   characters); `--stdin` reads it from stdin. Never pass it as an argument.
-  `pult remote password clear` leaves passkeys as the only method.
-- A new device signs in with the password and shows a six-digit code. Pult on
+  A password is optional. `pult remote password clear` removes it; QR codes
+  and passkeys keep working.
+- A device that signs in with the password shows a six-digit code. Pult on
   this machine asks to allow it; or run `pult remote devices`, then
   `pult remote approve <code|id>` or `pult remote deny <code|id>`.
 - `pult remote revoke <id>` signs a device out and removes its passkeys.
@@ -242,7 +248,7 @@ keeps working without sign-in for this machine, the desktop app and the CLI.
   requests. `pult remote unlock` lifts the lockout after repeated failures.
 
 Sessions last 30 days and end after 7 idle days. Settings → Remote access shows
-the same controls. Turn on the public route with `pult tailscale funnel on`.
+the same controls. Turn on the public route with `pult tailscale funnel-on`.
 
 ## Back up and restore Pult data
 

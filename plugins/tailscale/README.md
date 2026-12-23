@@ -2,8 +2,13 @@
 
 Settings → iPhone displays a QR code after the private HTTPS address passes the
 Pult server identity check. Scan it on a phone connected to the same tailnet.
+With Funnel on, **Connect phone** shows a one-time code instead: it signs the
+phone in without a password, works once and expires after 2 minutes.
 `pult tailscale qr` prints the code in the terminal. With `--json` it returns
-`{url, svg}`. The plugin RPC `qr` returns the same object, or null until ready.
+`{url, svg, kind, linkId, expiresAt}`; `linkId` and `expiresAt` are null for the
+private address. The plugin RPC `qr` returns the same object, or null until
+ready, and creates a new one-time code on every call while Funnel is on. The RPC
+`qrState` with `{linkId}` returns `waiting`, `used` or `expired`.
 
 Built-in plugin (installed and enabled by default) that makes the Pult
 server reachable at `https://<machine>.<tailnet>.ts.net` through Tailscale

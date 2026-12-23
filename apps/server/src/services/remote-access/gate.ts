@@ -140,6 +140,9 @@ function crossSiteProblem(context: Context, publicOrigin: string): string | null
 const passwordBodySchema = z
   .object({ password: z.string().min(1).max(1024) })
   .strict();
+const linkBodySchema = z
+  .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) })
+  .strict();
 const passkeyVerifyBodySchema = z
   .object({
     challengeId: z.string().uuid(),
@@ -236,6 +239,19 @@ async function handleAuthRoute(args: AuthRouteArgs): Promise<Response> {
       return json({ status: "signed-in" }, [sessionCookie(result.sessionToken)]);
     }
     return json({ status: "pending", approvalCode: result.approvalCode }, [
+      cookie(DEVICE_COOKIE, result.deviceToken, DEVICE_COOKIE_MAX_AGE_S),
+    ]);
+  }
+  if (method === "POST" && path === "/remote-auth/link") {
+    const body = await readBody(context, linkBodySchema);
+    const result = service.signInWithLink({
+      token: body.token,
+      origin: publicOrigin,
+      deviceToken,
+      client,
+    });
+    return json({ status: "signed-in" }, [
+      sessionCookie(result.sessionToken),
       cookie(DEVICE_COOKIE, result.deviceToken, DEVICE_COOKIE_MAX_AGE_S),
     ]);
   }
