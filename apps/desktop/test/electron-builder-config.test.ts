@@ -79,6 +79,7 @@ const electronBuilderConfigSchema = z
       .passthrough(),
     files: z.array(electronBuilderFilePatternSchema),
     mac: macConfigSchema,
+    electronLanguages: z.array(z.string().min(1)),
     npmRebuild: z.literal(false),
     appId: z.string().min(1),
     artifactName: z.string().min(1),
@@ -273,6 +274,35 @@ describe("electron-builder signing config", () => {
     const config = await readStaticConfig();
 
     expect(config.files).toContain("!**/*.map");
+  });
+
+  it("lists every string pattern before the file sets so exclusions apply after node_modules", async () => {
+    const config = await readStaticConfig();
+    const firstFileSetIndex = config.files.findIndex(
+      (pattern) => typeof pattern !== "string",
+    );
+    const patterns = config.files.filter(
+      (pattern) => typeof pattern === "string",
+    );
+    const firstExclusionIndex = patterns.findIndex((pattern) =>
+      pattern.startsWith("!"),
+    );
+
+    expect(firstFileSetIndex).toBe(patterns.length);
+    expect(patterns.indexOf("node_modules/**")).toBeLessThan(
+      firstExclusionIndex,
+    );
+    expect(
+      patterns
+        .slice(firstExclusionIndex)
+        .every((pattern) => pattern.startsWith("!")),
+    ).toBe(true);
+  });
+
+  it("keeps only the locales that the interface supports", async () => {
+    const config = await readStaticConfig();
+
+    expect(config.electronLanguages).toEqual(["en", "ru"]);
   });
 
   it("copies the app scaffold template as a dedicated file set", async () => {

@@ -4,10 +4,7 @@
   "artifactName": "${productName}-${version}-${arch}.${ext}",
   "afterPack": "scripts/prepare-native-modules.cjs",
   "asar": true,
-  "asarUnpack": [
-    "dist/pult-app-bridge.mjs",
-    "node_modules/**"
-  ],
+  "asarUnpack": ["dist/pult-app-bridge.mjs", "node_modules/**"],
   "directories": {
     "buildResources": "assets",
     "output": "release"
@@ -16,23 +13,23 @@
     "assets/pult-icon.png",
     "dist/**",
     "node_modules/**",
+    "package.json",
+    "!**/*.map",
+    "!node_modules/pult-app/server/dist/drizzle/meta/*_snapshot.json",
+    "!node_modules/better-sqlite3/{deps,src}{,/**}",
+    "!node_modules/better-sqlite3/prebuilds/!(darwin-arm64).node",
     {
       "from": "node_modules/pult-app/server/dist/app-scaffold-template",
       "to": "node_modules/pult-app/server/dist/app-scaffold-template",
-      "filter": [
-        "**/*"
-      ]
+      "filter": ["**/*"]
     },
     {
       "from": "node_modules/pult-app/node_modules/npm/node_modules",
       "to": "node_modules/npm/node_modules",
-      "filter": [
-        "**/*"
-      ]
-    },
-    "package.json",
-    "!**/*.map"
+      "filter": ["**/*"]
+    }
   ],
+  "electronLanguages": ["en", "ru"],
   "mac": {
     "extraResources": [
       {
@@ -57,9 +54,7 @@
     "target": [
       {
         "target": "dmg",
-        "arch": [
-          "arm64"
-        ]
+        "arch": ["arm64"]
       }
     ]
   },
