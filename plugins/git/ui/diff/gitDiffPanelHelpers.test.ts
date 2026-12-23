@@ -80,9 +80,9 @@ describe("gitDiffPanelHelpers", () => {
       { value: "all", label: "All changes" },
       { value: "branch_committed", label: "Committed changes" },
       { value: "uncommitted", label: "Uncommitted changes" },
-      { value: "c3", label: "Newest", monoPrefix: "c3" },
-      { value: "c2", label: "Middle", monoPrefix: "c2" },
-      { value: "c1", label: "Oldest", monoPrefix: "c1" },
+      { value: "c3", label: "Newest", monoPrefix: "c3", authoredAt: 1 },
+      { value: "c2", label: "Middle", monoPrefix: "c2", authoredAt: 1 },
+      { value: "c1", label: "Oldest", monoPrefix: "c1", authoredAt: 1 },
     ]);
     expect(commits.map((commit) => commit.sha)).toEqual(["c1", "c2", "c3"]);
   });
@@ -104,8 +104,18 @@ describe("gitDiffPanelHelpers", () => {
     expect(buildGitDiffSelectionOptions(commits)).toEqual([
       { value: "all", label: "All changes" },
       { value: "branch_committed", label: "Committed changes" },
-      { value: "def456", label: "Follow-up", monoPrefix: "def456" },
-      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
+      {
+        value: "def456",
+        label: "Follow-up",
+        monoPrefix: "def456",
+        authoredAt: 1,
+      },
+      {
+        value: "abc123",
+        label: "Initial change",
+        monoPrefix: "abc123",
+        authoredAt: 1,
+      },
     ]);
     expect(
       buildGitDiffSelectionOptions(commits, { hasUncommittedChanges: true }),
@@ -113,8 +123,18 @@ describe("gitDiffPanelHelpers", () => {
       { value: "all", label: "All changes" },
       { value: "branch_committed", label: "Committed changes" },
       { value: "uncommitted", label: "Uncommitted changes" },
-      { value: "def456", label: "Follow-up", monoPrefix: "def456" },
-      { value: "abc123", label: "Initial change", monoPrefix: "abc123" },
+      {
+        value: "def456",
+        label: "Follow-up",
+        monoPrefix: "def456",
+        authoredAt: 1,
+      },
+      {
+        value: "abc123",
+        label: "Initial change",
+        monoPrefix: "abc123",
+        authoredAt: 1,
+      },
     ]);
     expect(
       buildGitDiffSelectionOptions([], { hasUncommittedChanges: true }),

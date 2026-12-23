@@ -3,7 +3,13 @@ import { DiffLanguageContext } from "@pult/shared-ui/git-diff/files-view";
 
 import { DEFAULT_DIFF_FILE_FILTERS } from "@pult/shared-ui/git-diff/file-filters";
 import type { ComponentProps } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { GitDiffToolbar } from "./GitDiffToolbar.js";
@@ -142,3 +148,58 @@ it.each([
     screen.getByRole("button", { name: "Настройки просмотра изменений" });
   },
 );
+
+it("отделяет в селекторе диапазоны от коммитов и делит коммиты по дням", async () => {
+  const now = new Date();
+  const today = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const earlier = new Date(2020, 4, 6, 9, 30).getTime();
+  const onSelectionChange = vi.fn();
+  renderToolbar(
+    false,
+    {
+      onSelectionChange,
+      selectionValue: "c1",
+      selectionOptions: [
+        { value: "all", label: "Все изменения" },
+        {
+          value: "c2",
+          label: "Follow-up",
+          monoPrefix: "c2",
+          authoredAt: today,
+        },
+        {
+          value: "c1",
+          label: "Initial change",
+          monoPrefix: "c1",
+          authoredAt: earlier,
+        },
+        { value: "mr", label: "Merge request: Totals", monoPrefix: "!12" },
+      ],
+    },
+    "ru",
+  );
+  const trigger = screen.getByRole("button", { name: /Initial change/ });
+  expect(trigger.textContent).toContain("6 мая 2020 г., 9:30");
+  fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+
+  const todayGroup = await screen.findByRole("group", { name: /^Сегодня, / });
+  const earlierGroup = screen.getByRole("group", { name: "6 мая 2020 г." });
+  expect(within(todayGroup).getAllByRole("menuitem")).toHaveLength(1);
+  within(todayGroup).getByText("1 коммит");
+  within(earlierGroup).getByText("9:30");
+  expect(
+    screen.getAllByRole("menuitem").map((item) => item.textContent),
+  ).toEqual([
+    "Все изменения",
+    "!12Merge request: Totals",
+    expect.stringContaining("Follow-up"),
+    expect.stringContaining("Initial change"),
+  ]);
+
+  fireEvent.click(within(todayGroup).getByRole("menuitem"));
+  expect(onSelectionChange).toHaveBeenCalledWith("c2");
+});

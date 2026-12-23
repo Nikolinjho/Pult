@@ -191,15 +191,28 @@ export function createGitReads(
         [ready.path, mergeBaseBranch ?? null],
         cache,
         async () => {
-          const result = await host.call(
-            "status",
-            {
-              path: ready.path,
-              freshness: freshness(environmentId, cache === "shared"),
-              ...(mergeBaseBranch === undefined ? {} : { mergeBaseBranch }),
-            },
-            ready.hostId,
-          );
+          const readStatus = (branch: string | undefined) =>
+            host.call(
+              "status",
+              {
+                path: ready.path,
+                freshness: freshness(environmentId, cache === "shared"),
+                ...(branch === undefined ? {} : { mergeBaseBranch: branch }),
+              },
+              ready.hostId,
+            );
+          let result = await readStatus(mergeBaseBranch);
+          if (
+            mergeBase.kind === "environment" &&
+            mergeBaseBranch === undefined &&
+            result.outcome === "available" &&
+            result.value.branch.defaultBranch !== ""
+          ) {
+            const compared = await readStatus(
+              result.value.branch.defaultBranch,
+            );
+            if (compared.outcome === "available") result = compared;
+          }
           return result.outcome === "available"
             ? { outcome: "available", workspace: result.value }
             : result;

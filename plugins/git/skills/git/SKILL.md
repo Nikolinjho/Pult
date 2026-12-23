@@ -54,9 +54,18 @@ thread on that device).
   `pult git repos`.
 - Viewed marks and the merge base of a thread's repository are stored per
   thread and repository. The repository views refresh while the thread runs
-  and when its turn ends; the Commit action stays environment-only.
+  and when its turn ends; the Commit action stays environment-only. Without a
+  stored merge base, the repository is compared with its default branch.
 - Review comments made in a thread's repository name files by absolute path
   (`/work/ledger/src/alpha.ts:12`).
+
+## Commits in the Diff selector
+
+The Diff selector lists All, Committed, Uncommitted and the merge request
+first, then the branch's commits that the merge base does not have. Commits are
+grouped by the local day they were authored, newest day first, with the time on
+each row. `pult git status <environment-id> --merge-base-branch <branch> --json`
+prints the same commits with `authoredAt` in milliseconds.
 
 ## A thread's merge requests
 

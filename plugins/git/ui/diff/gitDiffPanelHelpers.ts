@@ -112,6 +112,7 @@ export function buildGitDiffSelectionOptions(
       value: commit.sha,
       label: commit.subject,
       monoPrefix: commit.shortSha,
+      authoredAt: commit.authoredAt,
     }));
 
   const hasMergeBaseContext =

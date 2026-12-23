@@ -4,7 +4,7 @@ import {
   hasDiffFileFilters,
   type DiffFileFilters,
 } from "@pult/shared-ui/git-diff/file-filters";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@pult/shared-ui/button";
 import { useMeasuredValue } from "@pult/shared-ui/hooks/use-measured-value";
 import {
@@ -17,6 +17,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuCheckboxItem,
+  DropdownMenuGroup,
   DropdownMenuSeparator,
   DropdownMenuLabel,
   DropdownMenuItem,
@@ -35,6 +36,12 @@ import {
   formatChangeSummary,
   renderChangeSummary,
 } from "../workspace-change-summary.js";
+import {
+  formatCommitCount,
+  formatCommitDate,
+  formatCommitTime,
+  groupCommitsByDay,
+} from "./commit-days.js";
 import type { CodeOverflowMode } from "@pult/plugin-sdk";
 import type {
   CodeOverflowModeChangeHandler,
@@ -50,6 +57,128 @@ export interface GitDiffSelectionOption {
   value: string;
   label: string;
   monoPrefix?: string;
+  authoredAt?: number;
+}
+
+type CommitSelectionOption = GitDiffSelectionOption & { authoredAt: number };
+
+function isCommitOption(
+  option: GitDiffSelectionOption,
+): option is CommitSelectionOption {
+  return option.authoredAt !== undefined;
+}
+
+function CommitTime({
+  timestamp,
+  label,
+  className,
+}: {
+  timestamp: number;
+  label: string;
+  className?: string;
+}) {
+  const date = new Date(timestamp);
+  return (
+    <time
+      dateTime={date.toISOString()}
+      className={cn(
+        "shrink-0 text-xs text-muted-foreground tabular-nums",
+        className,
+      )}
+    >
+      {label}
+    </time>
+  );
+}
+
+function GitDiffSelectorItem({
+  option,
+  isSelected,
+  onChange,
+}: {
+  option: GitDiffSelectionOption;
+  isSelected: boolean;
+  onChange: (value: string) => void;
+}) {
+  const language = useDiffLanguage();
+  return (
+    <DropdownMenuItem
+      onSelect={() => onChange(option.value)}
+      className="flex items-center justify-between gap-2"
+    >
+      <span
+        className="flex min-w-0 flex-1 items-baseline gap-2"
+        title={
+          option.monoPrefix
+            ? `${option.monoPrefix} ${option.label}`
+            : option.label
+        }
+      >
+        {option.monoPrefix ? (
+          <span className="shrink-0 font-mono text-muted-foreground">
+            {option.monoPrefix}
+          </span>
+        ) : null}
+        <span className="truncate">{option.label}</span>
+      </span>
+      {isCommitOption(option) ? (
+        <CommitTime
+          timestamp={option.authoredAt}
+          label={formatCommitTime(option.authoredAt, language)}
+        />
+      ) : null}
+      <Icon
+        name="Check"
+        className={cn(
+          COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
+          isSelected ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </DropdownMenuItem>
+  );
+}
+
+function GitDiffSelectorItems({
+  value,
+  options,
+  onChange,
+}: Pick<GitDiffSelectorProps, "value" | "options" | "onChange">) {
+  const language = useDiffLanguage();
+  const [now] = useState(() => Date.now());
+  const ranges = options.filter((option) => !isCommitOption(option));
+  const days = groupCommitsByDay(options.filter(isCommitOption), now, language);
+  const renderItem = (option: GitDiffSelectionOption) => (
+    <GitDiffSelectorItem
+      key={option.value}
+      option={option}
+      isSelected={option.value === value}
+      onChange={onChange}
+    />
+  );
+  return (
+    <>
+      {ranges.map(renderItem)}
+      {days.length > 0 ? <DropdownMenuSeparator /> : null}
+      {days.map((day) => (
+        <DropdownMenuGroup key={day.key} aria-label={day.label}>
+          <DropdownMenuLabel
+            className={cn(
+              "sticky top-0 z-10 bg-popover pt-2",
+              day.isToday && "text-foreground",
+            )}
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="truncate">{day.label}</span>
+              <span className="shrink-0 font-normal text-muted-foreground">
+                {formatCommitCount(day.commits.length, language)}
+              </span>
+            </span>
+          </DropdownMenuLabel>
+          {day.commits.map(renderItem)}
+        </DropdownMenuGroup>
+      ))}
+    </>
+  );
 }
 
 interface GitDiffSelectorProps {
@@ -67,6 +196,7 @@ function GitDiffSelector({
   disabled,
   panelWidthPx,
 }: GitDiffSelectorProps) {
+  const language = useDiffLanguage();
   const selectedOption = options.find((option) => option.value === value);
   const selectedLabel = selectedOption?.label ?? value;
   const selectedMonoPrefix = selectedOption?.monoPrefix;
@@ -80,7 +210,7 @@ function GitDiffSelector({
           size="sm"
           disabled={disabled}
           className={cn(
-            "h-8 w-full min-w-0 justify-between gap-2 rounded-lg border border-border bg-transparent px-2.5 font-normal max-md:pointer-coarse:h-10",
+            "@container/diff-selector h-8 w-full min-w-0 justify-between gap-2 rounded-lg border border-border bg-transparent px-2.5 font-normal max-md:pointer-coarse:h-10",
             COARSE_POINTER_TEXT_SM_CLASS,
             disabled && "opacity-60",
           )}
@@ -93,6 +223,13 @@ function GitDiffSelector({
             ) : null}
             <span className="truncate">{selectedLabel}</span>
           </span>
+          {selectedOption !== undefined && isCommitOption(selectedOption) ? (
+            <CommitTime
+              timestamp={selectedOption.authoredAt}
+              label={formatCommitDate(selectedOption.authoredAt, language)}
+              className="ml-auto hidden @xs/diff-selector:inline"
+            />
+          ) : null}
           <Icon
             name="ChevronDown"
             className={cn(
@@ -104,41 +241,16 @@ function GitDiffSelector({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="min-w-[var(--radix-dropdown-menu-trigger-width)]"
+        className="max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
         style={{
           maxWidth: `min(var(--radix-popper-available-width), max(${GIT_DIFF_SELECTOR_MENU_MIN_WIDTH}, ${panelWidthPx}px))`,
         }}
       >
-        {options.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            onSelect={() => onChange(option.value)}
-            className="flex items-center justify-between gap-2"
-          >
-            <span
-              className="flex min-w-0 items-baseline gap-2"
-              title={
-                option.monoPrefix
-                  ? `${option.monoPrefix} ${option.label}`
-                  : option.label
-              }
-            >
-              {option.monoPrefix ? (
-                <span className="shrink-0 font-mono text-muted-foreground">
-                  {option.monoPrefix}
-                </span>
-              ) : null}
-              <span className="truncate">{option.label}</span>
-            </span>
-            <Icon
-              name="Check"
-              className={cn(
-                COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
-                option.value === value ? "opacity-100" : "opacity-0",
-              )}
-            />
-          </DropdownMenuItem>
-        ))}
+        <GitDiffSelectorItems
+          value={value}
+          options={options}
+          onChange={onChange}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );

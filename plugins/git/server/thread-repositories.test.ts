@@ -7,7 +7,7 @@ import {
   type ExperimentalFakeHostRpcCall,
 } from "@pult/plugin-sdk/testing";
 import { describe, expect, it } from "vitest";
-import { makeWorkspaceStatus } from "../testing.js";
+import { makeWorkspaceMergeBase, makeWorkspaceStatus } from "../testing.js";
 import plugin from "../server.js";
 import {
   parseThreadRepositoryId,
@@ -233,6 +233,7 @@ interface Scenario {
   slowDescendantReads?: boolean;
   failingThreadList?: boolean;
   parentWithoutRepositories?: boolean;
+  status?: (mergeBaseBranch: string | undefined) => unknown;
 }
 
 interface ListCall {
@@ -384,7 +385,13 @@ function setup(scenario: Scenario = {}) {
         };
       }
       if (call.method === "status") {
-        return { outcome: "available", value: makeWorkspaceStatus() };
+        const input = call.input as { mergeBaseBranch?: string };
+        return (
+          scenario.status?.(input.mergeBaseBranch) ?? {
+            outcome: "available",
+            value: makeWorkspaceStatus(),
+          }
+        );
       }
       if (call.method === "diff") {
         return {
@@ -488,7 +495,71 @@ describe("threadRepositories", () => {
       fake.harness.experimental_hostRpcCalls.filter(
         (call) => call.method === "status",
       ),
-    ).toMatchObject([{ hostId: "host-1", input: { path: "/work/ledger" } }]);
+    ).toMatchObject([
+      { hostId: "host-1", input: { path: "/work/ledger" } },
+      {
+        hostId: "host-1",
+        input: { path: "/work/ledger", mergeBaseBranch: "main" },
+      },
+    ]);
+  });
+
+  it("сравнивает репозиторий треда с веткой по умолчанию и отдаёт коммиты ветки", async () => {
+    const commit = {
+      sha: "abc123",
+      shortSha: "abc123",
+      subject: "Round totals",
+      authorName: "Author",
+      authoredAt: 1,
+    };
+    const { fake } = setup({
+      status: (mergeBaseBranch) => ({
+        outcome: "available",
+        value: makeWorkspaceStatus({
+          mergeBase:
+            mergeBaseBranch === undefined
+              ? null
+              : makeWorkspaceMergeBase({ mergeBaseBranch, commits: [commit] }),
+        }),
+      }),
+    });
+    const id = threadRepositoryId({
+      threadId: "thr_one",
+      path: "/work/ledger",
+    });
+    const rows = await fake.harness.callRpc("status", { keys: [id] });
+    expect(rows).toMatchObject({
+      [id]: {
+        outcome: "available",
+        workspace: {
+          mergeBase: { mergeBaseBranch: "main", commits: [commit] },
+        },
+      },
+    });
+  });
+
+  it("оставляет статус без сравнения, если ветку по умолчанию прочитать нельзя", async () => {
+    const { fake } = setup({
+      status: (mergeBaseBranch) =>
+        mergeBaseBranch === undefined
+          ? { outcome: "available", value: makeWorkspaceStatus() }
+          : {
+              outcome: "unavailable",
+              failure: {
+                code: "unknown",
+                workspacePath: "/work/ledger",
+                message: "unknown revision main",
+              },
+            },
+    });
+    const id = threadRepositoryId({
+      threadId: "thr_one",
+      path: "/work/ledger",
+    });
+    const rows = await fake.harness.callRpc("status", { keys: [id] });
+    expect(rows).toMatchObject({
+      [id]: { outcome: "available", workspace: { mergeBase: null } },
+    });
   });
 
   it("отказывает в чтении пути, который тред не трогал", async () => {
@@ -897,7 +968,13 @@ describe("threadRepositories: потомки", () => {
       fake.harness.experimental_hostRpcCalls.filter(
         (call) => call.method === "status",
       ),
-    ).toMatchObject([{ hostId: "host-1", input: { path: "/work/atlas" } }]);
+    ).toMatchObject([
+      { hostId: "host-1", input: { path: "/work/atlas" } },
+      {
+        hostId: "host-1",
+        input: { path: "/work/atlas", mergeBaseBranch: "main" },
+      },
+    ]);
   });
 
   it("пропускает удалённые окружения, форки и повторно встреченные треды, но берёт архивных", async () => {
