@@ -74,6 +74,7 @@ const electronBuilderConfigSchema = z
       .object({
         title: z.string().min(1),
         icon: z.string().min(1),
+        background: z.string().min(1),
         sign: z.boolean(),
       })
       .passthrough(),
@@ -297,6 +298,25 @@ describe("electron-builder signing config", () => {
         .slice(firstExclusionIndex)
         .every((pattern) => pattern.startsWith("!")),
     ).toBe(true);
+  });
+
+  it("ships the installer background at normal and Retina sizes", async () => {
+    const config = await readStaticConfig();
+    const readPngSize = async (fileName: string) => {
+      const png = await readFile(
+        resolve(desktopPackageRoot, "assets", fileName),
+      );
+      return { height: png.readUInt32BE(20), width: png.readUInt32BE(16) };
+    };
+    const normal = await readPngSize(config.dmg.background);
+    const retina = await readPngSize(
+      config.dmg.background.replace(".png", "@2x.png"),
+    );
+
+    expect(retina).toEqual({
+      height: normal.height * 2,
+      width: normal.width * 2,
+    });
   });
 
   it("keeps only the locales that the interface supports", async () => {

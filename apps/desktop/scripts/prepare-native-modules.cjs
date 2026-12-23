@@ -1,7 +1,16 @@
 const { execFileSync, spawn } = require("node:child_process");
-const { chmod, cp, readFile, readdir, writeFile } = require("node:fs/promises");
+const {
+  chmod,
+  cp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} = require("node:fs/promises");
 const { createRequire } = require("node:module");
 const path = require("node:path");
+const { promisify } = require("node:util");
+const { constants, gzip } = require("node:zlib");
 
 const desktopPackageRoot = path.resolve(__dirname, "..");
 
@@ -363,6 +372,17 @@ function resolveArchName(context) {
   return process.arch;
 }
 
+async function compressChromiumLicenses(resourcesDirectory) {
+  const licensesPath = path.join(resourcesDirectory, "LICENSES.chromium.html");
+  await writeFile(
+    `${licensesPath}.gz`,
+    await promisify(gzip)(await readFile(licensesPath), {
+      level: constants.Z_BEST_COMPRESSION,
+    }),
+  );
+  await rm(licensesPath);
+}
+
 async function afterPack(context) {
   const arch = resolveArchName(context);
   const platform = context.electronPlatformName ?? process.platform;
@@ -392,6 +412,9 @@ async function afterPack(context) {
             : context.packager.executableName,
         );
   await smokePackagedNpm(appBinary);
+  await compressChromiumLicenses(
+    context.packager.getResourcesDir(context.appOutDir),
+  );
 }
 
 function parseStandaloneArguments(argv) {

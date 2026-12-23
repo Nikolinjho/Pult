@@ -18,6 +18,13 @@
     "!node_modules/pult-app/server/dist/drizzle/meta/*_snapshot.json",
     "!node_modules/better-sqlite3/{deps,src}{,/**}",
     "!node_modules/better-sqlite3/prebuilds/!(darwin-arm64).node",
+    "!node_modules/{node-pty,fs-native-extensions}/prebuilds/!(darwin-arm64){,/**}",
+    "!node_modules/@parcel/watcher-darwin-x64{,/**}",
+    "!node_modules/@pult{,/**}",
+    "!node_modules/npm/{docs,man}{,/**}",
+    "!node_modules/date-fns/**/*.cts",
+    "!node_modules/date-fns/{cdn*,fp*,docs}{,/**}",
+    "!node_modules/date-fns/locale/!(_lib|en-US|en-US.*|types.*){,/**}",
     {
       "from": "node_modules/pult-app/server/dist/app-scaffold-template",
       "to": "node_modules/pult-app/server/dist/app-scaffold-template",
@@ -61,6 +68,13 @@
   "dmg": {
     "title": "Pult",
     "icon": "pult-icon.icns",
+    "background": "dmg-background.png",
+    "iconSize": 128,
+    "iconTextSize": 13,
+    "contents": [
+      { "x": 180, "y": 180, "type": "file" },
+      { "x": 480, "y": 180, "type": "link", "path": "/Applications" }
+    ],
     "sign": false
   },
   "npmRebuild": false,
