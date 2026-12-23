@@ -76,14 +76,51 @@ export function TimelineCallSummary({
   );
 }
 
-function callRange(
+function callTime(
   timing: TimelineCallTiming,
   call: TimelineCallInterval,
   language: InterfaceLanguage,
 ) {
   const start = exactDuration(call.start - timing.start, language);
   const end = exactDuration(call.end - timing.start, language);
-  return `${timelineCallName(call)} · ${start}–${end}\u00a0(${exactDuration(call.durationMs, language)})`;
+  return ` · ${start}–${end}\u00a0(${exactDuration(call.durationMs, language)})`;
+}
+
+function hasParallelCalls(timing: TimelineCallTiming) {
+  const calls = [...timing.calls.values()].sort(
+    (left, right) => left.start - right.start,
+  );
+  let end = -Infinity;
+  for (const call of calls) {
+    if (call.start < end) return true;
+    end = call.end;
+  }
+  return false;
+}
+
+function CallDetailLine({
+  before,
+  name,
+  after,
+  extra,
+  className,
+}: {
+  before?: string;
+  name: string;
+  after: string;
+  extra?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("relative flex overflow-hidden whitespace-pre", className)}
+    >
+      {before && <span className="shrink-0">{before}</span>}
+      <span className="min-w-0 overflow-hidden text-ellipsis">{name}</span>
+      <span className="shrink-0">{after}</span>
+      {extra && <span className="shrink-0 @max-sm/calls:sr-only">{extra}</span>}
+    </div>
+  );
 }
 
 const trackClass =
@@ -124,9 +161,19 @@ export function TimelineCallScale({
       ? { timing, selected, active, select, hover, focus, language }
       : null;
   const overlap = scale && largestCallOverlap(scale.timing, scale.active);
-  const other = overlap && timelineCallName(overlap.other);
+  const activeLine = scale && {
+    name: timelineCallName(scale.active),
+    after: callTime(scale.timing, scale.active, language),
+  };
   const parallel = overlap && exactDuration(overlap.overlapMs, language);
   const total = overlap && exactDuration(overlap.elapsedMs, language);
+  const overlapLine = overlap && {
+    before: language === "ru" ? "Параллельно с «" : "Overlapped with “",
+    name: timelineCallName(overlap.other),
+    after: language === "ru" ? `» ${parallel}.` : `” for ${parallel}.`,
+    extra:
+      language === "ru" ? ` Вместе ${total}.` : ` Together they took ${total}.`,
+  };
   return (
     <CallScaleContext.Provider value={scale}>
       <div
@@ -173,29 +220,37 @@ export function TimelineCallScale({
           </div>
         )}
         {children}
-        {scale && (
+        {scale && activeLine && (
           <div
             role="status"
-            className="rounded-md bg-surface-recessed px-2 py-1 text-xs text-pretty text-muted-foreground tabular-nums [overflow-wrap:anywhere]"
+            className="rounded-md bg-surface-recessed px-2 py-1 text-xs text-muted-foreground tabular-nums"
+            title={[
+              `${activeLine.name}${activeLine.after}`,
+              ...(overlapLine
+                ? [
+                    `${overlapLine.before}${overlapLine.name}${overlapLine.after}${overlapLine.extra}`,
+                  ]
+                : []),
+            ].join("\n")}
           >
             <div
               key={scale.active.row.id}
               className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
             >
-              <span
+              <CallDetailLine
+                {...activeLine}
                 className={cn(
                   "font-medium",
                   scale.active.row.status === "error"
                     ? "text-destructive-text"
                     : "text-foreground",
                 )}
-              >
-                {callRange(scale.timing, scale.active, language)}
-              </span>
-              {overlap &&
-                (language === "ru"
-                  ? ` · Параллельно с «${other}» ${parallel}. Вместе ${total}.`
-                  : ` · Overlapped with “${other}” for ${parallel}. Together they took ${total}.`)}
+              />
+              {hasParallelCalls(scale.timing) && (
+                <div className="h-[1lh]" data-call-overlap="">
+                  {overlapLine && <CallDetailLine {...overlapLine} />}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -210,7 +265,7 @@ export function useTimelineCallBar(rowId: string | null) {
   const call = scale.timing.calls.get(rowId);
   if (!call) return null;
   const { timing, selected, select, language, hover, focus } = scale;
-  const range = callRange(timing, call, language);
+  const range = `${timelineCallName(call)}${callTime(timing, call, language)}`;
   const active = scale.active === call;
   const failed = call.row.status === "error";
   const bar = (

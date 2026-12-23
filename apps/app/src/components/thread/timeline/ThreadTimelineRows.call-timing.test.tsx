@@ -164,10 +164,9 @@ describe("Шкала вызовов в ленте", () => {
     });
     expect(bar.querySelector(".bg-destructive-text")).toBeTruthy();
     expect(
-      screen
-        .getByText(/^checks · 0–18s/)
-        .classList.contains("text-destructive-text"),
-    ).toBe(true);
+      screen.getByRole("status").querySelector(".text-destructive-text")
+        ?.textContent,
+    ).toMatch(/^checks · 0–18s/);
   });
 
   it("пересчитывает заголовок и полосы открытой группы по мере завершения вызовов", () => {
@@ -471,6 +470,27 @@ describe("Фильтр ошибок инструментов", () => {
     fireEvent.click(screen.getByRole("radio", { name: "All 2" }));
     expect(animate).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Ran checks" })).toBeTruthy();
+  });
+
+  it("сохраняет место под строку о параллельном вызове при наведении на вызов без пересечений", () => {
+    const report = commandRow({
+      id: "report",
+      seq: 3,
+      command: "report",
+      startedAt: 31_000,
+      durationMs: 6_000,
+    });
+    const view = render(timeline([checks, analysis, report], "en"));
+    fireEvent.click(screen.getByRole("button", { name: /Longest/ }));
+    const status = screen.getByRole("status");
+    const overlap = () => status.querySelector("[data-call-overlap]");
+    expect(overlap()?.textContent).toContain("Overlapped with “analysis”");
+    fireEvent.mouseEnter(screen.getByRole("button", { name: /report ·/ }));
+    expect(status.textContent).toMatch(/^report ·/);
+    expect(overlap()).not.toBeNull();
+    expect(overlap()?.textContent).toBe("");
+    view.rerender(timeline([checks, report], "en"));
+    expect(overlap()).toBeNull();
   });
 
   it("связывает подсветку и время с наведением и фокусом, а после их снятия возвращает выбранный вызов", () => {

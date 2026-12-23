@@ -5,6 +5,7 @@ import type {
 } from "@pult/server-contract";
 import type { ReactNode } from "react";
 import { LanguageContext } from "@/lib/i18n";
+import { BottomAnchoredScrollBody } from "@/components/ui/bottom-anchored-scroll-body";
 import { ThreadTimelineRows } from "@/components/thread/timeline";
 import {
   StoryDraftPromptBox,
@@ -858,6 +859,52 @@ export function CallTimingNarrow() {
           </div>
         </LanguageContext.Provider>
       ))}
+    </div>
+  );
+}
+
+const anchoredCallRows: TimelineRow[] = [
+  timedCommand("anchored-status", 0, 2, "status"),
+  timedCommand(
+    "anchored-search",
+    2,
+    9,
+    "search --pattern 'timeline|scroll|anchor' --path packages/sample/src --context 3 --sort path",
+  ),
+  timedCommand("anchored-list", 3, 4, "list packages"),
+  timedCommand(
+    "anchored-check",
+    12,
+    18,
+    "check --workspace sample --verbose --reporter json --output reports/sample-check-results.json",
+  ),
+  timedCommand(
+    "anchored-test",
+    13,
+    15,
+    "test --workspace sample --run --coverage --reporter verbose --output reports/sample-tests.json",
+  ),
+  timedCommand("anchored-format", 31, 1, "format"),
+];
+
+export function CallTimingAtBottom() {
+  return (
+    <div className="flex h-screen w-full flex-col bg-background">
+      <BottomAnchoredScrollBody footer={null} maxWidthClassName="max-w-3xl">
+        <ThreadTimelineRows
+          {...baseProps}
+          initialExpanded={new Set([bundleId(anchoredCallRows)])}
+          timelineRows={[
+            ...Array.from({ length: 12 }, (_, index) =>
+              conversationRow({
+                id: `anchored-message-${index}`,
+                text: `Update ${index + 1}. The previous step is finished.`,
+              }),
+            ),
+            ...anchoredCallRows,
+          ]}
+        />
+      </BottomAnchoredScrollBody>
     </div>
   );
 }
