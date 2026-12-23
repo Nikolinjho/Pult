@@ -103,8 +103,34 @@ describe("настройки провайдера Claude Code", () => {
     );
   });
 
-  it("направляет согласованное делегирование в треды Pult и обновляет инструкцию при смене настройки", async () => {
+  it("предупреждает о версии PyTorch, которая падает в песочнице, пока песочница включена", async () => {
     const { host } = await loadClaudeCodePlugin();
+    const context = makePluginAgentConfigurationContext({
+      provider: { id: "claude-code" },
+    });
+
+    const { instructions } =
+      await host.harness.resolveAgentConfiguration(context);
+    expect(instructions).toContain("bad err=11 in Xbyak::Error");
+    expect(instructions).toContain("`torch<2.16`");
+
+    await host.harness.setSettings({ subagentsDisabled: true });
+    const combined = (await host.harness.resolveAgentConfiguration(context))
+      .instructions;
+    expect(combined).toContain("`torch<2.16`");
+    expect(combined).toContain("pult thread spawn");
+
+    await host.harness.setSettings({
+      subagentsDisabled: false,
+      sandboxEnabled: false,
+    });
+    expect(
+      (await host.harness.resolveAgentConfiguration(context)).instructions,
+    ).toBeNull();
+  });
+
+  it("направляет согласованное делегирование в треды Pult и обновляет инструкцию при смене настройки", async () => {
+    const { host } = await loadClaudeCodePlugin({ sandboxEnabled: false });
     const context = makePluginAgentConfigurationContext({
       provider: { id: "claude-code" },
     });

@@ -53,6 +53,10 @@ with `pult plugin config provider-claude-code set <key> <value>`.
   Pult runs Claude Code's Bash commands in its sandbox. Set it to `false` to use
   Claude Code's own command approvals and sandbox settings instead. A change
   restarts the thread's Claude process before its next turn, preserving context.
+  The macOS sandbox denies some CPU queries, and Claude Code has no setting to
+  allow them. PyTorch 2.16.0 aborts on import there, and macOS shows a "Python
+  quit unexpectedly" dialog. While `sandboxEnabled` is `true`, Pult tells Claude
+  to install `torch<2.16`.
 - `fullAccessApprovalsEnabled` defaults to `false`, so Full Access approves
   every request Claude Code sends, and unattended threads never wait. Set it to
   `true` to show Claude Code's own prompts in Full Access: `permissions.ask`

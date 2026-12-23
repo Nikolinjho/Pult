@@ -2,6 +2,20 @@ import { registerUsageSource } from "./src/usage-source.js";
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 
+const SANDBOX_INSTRUCTIONS = [
+  "These rules apply to Bash commands that run in the sandbox on macOS.",
+  "PyTorch 2.16.0 cannot read the CPU data there. Python aborts on `import torch` with `bad err=11 in Xbyak::Error`. The user then sees a macOS crash dialog.",
+  "When you install PyTorch, use the requirement `torch<2.16`.",
+  "If the project requires a later version, request to run each command that imports `torch` outside the sandbox. Do this before the first import.",
+];
+
+const DISABLED_SUBAGENTS_INSTRUCTIONS = [
+  "Claude Code native subagents and Workflow are disabled. Use Pult child threads for authorized delegation, including implementers, reviewers, and orchestration requested by a skill.",
+  "The user's request to delegate, or selection of a Subagent-Driven execution option, authorizes Pult child threads for that work. Do not ask for that permission again merely because Agent is unavailable. This setting alone does not authorize unsolicited delegation.",
+  "Read `pult guide threads`, then use `pult thread spawn` with an explicit project, `--parent-thread` set to the current thread ID from `pult status`, and the intended `--environment` for the task. Pass the same environment to implementation and review threads that must inspect the same changes. Use `pult thread tell` to steer a child and `pult thread wait` to await its result.",
+  "When a skill calls for Agent, Task, or Workflow delegation, carry out that delegation through Pult child threads. Do not fall back to native Workflow, claim delegation is unavailable because Agent is hidden, or silently execute delegated work inline.",
+];
+
 export default async function plugin(pult: PultPluginApi) {
   registerUsageSource(pult);
   const settings = pult.settings.define({
@@ -74,20 +88,23 @@ export default async function plugin(pult: PultPluginApi) {
   settings.onChange((next) => {
     current = next;
   });
-  pult.agents.configure((context) => ({
-    tools: [],
-    skills: ["claude-code-provider"],
-    instructions:
-      context.provider.id === "claude-code" &&
-      current.subagentsDisabled === true
+  pult.agents.configure((context) => {
+    const instructions =
+      context.provider.id === "claude-code"
         ? [
-            "Claude Code native subagents and Workflow are disabled. Use Pult child threads for authorized delegation, including implementers, reviewers, and orchestration requested by a skill.",
-            "The user's request to delegate, or selection of a Subagent-Driven execution option, authorizes Pult child threads for that work. Do not ask for that permission again merely because Agent is unavailable. This setting alone does not authorize unsolicited delegation.",
-            "Read `pult guide threads`, then use `pult thread spawn` with an explicit project, `--parent-thread` set to the current thread ID from `pult status`, and the intended `--environment` for the task. Pass the same environment to implementation and review threads that must inspect the same changes. Use `pult thread tell` to steer a child and `pult thread wait` to await its result.",
-            "When a skill calls for Agent, Task, or Workflow delegation, carry out that delegation through Pult child threads. Do not fall back to native Workflow, claim delegation is unavailable because Agent is hidden, or silently execute delegated work inline.",
-          ].join("\n")
-        : undefined,
-  }));
+            ...(current.sandboxEnabled !== false ? SANDBOX_INSTRUCTIONS : []),
+            ...(current.subagentsDisabled === true
+              ? DISABLED_SUBAGENTS_INSTRUCTIONS
+              : []),
+          ]
+        : [];
+    return {
+      tools: [],
+      skills: ["claude-code-provider"],
+      instructions:
+        instructions.length > 0 ? instructions.join("\n") : undefined,
+    };
+  });
 
   pult.providers.register({
     id: "claude-code",
