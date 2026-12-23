@@ -1,5 +1,6 @@
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
+import type { PushQueueEntry } from "./push-queue.js";
 
 const count = z.number().int().nonnegative();
 export const usageSchema = z
@@ -16,12 +17,46 @@ export const usageSchema = z
         })
         .strict(),
     ),
+    pushes: z.array(
+      z
+        .object({
+          requestId: z.string().min(1),
+          threadId: z.string().min(1),
+          title: z.string(),
+          hostId: z.string(),
+          running: z.boolean(),
+          since: z.number(),
+        })
+        .strict(),
+    ),
   })
   .strict();
 
 export type Usage = z.infer<typeof usageSchema>;
 
-export async function readUsage(pult: PultPluginApi): Promise<Usage> {
+export async function readThreadTitles(
+  pult: PultPluginApi,
+  threadIds: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(threadIds)].slice(0, 200);
+  if (ids.length === 0) return new Map();
+  const threads = await pult.sdk.threads.list({
+    threadIds: ids,
+    limit: ids.length,
+    includeHidden: true,
+  });
+  return new Map(
+    threads.map((thread) => [
+      thread.id,
+      thread.title?.trim() || thread.titleFallback?.trim() || thread.id,
+    ]),
+  );
+}
+
+export async function readUsage(
+  pult: PultPluginApi,
+  pushQueue: readonly PushQueueEntry[],
+): Promise<Usage> {
   const [running, queued] = await Promise.all([
     pult.sdk.threads.listRunning(),
     pult.sdk.threads.queue.list({ waitHolder: `plugin:${pult.pluginId}` }),
@@ -73,10 +108,18 @@ export async function readUsage(pult: PultPluginApi): Promise<Usage> {
       });
     }
   }
+  const pushTitles = await readThreadTitles(
+    pult,
+    pushQueue.map((entry) => entry.threadId),
+  );
   waiting.sort((a, b) => a.queuedAt - b.queuedAt || a.id.localeCompare(b.id));
   return {
     runningCount: running.length,
     runningByHost: Object.fromEntries(runningByHost),
     waiting,
+    pushes: pushQueue.map((entry) => ({
+      ...entry,
+      title: pushTitles.get(entry.threadId) ?? entry.threadId,
+    })),
   };
 }

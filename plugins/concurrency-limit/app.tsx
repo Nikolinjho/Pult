@@ -10,11 +10,19 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   commitGlobalLimitDraft,
   commitHostLimitDraft,
   MAX_LIMIT_VALUE,
   summarizeUsage,
   type LimitDraftCommit,
+  type PushLimitSetting,
 } from "./limits.js";
 import {
   hostDetails,
@@ -36,6 +44,18 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 
 const CONFIGURATION_CHANGED_CHANNEL = "configuration-changed";
 const GLOBAL_FIELD = "global";
+const PUSH_LIMIT_CHOICES = [1, 2, 3, 4, 6, 8];
+
+function pushLimitChoices(setting: PushLimitSetting): number[] {
+  if (typeof setting !== "number" || PUSH_LIMIT_CHOICES.includes(setting)) {
+    return PUSH_LIMIT_CHOICES;
+  }
+  return [...PUSH_LIMIT_CHOICES, setting].sort((left, right) => left - right);
+}
+
+function parsePushLimitChoice(value: string): PushLimitSetting {
+  return value === "auto" || value === "off" ? value : Number(value);
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -96,17 +116,33 @@ function ConcurrencyLimitSettings() {
   }, [connection, refetch]);
   useRealtime(CONFIGURATION_CHANGED_CHANNEL, refetch);
 
-  async function save(next: ConfigurationInput): Promise<void> {
+  function save(next: ConfigurationInput): Promise<void> {
+    return persist(() => rpc.call("setConfiguration", next), true);
+  }
+
+  function savePushLimit(
+    hostId: string,
+    limit: PushLimitSetting,
+  ): Promise<void> {
+    return persist(() => rpc.call("setPushLimit", { hostId, limit }), false);
+  }
+
+  async function persist(
+    write: () => Promise<ConfigurationView>,
+    clearsEdits: boolean,
+  ): Promise<void> {
     latestLoad.current = null;
     savingRef.current = true;
     setSaveState("saving");
     setError(null);
     try {
-      const saved = await rpc.call("setConfiguration", next);
+      const saved = await write();
       if (!activeRef.current) return;
       setView(saved);
-      setEdits({});
-      setInvalidField(null);
+      if (clearsEdits) {
+        setEdits({});
+        setInvalidField(null);
+      }
       setSaveState("saved");
     } catch (saveError) {
       if (!activeRef.current) return;
@@ -266,8 +302,8 @@ function ConcurrencyLimitSettings() {
           </h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {ru
-              ? "В авторежиме на каждый доступный процессор приходится один тред."
-              : "Auto allows one thread per available processor."}
+              ? "В авторежиме лимит зависит от числа процессоров и объёма памяти."
+              : "Auto follows the processors and memory of each host."}
           </p>
         </div>
         {view.hosts.length === 0 ? (
@@ -297,6 +333,7 @@ function ConcurrencyLimitSettings() {
                       <span className="block text-xs font-normal text-muted-foreground">
                         {hostDetails(
                           host.availableParallelism,
+                          host.totalMemoryBytes,
                           host.status === "disconnected",
                           ru,
                         )}
@@ -366,6 +403,91 @@ function ConcurrencyLimitSettings() {
           />
         )}
       </div>
+
+      {view.hosts.length > 0 && (
+        <div className="space-y-3 border-t border-border/60 pt-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-medium text-foreground">
+              {ru ? "Очередь git push" : "Git push queue"}
+            </h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {ru
+                ? "Если pre-push hook запускает тесты или сборку, несколько push сразу перегружают машину. Лимит задаёт, сколько push агентов идут одновременно, остальные ждут."
+                : "When a pre-push hook runs tests or a build, several pushes at once overload a machine. The limit sets how many agent pushes run at the same time; the rest wait."}
+            </p>
+          </div>
+          {view.hosts.map((host) => {
+            const name = host.name.trim() || host.id;
+            const pushes =
+              usage?.pushes.filter((push) => push.hostId === host.id) ?? [];
+            const waiting = pushes.filter((push) => !push.running);
+            return (
+              <div key={host.id} className="space-y-2">
+                <div className="flex flex-col gap-2 @sm/limits:flex-row @sm/limits:items-center">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {name}
+                    </span>
+                    {usage && (
+                      <UsageMeter
+                        running={pushes.length - waiting.length}
+                        limit={host.pushLimit.effective}
+                        waiting={waiting.length}
+                        ru={ru}
+                      />
+                    )}
+                  </div>
+                  <Select
+                    disabled={disabled}
+                    value={String(host.pushLimit.setting)}
+                    onValueChange={(value) =>
+                      void savePushLimit(host.id, parsePushLimitChoice(value))
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label={
+                        ru ? `Лимит push на ${name}` : `${name} push limit`
+                      }
+                      className="shrink-0 @sm/limits:w-40"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">
+                        {`${ru ? "Авто" : "Auto"} (${host.pushLimit.automatic})`}
+                      </SelectItem>
+                      {pushLimitChoices(host.pushLimit.setting).map(
+                        (choice) => (
+                          <SelectItem key={choice} value={String(choice)}>
+                            {choice}
+                          </SelectItem>
+                        ),
+                      )}
+                      <SelectItem value="off">
+                        {ru ? "Без очереди" : "No queue"}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {waiting.length > 0 && (
+                  <WaitingThreads
+                    title={
+                      ru ? `Ждут push на ${name}` : `Waiting to push on ${name}`
+                    }
+                    threads={waiting.map((push) => ({
+                      key: push.requestId,
+                      id: push.threadId,
+                      title: push.title,
+                      queuedAt: push.since,
+                    }))}
+                    ru={ru}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex min-h-5 justify-end" aria-live="polite">
         {invalidField !== null ? (

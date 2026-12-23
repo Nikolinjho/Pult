@@ -9,20 +9,30 @@ import {
   experimental_sliceUtf16Head as sliceUtf16Head,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
-import { concurrencyLimitHostContract } from "./contract.js";
+import {
+  concurrencyLimitHostContract,
+  pushSlotClaimSchema,
+} from "./contract.js";
 import {
   automaticHostLimit,
   MAX_LIMIT_VALUE,
   parseLimitValue,
   resolveHostLimit,
+  resolvePushLimit,
   summarizeUsage,
+  type HostCapacity,
+  type HostPushLimit,
   type LimitConfiguration,
+  type PushLimitSetting,
 } from "./limits.js";
-import { readUsage, usageSchema } from "./usage.js";
+import { PushQueue } from "./push-queue.js";
+import { readThreadTitles, readUsage, usageSchema } from "./usage.js";
 
 const CONFIGURATION_KEY = "configuration";
 const CAPACITIES_KEY = "host-capacities";
+const PUSH_LIMITS_KEY = "push-limits";
 const CONFIGURATION_CHANGED_CHANNEL = "configuration-changed";
+const PUSH_QUEUE_CHANGED_CHANNEL = "push-queue-changed";
 const RETRY_MIN_MS = 1_000;
 const RETRY_MAX_MS = 30_000;
 export const MAX_REASON_LENGTH = 200;
@@ -63,8 +73,25 @@ const capacityRecordSchema = z
   .object({
     hostId: z.string().min(1).max(256),
     availableParallelism: z.number().int().positive(),
+    totalMemoryBytes: z.number().int().positive().nullable().default(null),
   })
   .strict();
+const pushLimitValueSchema = z.number().int().min(1).max(MAX_LIMIT_VALUE);
+const pushLimitSettingSchema = z.union([
+  z.literal("auto"),
+  z.literal("off"),
+  pushLimitValueSchema,
+]);
+const pushLimitsSchema = z
+  .array(
+    z
+      .object({
+        hostId: z.string().min(1).max(256),
+        limit: z.union([z.literal("off"), pushLimitValueSchema]),
+      })
+      .strict(),
+  )
+  .max(256);
 const capacityRecordsSchema = z.array(capacityRecordSchema).max(256);
 const hostConfigurationSchema = z
   .object({
@@ -76,9 +103,17 @@ const hostConfigurationSchema = z
           name: z.string(),
           status: z.enum(["connected", "disconnected"]),
           availableParallelism: z.number().int().positive().nullable(),
+          totalMemoryBytes: z.number().int().positive().nullable(),
           automaticLimit: limitSchema,
           effectiveLimit: limitSchema,
           override: limitSchema.nullable(),
+          pushLimit: z
+            .object({
+              setting: pushLimitSettingSchema,
+              automatic: pushLimitValueSchema,
+              effective: pushLimitValueSchema.nullable(),
+            })
+            .strict(),
         })
         .strict(),
     ),
@@ -94,6 +129,34 @@ export const concurrencyLimitRpcContract = defineRpcContract({
   setConfiguration: {
     input: configurationSchema,
     output: hostConfigurationSchema,
+  },
+  setPushLimit: {
+    experimental_description:
+      "Set how many git pushes with a pre-push hook may run at the same time on one host: auto, off or a number.",
+    input: z
+      .object({
+        hostId: z.string().min(1).max(256),
+        limit: pushLimitSettingSchema,
+      })
+      .strict(),
+    output: hostConfigurationSchema,
+  },
+  claimPushSlot: {
+    experimental_description:
+      "Claim or renew a push slot on the thread's host. The pult git guard repeats the call with one requestId until the slot is granted, then repeats it with holding set to keep the slot. A claim that stops repeating expires.",
+    input: z
+      .object({
+        threadId: z.string().min(1).max(256),
+        requestId: z.string().min(1).max(256),
+        holding: z.boolean(),
+      })
+      .strict(),
+    output: pushSlotClaimSchema,
+  },
+  releasePushSlot: {
+    experimental_description: "Give back a push slot, or leave the push queue.",
+    input: z.object({ requestId: z.string().min(1).max(256) }).strict(),
+    output: z.object({ ok: z.literal(true) }).strict(),
   },
 });
 
@@ -172,10 +235,31 @@ function setHostOverride(
   });
 }
 
+function parsePushLimitArgument(raw: string): PushLimitSetting {
+  if (raw === "auto" || raw === "off") return raw;
+  const value = parseLimitValue(raw);
+  if (value === null || value === 0) {
+    throw new PluginCliError(
+      `Push limit must be auto, off or a whole number from 1 to ${MAX_LIMIT_VALUE}`,
+      { code: "invalid_limit" },
+    );
+  }
+  return value;
+}
+
+function formatPushLimit(pushLimit: {
+  setting: PushLimitSetting;
+  automatic: number;
+}): string {
+  if (pushLimit.setting === "auto") return `auto, ${pushLimit.automatic}`;
+  return String(pushLimit.setting);
+}
+
 function formatHostLine(host: {
   name: string;
   status: "connected" | "disconnected";
   availableParallelism: number | null;
+  totalMemoryBytes: number | null;
   effectiveLimit: number;
   override: number | null;
 }): string {
@@ -187,7 +271,11 @@ function formatHostLine(host: {
     host.availableParallelism === null
       ? "processors unknown"
       : `${host.availableParallelism} processors`;
-  return `${host.name}: ${source} (${processors}, ${host.status})`;
+  const memory =
+    host.totalMemoryBytes === null
+      ? ""
+      : `${Math.round(host.totalMemoryBytes / 1024 ** 3)} GB, `;
+  return `${host.name}: ${source} (${processors}, ${memory}${host.status})`;
 }
 
 export default async function concurrencyLimitPlugin(
@@ -205,32 +293,39 @@ export default async function concurrencyLimitPlugin(
   const storedCapacities = capacityRecordsSchema.safeParse(
     await pult.storage.kv.get<unknown>(CAPACITIES_KEY),
   );
-  const capacities = new Map<string, number>(
-    (storedCapacities.success ? storedCapacities.data : []).map((record) => [
-      record.hostId,
-      record.availableParallelism,
-    ]),
+  const capacities = new Map<string, HostCapacity>(
+    (storedCapacities.success ? storedCapacities.data : []).map(
+      ({ hostId, ...capacity }) => [hostId, capacity],
+    ),
   );
+  const storedPushLimits = pushLimitsSchema.safeParse(
+    await pult.storage.kv.get<unknown>(PUSH_LIMITS_KEY),
+  );
+  let pushLimits: HostPushLimit[] = storedPushLimits.success
+    ? storedPushLimits.data
+    : [];
+  const pushQueue = new PushQueue({
+    now: () => Date.now(),
+    onChange: () => pult.realtime.publish(PUSH_QUEUE_CHANGED_CHANNEL, {}),
+  });
 
   async function readConfiguration() {
     const availableHosts = await pult.sdk.hosts.list();
     return {
       ...configuration,
       hosts: availableHosts.map(({ id, name, status }) => {
-        const availableParallelism = capacities.get(id) ?? null;
-        const resolved = resolveHostLimit(
-          configuration,
-          id,
-          availableParallelism,
-        );
+        const capacity = capacities.get(id) ?? null;
+        const resolved = resolveHostLimit(configuration, id, capacity);
         return {
           id,
           name,
           status,
-          availableParallelism,
-          automaticLimit: automaticHostLimit(availableParallelism),
+          availableParallelism: capacity?.availableParallelism ?? null,
+          totalMemoryBytes: capacity?.totalMemoryBytes ?? null,
+          automaticLimit: automaticHostLimit(capacity),
           effectiveLimit: resolved.limit,
           override: resolved.mode === "override" ? resolved.limit : null,
+          pushLimit: resolvePushLimit(pushLimits, id, capacity),
         };
       }),
     };
@@ -244,22 +339,71 @@ export default async function concurrencyLimitPlugin(
     await pult.experimental_hooks.recheck("message.dispatch");
   }
 
+  async function savePushLimit(
+    hostId: string,
+    limit: PushLimitSetting,
+  ): Promise<void> {
+    const next = pushLimits.filter((candidate) => candidate.hostId !== hostId);
+    if (limit !== "auto") next.push({ hostId, limit });
+    next.sort((left, right) => left.hostId.localeCompare(right.hostId));
+    await pult.storage.kv.set(PUSH_LIMITS_KEY, next);
+    pushLimits = next;
+    pult.realtime.publish(CONFIGURATION_CHANGED_CHANNEL, {});
+  }
+
+  async function threadHostId(threadId: string): Promise<string | null> {
+    const thread = await pult.sdk.threads.get({ threadId });
+    if (thread.environmentId === null) return null;
+    const environment = await pult.sdk.environments.get({
+      environmentId: thread.environmentId,
+    });
+    return environment.hostId;
+  }
+
   async function persistCapacities(): Promise<void> {
     const records: CapacityRecord[] = [...capacities]
-      .map(([hostId, availableParallelism]) => ({
-        hostId,
-        availableParallelism,
-      }))
+      .map(([hostId, capacity]) => ({ hostId, ...capacity }))
       .sort((left, right) => left.hostId.localeCompare(right.hostId));
     await pult.storage.kv.set(CAPACITIES_KEY, records);
   }
 
   pult.rpc.register(concurrencyLimitRpcContract, {
-    getUsage: () => readUsage(pult),
+    getUsage: () => readUsage(pult, pushQueue.list()),
     getConfiguration: readConfiguration,
     async setConfiguration(next) {
       await saveConfiguration(next);
       return readConfiguration();
+    },
+    async setPushLimit({ hostId, limit }) {
+      await savePushLimit(hostId, limit);
+      return readConfiguration();
+    },
+    async claimPushSlot({ threadId, requestId, holding }) {
+      const hostId = await threadHostId(threadId);
+      if (hostId === null) return { status: "granted" as const };
+      const limit = resolvePushLimit(
+        pushLimits,
+        hostId,
+        capacities.get(hostId) ?? null,
+      ).effective;
+      const result = pushQueue.claim({
+        hostId,
+        threadId,
+        requestId,
+        holding,
+        limit,
+      });
+      if (result.status === "granted") return { status: "granted" as const };
+      const titles = await readThreadTitles(pult, result.runningThreadIds);
+      return {
+        status: "waiting" as const,
+        ahead: result.ahead,
+        running: result.runningThreadIds.map((id) => titles.get(id) ?? id),
+      };
+    },
+    releasePushSlot({ requestId }) {
+      pushQueue.release(requestId);
+      return { ok: true as const };
     },
   });
 
@@ -273,9 +417,9 @@ export default async function concurrencyLimitPlugin(
   pult.cli.register(
     defineCli({
       name: "concurrency-limit",
-      summary: "Configure global and per-host thread limits",
+      summary: "Configure thread limits and the git push queue",
       description:
-        "A limit holds new turns in line until a running thread goes idle. The automatic host limit is one thread per available processor.",
+        "A thread limit holds new turns in line until a running thread goes idle. A push limit holds git pushes with a pre-push hook in line until a running push ends. Automatic limits follow the processors and memory of each host.",
       commands: {
         status: cliCommand({
           summary:
@@ -284,7 +428,7 @@ export default async function concurrencyLimitPlugin(
           async run(input) {
             const [view, usage] = await Promise.all([
               readConfiguration(),
-              readUsage(pult),
+              readUsage(pult, pushQueue.list()),
             ]);
             const { hosts, unassigned, globalFull } = summarizeUsage(
               view,
@@ -297,6 +441,7 @@ export default async function concurrencyLimitPlugin(
               hosts: view.hosts.map((host) => ({
                 ...host,
                 ...hosts.get(host.id)!,
+                pushes: usage.pushes.filter((push) => push.hostId === host.id),
               })),
               unassigned,
             };
@@ -319,10 +464,15 @@ export default async function concurrencyLimitPlugin(
                 ? JSON.stringify(status)
                 : [
                     `Overall: ${view.globalLimit ?? "unlimited"} · ${status.runningCount} running · ${status.waitingCount} waiting`,
-                    "Automatic host limit: one thread per available processor",
+                    "Automatic limits follow the processors and memory of each host",
                     ...status.hosts.flatMap((host) => [
                       `${formatHostLine(host)} · ${host.runningCount} running · ${host.waiting.length} waiting`,
                       ...describeQueue(host.waiting, host.blockedBy),
+                      `  Pushes: ${formatPushLimit(host.pushLimit)} · ${host.pushes.filter((push) => push.running).length} running · ${host.pushes.filter((push) => !push.running).length} waiting`,
+                      ...host.pushes.map(
+                        (push) =>
+                          `    ${push.threadId} ${push.title} (${push.running ? "pushing" : "waiting"})`,
+                      ),
                     ]),
                     ...(unassigned.length
                       ? [
@@ -406,6 +556,42 @@ export default async function concurrencyLimitPlugin(
             };
           },
         }),
+        push: cliCommand({
+          summary: "Show or set how many git pushes run at once on one host",
+          positionals: [
+            {
+              name: "host-id",
+              description: "Enrolled host id, as `pult machine list` prints it",
+              required: true,
+            },
+            {
+              name: "limit",
+              description: `auto, off, or a whole number from 1 to ${MAX_LIMIT_VALUE}; omit it to print the host's push limit`,
+            },
+          ],
+          options: { json: JSON_OPTION },
+          async run(input) {
+            const hostId = input.positionals["host-id"];
+            const view = await readConfiguration();
+            if (!view.hosts.some((candidate) => candidate.id === hostId)) {
+              throw unknownHost(hostId);
+            }
+            const requested = input.positionals.limit;
+            if (requested !== undefined) {
+              await savePushLimit(hostId, parsePushLimitArgument(requested));
+            }
+            const updated = (await readConfiguration()).hosts.find(
+              (candidate) => candidate.id === hostId,
+            );
+            if (updated === undefined) throw unknownHost(hostId);
+            return {
+              exitCode: 0,
+              stdout: input.options.json
+                ? JSON.stringify(updated)
+                : `${updated.name}: ${formatPushLimit(updated.pushLimit)}`,
+            };
+          },
+        }),
       },
     }),
   );
@@ -450,10 +636,12 @@ export default async function concurrencyLimitPlugin(
               hostId: availableHost.id,
               signal,
             });
+            const known = capacities.get(availableHost.id);
             if (
-              capacities.get(availableHost.id) !== result.availableParallelism
+              known?.availableParallelism !== result.availableParallelism ||
+              known?.totalMemoryBytes !== result.totalMemoryBytes
             ) {
-              capacities.set(availableHost.id, result.availableParallelism);
+              capacities.set(availableHost.id, result);
               changed = true;
             }
           } catch (error) {

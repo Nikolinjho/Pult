@@ -1477,11 +1477,21 @@ defaults on; `pult pool routing <claude|codex> --off` stops it. See the
 
 ### Concurrency limit
 
-The builtin Concurrency limit plugin caps running threads. The overall limit is
-unlimited by default; each host defaults to Auto (one thread per available
-processor), a blank host field restores Auto, and `0` pauses new work for that
-scope. Configure it on its autosaving plugin page or with
-`pult concurrency-limit status|global|host`; see the `concurrency-limit` skill.
+The builtin Concurrency limit plugin caps running threads and agent git pushes.
+The overall limit is unlimited by default; each host defaults to Auto, a blank
+host field restores Auto, and `0` pauses new work for that scope. Auto keeps
+8 GB of memory for the system and allows one thread per 2 GB of the rest, up to
+one per available processor.
+
+Each host also has a push limit: Auto (one push per 8 GB of the memory left
+after the same reserve, at least one), a number, or `off`. The `git-guard` shim
+holds `git push` above the limit when the repository has a pre-push hook. The
+push runs without the queue when the plugin is off or the server does not
+answer.
+
+Configure both on the autosaving plugin page or with
+`pult concurrency-limit status|global|host|push`; see the `concurrency-limit`
+skill.
 
 ### GitHub Star
 

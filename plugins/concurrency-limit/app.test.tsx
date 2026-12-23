@@ -8,9 +8,26 @@ import type { Usage } from "./usage.js";
 
 const app = await loadPluginApp(() => import("./app"));
 
-afterEach(cleanup);
+const scrollIntoView = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  "scrollIntoView",
+);
 
-const emptyUsage: Usage = { runningCount: 0, runningByHost: {}, waiting: [] };
+afterEach(() => {
+  cleanup();
+  if (scrollIntoView === undefined) {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  } else {
+    Object.defineProperty(Element.prototype, "scrollIntoView", scrollIntoView);
+  }
+});
+
+const emptyUsage: Usage = {
+  runningCount: 0,
+  runningByHost: {},
+  waiting: [],
+  pushes: [],
+};
 const sdk = { subscribe: () => () => {} };
 
 const hosts = [
@@ -19,18 +36,22 @@ const hosts = [
     name: "Laptop",
     status: "connected" as const,
     availableParallelism: 8,
-    automaticLimit: 8,
-    effectiveLimit: 8,
+    totalMemoryBytes: 16 * 1024 ** 3,
+    automaticLimit: 4,
+    effectiveLimit: 4,
     override: null,
+    pushLimit: { setting: "auto" as const, automatic: 1, effective: 1 },
   },
   {
     id: "host-b",
     name: "Studio",
     status: "disconnected" as const,
     availableParallelism: null,
+    totalMemoryBytes: null,
     automaticLimit: 1,
     effectiveLimit: 1,
     override: null,
+    pushLimit: { setting: "auto" as const, automatic: 1, effective: 1 },
   },
 ];
 
@@ -89,15 +110,15 @@ describe("Concurrency limit settings", () => {
 
     expect(await slot.findByText("Host limits")).toBeTruthy();
     expect(
-      slot.getByText("Auto allows one thread per available processor."),
+      slot.getByText("Auto follows the processors and memory of each host."),
     ).toBeTruthy();
-    expect(slot.getByText("8 processors")).toBeTruthy();
+    expect(slot.getByText("8 processors · 16 GB")).toBeTruthy();
     expect(slot.getByText("Offline")).toBeTruthy();
     expect(
       slot
         .getByRole("spinbutton", { name: "Laptop thread limit" })
         .getAttribute("placeholder"),
-    ).toBe("Auto (8)");
+    ).toBe("Auto (4)");
   });
 
   it("saves overall and per-host limits without accepting invalid numbers", async () => {
@@ -184,6 +205,7 @@ describe("Очередь тредов в настройках", () => {
     return {
       runningCount: 6,
       runningByHost: { "host-a": 4 },
+      pushes: [],
       waiting: [
         {
           id: "thr_a",
@@ -406,5 +428,79 @@ describe("Очередь тредов в настройках", () => {
     expect(slot.queryByText(/Ждут 0/)).toBeNull();
     fireEvent.click(slot.getByRole("button", { name: "Повторить" }));
     expect(await slot.findByText("Сводка")).toBeTruthy();
+  });
+});
+
+describe("Очередь git push в настройках", () => {
+  it("показывает очередь push, открывает ждущий тред и меняет лимит", async () => {
+    const slot = renderSlot(
+      app.settingsSections[0]!,
+      {},
+      {
+        uiPreferences: { "appearance.language": "ru" },
+        sdk,
+        rpc: {
+          getUsage: () => ({
+            ...emptyUsage,
+            pushes: [
+              {
+                requestId: "req_a",
+                threadId: "thr_a",
+                title: "Корзина",
+                hostId: "host-a",
+                running: true,
+                since: Date.now(),
+              },
+              {
+                requestId: "req_b",
+                threadId: "thr_b",
+                title: "Каталог",
+                hostId: "host-a",
+                running: false,
+                since: Date.now() - 3 * 60_000,
+              },
+            ],
+          }),
+          getConfiguration: () => ({
+            globalLimit: null,
+            hostOverrides: [],
+            hosts: [hosts[0]!],
+          }),
+          setPushLimit: () => ({
+            globalLimit: null,
+            hostOverrides: [],
+            hosts: [
+              {
+                ...hosts[0]!,
+                pushLimit: { setting: "off", automatic: 1, effective: null },
+              },
+            ],
+          }),
+        },
+      },
+    );
+    expect(await slot.findByText("Занято 1 из 1")).toBeTruthy();
+    expect(slot.getByText("Ждут push на Laptop")).toBeTruthy();
+    expect(slot.queryByText("Корзина")).toBeNull();
+    fireEvent.click(slot.getByRole("button", { name: /Каталог/ }));
+    expect(slot.navigateCalls).toEqual([
+      { method: "toThread", threadId: "thr_b" },
+    ]);
+
+    const trigger = slot.getByRole("combobox", {
+      name: "Лимит push на Laptop",
+    });
+    expect(trigger.textContent).toContain("Авто (1)");
+    Element.prototype.scrollIntoView = () => {};
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(await slot.findByRole("option", { name: "Без очереди" }));
+    await waitFor(() =>
+      expect(slot.rpcCalls).toContainEqual({
+        method: "setPushLimit",
+        input: { hostId: "host-a", limit: "off" },
+      }),
+    );
+    expect(await slot.findByText("Запущено 1 · Без лимита")).toBeTruthy();
   });
 });

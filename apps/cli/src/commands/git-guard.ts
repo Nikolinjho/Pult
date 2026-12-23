@@ -1,9 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { accessSync, constants, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { Command } from "commander";
+import { z } from "zod";
 import { PultHttpError } from "@pult/sdk";
 import {
   classifyGitInvocation,
@@ -17,9 +20,16 @@ import {
 import { createCliPultSdk } from "../client.js";
 import { passThroughExitCode } from "../command-result.js";
 import { getPluginCliDispatcher } from "../plugin-cli-proxy.js";
+import {
+  PUSH_QUEUE_PLUGIN_ID,
+  pushSlotClaimSchema,
+  runQueuedPush,
+  type PushQueueClient,
+} from "./push-queue.js";
 
 export const GIT_PLUGIN_ID = "pult--git";
 const GUARD_REQUEST_TIMEOUT_MS = 31 * 60 * 1000;
+const PUSH_QUEUE_REQUEST_TIMEOUT_MS = 10_000;
 const FALLBACK_DEFAULT_BRANCHES = ["main", "master"];
 
 export interface GitGuardDeps {
@@ -30,6 +40,8 @@ export interface GitGuardDeps {
   runGit(args: string[], cwd: string): Promise<number>;
   readGit(args: string[], cwd: string): string | null;
   realPath(target: string): string | null;
+  isExecutable(target: string): boolean;
+  openPushQueue(threadId: string): PushQueueClient;
   temporaryDirectories: readonly string[];
   stderr(message: string): void;
 }
@@ -102,7 +114,10 @@ function pushTargetPaths(
           cwd,
         ) ??
         deps.readGit(["config", "--get", "remote.pushDefault"], cwd) ??
-        deps.readGit(["config", "--get", `branch.${currentBranch}.remote`], cwd));
+        deps.readGit(
+          ["config", "--get", `branch.${currentBranch}.remote`],
+          cwd,
+        ));
   const name = remote ?? configured ?? "origin";
   const urls =
     deps.readGit(["remote", "get-url", "--push", "--all", name], cwd) ?? name;
@@ -181,7 +196,9 @@ function uniqueBranchName(
 }
 
 function quoteArg(arg: string): string {
-  return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`;
+  return /^[\w@%+=:,./-]+$/.test(arg)
+    ? arg
+    : `'${arg.replaceAll("'", "'\\''")}'`;
 }
 
 function workingDirectory(base: string, invocation: GitGuardInvocation) {
@@ -192,12 +209,33 @@ function workingDirectory(base: string, invocation: GitGuardInvocation) {
 }
 
 export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
-  const passthrough = () => deps.runGit(deps.argv, deps.cwd);
   const threadId = deps.env.PULT_THREAD_ID;
   const invocation = classifyGitInvocation(deps.argv);
-  if (invocation === null || !threadId) return passthrough();
+  if (invocation === null || !threadId) {
+    return deps.runGit(deps.argv, deps.cwd);
+  }
 
   const cwd = workingDirectory(deps.cwd, invocation);
+  const push = (
+    args: string[],
+    subcommandArgs: readonly string[],
+    pushCwd: string,
+  ) =>
+    runQueuedPush({
+      args,
+      subcommandArgs,
+      repositoryCwd: cwd,
+      queue: deps.openPushQueue(threadId),
+      run: () => deps.runGit(args, pushCwd),
+      readGit: deps.readGit,
+      readPushPreview: (previewArgs) => deps.readGit(previewArgs, pushCwd),
+      isExecutable: deps.isExecutable,
+      stderr: deps.stderr,
+    });
+  const passthrough = () =>
+    invocation.kind === "push"
+      ? push(deps.argv, invocation.subcommandArgs, deps.cwd)
+      : deps.runGit(deps.argv, deps.cwd);
   const currentBranch = deps.readGit(
     ["symbolic-ref", "--quiet", "--short", "HEAD"],
     cwd,
@@ -277,7 +315,8 @@ export async function runGitGuard(deps: GitGuardDeps): Promise<number> {
       );
       if (invocation.kind === "push") {
         const remote = invocation.push?.remote ?? "origin";
-        return deps.runGit(["push", "-u", remote, branchName], cwd);
+        const pushArgs = ["-u", remote, branchName];
+        return push(["push", ...pushArgs], pushArgs, cwd);
       }
       return passthrough();
     }
@@ -348,6 +387,50 @@ export function registerGitGuardCommand(
           } catch {
             return null;
           }
+        },
+        isExecutable: (target) => {
+          try {
+            accessSync(target, constants.X_OK);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        openPushQueue: (threadId) => {
+          const requestId = randomUUID();
+          const plugins = () =>
+            createCliPultSdk(
+              getUrl(),
+              PUSH_QUEUE_REQUEST_TIMEOUT_MS,
+              getPluginCliDispatcher(),
+            ).plugins;
+          return {
+            claim: async ({ holding }) => {
+              try {
+                return await plugins().callRpc({
+                  pluginId: PUSH_QUEUE_PLUGIN_ID,
+                  method: "claimPushSlot",
+                  input: { threadId, requestId, holding },
+                  outputSchema: pushSlotClaimSchema,
+                });
+              } catch (error) {
+                if (error instanceof PultHttpError) return null;
+                throw error;
+              }
+            },
+            release: async () => {
+              await plugins().callRpc({
+                pluginId: PUSH_QUEUE_PLUGIN_ID,
+                method: "releasePushSlot",
+                input: { requestId },
+                outputSchema: z.object({ ok: z.literal(true) }),
+              });
+            },
+            sleep: async (milliseconds, signal) => {
+              await delay(milliseconds, undefined, { signal }).catch(() => {});
+            },
+            now: () => Date.now(),
+          };
         },
         temporaryDirectories: [tmpdir(), "/tmp"],
         stderr: (message) => process.stderr.write(`${message}\n`),

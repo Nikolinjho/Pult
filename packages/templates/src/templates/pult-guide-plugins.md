@@ -129,9 +129,10 @@ Each bundled plugin documents its commands and behavior in its own skill.
   hosts while agents work. Threads waiting for input allow idle sleep. The status command reports the sleep state and active thread count for each selected host.
   `pult keep-awake status|enable|disable [--json]`, `pult keep-awake hosts all`,
   or `pult keep-awake hosts <host-id>...`.
-- Concurrency limit (builtin): caps running threads overall and per host.
-  `pult concurrency-limit status|global|host`; see the `concurrency-limit`
-  skill.
+- Concurrency limit (builtin): caps running threads overall and per host, and
+  queues agent git pushes that run a pre-push hook.
+  `pult concurrency-limit status|global|host|push`; see the
+  `concurrency-limit` skill.
 - Provider retry (builtin): queues an automatic retry after provider
   overloads, server or connection errors, and subscription-window limits.
   `pult provider-retry status|explain|retry|cancel`; see the `provider-retry`

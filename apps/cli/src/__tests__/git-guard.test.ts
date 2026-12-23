@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { GitGuardDecision, GitGuardRequest } from "@pult/domain";
 import { PultHttpError } from "@pult/sdk";
 import { runGitGuard } from "../commands/git-guard.js";
+import type { PushQueueClient } from "../commands/push-queue.js";
 
 const roots: string[] = [];
 const gitEnv = {
@@ -30,7 +31,9 @@ function git(cwd: string, args: string[]): string {
 }
 
 async function setupRepo() {
-  const root = realpathSync(await mkdtemp(path.join(tmpdir(), "pult-guard-cli-")));
+  const root = realpathSync(
+    await mkdtemp(path.join(tmpdir(), "pult-guard-cli-")),
+  );
   roots.push(root);
   const upstream = path.join(root, "upstream");
   const checkout = path.join(root, "checkout");
@@ -44,12 +47,20 @@ async function setupRepo() {
   return { root, upstream, checkout };
 }
 
+const freeQueue: PushQueueClient = {
+  claim: async () => ({ status: "granted" }),
+  release: async () => {},
+  sleep: async () => {},
+  now: () => 0,
+};
+
 function guard(
   checkout: string,
   argv: string[],
   decision: GitGuardDecision | Error,
   realPath: (target: string) => string | null = () => null,
   temporaryDirectories: string[] = [],
+  queue: PushQueueClient = freeQueue,
 ) {
   const requests: GitGuardRequest[] = [];
   const messages: string[] = [];
@@ -65,11 +76,17 @@ function guard(
     runGit: async (args, cwd) =>
       spawnSync("git", args, { cwd, env: gitEnv, stdio: "ignore" }).status ?? 1,
     readGit: (args, cwd) => {
-      const result = spawnSync("git", args, { cwd, env: gitEnv, encoding: "utf8" });
+      const result = spawnSync("git", args, {
+        cwd,
+        env: gitEnv,
+        encoding: "utf8",
+      });
       const output = result.stdout.trim();
       return result.status === 0 && output.length > 0 ? output : null;
     },
     realPath,
+    isExecutable: (target) => existsSync(target),
+    openPushQueue: () => queue,
     temporaryDirectories,
     stderr: (message) => messages.push(message),
   });
@@ -125,9 +142,7 @@ describe("runGitGuard", () => {
     });
     await expect(run).resolves.toBe(1);
     expect(git(checkout, ["rev-parse", "HEAD"])).toBe(before);
-    expect(git(checkout, ["diff", "--cached", "--name-only"])).toBe(
-      "total.ts",
-    );
+    expect(git(checkout, ["diff", "--cached", "--name-only"])).toBe("total.ts");
     expect(messages).toEqual(["pult: The user canceled the commit to main."]);
   });
 
@@ -233,11 +248,10 @@ describe("runGitGuard", () => {
     git(checkout, ["worktree", "add", "-q", linked, "main"]);
     await writeFile(path.join(linked, "extra.ts"), "export {};\n");
     git(linked, ["add", "extra.ts"]);
-    const { run, requests } = guard(
-      linked,
-      ["commit", "-q", "-m", "x"],
-      { decision: "cancel", reason: "stop" },
-    );
+    const { run, requests } = guard(linked, ["commit", "-q", "-m", "x"], {
+      decision: "cancel",
+      reason: "stop",
+    });
     await expect(run).resolves.toBe(1);
     expect(requests).toEqual([
       expect.objectContaining({
@@ -345,5 +359,136 @@ describe("runGitGuard", () => {
     );
     await run;
     expect(requests[0]?.worktreePaths).toEqual([checkout, `/real${checkout}`]);
+  });
+});
+
+describe("очередь push", () => {
+  async function setupHookedRepo() {
+    const repo = await setupRepo();
+    git(repo.checkout, ["switch", "-q", "-c", "feat/cart"]);
+    git(repo.checkout, ["commit", "-q", "-m", "feat: add cart"]);
+    const hookLog = path.join(repo.root, "hook.log");
+    await writeFile(
+      path.join(repo.checkout, ".git", "hooks", "pre-push"),
+      `#!/bin/sh\necho run >> "${hookLog}"\n`,
+      { mode: 0o755 },
+    );
+    const hookRuns = () =>
+      existsSync(hookLog)
+        ? readFileSync(hookLog, "utf8").trim().split("\n").length
+        : 0;
+    return { ...repo, hookRuns };
+  }
+
+  function scriptedQueue(
+    claims: Array<Awaited<ReturnType<PushQueueClient["claim"]>> | Error>,
+  ) {
+    const log: string[] = [];
+    const queue: PushQueueClient = {
+      claim: async ({ holding }) => {
+        if (holding) return { status: "granted" };
+        log.push("claim");
+        const next = claims.length > 1 ? claims.shift()! : claims[0]!;
+        if (next instanceof Error) throw next;
+        return next;
+      },
+      release: async () => {
+        log.push("release");
+      },
+      sleep: (_milliseconds, signal) =>
+        signal === undefined
+          ? Promise.resolve()
+          : new Promise((resolve) => {
+              if (signal.aborted) resolve();
+              else signal.addEventListener("abort", () => resolve());
+            }),
+      now: () => 0,
+    };
+    return { queue, log };
+  }
+
+  const waiting = {
+    status: "waiting" as const,
+    ahead: 0,
+    running: ["Каталог"],
+  };
+  const push = ["push", "-q", "origin", "feat/cart"];
+  const run = (checkout: string, argv: string[], queue: PushQueueClient) =>
+    guard(checkout, argv, { decision: "allow" }, undefined, [], queue);
+
+  it("ждёт места, один раз сообщает об ожидании и освобождает место", async () => {
+    const { checkout, upstream, hookRuns } = await setupHookedRepo();
+    const { queue, log } = scriptedQueue([
+      waiting,
+      waiting,
+      { status: "granted" },
+    ]);
+    const result = run(checkout, push, queue);
+    await expect(result.run).resolves.toBe(0);
+    expect(log).toEqual(["claim", "claim", "claim", "release"]);
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]).toContain('"Каталог"');
+    expect(hookRuns()).toBe(1);
+    expect(git(upstream, ["rev-parse", "feat/cart"])).toBe(
+      git(checkout, ["rev-parse", "HEAD"]),
+    );
+  });
+
+  it("после ожидания не гоняет hook, если коммиты уже отправлены", async () => {
+    const { checkout, hookRuns } = await setupHookedRepo();
+    git(checkout, push);
+    expect(hookRuns()).toBe(1);
+    const { queue, log } = scriptedQueue([waiting, { status: "granted" }]);
+    const result = run(checkout, push, queue);
+    await expect(result.run).resolves.toBe(0);
+    expect(hookRuns()).toBe(1);
+    expect(log.at(-1)).toBe("release");
+    expect(result.messages.at(-1)).toContain("skipped the pre-push hook");
+  });
+
+  it("не занимает очередь без hook и с --no-verify", async () => {
+    const { checkout, hookRuns } = await setupHookedRepo();
+    const { queue, log } = scriptedQueue([waiting]);
+    await expect(
+      run(checkout, [...push, "--no-verify"], queue).run,
+    ).resolves.toBe(0);
+    await rm(path.join(checkout, ".git", "hooks", "pre-push"));
+    await expect(run(checkout, push, queue).run).resolves.toBe(0);
+    expect(log).toEqual([]);
+    expect(hookRuns()).toBe(0);
+  });
+
+  it("переживает разовый сбой связи и продолжает ждать", async () => {
+    const { checkout } = await setupHookedRepo();
+    const { queue, log } = scriptedQueue([
+      new Error("timeout"),
+      waiting,
+      { status: "granted" },
+    ]);
+    await expect(run(checkout, push, queue).run).resolves.toBe(0);
+    expect(log).toEqual(["claim", "claim", "claim", "release"]);
+  });
+
+  it("отправляет без очереди, когда плагин выключен или сервер недоступен", async () => {
+    const { checkout, hookRuns } = await setupHookedRepo();
+    const disabled = scriptedQueue([null]);
+    await expect(run(checkout, push, disabled.queue).run).resolves.toBe(0);
+    const offline = scriptedQueue([new Error("offline")]);
+    const result = run(checkout, push, offline.queue);
+    await expect(result.run).resolves.toBe(0);
+    expect(offline.log).toHaveLength(5);
+    expect(result.messages.at(-1)).toContain("unreachable");
+    expect(hookRuns()).toBe(2);
+  });
+
+  it("возвращает код ошибки упавшего hook и освобождает место", async () => {
+    const { checkout } = await setupHookedRepo();
+    await writeFile(
+      path.join(checkout, ".git", "hooks", "pre-push"),
+      "#!/bin/sh\nexit 1\n",
+    );
+    const { queue, log } = scriptedQueue([{ status: "granted" }]);
+    await expect(run(checkout, push, queue).run).resolves.toBe(1);
+    expect(log).toEqual(["claim", "release"]);
   });
 });

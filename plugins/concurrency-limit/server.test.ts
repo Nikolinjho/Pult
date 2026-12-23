@@ -71,11 +71,16 @@ interface SetupOptions {
     globalLimit: number | null;
     hostOverrides: Array<{ hostId: string; limit: number }>;
   };
-  capacities?: Array<{ hostId: string; availableParallelism: number }>;
+  capacities?: Array<{
+    hostId: string;
+    availableParallelism: number;
+    totalMemoryBytes?: number;
+  }>;
   hosts?: HostResponse[] | (() => HostResponse[]);
   running?: RunningThread[];
   threads?: FakeSdkOverrides["threads"];
   detectedParallelism?: number;
+  environments?: FakeSdkOverrides["environments"];
   subscribe?: PultPluginApi["sdk"]["subscribe"];
 }
 
@@ -91,6 +96,9 @@ async function setup(options: SetupOptions = {}) {
             ? options.hosts()
             : (options.hosts ?? []),
       },
+      ...(options.environments === undefined
+        ? {}
+        : { environments: options.environments }),
       threads: {
         listRunning: async () => options.running ?? [],
         ...options.threads,
@@ -98,6 +106,7 @@ async function setup(options: SetupOptions = {}) {
     },
     experimental_callHostRpc: () => ({
       availableParallelism: options.detectedParallelism ?? 8,
+      totalMemoryBytes: 64 * 1024 ** 3,
     }),
   });
   if (options.configuration !== undefined) {
@@ -154,7 +163,11 @@ describe("configuration", () => {
         hostRecord("host-b", "disconnected", "Studio"),
       ],
       capacities: [
-        { hostId: "host-a", availableParallelism: 8 },
+        {
+          hostId: "host-a",
+          availableParallelism: 8,
+          totalMemoryBytes: 16 * 1024 ** 3,
+        },
         { hostId: "host-b", availableParallelism: 16 },
       ],
     });
@@ -169,18 +182,22 @@ describe("configuration", () => {
             name: "Laptop",
             status: "connected",
             availableParallelism: 8,
-            automaticLimit: 8,
-            effectiveLimit: 8,
+            totalMemoryBytes: 16 * 1024 ** 3,
+            automaticLimit: 4,
+            effectiveLimit: 4,
             override: null,
+            pushLimit: { setting: "auto", automatic: 1, effective: 1 },
           },
           {
             id: "host-b",
             name: "Studio",
             status: "disconnected",
             availableParallelism: 16,
+            totalMemoryBytes: null,
             automaticLimit: 16,
             effectiveLimit: 16,
             override: null,
+            pushLimit: { setting: "auto", automatic: 1, effective: 1 },
           },
         ],
       },
@@ -233,7 +250,11 @@ describe("configuration", () => {
       expect(harness.experimental_hostRpcCalls).toHaveLength(1);
     });
     await expect(pult.storage.kv.get("host-capacities")).resolves.toEqual([
-      { hostId: "host-a", availableParallelism: 12 },
+      {
+        hostId: "host-a",
+        availableParallelism: 12,
+        totalMemoryBytes: 64 * 1024 ** 3,
+      },
     ]);
     await expect(
       harness.behavior.callRpc("getConfiguration"),
@@ -426,6 +447,7 @@ describe("Загрузка и очередь тредов", () => {
         { id: "thr_a", title: "Сводка", hostId: "host-a", queuedAt: 10 },
         { id: "thr_b", title: "thr_b", hostId: null, queuedAt: 30 },
       ],
+      pushes: [],
     });
     expect(harness.inspection.sdk.callsTo("threads.queue.list")[0]).toEqual([
       { waitHolder: "plugin:concurrency-limit" },
@@ -649,5 +671,83 @@ describe("capacity wake events", () => {
     await harness.behavior.emitThreadEvent("thread.deleted", { thread });
 
     expect(harness.recheckCount).toBe(4);
+  });
+});
+
+describe("очередь git push", () => {
+  const threads: FakeSdkOverrides["threads"] = {
+    get: async ({ threadId }) =>
+      makeThreadResponse({ id: threadId, environmentId: "env_a" }),
+    list: async (args) =>
+      (args?.threadIds ?? []).map((id) => ({
+        ...makeThreadResponse({ id, title: `Тред ${id}` }),
+        environmentHostId: "host-a",
+      })) as never,
+    queue: { list: async () => [] },
+  } as FakeSdkOverrides["threads"];
+  const options: SetupOptions = {
+    hosts: [hostRecord("host-a", "connected", "Laptop")],
+    capacities: [
+      {
+        hostId: "host-a",
+        availableParallelism: 8,
+        totalMemoryBytes: 16 * 1024 ** 3,
+      },
+    ],
+    threads,
+    environments: {
+      get: async () => ({ id: "env_a", hostId: "host-a" }),
+    } as unknown as FakeSdkOverrides["environments"],
+  };
+  const claim = (id: string) => ({
+    threadId: `thr_${id}`,
+    requestId: `req_${id}`,
+    holding: false,
+  });
+
+  it("на 16 ГБ держит второй push, пока идёт первый", async () => {
+    const { harness } = await setup(options);
+    await expect(
+      harness.behavior.callRpc("claimPushSlot", claim("a")),
+    ).resolves.toEqual({ status: "granted" });
+    await expect(
+      harness.behavior.callRpc("claimPushSlot", claim("b")),
+    ).resolves.toEqual({
+      status: "waiting",
+      ahead: 0,
+      running: ["Тред thr_a"],
+    });
+    await expect(harness.behavior.callRpc("getUsage")).resolves.toMatchObject({
+      pushes: [
+        { threadId: "thr_a", title: "Тред thr_a", running: true },
+        { threadId: "thr_b", title: "Тред thr_b", running: false },
+      ],
+    });
+    await harness.behavior.callRpc("releasePushSlot", { requestId: "req_a" });
+    await expect(
+      harness.behavior.callRpc("claimPushSlot", claim("b")),
+    ).resolves.toEqual({ status: "granted" });
+  });
+
+  it("меняет лимит через CLI, хранит его и сразу применяет", async () => {
+    const { pult, harness } = await setup(options);
+    await harness.behavior.callRpc("claimPushSlot", claim("a"));
+    await expect(
+      harness.behavior.runCli(["push", "host-a"]),
+    ).resolves.toMatchObject({ exitCode: 0, stdout: "Laptop: auto, 1" });
+    await expect(
+      harness.behavior.runCli(["push", "host-a", "off"]),
+    ).resolves.toMatchObject({ exitCode: 0, stdout: "Laptop: off" });
+    await expect(pult.storage.kv.get("push-limits")).resolves.toEqual([
+      { hostId: "host-a", limit: "off" },
+    ]);
+    await expect(
+      harness.behavior.callRpc("claimPushSlot", claim("b")),
+    ).resolves.toEqual({ status: "granted" });
+    await expect(
+      harness.behavior.runCli(["push", "host-a", "0"]),
+    ).resolves.toMatchObject({ exitCode: 1 });
+    await harness.behavior.runCli(["push", "host-a", "auto"]);
+    await expect(pult.storage.kv.get("push-limits")).resolves.toEqual([]);
   });
 });

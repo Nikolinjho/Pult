@@ -23,24 +23,72 @@ export function parseLimitValue(raw: string): number | null {
   return value <= MAX_LIMIT_VALUE ? value : null;
 }
 
-export function automaticHostLimit(
-  availableParallelism: number | null,
-): number {
-  if (availableParallelism === null) return 1;
-  return availableParallelism;
+const GIB = 1024 ** 3;
+const RESERVED_MEMORY_BYTES = 8 * GIB;
+const THREAD_MEMORY_BYTES = 2 * GIB;
+const PUSH_MEMORY_BYTES = 8 * GIB;
+
+export interface HostCapacity {
+  readonly availableParallelism: number;
+  readonly totalMemoryBytes: number | null;
+}
+
+export type PushLimitSetting = "auto" | "off" | number;
+
+export interface HostPushLimit {
+  readonly hostId: string;
+  readonly limit: Exclude<PushLimitSetting, "auto">;
+}
+
+function memorySlots(totalMemoryBytes: number, bytesPerSlot: number): number {
+  return Math.max(
+    1,
+    Math.floor((totalMemoryBytes - RESERVED_MEMORY_BYTES) / bytesPerSlot),
+  );
+}
+
+export function automaticHostLimit(capacity: HostCapacity | null): number {
+  if (capacity === null) return 1;
+  if (capacity.totalMemoryBytes === null) return capacity.availableParallelism;
+  return Math.min(
+    capacity.availableParallelism,
+    memorySlots(capacity.totalMemoryBytes, THREAD_MEMORY_BYTES),
+  );
+}
+
+export function automaticPushLimit(capacity: HostCapacity | null): number {
+  if (capacity === null || capacity.totalMemoryBytes === null) return 1;
+  return memorySlots(capacity.totalMemoryBytes, PUSH_MEMORY_BYTES);
+}
+
+export function resolvePushLimit(
+  pushLimits: readonly HostPushLimit[],
+  hostId: string,
+  capacity: HostCapacity | null,
+): { setting: PushLimitSetting; automatic: number; effective: number | null } {
+  const setting =
+    pushLimits.find((candidate) => candidate.hostId === hostId)?.limit ??
+    "auto";
+  const automatic = automaticPushLimit(capacity);
+  return {
+    setting,
+    automatic,
+    effective:
+      setting === "auto" ? automatic : setting === "off" ? null : setting,
+  };
 }
 
 export function resolveHostLimit(
   configuration: LimitConfiguration,
   hostId: string,
-  availableParallelism: number | null,
+  capacity: HostCapacity | null,
 ): ResolvedHostLimit {
   const override = configuration.hostOverrides.find(
     (candidate) => candidate.hostId === hostId,
   );
   return override === undefined
     ? {
-        limit: automaticHostLimit(availableParallelism),
+        limit: automaticHostLimit(capacity),
         mode: "automatic",
       }
     : { limit: override.limit, mode: "override" };

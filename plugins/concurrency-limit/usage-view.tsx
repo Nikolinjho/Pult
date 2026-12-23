@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   experimental_ThreadTitleText as ThreadTitleText,
   usePultNavigate,
+  useRealtime,
   useRealtimeConnectionState,
   useRpc,
   useSdk,
@@ -13,6 +14,8 @@ import { cn } from "@/lib/utils";
 import type { concurrencyLimitRpcContract } from "./server.js";
 import type { Usage } from "./usage.js";
 
+const PUSH_QUEUE_CHANGED_CHANNEL = "push-queue-changed";
+
 export function useUsage() {
   const rpc = useRpc<typeof concurrencyLimitRpcContract>();
   const sdk = useSdk();
@@ -20,6 +23,11 @@ export function useUsage() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
+  const refreshRef = useRef<(() => void) | null>(null);
+  useRealtime(
+    PUSH_QUEUE_CHANGED_CHANNEL,
+    useCallback(() => refreshRef.current?.(), []),
+  );
 
   useEffect(() => {
     if (connection !== "connected") return;
@@ -70,9 +78,11 @@ export function useUsage() {
           refresh();
       },
     });
+    refreshRef.current = refresh;
     load();
     return () => {
       active = false;
+      refreshRef.current = null;
       clearTimeout(timer);
       unsubscribe();
     };
@@ -138,6 +148,7 @@ const processorPlural = new Intl.PluralRules("ru");
 
 export function hostDetails(
   available: number | null,
+  memoryBytes: number | null,
   offline: boolean,
   ru: boolean,
 ): string {
@@ -160,7 +171,11 @@ export function hostDetails(
     : suffix === "one"
       ? "processor"
       : "processors";
-  return `${available} ${unit}${offline ? ` · ${disconnected}` : ""}`;
+  const memory =
+    memoryBytes === null
+      ? ""
+      : ` · ${Math.round(memoryBytes / 1024 ** 3)} ${ru ? "ГБ" : "GB"}`;
+  return `${available} ${unit}${memory}${offline ? ` · ${disconnected}` : ""}`;
 }
 
 function duration(elapsedMs: number, ru: boolean) {
@@ -177,7 +192,12 @@ export function WaitingThreads({
   ru,
 }: {
   title: string;
-  threads: Usage["waiting"];
+  threads: readonly {
+    key?: string;
+    id: string;
+    title: string;
+    queuedAt: number;
+  }[];
   ru: boolean;
 }) {
   const navigate = usePultNavigate();
@@ -194,7 +214,7 @@ export function WaitingThreads({
       </h4>
       <ul>
         {threads.map((thread) => (
-          <li key={thread.id}>
+          <li key={thread.key ?? thread.id}>
             <Button
               type="button"
               variant="ghost"
