@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import {
+  appendFile,
   cp,
   mkdir,
   mkdtemp,
@@ -425,6 +426,44 @@ test("ошибка проверки тредов останавливает ус
   assert.deepEqual(actions, ["stage"]);
 });
 
+test("в режиме ожидания переживает временные сбои проверки и не выходит из Pult без успешного ответа", async () => {
+  const { actions, args } = await fixture();
+  const answers = ["fail", "busy", "fail", "fail", "idle"];
+  const failures = [];
+  args.system.busyThreads = async () => {
+    const answer = answers.shift();
+    if (answer === "fail") throw new Error("Could not check Pult");
+    if (answer === "busy") return [busyThread];
+    actions.push("threads idle");
+    return [];
+  };
+  const result = await reinstallPult({
+    ...args,
+    activeThreads: "wait",
+    onThreadCheckFailed: (error) => failures.push(error.message),
+  });
+  assert.equal(result.status, "installed");
+  assert.equal(failures.length, 3);
+  assert.deepEqual(actions, ["stage", "threads idle", "quit 1", "open next"]);
+});
+
+test("в режиме ожидания отменяет установку, если проверка тредов не проходит много раз подряд", async () => {
+  const { actions, args, readBundle } = await fixture();
+  let checks = 0;
+  args.system.busyThreads = async () => {
+    checks += 1;
+    throw new Error("Could not check Pult for active threads");
+  };
+  await assert.rejects(
+    reinstallPult({ ...args, activeThreads: "wait" }),
+    /Could not check/,
+  );
+  assert.equal(checks, 30);
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.equal(await args.system.pid(), 1);
+  assert.deepEqual(actions, ["stage"]);
+});
+
 test("считает занятыми работающие треды и треды с фоновыми агентами, но не ждёт фоновые команды", () => {
   const idleActivity = {
     activeWorkflowCount: 0,
@@ -538,19 +577,22 @@ test("из треда разрешает только фоновый запус�
   );
 });
 
-test("передаёт путь отдельным аргументом и убирает файлы при запуске и при отказе", async () => {
+test("передаёт путь отдельным аргументом и дописывает журнал, не принимая старые записи за ответ", async () => {
   const { args } = await fixture();
   const source = join(dirname(args.source), "Build '$(never)'", "Pult.app");
+  const logDir = join(dirname(args.source), "Logs");
+  const log = join(logDir, "pult-reinstall.log");
+  const errorLog = join(logDir, "pult-reinstall-errors.log");
+  await mkdir(logDir, { recursive: true });
+  await writeFile(log, "Старая запись\n");
+  await writeFile(errorLog, "Старая ошибка\n");
   for (const failed of [false, true]) {
-    let dir;
     const runJob = async (command, argv) => {
       assert.equal(command, "/bin/launchctl");
       assert.equal(argv[0], "submit");
       const label = argv[argv.indexOf("-l") + 1];
-      const out = argv[argv.indexOf("-o") + 1];
-      const err = argv[argv.indexOf("-e") + 1];
-      dir = dirname(out);
-      assert.equal(dirname(err), dir);
+      assert.equal(argv[argv.indexOf("-o") + 1], log);
+      assert.equal(argv[argv.indexOf("-e") + 1], errorLog);
       assert.match(label, /^dev\.pult\.install\./);
       assert.deepEqual(argv.slice(-6), [
         label,
@@ -562,23 +604,25 @@ test("передаёт путь отдельным аргументом и уб�
         "--discard-backup",
         source,
       ]);
-      await writeFile(
-        failed ? err : out,
-        failed
-          ? "Storage check failed\n"
-          : "Waiting for active Pult threads to finish:\n",
-      );
+      if (failed) {
+        await appendFile(errorLog, "Storage check failed\n");
+        await appendFile(log, "2026-01-01 10:00:00 exit 1\n");
+      } else
+        await appendFile(log, "Waiting for active Pult threads to finish:\n");
     };
     if (failed)
       await assert.rejects(
-        startBackgroundInstall(source, runJob),
-        /Storage check failed/,
+        startBackgroundInstall(source, runJob, logDir),
+        /^Error: Storage check failed$/,
       );
     else
-      assert.match(
-        await startBackgroundInstall(source, runJob),
-        /Waiting for active Pult threads/,
+      assert.equal(
+        await startBackgroundInstall(source, runJob, logDir),
+        "Waiting for active Pult threads to finish:",
       );
-    await assert.rejects(readdir(dir), { code: "ENOENT" });
   }
+  assert.match(
+    await readFile(log, "utf8"),
+    /^Старая запись\n[\s\S]*Waiting for active[\s\S]*exit 1\n$/,
+  );
 });

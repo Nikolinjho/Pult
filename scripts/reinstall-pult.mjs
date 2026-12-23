@@ -1,5 +1,6 @@
 import { execFile, spawnSync } from "node:child_process";
 import {
+  appendFile,
   lstat,
   mkdir,
   mkdtemp,
@@ -8,8 +9,8 @@ import {
   readFile,
   rename,
   rm,
-  writeFile,
 } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -24,6 +25,7 @@ const VERIFY_MS = 30_000;
 const POLL_MS = 1_000;
 const QUERY_TIMEOUT_MS = 10_000;
 const THREAD_WAIT_POLL_MS = 10_000;
+const MAX_FAILED_THREAD_CHECKS = 30;
 const BUSY_THREAD_STATUSES = new Set(["starting", "active", "stopping"]);
 const BUNDLED_CLI = [
   "Contents",
@@ -35,6 +37,9 @@ const BUNDLED_CLI = [
   "dist",
   "pult",
 ];
+const LOG_DIR = join(homedir(), "Library", "Logs");
+const LOG_NAME = "pult-reinstall.log";
+const ERROR_LOG_NAME = "pult-reinstall-errors.log";
 const HEALTH_URL = "http://127.0.0.1:38986/health";
 const DEFAULT_BUILD = fileURLToPath(
   new URL("../apps/desktop/release/mac-arm64/Pult.app", import.meta.url),
@@ -343,11 +348,27 @@ async function verifyPult(system, destination, previousLaunch, signal) {
   return started.pid;
 }
 
-async function waitForIdleThreads(system, destination, mode, onWait, signal) {
+async function waitForIdleThreads(
+  system,
+  destination,
+  { mode, onWait, onCheckFailed, signal },
+) {
   let reported = null;
+  let failedChecks = 0;
   for (;;) {
     signal?.throwIfAborted();
-    const busy = await system.busyThreads(destination);
+    let busy;
+    try {
+      busy = await system.busyThreads(destination);
+      failedChecks = 0;
+    } catch (error) {
+      failedChecks += 1;
+      if (mode === "refuse" || failedChecks >= MAX_FAILED_THREAD_CHECKS)
+        throw error;
+      onCheckFailed?.(error);
+      await system.sleep(THREAD_WAIT_POLL_MS, undefined, { signal });
+      continue;
+    }
     if (busy.length === 0) return;
     if (mode === "refuse") {
       throw new Error(
@@ -371,6 +392,7 @@ export async function reinstallPult({
   activeThreads = "refuse",
   keepBackup = true,
   onWaitForThreads,
+  onThreadCheckFailed,
 }) {
   signal?.throwIfAborted();
   const candidate = await system.inspect(source);
@@ -408,13 +430,12 @@ export async function reinstallPult({
     }
     signal?.throwIfAborted();
     if (originalPid !== null && activeThreads !== "ignore") {
-      await waitForIdleThreads(
-        system,
-        destination,
-        activeThreads,
-        onWaitForThreads,
+      await waitForIdleThreads(system, destination, {
+        mode: activeThreads,
+        onWait: onWaitForThreads,
+        onCheckFailed: onThreadCheckFailed,
         signal,
-      );
+      });
     }
     signal?.throwIfAborted();
     if (originalPid !== null) {
@@ -468,7 +489,7 @@ export function assertOutsidePultThread(env) {
 
 const USAGE = `Usage: node scripts/reinstall-pult.mjs [--background | --wait-for-threads | --ignore-active-threads] [--discard-backup] [/path/to/Pult.app]
 Install Pult in ~/Applications/Pult.app. The default mode stops if a thread is active.
-  --background             Start a macOS job without Terminal. Wait for idle threads. Discard the backup after verification.
+  --background             Start a macOS job without Terminal. Wait for idle threads. Discard the backup after verification. Append the output to ~/Library/Logs/${LOG_NAME} and errors to ~/Library/Logs/${ERROR_LOG_NAME}.
   --wait-for-threads       Wait until all threads are idle.
   --ignore-active-threads  Interrupt active threads. Use this option only at the owner's request.
   --discard-backup         Delete the backup after 30 seconds of successful health checks.
@@ -494,45 +515,52 @@ export function parseInstallArgs(args) {
   return { activeThreads, source: paths[0] ?? null, background, discardBackup };
 }
 
-export async function startBackgroundInstall(source, execute = run) {
-  const dir = await mkdtemp(join(tmpdir(), "pult-install-"));
-  const label = `dev.pult.install.${basename(dir)}`;
-  const output = join(dir, "output");
-  const errors = join(dir, "errors");
-  try {
-    await writeFile(output, "");
-    await writeFile(errors, "");
-    await execute("/bin/launchctl", [
-      "submit",
-      "-l",
-      label,
-      "-o",
-      output,
-      "-e",
-      errors,
-      "--",
-      "/bin/sh",
-      "-c",
-      '"$@"; exec /bin/launchctl remove "$0"',
-      label,
-      process.execPath,
-      fileURLToPath(import.meta.url),
-      "--wait-for-threads",
-      "--discard-backup",
-      source,
-    ]);
-    const deadline = performance.now() + 120_000;
-    do {
-      const status = await readFile(output, "utf8");
-      if (status.includes("\n")) return status.split("\n")[0];
-      const error = await readFile(errors, "utf8");
-      if (error.trim()) throw new Error(error.trim());
-      await sleep(200);
-    } while (performance.now() < deadline);
-    throw new Error(`No response from the installer. Check job ${label}.`);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+export async function startBackgroundInstall(
+  source,
+  execute = run,
+  logDir = LOG_DIR,
+) {
+  const label = `dev.pult.install.${randomUUID()}`;
+  const output = join(logDir, LOG_NAME);
+  const errors = join(logDir, ERROR_LOG_NAME);
+  const heading = `\n${new Date().toLocaleString("sv-SE")} ${label}\n${source}\n`;
+  await mkdir(logDir, { recursive: true });
+  await appendFile(output, heading);
+  await appendFile(errors, heading);
+  const outputStart = (await readFile(output)).length;
+  const errorsStart = (await readFile(errors)).length;
+  const readFrom = async (path, start) =>
+    (await readFile(path)).subarray(start).toString("utf8");
+  await execute("/bin/launchctl", [
+    "submit",
+    "-l",
+    label,
+    "-o",
+    output,
+    "-e",
+    errors,
+    "--",
+    "/bin/sh",
+    "-c",
+    '"$@"; code=$?; echo "$(/bin/date "+%Y-%m-%d %H:%M:%S") exit $code"; exec /bin/launchctl remove "$0"',
+    label,
+    process.execPath,
+    fileURLToPath(import.meta.url),
+    "--wait-for-threads",
+    "--discard-backup",
+    source,
+  ]);
+  const deadline = performance.now() + 120_000;
+  do {
+    const status = await readFrom(output, outputStart);
+    const error = (await readFrom(errors, errorsStart)).trim();
+    if (error) throw new Error(error);
+    if (status.includes("\n")) return status.split("\n")[0];
+    await sleep(200);
+  } while (performance.now() < deadline);
+  throw new Error(
+    `No response from the installer. Check job ${label} and ${output}.`,
+  );
 }
 
 async function main(args) {
@@ -546,7 +574,9 @@ async function main(args) {
   const source =
     options.source === null ? DEFAULT_BUILD : resolve(options.source);
   if (options.background) {
-    process.stdout.write((await startBackgroundInstall(source)) + "\n");
+    process.stdout.write(
+      `${await startBackgroundInstall(source)}\nLog: ${join(LOG_DIR, LOG_NAME)}\n`,
+    );
     return;
   }
   assertOutsidePultThread(process.env);
@@ -572,6 +602,8 @@ async function main(args) {
           process.stdout.write(
             `Waiting for active Pult threads to finish:\n${describeBusyThreads(busy)}\n`,
           ),
+        onThreadCheckFailed: (error) =>
+          process.stdout.write(`${error.message} Retrying.\n`),
       }),
     );
     if (result.status === "already-installed") {
