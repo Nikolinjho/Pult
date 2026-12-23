@@ -176,7 +176,7 @@ function resizeHandle(): HTMLElement {
 }
 
 async function expectNavigatorSize(
-  dimension: "height" | "width",
+  dimension: "height" | "maxHeight" | "width",
   pixels: number,
 ) {
   await waitFor(() => {
@@ -310,7 +310,11 @@ export const diffFilesContractCases: readonly DiffFilesContractCase[] = [
         surface.render(FILES);
         await waitFor(() => navigatorToggle());
         fireEvent.click(navigatorToggle());
-        await expectNavigatorSize("height", 288);
+        await expectNavigatorSize("maxHeight", 560);
+        assert(
+          navigator().style.height === "",
+          "высота списка на телефоне должна следовать за файлами",
+        );
         const file = navigatorFile("src/alpha/first.ts");
         if (file === null) throw new Error("файл не появился в списке");
         fireEvent.click(file);

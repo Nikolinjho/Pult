@@ -132,9 +132,15 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
   const [draggedNavigatorSize, setDraggedNavigatorSize] = useState<
     number | null
   >(null);
+  const navigatorFitsContent =
+    isNavigatorCollapsible &&
+    draggedNavigatorSize === null &&
+    storedNavigatorSize.stackedHeight === null;
   const navigatorSize =
     draggedNavigatorSize ??
-    resolveDiffNavigatorSize(layout, storedNavigatorSize, view);
+    (navigatorFitsContent
+      ? navigatorLimits.max
+      : resolveDiffNavigatorSize(layout, storedNavigatorSize, view));
   const [selectedPath, setSelectedPath] = useDiffState(
     selectedPaths,
     diffIdentity,
@@ -328,6 +334,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
           diffIdentity={diffIdentity}
           layout={layout}
           size={navigatorSize}
+          fitContent={navigatorFitsContent}
           files={visibleFiles}
           fileFilter={fileFilter}
           onFileFilterChange={onFileFilterChange}

@@ -37,6 +37,11 @@ function groupFiles<T extends DiffFilesViewEntry>(files: readonly T[]) {
   return root;
 }
 
+const NAVIGATOR_ROW_CLASS =
+  "flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent max-md:pointer-coarse:min-h-9";
+const NAVIGATOR_NAME_CLASS =
+  "min-w-0 truncate max-md:pointer-coarse:break-words max-md:pointer-coarse:whitespace-normal";
+
 const scrollOffsets = createDiffStateStore(0);
 const flatByDiff = createDiffStateStore(false);
 const closedByDiff = createDiffStateStore<ReadonlySet<string>>(new Set());
@@ -45,6 +50,7 @@ interface NavigatorProps<T extends DiffFilesViewEntry> {
   diffIdentity: string;
   layout: DiffNavigatorLayout;
   size: number;
+  fitContent: boolean;
   files: readonly T[];
   activePath: string | null;
   viewedRevisionByPath: ReadonlyMap<string, string>;
@@ -59,6 +65,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   diffIdentity,
   layout,
   size,
+  fitContent,
   files,
   activePath,
   viewedRevisionByPath,
@@ -94,7 +101,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
         <button
           type="button"
           className={cn(
-            "flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent",
+            NAVIGATOR_ROW_CLASS,
             activePath === file.path && "bg-accent font-medium",
           )}
           aria-current={activePath === file.path ? "location" : undefined}
@@ -124,7 +131,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
               className="mx-0.5 size-4 shrink-0 text-muted-foreground"
             />
           )}
-          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span className={cn("flex-1", NAVIGATOR_NAME_CLASS)}>{name}</span>
           <DiffStatsTally
             insertions={file.additions}
             deletions={file.deletions}
@@ -158,7 +165,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
             <li key={folder.path}>
               <button
                 type="button"
-                className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent"
+                className={NAVIGATOR_ROW_CLASS}
                 aria-expanded={expanded}
                 title={folder.path}
                 onClick={() => {
@@ -172,7 +179,7 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
                   name={expanded ? "FolderOpen" : "Folder"}
                   className="size-4 shrink-0 text-muted-foreground"
                 />
-                <span className="truncate">{label}</span>
+                <span className={NAVIGATOR_NAME_CLASS}>{label}</span>
               </button>
               {expanded ? (
                 <ul className="ml-3 border-l border-border pl-1">
@@ -208,7 +215,9 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
         layout === "side"
           ? { width: size }
           : isOpen
-            ? { height: size }
+            ? fitContent
+              ? { maxHeight: size }
+              : { height: size }
             : undefined
       }
       className={cn(
