@@ -131,6 +131,7 @@ const NO_HOST_DRAFT: ComposerDraftSource = {
 };
 
 const FOLLOW_UP_PROMPT_BOX_DEFAULT_MIN_HEIGHT = 68;
+const FOLLOW_UP_PROMPT_BOX_COMPACT_VIEWPORT_MIN_HEIGHT = 44;
 const FOLLOW_UP_PROMPT_BOX_ELASTIC_TARGET_HEIGHT =
   FOLLOW_UP_PROMPT_BOX_DEFAULT_MIN_HEIGHT +
   PROMPT_CONTEXT_BANNER_COLLAPSED_HEIGHT;
@@ -780,8 +781,9 @@ function FollowUpPromptBoxWithComposer({
       },
     });
   }, [applyStackHeight, positionKeeper]);
-  const elasticTextareaMinHeight =
-    stack === null
+  const elasticTextareaMinHeight = isCompactViewport
+    ? FOLLOW_UP_PROMPT_BOX_COMPACT_VIEWPORT_MIN_HEIGHT
+    : stack === null
       ? FOLLOW_UP_PROMPT_BOX_DEFAULT_MIN_HEIGHT
       : Math.max(
           FOLLOW_UP_PROMPT_BOX_DEFAULT_MIN_HEIGHT,
@@ -816,7 +818,11 @@ function FollowUpPromptBoxWithComposer({
         scrollToBottomOnSubmit={submitMode.kind !== "queue"}
         history={composer.history}
         focusEndKey={focusEndKey}
-        placeholder={t(composer.promptPlaceholder)}
+        placeholder={t(
+          isCompactViewport
+            ? composer.compactPromptPlaceholder
+            : composer.promptPlaceholder,
+        )}
         mentionMenuPlacement="top"
         submission={{
           label: composer.submitLabel && t(composer.submitLabel),

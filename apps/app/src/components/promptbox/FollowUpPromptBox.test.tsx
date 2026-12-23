@@ -106,6 +106,7 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
       suppressPluginComposerCustomizations,
       onCollapse,
       minHeight,
+      placeholder,
       voice,
       onFocusCommand,
     }: {
@@ -140,6 +141,7 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
       suppressPluginComposerCustomizations?: boolean;
       onCollapse?: () => void;
       minHeight?: number;
+      placeholder?: string;
       voice?: { state: "idle" | "recording" | "transcribing" | "error" };
       onFocusCommand?: () => void;
     }) {
@@ -156,6 +158,7 @@ vi.mock("@/components/promptbox/ComposerBox", async () => {
             data-compact={String(compact?.when === "always")}
             data-compact-when={compact?.when}
             data-min-height={minHeight}
+            data-placeholder={placeholder}
             data-voice-state={voice?.state}
             data-plugin-customizations-suppressed={
               suppressPluginComposerCustomizations ? "true" : "false"
@@ -428,6 +431,36 @@ describe("FollowUpPromptBox", () => {
       );
     },
   );
+
+  it.each([
+    { name: "without a stack", stack: null },
+    { name: "with a stack", stack: <div>Stack</div> },
+  ])("keeps a one-line editor on a compact viewport $name", ({ stack }) => {
+    mocks.isCompactViewport = true;
+    render(
+      <FollowUpPromptBox
+        {...createFollowUpPromptBoxProps({ kind: "ready" })}
+        stack={stack}
+      />,
+    );
+    expect(screen.getByTestId("prompt-box").dataset.minHeight).toBe("44");
+    expect(screen.getByTestId("prompt-box").dataset.placeholder).toBe(
+      "Ask a follow-up",
+    );
+  });
+
+  it("keeps the two-line editor and full hint on a wide viewport", () => {
+    render(
+      <FollowUpPromptBox
+        {...createFollowUpPromptBoxProps({ kind: "ready" })}
+        stack={null}
+      />,
+    );
+    expect(screen.getByTestId("prompt-box").dataset.minHeight).toBe("68");
+    expect(screen.getByTestId("prompt-box").dataset.placeholder).toBe(
+      "Ask for a follow-up",
+    );
+  });
 
   it("includes expanding plugin banners in measured stack compensation", () => {
     setPluginSlotRegistrations(
