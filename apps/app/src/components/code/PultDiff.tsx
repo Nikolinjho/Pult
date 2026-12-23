@@ -28,6 +28,12 @@ import {
   useCodeFontMetrics,
   type CodeFontMetrics,
 } from "@/lib/appearance/appearance-preferences";
+import {
+  pluralLabel,
+  useLanguage,
+  useTranslate,
+  type Translate,
+} from "@/lib/i18n";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import { cn } from "@pult/shared-ui/lib/utils";
 import type { PultDiffProps } from "./code-rendering";
@@ -59,7 +65,26 @@ const DIFF_LAYOUT_CSS = `
 
 const DEFAULT_DIFF_EXPANSION_LINE_COUNT = 30;
 
-function labelContextButtons(node: HTMLElement) {
+const UNMODIFIED_LINES_TEXT = /^(\d+) unmodified lines?$/u;
+
+function translateHunkSeparators(node: HTMLElement) {
+  for (const label of node.shadowRoot?.querySelectorAll(
+    "[data-unmodified-lines]",
+  ) ?? []) {
+    const count = UNMODIFIED_LINES_TEXT.exec(label.textContent ?? "")?.[1];
+    if (count === undefined) continue;
+    label.textContent = pluralLabel("ru", Number(count), {
+      en: ["{count} unmodified line", "{count} unmodified lines"],
+      ru: [
+        "{count} строка без изменений",
+        "{count} строки без изменений",
+        "{count} строк без изменений",
+      ],
+    });
+  }
+}
+
+function labelContextButtons(node: HTMLElement, t: Translate) {
   const buttons = node.shadowRoot?.querySelectorAll<HTMLElement>(
     "[data-expand-index] [data-expand-button]:not([data-expand-all-button]):not([data-context-label])",
   );
@@ -67,17 +92,17 @@ function labelContextButtons(node: HTMLElement) {
     const above = button.hasAttribute("data-expand-down");
     const below = button.hasAttribute("data-expand-up");
     button.dataset.contextLabel = above
-      ? "↑ Above"
+      ? t("↑ Above")
       : below
-        ? "↓ Below"
-        : "↕ Show";
+        ? t("↓ Below")
+        : t("↕ Show");
     button.setAttribute(
       "aria-label",
       above
-        ? "Show lines above"
+        ? t("Show lines above")
         : below
-          ? "Show lines below"
-          : "Show hidden lines",
+          ? t("Show lines below")
+          : t("Show hidden lines"),
     );
     button.tabIndex = 0;
     button.onkeydown = (event) => {
@@ -163,6 +188,8 @@ function PultDiff({
       buildDiffDomSelectionText({ containerElement, fileDiff: resolvedFile }),
     [resolvedFile],
   );
+  const language = useLanguage();
+  const t = useTranslate();
   const requestLineComment = lineComments?.onRequest;
   const handleCommentRequest = useMemo(
     () =>
@@ -211,9 +238,11 @@ function PultDiff({
       overflow,
       disableLineNumbers: !showLineNumbers,
       disableFileHeader: true,
-      ...(expansionLineCount === undefined
-        ? {}
-        : { expansionLineCount, onPostRender: labelContextButtons }),
+      ...(expansionLineCount === undefined ? {} : { expansionLineCount }),
+      onPostRender: (node: HTMLElement) => {
+        if (language === "ru") translateHunkSeparators(node);
+        if (expansionLineCount !== undefined) labelContextButtons(node, t);
+      },
       themeType,
       theme: codeTheme,
       enableGutterUtility: hasLineActions,
@@ -231,12 +260,14 @@ function PultDiff({
       codeTheme,
       expansionLineCount,
       hasLineActions,
+      language,
       lineSelectionActions.onGutterUtilityClick,
       lineSelectionActions.onLineSelectionChange,
       lineSelectionActions.onLineSelectionEnd,
       lineSelectionActions.onLineSelectionStart,
       overflow,
       showLineNumbers,
+      t,
       themeType,
       view,
     ],

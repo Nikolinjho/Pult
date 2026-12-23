@@ -57,6 +57,7 @@ import {
   DETAIL_ROW_ICON_CLASS,
 } from "@/components/ui/detail-card.js";
 import { useCreateThreadInEnvironment } from "@/hooks/useCreateThreadInEnvironment";
+import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@pult/shared-ui/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@pult/shared-ui/tooltip";
 import { ThreadUnarchiveButton } from "@/components/thread/ThreadUnarchiveButton";
@@ -67,6 +68,7 @@ import {
 import { OptionPicker } from "@/components/pickers/OptionPicker";
 import { PARENT_NOTIFICATIONS_OPTIONS } from "@/lib/parent-notifications";
 import { buildParentSelectorOptions } from "@/views/thread-detail/threadParentSelectorOptions";
+import { useTranslate } from "@/lib/i18n";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { ThreadTitle } from "@/components/thread/ThreadTitleMentions";
 import { ParentThreadPicker } from "@/components/pickers/ParentThreadPicker";
@@ -104,6 +106,7 @@ export function ParentSelectorRow({
   onRetryParentThreads,
   defaultOpen,
 }: ParentSelectorRowProps) {
+  const t = useTranslate();
   const parentThreadId = thread.parentThreadId ?? undefined;
   const parentSelectorOptions = useMemo(
     () =>
@@ -125,7 +128,7 @@ export function ParentSelectorRow({
   }
 
   return (
-    <DetailRow icon="UserRound" label="Parent">
+    <DetailRow icon="UserRound" label={t("Parent")}>
       {parentThreadId ? (
         <div
           className={cn(
@@ -144,7 +147,7 @@ export function ParentSelectorRow({
             )}
           >
             <ThreadTitle
-              title={selectedParentOptionLabel ?? "Parent thread"}
+              title={selectedParentOptionLabel ?? t("Parent thread")}
               tooltip
             />
           </Link>
@@ -157,7 +160,7 @@ export function ParentSelectorRow({
             onClick={() => {
               onAssignParent(null);
             }}
-            aria-label="Clear parent thread"
+            aria-label={t("Clear parent thread")}
           >
             <Icon name="X" />
           </Button>
@@ -188,16 +191,21 @@ interface ParentNotificationsRowProps {
 export function ParentNotificationsRow({
   thread,
 }: ParentNotificationsRowProps) {
+  const t = useTranslate();
   const updateThread = useUpdateThread({
-    errorMessage: "Failed to change parent notifications.",
+    errorMessage: t("Failed to change parent notifications."),
   });
   if (thread.parentThreadId === null) return null;
   return (
-    <DetailRow icon="Megaphone02" label="Notify parent">
+    <DetailRow icon="Megaphone02" label={t("Notify parent")}>
       <OptionPicker
-        label="Notify parent"
+        label={t("Notify parent")}
         value={thread.parentNotifications}
-        options={PARENT_NOTIFICATIONS_OPTIONS}
+        options={PARENT_NOTIFICATIONS_OPTIONS.map((option) => ({
+          ...option,
+          label: t(option.label),
+          description: t(option.description),
+        }))}
         className="-mx-1 h-5 rounded-sm font-normal text-foreground hover:bg-state-hover data-[state=open]:bg-state-hover"
         caretClassName="size-3"
         disabled={updateThread.isPending}
@@ -221,6 +229,7 @@ export function EnvironmentRow({
   environment,
   environmentDisplayHost,
 }: EnvironmentRowProps) {
+  const t = useTranslate();
   const createThreadInEnvironment = useCreateThreadInEnvironment({
     projectId: thread.projectId,
     environmentId: environment?.id ?? "",
@@ -295,9 +304,9 @@ export function EnvironmentRow({
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  aria-label="New thread in environment"
+                  aria-label={t("New thread in environment")}
                   onClick={createThreadInEnvironment}
-                  className="inline-flex shrink-0 items-center justify-center rounded-md p-0.5 text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground"
+                  className="inline-flex shrink-0 items-center justify-center rounded-md p-0.5 text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground max-md:pointer-coarse:size-9"
                 >
                   <Icon
                     name="MessageSquarePlus"
@@ -305,7 +314,7 @@ export function EnvironmentRow({
                   />
                 </button>
               </TooltipTrigger>
-              <TooltipContent>New thread in environment</TooltipContent>
+              <TooltipContent>{t("New thread in environment")}</TooltipContent>
             </Tooltip>
           ) : null}
         </span>
@@ -319,7 +328,7 @@ export function EnvironmentRow({
                 machineProvider={machineProvider}
                 className={DETAIL_ROW_ICON_CLASS}
               />
-              <span className="min-w-0 truncate">Machine</span>
+              <span className="min-w-0 truncate">{t("Machine")}</span>
             </span>
           }
         >
@@ -327,16 +336,18 @@ export function EnvironmentRow({
             className="flex min-w-0 items-center gap-1"
             title={`${machineIdentity.name} (${
               environment.hostLifecycle !== "active"
-                ? "unavailable"
+                ? t("unavailable")
                 : machineIdentity.connected
-                  ? "connected"
-                  : "offline"
+                  ? t("connected")
+                  : t("offline")
             })`}
           >
             <span className="min-w-0 truncate">{displayHost.name}</span>
             {machineIdentity.connected ||
             environment.hostLifecycle !== "active" ? null : (
-              <span className="shrink-0 text-muted-foreground">(offline)</span>
+              <span className="shrink-0 text-muted-foreground">
+                ({t("offline")})
+              </span>
             )}
           </span>
         </DetailRow>
@@ -346,11 +357,12 @@ export function EnvironmentRow({
 }
 
 export function ProjectRow({ projectId }: { projectId: string }) {
+  const t = useTranslate();
   const projectName = useProjectDisplayName(projectId);
   if (!projectName) return null;
 
   return (
-    <DetailRow icon="Folder" label="Project">
+    <DetailRow icon="Folder" label={t("Project")}>
       <span className="block min-w-0 truncate" title={projectName}>
         {projectName}
       </span>
@@ -363,13 +375,14 @@ export function EnvironmentProvisioningFailureRow({
 }: {
   failed: boolean;
 }) {
+  const t = useTranslate();
   if (!failed) return null;
   return (
     <DetailRow icon="AlertTriangle" label="Environment">
       <span className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 truncate">Not created</span>
+        <span className="min-w-0 truncate">{t("Not created")}</span>
         <span className="shrink-0 text-muted-foreground">
-          · provisioning failed
+          · {t("provisioning failed")}
         </span>
       </span>
     </DetailRow>
@@ -398,22 +411,27 @@ export function WorkspacePathRow({ environment }: WorkspacePathRowProps) {
 }
 
 function WorkspacePathValue({ path }: { path: string }) {
+  const t = useTranslate();
+  const isCompactViewport = useIsCompactViewport();
+  const displayPath = formatHomePathForDisplay(path);
   const { containerRef, fitted } = useFittedPathMiddle<HTMLDivElement>(
-    formatHomePathForDisplay(path),
+    displayPath,
     measureCopyIconWidth,
   );
 
   return (
-    <DetailRow icon="FolderOpen" label="Directory">
+    <DetailRow icon="FolderOpen" label={t("Directory")}>
       <div ref={containerRef} className="min-w-0">
         <CopyableInlineLabel
           text={path}
-          label="Copy directory"
+          label={t("Copy directory")}
           title={path}
-          successMessage="Directory copied"
-          errorMessage="Failed to copy directory"
+          successMessage={t("Directory copied")}
+          errorMessage={t("Failed to copy directory")}
         >
-          <span className="text-muted-foreground">{fitted}</span>
+          <span className="text-muted-foreground">
+            {isCompactViewport ? displayPath : fitted}
+          </span>
         </CopyableInlineLabel>
       </div>
     </DetailRow>
@@ -425,6 +443,7 @@ interface ArchivedRowProps {
 }
 
 export function ArchivedRow({ thread }: ArchivedRowProps) {
+  const t = useTranslate();
   const unarchiveThread = useUnarchiveThread();
   const isPending =
     unarchiveThread.isPending && unarchiveThread.variables?.id === thread.id;
@@ -433,7 +452,7 @@ export function ArchivedRow({ thread }: ArchivedRowProps) {
   }, [thread.id, unarchiveThread]);
   if (thread.archivedAt == null) return null;
   return (
-    <DetailRow icon="Archive" label="Archived">
+    <DetailRow icon="Archive" label={t("Archived")}>
       <span className="block truncate">
         <ThreadUnarchiveButton
           isPending={isPending}
@@ -521,7 +540,7 @@ export function ThreadMetadataCard({ children }: DetailCardWrapperProps) {
   return (
     <DetailCard
       appearance="flat"
-      className="transient-scrollbar min-h-0 flex-1 gap-1.5 overflow-x-hidden overflow-y-auto px-4 py-3 max-md:py-1 max-md:[--detail-label-width:7.5rem]"
+      className="transient-scrollbar min-h-0 flex-1 gap-1.5 overflow-x-hidden overflow-y-auto px-4 py-3 max-md:py-1 max-md:[--detail-label-width:7.5rem] max-md:pointer-coarse:[&_dd_.truncate]:break-words max-md:pointer-coarse:[&_dd_.truncate]:whitespace-normal"
       onScroll={handleScroll}
     >
       {children}

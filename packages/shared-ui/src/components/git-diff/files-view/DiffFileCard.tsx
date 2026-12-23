@@ -397,10 +397,10 @@ export const DiffFileCard = memo(function DiffFileCard({
                 ) : null}
                 {headerExtras}
                 {onViewedChange === undefined ? null : (
-                <label className="ml-1 flex shrink-0 cursor-pointer items-center gap-1.5 border-l border-border pl-3 whitespace-nowrap text-xs leading-none text-muted-foreground has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
+                <label className="ml-1 flex shrink-0 cursor-pointer items-center gap-1.5 border-l border-border pl-3 max-md:pointer-coarse:ml-auto max-md:pointer-coarse:min-h-9 max-md:pointer-coarse:border-l-0 max-md:pointer-coarse:pr-1 whitespace-nowrap text-xs leading-none text-muted-foreground has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
                   <Checkbox
                     checked={isViewed}
-                    className="data-[state=checked]:border-muted-foreground data-[state=checked]:bg-muted data-[state=checked]:text-foreground"
+                    className="max-md:pointer-coarse:size-5 data-[state=checked]:border-muted-foreground data-[state=checked]:bg-muted data-[state=checked]:text-foreground"
                     disabled={isViewedDisabled}
                     onCheckedChange={(checked) =>
                       onViewedChange(checked === true)
@@ -479,7 +479,7 @@ function DiffFileCardLoadDiffNotice({
         type="button"
         variant="link"
         size="sm"
-        className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
+        className="h-auto p-0 text-xs underline underline-offset-4 hover:underline max-md:pointer-coarse:min-h-9"
         onClick={onLoadPatch}
       >
         {ru ? "Загрузить изменения" : "Load diff"}
@@ -540,7 +540,7 @@ function DiffFileCardBody({
           type="button"
           variant="link"
           size="sm"
-          className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
+          className="h-auto p-0 text-xs underline underline-offset-4 hover:underline max-md:pointer-coarse:min-h-9"
           onClick={onRetry}
         >
           {ru ? "Повторить" : "Retry"}

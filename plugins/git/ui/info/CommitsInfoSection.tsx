@@ -20,9 +20,14 @@ import { useGitStatus } from "../queries.js";
 import type { WorkspaceStatus } from "../../contract.js";
 
 function copyCommitSha(sha: string): void {
+  const ru = document.documentElement.lang === "ru";
   void experimental_copyToClipboard({ text: sha }).then((written) => {
-    if (written) toast.success("Commit SHA copied");
-    else toast.error("Failed to copy commit SHA");
+    if (written)
+      toast.success(ru ? "SHA коммита скопирован" : "Commit SHA copied");
+    else
+      toast.error(
+        ru ? "Не удалось скопировать SHA коммита" : "Failed to copy commit SHA",
+      );
   });
 }
 
@@ -33,11 +38,12 @@ export function CommitsSectionView({
   workspace: WorkspaceStatus | undefined;
   actions: ChangedFileActions;
 }) {
+  const ru = document.documentElement.lang === "ru";
   const commits = selectWorkspaceAheadCommits(workspace);
   const committedFiles = selectChangedFilesSection(workspace, "committed");
   if (commits.length === 0 && committedFiles === undefined) return null;
   return (
-    <InfoSection label="Commits" count={commits.length}>
+    <InfoSection label={ru ? "Коммиты" : "Commits"} count={commits.length}>
       <InfoListRail count={commits.length}>
         <InfoList
           items={commits}
@@ -56,12 +62,12 @@ export function CommitsSectionView({
               actions={[
                 {
                   icon: "ExternalLink",
-                  label: "Open diff",
+                  label: ru ? "Открыть diff" : "Open diff",
                   onSelect: () => actions.onCommitClick(commit.sha),
                 },
                 {
                   icon: "Copy",
-                  label: "Copy commit SHA",
+                  label: ru ? "Скопировать SHA коммита" : "Copy commit SHA",
                   onSelect: () => copyCommitSha(commit.sha),
                 },
               ]}
@@ -78,7 +84,7 @@ export function CommitsSectionView({
       {committedFiles ? (
         <>
           <InfoSubheading
-            label="Files changed"
+            label={ru ? "Изменённые файлы" : "Files changed"}
             count={committedFiles.stats.fileCount}
             trailing={<ChangedFilesTally section={committedFiles} />}
           />

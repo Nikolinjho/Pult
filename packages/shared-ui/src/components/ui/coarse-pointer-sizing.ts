@@ -35,6 +35,9 @@ export const COARSE_POINTER_HEADER_REDUCED_GLYPH_ICON_BUTTON_CLASS = `${HEADER_I
 export const COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS =
   "h-7 w-7 rounded-md p-0 [&_[data-icon-root]]:size-3.5 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9 max-md:pointer-coarse:[&_[data-icon-root]]:size-5";
 
+export const COARSE_POINTER_INLINE_ICON_BUTTON_CLASS =
+  "max-md:pointer-coarse:size-9 max-md:pointer-coarse:shrink-0 max-md:pointer-coarse:[&_[data-icon-root]]:size-4";
+
 export const COARSE_POINTER_CHILD_ICON_BUTTON_CLASS =
   "h-8 w-8 justify-center p-0 [&>[data-icon-root]]:size-4 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9 max-md:pointer-coarse:[&>[data-icon-root]]:size-5";
 

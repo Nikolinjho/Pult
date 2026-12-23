@@ -73,7 +73,7 @@ function WorkspaceTree({ environmentId }: { environmentId: string }) {
       </div>
       {tree.data?.root && (
         <span
-          className="truncate px-2 text-xs text-muted-foreground"
+          className="truncate px-2 text-xs text-muted-foreground max-md:pointer-coarse:break-words max-md:pointer-coarse:whitespace-normal"
           title={tree.data.root}
         >
           {tree.data.root}

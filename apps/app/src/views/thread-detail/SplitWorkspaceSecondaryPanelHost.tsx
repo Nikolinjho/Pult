@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/i18n";
 import { preloadThreadSecondaryPanel } from "@/components/secondary-panel/lazySecondaryPanelComponents";
 import {
   useCallback,
@@ -208,7 +209,8 @@ export function SplitWorkspaceSecondaryPanelHost({
     setIsPanelVisible(false);
   };
 
-  const toggleLabel = isOpen ? "Hide right panel" : "Show right panel";
+  const t = useTranslate();
+  const toggleLabel = isOpen ? t("Hide right panel") : t("Show right panel");
   const toggleIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
   const showsCornerToggle = !isPaneMaximized && !(isOpen && model !== null);
   const pinsCornerToggle = showsCornerToggle && !isOpen;

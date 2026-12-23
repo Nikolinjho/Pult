@@ -19,6 +19,7 @@ import {
   ThreadTitle,
   useResolveThreadTitle,
 } from "@/components/thread/ThreadTitleMentions";
+import { useTranslate } from "@/lib/i18n";
 import { searchPickerOptions } from "@pult/shared-ui/picker-search";
 import {
   useResetPickerScroll,
@@ -52,6 +53,7 @@ export function ParentThreadPicker({
   onRetry,
   defaultOpen,
 }: ParentThreadPickerProps) {
+  const t = useTranslate();
   const [open, setOpen] = useState(defaultOpen ?? false);
   const [searchQuery, setSearchQuery] = useState("");
   const listRef = useResetPickerScroll<HTMLDivElement>(searchQuery);
@@ -67,7 +69,7 @@ export function ParentThreadPicker({
     [options, resolveTitle, searchQuery],
   );
   const selectedLabel =
-    options.find((option) => option.value === value)?.label ?? "None";
+    options.find((option) => option.value === value)?.label ?? t("None");
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       setOpen(nextOpen);
@@ -91,7 +93,7 @@ export function ParentThreadPicker({
           )}
         >
           <ThreadTitle
-            title={selectedLabel}
+            title={value === "none" ? t(selectedLabel) : selectedLabel}
             className={cn("text-foreground", COARSE_POINTER_TEXT_SM_CLASS)}
           />
           <Icon
@@ -104,16 +106,16 @@ export function ParentThreadPicker({
         mobileClassName={PICKER_MOBILE_CLASS_NAME}
         align="start"
         className="flex min-h-0 w-72 flex-col p-0 max-md:flex-1"
-        mobileTitle="Assign parent thread"
+        mobileTitle={t("Assign parent thread")}
       >
         <Command
-          label="Search parent threads"
+          label={t("Search parent threads")}
           shouldFilter={false}
           className="min-h-0"
         >
           <CommandInput
-            aria-label="Search parent threads"
-            placeholder="Search threads…"
+            aria-label={t("Search parent threads")}
+            placeholder={t("Search threads…")}
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
@@ -122,7 +124,7 @@ export function ParentThreadPicker({
             className="min-h-0 max-h-72 max-md:max-h-none max-md:flex-1"
           >
             {isLoading ? (
-              <ListLoadingPlaceholder label="Loading threads…" />
+              <ListLoadingPlaceholder label={t("Loading threads…")} />
             ) : isError ? (
               <CommandGroup>
                 <CommandItem
@@ -133,7 +135,7 @@ export function ParentThreadPicker({
                     handleOpenChange(false);
                   }}
                 >
-                  Retry loading threads
+                  {t("Retry loading threads")}
                 </CommandItem>
               </CommandGroup>
             ) : (

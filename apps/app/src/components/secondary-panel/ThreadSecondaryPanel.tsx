@@ -373,6 +373,7 @@ function ThreadSecondaryPanelContent({
   renderAsDrawer,
   isAtWindowTop = false,
 }: ThreadSecondaryPanelProps) {
+  const t = useTranslate();
   const newTabShortcut = useAppCommandShortcut("panel.newTab");
   const togglePanelShortcut = useAppCommandShortcut("panel.toggle");
   const boundFullScreenShortcut = useAppCommandShortcut(
@@ -551,8 +552,8 @@ function ThreadSecondaryPanelContent({
       onClick={onClose}
       aria-label={
         togglePanelShortcut
-          ? `${HIDE_PANEL_LABEL} (${togglePanelShortcut.label})`
-          : HIDE_PANEL_LABEL
+          ? `${t(HIDE_PANEL_LABEL)} (${togglePanelShortcut.label})`
+          : t(HIDE_PANEL_LABEL)
       }
       aria-keyshortcuts={togglePanelShortcut?.ariaKeyshortcuts}
     >
@@ -695,6 +696,7 @@ function ThreadSecondaryPanelContent({
           fixedTabs={fixedSurfaceTabs.map((tab) => ({
             id: tab.tab.id,
             label: tab.label,
+            listLabel: tab.title,
             ariaLabel: tab.ariaLabel,
             leadingVisual: tab.leadingVisual,
             onSelect: tab.onSelect,
@@ -865,7 +867,7 @@ function ThreadSecondaryPanelContent({
               )}
               data-sidebar-split-tab-group={paneId ?? undefined}
               role="toolbar"
-              aria-label="Right panel views"
+              aria-label={t("Right panel views")}
             >
               {renderPanelTabGroup({
                 activeSurfaceFixedTab,
@@ -874,8 +876,8 @@ function ThreadSecondaryPanelContent({
                 fixedSurfaceTabs,
                 newTabAriaLabel:
                   onRemoveSplit === undefined
-                    ? "Open new tab"
-                    : "Open new tab in this pane",
+                    ? t("Open new tab")
+                    : t("Open new tab in this pane"),
                 onBeginTabDrag,
                 onSurfaceTabReorder,
                 reserveNewTabButton: reserveNewTabControl,

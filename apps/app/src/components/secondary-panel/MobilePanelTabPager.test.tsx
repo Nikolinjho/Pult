@@ -1,14 +1,24 @@
 // @vitest-environment jsdom
 
 import {
-  act,
   cleanup,
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "@/lib/i18n";
 import { MobilePanelTabPager } from "./MobilePanelTabPager";
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width: 767px") || query.includes("coarse"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
 
 afterEach(() => {
   cleanup();
@@ -28,219 +38,78 @@ function createTabs(labels = ["README.md", "package.json", "AGENTS.md"]) {
 }
 
 function createFixedTabs() {
-  return ["Info", "Diff"].map((label) => ({
-    id: label,
-    label,
-    ariaLabel: label,
+  return [
+    { label: "Info", listLabel: "Thread info" },
+    { label: "Diff", listLabel: "Diff" },
+  ].map((tab) => ({
+    ...tab,
+    id: tab.label,
+    ariaLabel: `Show ${tab.label}`,
     leadingVisual: null,
     onSelect: vi.fn(),
   }));
 }
 
-describe("MobilePanelTabPager", () => {
-  it("shows the fixed buttons and one content tab while navigating a narrow header", () => {
-    const tabs = createTabs();
-    const { rerender } = render(
-      <MobilePanelTabPager
-        activeTabId="package.json"
-        fixedTabs={createFixedTabs()}
-        tabs={tabs}
-        newTabControl={<button>Add tab</button>}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Info" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Diff" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "README.md" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "AGENTS.md" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Next tab" }));
-    expect(tabs[2].onSelect).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Previous tab" }));
-    expect(tabs[0].onSelect).toHaveBeenCalledOnce();
-    rerender(
-      <MobilePanelTabPager
-        activeTabId="README.md"
-        fixedTabs={createFixedTabs()}
-        tabs={tabs}
-        newTabControl={null}
-      />,
-    );
-    expect(
-      screen
-        .getByRole("button", { name: "Previous tab" })
-        .hasAttribute("disabled"),
-    ).toBe(true);
-    rerender(
-      <MobilePanelTabPager
-        activeTabId="AGENTS.md"
-        fixedTabs={createFixedTabs()}
-        tabs={tabs}
-        newTabControl={null}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Next tab" }).hasAttribute("disabled"),
-    ).toBe(true);
-  });
+function trigger() {
+  return screen.getByTestId("mobile-panel-tab-trigger");
+}
 
-  it("uses wider headers for neighboring tabs and keeps selection visible through resize and removal", () => {
-    let width = 460;
-    let measure = () => {};
-    const disconnect = vi.fn();
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
-      () => width + 108,
-    );
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        const label = this.querySelector("button[aria-pressed]")?.getAttribute(
-          "aria-label",
-        );
-        const widths: Record<string, number> = {
-          "README.md": 109,
-          "package.json": 114,
-          "AGENTS.md": 108,
-          "MobilePanelTabPager.tsx": 144,
-          "ThreadSecondaryPanel.tsx": 144,
-        };
-        return DOMRect.fromRect({
-          width: this.hasAttribute("data-panel-tab-measure")
-            ? widths[label ?? ""]
-            : 32,
-          height: 32,
-        });
-      },
-    );
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: (entries: ResizeObserverEntry[]) => void) {
-          measure = () => callback([]);
-        }
-        observe() {}
-        disconnect = disconnect;
-      },
-    );
-    const tabs = createTabs([
-      "README.md",
-      "package.json",
-      "AGENTS.md",
-      "MobilePanelTabPager.tsx",
-      "ThreadSecondaryPanel.tsx",
-    ]);
-    const panel = (activeTabId: string, currentTabs = tabs) => (
+async function openList() {
+  fireEvent.click(trigger());
+  return within(await screen.findByRole("list"));
+}
+
+function swipe(from: [number, number], to: [number, number]) {
+  fireEvent.touchStart(trigger(), {
+    touches: [{ clientX: from[0], clientY: from[1] }],
+  });
+  fireEvent.touchEnd(trigger(), {
+    changedTouches: [{ clientX: to[0], clientY: to[1] }],
+  });
+}
+
+describe("MobilePanelTabPager", () => {
+  it("показывает имя активной вкладки, в том числе фиксированной", () => {
+    const fixedTabs = createFixedTabs();
+    const tabs = createTabs();
+    const panel = (activeTabId: string | null) => (
       <MobilePanelTabPager
         activeTabId={activeTabId}
-        fixedTabs={createFixedTabs()}
-        tabs={currentTabs}
+        fixedTabs={fixedTabs}
+        tabs={tabs}
         newTabControl={<button>Add tab</button>}
       />
     );
-    const { rerender, unmount } = render(panel("package.json"));
-    for (const tab of tabs.slice(1, 4)) {
-      expect(screen.getByRole("button", { name: tab.label })).toBeDefined();
-    }
-    expect(screen.queryByRole("button", { name: "README.md" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Next tab" }));
-    expect(tabs[2].onSelect).toHaveBeenCalledOnce();
-    expect(tabs[4].onSelect).not.toHaveBeenCalled();
+    const { rerender } = render(panel("package.json"));
+    expect(trigger().textContent).toBe("package.json");
+    expect(trigger().getAttribute("aria-label")).toBe("package.json, all tabs");
+    expect(screen.getByRole("button", { name: "Add tab" })).toBeDefined();
+    rerender(panel("Diff"));
+    expect(trigger().textContent).toBe("Diff");
+    rerender(panel(null));
+    expect(trigger().textContent).toBe("Tabs");
+  });
 
-    rerender(panel("ThreadSecondaryPanel.tsx"));
-    expect(screen.queryByRole("button", { name: "package.json" })).toBeNull();
-    expect(screen.getByRole("button", { name: "AGENTS.md" })).toBeDefined();
-    act(() => {
-      width = 180;
-      measure();
-    });
-    expect(screen.queryByRole("button", { name: "AGENTS.md" })).toBeNull();
+  it("открывает фиксированную вкладку кнопкой с иконкой", () => {
+    const fixedTabs = createFixedTabs();
+    render(
+      <MobilePanelTabPager
+        activeTabId="Info"
+        fixedTabs={fixedTabs}
+        tabs={[]}
+        newTabControl={null}
+      />,
+    );
     expect(
       screen
-        .getByRole("button", { name: "ThreadSecondaryPanel.tsx" })
+        .getByRole("button", { name: "Show Info" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
-
-    act(() => {
-      width = 310;
-      measure();
-    });
-    expect(
-      screen.getByRole("button", { name: "MobilePanelTabPager.tsx" }),
-    ).toBeDefined();
-    rerender(panel("MobilePanelTabPager.tsx", tabs.slice(0, 4)));
-    expect(screen.getByRole("button", { name: "AGENTS.md" })).toBeDefined();
-    expect(
-      screen.queryByRole("button", { name: "ThreadSecondaryPanel.tsx" }),
-    ).toBeNull();
-    const disconnects = disconnect.mock.calls.length;
-    unmount();
-    expect(disconnect).toHaveBeenCalledTimes(disconnects + 1);
+    fireEvent.click(screen.getByRole("button", { name: "Show Diff" }));
+    expect(fixedTabs[1].onSelect).toHaveBeenCalledOnce();
   });
 
-  it("keeps the last content tab available while Info or Diff is selected", () => {
-    const tabs = createTabs();
-    const fixedTabs = createFixedTabs();
-    const { rerender } = render(
-      <MobilePanelTabPager
-        activeTabId="package.json"
-        fixedTabs={fixedTabs}
-        tabs={tabs}
-        newTabControl={null}
-      />,
-    );
-    for (const fixedTab of fixedTabs) {
-      fireEvent.click(screen.getByRole("button", { name: fixedTab.label }));
-      expect(fixedTab.onSelect).toHaveBeenCalledOnce();
-      rerender(
-        <MobilePanelTabPager
-          activeTabId={fixedTab.id}
-          fixedTabs={fixedTabs}
-          tabs={tabs}
-          newTabControl={null}
-        />,
-      );
-      expect(screen.getByText(fixedTab.label).className).toContain("sr-only");
-      expect(
-        screen
-          .getByRole("button", { name: fixedTab.label })
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
-      const contentTab = screen.getByRole("button", { name: "package.json" });
-      expect(contentTab.getAttribute("aria-pressed")).toBe("false");
-      fireEvent.click(contentTab);
-    }
-    expect(tabs[1].onSelect).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: "Next tab" }));
-    expect(tabs[2].onSelect).toHaveBeenCalledOnce();
-    rerender(
-      <MobilePanelTabPager
-        activeTabId="Info"
-        fixedTabs={fixedTabs}
-        tabs={[tabs[0], tabs[2]]}
-        newTabControl={null}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "README.md" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "package.json" })).toBeNull();
-  });
-
-  it("leaves fixed views and add available when there are no content tabs", () => {
-    render(
-      <MobilePanelTabPager
-        activeTabId="Info"
-        fixedTabs={createFixedTabs()}
-        tabs={[]}
-        newTabControl={<button>Add tab</button>}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Info" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Diff" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Add tab" })).toBeDefined();
-    for (const name of ["Previous tab", "Next tab"]) {
-      expect(
-        screen.getByRole("button", { name }).hasAttribute("disabled"),
-      ).toBe(true);
-    }
-  });
-
-  it("advances once for a horizontal swipe and suppresses the resulting close click", () => {
+  it("перечисляет все вкладки, отмечает активную и переключает на выбранную", async () => {
     const tabs = createTabs();
     render(
       <MobilePanelTabPager
@@ -250,50 +119,95 @@ describe("MobilePanelTabPager", () => {
         newTabControl={null}
       />,
     );
-    const close = screen.getByRole("button", { name: "Close package.json" });
-    fireEvent.touchStart(close, { touches: [{ clientX: 160, clientY: 20 }] });
-    fireEvent.touchEnd(close, {
-      changedTouches: [{ clientX: 80, clientY: 25 }],
-    });
-    fireEvent.click(close);
-    expect(tabs[2].onSelect).toHaveBeenCalledOnce();
-    expect(tabs[1].onClose).not.toHaveBeenCalled();
-    fireEvent.touchStart(close, { touches: [{ clientX: 80, clientY: 20 }] });
-    fireEvent.touchEnd(close, {
-      changedTouches: [{ clientX: 80, clientY: 20 }],
-    });
-    fireEvent.click(close);
-    expect(tabs[1].onClose).toHaveBeenCalledOnce();
-    const now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
-    fireEvent.touchStart(close, { touches: [{ clientX: 160, clientY: 20 }] });
-    fireEvent.touchEnd(close, {
-      changedTouches: [{ clientX: 80, clientY: 25 }],
-    });
-    clock.mockReturnValue(now + 501);
-    fireEvent.click(close);
-    expect(tabs[1].onClose).toHaveBeenCalledTimes(2);
-  });
-
-  it("ignores vertical drags and short movements", () => {
-    const tabs = createTabs();
-    render(
-      <MobilePanelTabPager
-        activeTabId="package.json"
-        fixedTabs={createFixedTabs()}
-        tabs={tabs}
-        newTabControl={null}
-      />,
-    );
-    const tab = screen.getByRole("button", { name: "package.json" });
-    for (const end of [
-      { clientX: 140, clientY: 22 },
-      { clientX: 120, clientY: 120 },
+    const list = await openList();
+    for (const name of [
+      "Thread info",
+      "Diff",
+      "README.md",
+      "package.json",
+      "AGENTS.md",
     ]) {
-      fireEvent.touchStart(tab, { touches: [{ clientX: 160, clientY: 20 }] });
-      fireEvent.touchEnd(tab, { changedTouches: [end] });
+      expect(list.getByRole("button", { name })).toBeDefined();
     }
+    expect(
+      list
+        .getByRole("button", { name: "package.json" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+    fireEvent.click(list.getByRole("button", { name: "AGENTS.md" }));
+    expect(tabs[2].onSelect).toHaveBeenCalledOnce();
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("закрывает вкладку из списка и не предлагает закрыть фиксированную", async () => {
+    const tabs = createTabs();
+    render(
+      <MobilePanelTabPager
+        activeTabId="package.json"
+        fixedTabs={createFixedTabs()}
+        tabs={tabs}
+        newTabControl={null}
+      />,
+    );
+    const list = await openList();
+    fireEvent.click(list.getByRole("button", { name: "Close README.md" }));
+    expect(tabs[0].onClose).toHaveBeenCalledOnce();
+    expect(tabs[0].onSelect).not.toHaveBeenCalled();
+    expect(
+      list.queryByRole("button", { name: "Close Thread info" }),
+    ).toBeNull();
+  });
+
+  it("переключает соседнюю вкладку свайпом и не открывает список после него", () => {
+    const fixedTabs = createFixedTabs();
+    const tabs = createTabs();
+    render(
+      <MobilePanelTabPager
+        activeTabId="README.md"
+        fixedTabs={fixedTabs}
+        tabs={tabs}
+        newTabControl={null}
+      />,
+    );
+    swipe([160, 20], [80, 25]);
+    fireEvent.click(trigger());
+    expect(tabs[1].onSelect).toHaveBeenCalledOnce();
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    swipe([80, 20], [160, 25]);
+    expect(fixedTabs[1].onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("не переключает вкладку при вертикальном и коротком движении", () => {
+    const tabs = createTabs();
+    render(
+      <MobilePanelTabPager
+        activeTabId="package.json"
+        fixedTabs={createFixedTabs()}
+        tabs={tabs}
+        newTabControl={null}
+      />,
+    );
+    swipe([160, 20], [140, 22]);
+    swipe([160, 20], [120, 120]);
     expect(tabs[0].onSelect).not.toHaveBeenCalled();
     expect(tabs[2].onSelect).not.toHaveBeenCalled();
+  });
+
+  it("подписывает список и закрытие по-русски", async () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <MobilePanelTabPager
+          activeTabId="README.md"
+          fixedTabs={[]}
+          tabs={createTabs()}
+          newTabControl={null}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(trigger().getAttribute("aria-label")).toBe("README.md, все вкладки");
+    const list = await openList();
+    expect(
+      list.getByRole("button", { name: "Закрыть README.md" }),
+    ).toBeDefined();
   });
 });

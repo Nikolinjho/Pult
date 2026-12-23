@@ -808,6 +808,35 @@ describe("FilePreview", () => {
     ).toBe("true");
   });
 
+  it("на узком экране показывает имя файла и ищет по нему из меню", async () => {
+    render(
+      <CompactViewportOverrideProvider isCompactViewport>
+        <FilePreview
+          path="reports/archive/summary.ts"
+          state={{
+            kind: "ready",
+            file: { name: "summary.ts", contents: "export const total = 1;" },
+            lineRange: null,
+            textPreviewKind: null,
+          }}
+        />
+      </CompactViewportOverrideProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Copy file path" }).textContent,
+    ).toContain("summary.ts");
+    expect(
+      screen.getByRole("button", { name: "Copy file path" }).textContent,
+    ).not.toContain("reports");
+    expect(screen.queryByRole("button", { name: "Find in file" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "File actions" }));
+    expect(await screen.findByText("reports/archive/summary.ts")).toBeTruthy();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Find in file" }),
+    );
+    expect(await screen.findByRole("textbox")).toBeTruthy();
+  });
+
   it("enlarges the HTML file actions for narrow coarse pointers", () => {
     render(
       <FilePreview

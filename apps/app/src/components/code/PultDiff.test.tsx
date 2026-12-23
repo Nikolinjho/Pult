@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultResolvedCodeTheme } from "@pult/domain";
 import { applyResolvedCodeTheme } from "@/lib/code-theme";
 import { parseGitDiffFiles } from "@pult/shared-ui/git-diff/parsing";
+import { LanguageContext } from "@/lib/i18n";
 import PultDiff from "./PultDiff";
 
 interface RenderedOptions {
@@ -14,6 +15,7 @@ interface RenderedOptions {
   disableLineNumbers: boolean;
   disableFileHeader: boolean;
   expansionLineCount?: number;
+  onPostRender?: (node: HTMLElement) => void;
 }
 
 const pierre = vi.hoisted(() => ({
@@ -150,6 +152,45 @@ describe("PultDiff", () => {
       isPartial: false,
       additionLines: expect.arrayContaining(["const newTail = true;\n"]),
     });
+  });
+
+  it("переводит строку о скрытых строках и кнопку раскрытия", async () => {
+    render(
+      <LanguageContext.Provider value="ru">
+        <PultDiff
+          file={fixture()}
+          patchText={PATCH}
+          view="unified"
+          overflow="scroll"
+          showLineNumbers
+          fullFileContents={FULL_FILE_CONTENTS}
+        />
+      </LanguageContext.Provider>,
+    );
+    await screen.findByTestId("pierre-file-diff");
+    const node = document.createElement("div");
+    const root = node.attachShadow({ mode: "open" });
+    root.innerHTML = [1, 3, 8]
+      .map(
+        (count) =>
+          `<div data-expand-index><div data-expand-button data-expand-down></div><span data-unmodified-lines>${count} unmodified line${count === 1 ? "" : "s"}</span></div>`,
+      )
+      .join("");
+
+    pierre.lastOptions?.onPostRender?.(node);
+
+    expect(
+      [...root.querySelectorAll("[data-unmodified-lines]")].map(
+        (label) => label.textContent,
+      ),
+    ).toEqual([
+      "1 строка без изменений",
+      "3 строки без изменений",
+      "8 строк без изменений",
+    ]);
+    const button = root.querySelector<HTMLElement>("[data-expand-button]");
+    expect(button?.dataset.contextLabel).toBe("↑ Выше");
+    expect(button?.getAttribute("aria-label")).toBe("Показать строки выше");
   });
 
   it("rejects full contents that do not match the patch", async () => {

@@ -106,11 +106,17 @@ export function formatChangeSummary(tally: ChangeTally, ru = false): string {
   );
 }
 
-export function renderChangeSummary(tally: ChangeTally, ru = false): ReactNode {
+export function renderChangeSummary(
+  tally: ChangeTally,
+  ru = false,
+  countClassName?: string,
+): ReactNode {
   return (
     formatChangeSummaryWithoutLineStats(tally, ru) ?? (
       <>
-        {formatWorkspaceChangedFilesLabel(tally.filesCount, ru)},{" "}
+        <span className={countClassName}>
+          {formatWorkspaceChangedFilesLabel(tally.filesCount, ru)},{" "}
+        </span>
         <DiffStatsTally
           insertions={tally.insertions}
           deletions={tally.deletions}

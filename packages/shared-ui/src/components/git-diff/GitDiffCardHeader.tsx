@@ -8,6 +8,7 @@ import { TruncateStart } from "../ui/truncate-start";
 import { resolveAbsoluteFilePath } from "../../lib/absolute-file-path";
 import { formatByteSize } from "../../lib/format-byte-size";
 import { cn } from "../../lib/utils";
+import { COARSE_POINTER_INLINE_ICON_BUTTON_CLASS } from "../ui/coarse-pointer-sizing";
 import { GitDiffCopyButton } from "./renderers";
 import type { DiffImageSizeStat } from "./GitDiffCardBody";
 import type { GitDiffFileChangeKind } from "./git-diff-parsing";
@@ -75,7 +76,10 @@ export function GitDiffCardRawToggle({
   return (
     <button
       type="button"
-      className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-state-active aria-pressed:text-foreground"
+      className={cn(
+        "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-state-active aria-pressed:text-foreground",
+        COARSE_POINTER_INLINE_ICON_BUTTON_CLASS,
+      )}
       onClick={onToggle}
       aria-label={label}
       aria-pressed={isRaw}
@@ -129,13 +133,13 @@ export function GitDiffCardHeader({
     isCollapsed !== undefined && onToggleCollapsed !== undefined;
 
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-      <span className="flex min-w-0 grow basis-48 items-center">
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:pointer-coarse:justify-start max-md:pointer-coarse:gap-x-1 max-md:pointer-coarse:gap-y-0">
+      <span className="flex min-w-0 grow basis-48 items-center max-md:pointer-coarse:contents">
         {supportsCollapse ? (
           <button
             type="button"
             className={cn(
-              "inline-flex w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors",
+              "inline-flex w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:size-9 max-md:pointer-coarse:self-start",
               hasChanges
                 ? "hover:text-foreground"
                 : "cursor-not-allowed opacity-40",
@@ -160,32 +164,38 @@ export function GitDiffCardHeader({
             />
           </button>
         ) : null}
-        <span className={cn("flex min-w-0 items-center gap-1.5", "pl-[1ch]")}>
-          {renameInfo ? (
-            <TruncateStart
-              className="min-w-0 font-mono text-xs leading-5 text-muted-foreground"
-              title={renameInfo.from}
-            >
-              {renameInfo.from}
-            </TruncateStart>
-          ) : null}
-          {renameInfo ? (
-            <Icon
-              name="ArrowRight"
-              aria-hidden="true"
-              className="size-3 shrink-0 text-subtle-foreground"
+        <span className="flex min-w-0 items-center gap-1.5 pl-[1ch] max-md:pointer-coarse:contents">
+          <span className="flex min-w-0 items-center gap-1.5 max-md:pointer-coarse:grow max-md:pointer-coarse:basis-[calc(100%-2.75rem)] max-md:pointer-coarse:flex-wrap max-md:pointer-coarse:gap-y-0">
+            {renameInfo ? (
+              <TruncateStart
+                className="min-w-0 font-mono text-xs leading-5 text-muted-foreground max-md:pointer-coarse:w-auto max-md:pointer-coarse:whitespace-normal max-md:pointer-coarse:break-words max-md:pointer-coarse:text-left max-md:pointer-coarse:[direction:ltr]"
+                title={renameInfo.from}
+              >
+                {renameInfo.from}
+              </TruncateStart>
+            ) : null}
+            {renameInfo ? (
+              <Icon
+                name="ArrowRight"
+                aria-hidden="true"
+                className="size-3 shrink-0 text-subtle-foreground"
+              />
+            ) : null}
+            <FilePathLink
+              path={openablePath ?? model.path}
+              displayName={renameInfo ? renameInfo.to : model.label}
+              onClick={
+                canOpenFile &&
+                !isDeletedFile &&
+                openablePath &&
+                onOpenFilePreview
+                  ? () => onOpenFilePreview(openablePath)
+                  : undefined
+              }
+              className="font-mono font-medium text-foreground"
+              wrapOnCoarsePointer
             />
-          ) : null}
-          <FilePathLink
-            path={openablePath ?? model.path}
-            displayName={renameInfo ? renameInfo.to : model.label}
-            onClick={
-              canOpenFile && !isDeletedFile && openablePath && onOpenFilePreview
-                ? () => onOpenFilePreview(openablePath)
-                : undefined
-            }
-            className="font-mono font-medium text-foreground"
-          />
+          </span>
           {copyablePath ? (
             <GitDiffCopyButton
               text={copyablePath}
@@ -194,7 +204,10 @@ export function GitDiffCardHeader({
                   ? `Скопировать путь к ${model.label}`
                   : `Copy path for ${model.label}`
               }
-              className="rounded-md hover:bg-state-hover"
+              className={cn(
+                "rounded-md hover:bg-state-hover",
+                COARSE_POINTER_INLINE_ICON_BUTTON_CLASS,
+              )}
             />
           ) : null}
           {canOpenFile &&
@@ -203,6 +216,7 @@ export function GitDiffCardHeader({
           onOpenFileInEditor ? (
             <OpenInEditorButton
               onClick={() => onOpenFileInEditor(openablePath)}
+              className={COARSE_POINTER_INLINE_ICON_BUTTON_CLASS}
               label={
                 ru
                   ? `Открыть ${model.label} в редакторе`
@@ -212,11 +226,11 @@ export function GitDiffCardHeader({
           ) : null}
         </span>
       </span>
-      <span className="ml-auto flex shrink-0 items-center gap-2">
+      <span className="ml-auto flex shrink-0 items-center gap-2 max-md:pointer-coarse:contents">
         {openablePath && onOpenFilePreview && !isDeletedFile ? (
           <button
             type="button"
-            className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring"
+            className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring max-md:pointer-coarse:hidden"
             aria-label={
               ru
                 ? `Открыть файл ${model.path} в workspace`

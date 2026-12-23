@@ -49,6 +49,7 @@ import {
   PluginThreadHeaderTitle,
   usePluginThreadHeaderTitleSlot,
 } from "@/components/plugin/PluginThreadHeaderTitle";
+import { useTranslate } from "@/lib/i18n";
 import { useThreadHeaderActionEntries } from "@/lib/thread-actions/thread-action-registry";
 import { SecondaryPanelHostLayoutContext } from "@/components/secondary-panel/SecondaryPanelHostLayoutContext";
 import {
@@ -232,10 +233,11 @@ export function ThreadDetailHeader({
   const mountRightPanelToggle = secondaryPanelHost === null;
   const showRightPanelToggle =
     mountRightPanelToggle && (!isSecondaryPanelOpen || isCompactViewport);
+  const t = useTranslate();
   const rightPanelLabel =
     isSecondaryPanelOpen && showRightPanelToggle
-      ? "Hide right panel"
-      : "Show right panel";
+      ? t("Hide right panel")
+      : t("Show right panel");
 
   const center = (
     <>

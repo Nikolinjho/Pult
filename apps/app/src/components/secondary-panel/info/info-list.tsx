@@ -6,6 +6,7 @@ import {
   InfoListIndentGuides,
   infoListIndentStyle,
 } from "@pult/shared-ui/info-list-row";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { useScopedInfoSectionCollapse } from "./useInfoSectionCollapse";
 
 export const INFO_LIST_CARET_CLASS = "size-3 shrink-0 transition-transform";
@@ -138,7 +139,7 @@ export function InfoListMoreRow({
         style={infoListIndentStyle(depth)}
         className={cn(
           INFO_LIST_QUIET_CONTROL_CLASS,
-          "-mx-1 flex h-6 w-[calc(100%+0.5rem)] min-w-0 cursor-pointer items-center gap-1.5 px-1 text-left",
+          "-mx-1 flex h-6 max-md:pointer-coarse:h-9 w-[calc(100%+0.5rem)] min-w-0 cursor-pointer items-center gap-1.5 px-1 text-left",
         )}
       >
         <span className={INFO_LIST_LEADING_CLASS}>
@@ -169,6 +170,7 @@ export function InfoList<T>({
   limit = INFO_LIST_DEFAULT_LIMIT,
   revealIndex = null,
 }: InfoListProps<T>) {
+  const t = useTranslate();
   const [isExpanded, setIsExpanded] = useState(false);
   const [revealedIndex, setRevealedIndex] = useState<number | null>(null);
   if (revealIndex !== revealedIndex) {
@@ -184,7 +186,13 @@ export function InfoList<T>({
       ))}
       {canToggle ? (
         <InfoListMoreRow
-          label={isExpanded ? "Show less" : `${items.length - limit} more`}
+          label={
+            isExpanded
+              ? t("Show less")
+              : fillTemplate(t("{count} more"), {
+                  count: items.length - limit,
+                })
+          }
           expanded={isExpanded}
           onToggle={() => setIsExpanded((value) => !value)}
         />

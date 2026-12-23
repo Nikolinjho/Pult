@@ -244,7 +244,10 @@ export function RootComposeRightPanelToggle({
   onToggle,
 }: RootComposeRightPanelToggleProps) {
   const shortcut = useAppCommandShortcut("panel.toggle");
-  const rightPanelLabel = isOpen ? "Hide right panel" : "Show right panel";
+  const t = useTranslate();
+  const rightPanelLabel = isOpen
+    ? t("Hide right panel")
+    : t("Show right panel");
   const rightPanelIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
 
   return (

@@ -287,6 +287,8 @@ function getToggleAriaLabel(kind: FilePreviewToggleKind): string {
   }
 }
 
+const TOGGLE_WITH_PATH_MIN_WIDTH_PX = 350;
+
 function getFileContentsCopyLabel(kind: FilePreviewToggleKind | null): string {
   if (kind === "csv") {
     return "Copy CSV";
@@ -842,14 +844,21 @@ function FilePreviewHeader({
   const { ref: headerRef, width } = useElementWidth();
   const isCompactViewport = useIsCompactViewport();
   const isNarrow = width > 0 ? width < 560 : isCompactViewport;
+  const hidesPath =
+    toggleKind !== null && width > 0 && width < TOGGLE_WITH_PATH_MIN_WIDTH_PX;
   const showHeaderControls = showLineOverflowToggle || toggleKind !== null;
-  const copyFileContentsLabel = getFileContentsCopyLabel(toggleKind);
+  const copyFileContentsLabel = t(getFileContentsCopyLabel(toggleKind));
 
   return (
     <FilePreviewHeaderFrame headerRef={headerRef}>
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {previewIcon}
-        <FilePreviewPath path={path} copyPath={copyPath} />
+        {hidesPath ? null : (
+          <FilePreviewPath
+            path={isNarrow ? (path.split(/[\\/]/u).at(-1) ?? path) : path}
+            copyPath={copyPath ?? path}
+          />
+        )}
         {statusLabel === null ? null : (
           <span
             className={cn(
@@ -974,12 +983,12 @@ function FilePreviewHeader({
           ) : null}
         </TooltipProvider>
       </div>
-      {onOpenFind !== null ? (
+      {onOpenFind !== null && !isNarrow ? (
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Find in file"
+          aria-label={t("Find in file")}
           onClick={onOpenFind}
         >
           <Icon name="Search" aria-hidden />
@@ -1036,29 +1045,34 @@ function FilePreviewHeader({
                     FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS,
                     "shrink-0 max-md:pointer-coarse:size-10",
                   )}
-                  aria-label="File actions"
+                  aria-label={t("File actions")}
                 >
                   <Icon name="MoreHorizontal" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                mobileTitle="File actions"
+                mobileTitle={t("File actions")}
                 className="max-md:pointer-coarse:[&_[role=menuitem]]:min-h-11 max-md:pointer-coarse:[&_[role=menuitem]]:text-sm max-md:pointer-coarse:[&_[role=menuitemcheckbox]]:min-h-11 max-md:pointer-coarse:[&_[role=menuitemcheckbox]]:text-sm"
               >
                 <DropdownMenuLabel className="max-w-80 break-all font-mono">
                   {path}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {onOpenFind !== null ? (
+                  <DropdownMenuItem onSelect={onOpenFind}>
+                    <Icon name="Search" aria-hidden /> {t("Find in file")}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
                   onSelect={() => {
                     void copyToClipboardWithToast(copyPath ?? path, {
-                      successMessage: "File path copied",
-                      errorMessage: "Failed to copy file path",
+                      successMessage: t("File path copied"),
+                      errorMessage: t("Failed to copy file path"),
                     });
                   }}
                 >
-                  <Icon name="Copy" aria-hidden /> Copy file path
+                  <Icon name="Copy" aria-hidden /> {t("Copy file path")}
                 </DropdownMenuItem>
                 {rawContents !== null ? (
                   <DropdownMenuItem
@@ -1074,7 +1088,7 @@ function FilePreviewHeader({
                 ) : null}
                 {download !== null ? (
                   <DropdownMenuItem onSelect={() => void saveFile(download)}>
-                    <Icon name="Download" aria-hidden /> Download
+                    <Icon name="Download" aria-hidden /> {t("Download")}
                   </DropdownMenuItem>
                 ) : null}
                 {onRefresh ? (
@@ -1083,12 +1097,13 @@ function FilePreviewHeader({
                     onSelect={onRefresh}
                   >
                     <Icon name="RotateCcw" aria-hidden />{" "}
-                    {isRefreshing ? "Refreshing file" : "Refresh file"}
+                    {isRefreshing ? t("Refreshing file") : t("Refresh file")}
                   </DropdownMenuItem>
                 ) : null}
                 {onOpenInEditor ? (
                   <DropdownMenuItem onSelect={() => onOpenInEditor(path)}>
-                    <Icon name="ExternalLink" aria-hidden /> Open in editor
+                    <Icon name="ExternalLink" aria-hidden />{" "}
+                    {t("Open in editor")}
                   </DropdownMenuItem>
                 ) : null}
                 {showLineOverflowToggle ? (
@@ -1102,7 +1117,7 @@ function FilePreviewHeader({
                       }
                     >
                       <Icon name="TextWrap" aria-hidden />
-                      {LINE_WRAP_LABEL}
+                      {t(LINE_WRAP_LABEL)}
                     </DropdownMenuCheckboxItem>
                   </>
                 ) : null}
@@ -1223,6 +1238,7 @@ function MarkdownFilePreview({
 }
 
 function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
+  const isCompactViewport = useIsCompactViewport();
   const preview = useMemo(
     () => buildCsvPreviewData(file.contents),
     [file.contents],
@@ -1233,7 +1249,8 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
     index,
     label: headerRow[index] ?? "",
   }));
-  const tableWidth = `max(100%, ${3 + columns.length * 18}rem)`;
+  const columnWidth = isCompactViewport ? 10 : 18;
+  const tableWidth = `max(100%, ${3 + columns.length * columnWidth}rem)`;
   const truncationNote = getCsvTruncationNote(preview, bodyRows.length);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1270,7 +1287,10 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
             <colgroup>
               <col className="w-12" />
               {columns.map((column) => (
-                <col key={column.index} className="w-72" />
+                <col
+                  key={column.index}
+                  style={{ width: `${columnWidth}rem` }}
+                />
               ))}
             </colgroup>
             <thead>
@@ -1285,7 +1305,7 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
                   <th
                     key={column.index}
                     scope="col"
-                    className="sticky top-0 z-20 w-72 max-w-72 border-b border-r border-border bg-surface-recessed-solid px-2 py-1 text-left font-medium text-foreground"
+                    className="sticky top-0 z-20 border-b border-r border-border bg-surface-recessed-solid px-2 py-1 text-left font-medium text-foreground"
                     title={column.label}
                   >
                     <span className="block max-w-full truncate">
@@ -1321,10 +1341,10 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
                       return (
                         <td
                           key={column.index}
-                          className="w-72 max-w-72 overflow-hidden border-b border-r border-border px-2 py-1 align-top text-foreground"
+                          className="overflow-hidden border-b border-r border-border px-2 py-1 align-top text-foreground"
                           title={cell}
                         >
-                          <span className="block max-w-full truncate">
+                          <span className="block max-w-full truncate max-md:break-words max-md:whitespace-normal">
                             {cell}
                           </span>
                         </td>

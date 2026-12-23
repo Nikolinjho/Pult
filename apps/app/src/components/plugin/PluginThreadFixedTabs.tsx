@@ -41,7 +41,12 @@ export function createThreadFixedTabDescriptor(
   const title = entry.slot.pluginId.startsWith("pult--")
     ? t(entry.slot.title)
     : entry.slot.title;
-  const tooltip = entry.slot.tooltip ?? title;
+  const tooltip =
+    entry.slot.tooltip === undefined
+      ? title
+      : entry.slot.pluginId.startsWith("pult--")
+        ? t(entry.slot.tooltip)
+        : entry.slot.tooltip;
   const Component = entry.slot.component;
   return {
     ariaLabel: t("Show {panel} panel").replace(

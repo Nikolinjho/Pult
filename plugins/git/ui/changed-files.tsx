@@ -43,6 +43,17 @@ export const FILE_STATUS_GLYPHS: Record<
   "?": { icon: "CircleQuestion", label: "Unknown", className: "text-subtle-foreground" },
 };
 
+const FILE_STATUS_LABELS_RU: Record<WorkspaceFileStatusKind, string> = {
+  M: "Изменён",
+  A: "Добавлен",
+  "??": "Добавлен",
+  D: "Удалён",
+  R: "Переименован",
+  C: "Скопирован",
+  U: "Конфликт",
+  "?": "Статус неизвестен",
+};
+
 function fileName(path: string): string {
   const normalized = path.replace(/[\\/]+$/u, "");
   return normalized.split(/[\\/]/u).at(-1) ?? path;
@@ -162,7 +173,9 @@ function ChangedFileRow({
   section: WorkspaceChangedFilesSection<WorkspaceFileStatus>;
   actions: ChangedFileActions;
 }) {
+  const ru = document.documentElement.lang === "ru";
   const glyph = FILE_STATUS_GLYPHS[file.status];
+  const statusLabel = ru ? FILE_STATUS_LABELS_RU[file.status] : glyph.label;
   const lineStats =
     file.insertions !== null &&
     file.deletions !== null &&
@@ -180,17 +193,17 @@ function ChangedFileRow({
           aria-hidden
         />
       }
-      leadingLabel={glyph.label}
+      leadingLabel={statusLabel}
       name={fileName(file.path)}
       {...(context === undefined ? {} : { context })}
-      title={`${glyph.label} · ${file.path}`}
+      title={`${statusLabel} · ${file.path}`}
       target={{ kind: "button", onSelect: select }}
       actions={
         file.status !== "D"
           ? [
               {
                 icon: "ExternalLink",
-                label: "Open file in tab",
+                label: ru ? "Открыть файл во вкладке" : "Open file in tab",
                 onSelect: () => actions.onOpenChangedFile(file.path),
               },
             ]
@@ -225,7 +238,8 @@ export function ChangedFilesList({
   section: WorkspaceChangedFilesSection<WorkspaceFileStatus>;
   actions: ChangedFileActions;
 }) {
-  const omittedFilesLabel = formatOmittedChangedFilesLabel(section.stats);
+  const ru = document.documentElement.lang === "ru";
+  const omittedFilesLabel = formatOmittedChangedFilesLabel(section.stats, ru);
   return (
     <>
       <InfoList

@@ -3,6 +3,7 @@ import { Icon, type IconName } from "@pult/shared-ui/icon";
 import { ThreadListEntryStatusGlyph } from "@/components/thread/ThreadListEntryStatusGlyph";
 import { ThreadTitle } from "@/components/thread/ThreadTitleMentions";
 import { useChildThreads, useThreads } from "@/hooks/queries/thread-queries";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { getThreadRoutePath } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { InfoListRow, InfoRowTime } from "@pult/shared-ui/info-list-row";
@@ -36,6 +37,7 @@ function RelatedThreadSubtitle({
   parent: RelatedThreadsParent;
   relatedThread: ThreadListEntry;
 }) {
+  const t = useTranslate();
   const { panel } = useAppNavigationHost();
   const projectName = useProjectDisplayName(relatedThread.projectId);
   const { environmentPath } = relatedThread;
@@ -69,7 +71,7 @@ function RelatedThreadSubtitle({
     parts.length > 0
       ? parts.join(" · ")
       : (environmentPath?.split("/").filter(Boolean).at(-1) ??
-        "Other environment");
+        t("Other environment"));
   if (relatedThread.environmentIsWorktree === null || environmentPath === null)
     return (
       <span title={text} className={SUBTITLE_CLASS}>
@@ -79,7 +81,7 @@ function RelatedThreadSubtitle({
   return (
     <button
       type="button"
-      title={`Open diff: ${text}`}
+      title={fillTemplate(t("Open diff: {name}"), { name: text })}
       onClick={openDiff}
       className={`${SUBTITLE_CLASS} relative z-10 cursor-pointer text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
@@ -151,13 +153,14 @@ export function RelatedThreadsSection({
 }
 
 export function ChildThreadsSection({ thread }: { thread: Thread }) {
+  const t = useTranslate();
   const childThreadsQuery = useChildThreads({
     enabled: true,
     parentThreadId: thread.id,
   });
   return (
     <RelatedThreadsSection
-      label="Child threads"
+      label={t("Child threads")}
       threads={(childThreadsQuery.data ?? []).filter(
         (childThread) => childThread.originKind === null,
       )}
@@ -168,6 +171,7 @@ export function ChildThreadsSection({ thread }: { thread: Thread }) {
 }
 
 export function ForksSection({ thread }: { thread: Thread }) {
+  const t = useTranslate();
   const forksQuery = useThreads({
     projectId: thread.projectId,
     sourceThreadId: thread.id,
@@ -175,6 +179,6 @@ export function ForksSection({ thread }: { thread: Thread }) {
     archived: false,
   });
   return (
-    <RelatedThreadsSection label="Forks" threads={forksQuery.data ?? []} />
+    <RelatedThreadsSection label={t("Forks")} threads={forksQuery.data ?? []} />
   );
 }

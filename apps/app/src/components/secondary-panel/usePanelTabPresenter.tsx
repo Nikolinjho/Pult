@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import type { TerminalSession } from "@pult/server-contract";
+import { useTranslate } from "@/lib/i18n";
 import { getEnvironmentFilePreviewSourceRef } from "@pult/client-core";
 import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { Icon } from "@pult/shared-ui/icon";
@@ -39,6 +40,7 @@ export function usePanelTabPresenter({
   terminalsById: ReadonlyMap<string, TerminalSession>;
   pluginActions: readonly PanelTabPluginAction[];
 }): (tab: SecondaryFileFixedPanelTab) => PanelTabPresentation {
+  const t = useTranslate();
   const hasDetailTabs = tabs.some((tab) => tab.kind === "plugin-detail");
   const plugins = usePluginList({ enabled: hasDetailTabs }).data?.plugins;
   return useCallback(
@@ -65,7 +67,7 @@ export function usePanelTabPresenter({
           return {
             contentFillsRegion: false,
             isPinned: false,
-            label: session?.title ?? "Terminal",
+            label: session?.title ?? t("Terminal"),
             leadingVisual: (
               <Icon
                 name="Terminal"
@@ -105,7 +107,7 @@ export function usePanelTabPresenter({
           return {
             contentFillsRegion: false,
             isPinned: false,
-            label: "New tab",
+            label: t("New tab"),
             leadingVisual: (
               <Icon
                 name="NewTab"
@@ -159,6 +161,6 @@ export function usePanelTabPresenter({
         }
       }
     },
-    [pluginActions, plugins, terminalsById],
+    [pluginActions, plugins, t, terminalsById],
   );
 }

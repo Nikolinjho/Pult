@@ -8,7 +8,10 @@ import type {
 } from "@pult/shared-ui/git-diff/card-body";
 import type { DiffFileEntry } from "../../contract.js";
 import type { DiffPatchState } from "./diff-data.js";
-import { DiffFileCard, type DiffFileCardProps } from "@pult/shared-ui/git-diff/file-card";
+import {
+  DiffFileCard,
+  type DiffFileCardProps,
+} from "@pult/shared-ui/git-diff/file-card";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
 
 vi.mock("usehooks-ts", async (importOriginal) => ({
@@ -141,6 +144,31 @@ describe("DiffFileCard", () => {
       "assets/logo.png",
       "new",
     );
+  });
+
+  it("называет кнопку увеличения для каждой стороны изображения", async () => {
+    renderCard({
+      entry: buildEntry({
+        path: "assets/map.png",
+        binary: true,
+        loadMode: "on_demand",
+      }),
+      onRequestFileContents: async () => ({
+        kind: "image",
+        dataUrl: IMAGE_DATA_URL,
+        sizeBytes: 68,
+      }),
+    });
+    expect(
+      await screen.findByRole("button", {
+        name: "Enlarge image assets/map.png (old)",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "Enlarge image assets/map.png (new)",
+      }),
+    ).toBeTruthy();
   });
 
   it("keeps the load gate for non-image binary files", async () => {

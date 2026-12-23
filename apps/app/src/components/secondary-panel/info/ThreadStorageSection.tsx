@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { COARSE_POINTER_TEXT_SM_CLASS } from "@pult/shared-ui/coarse-pointer-sizing";
 import { EmptyState } from "@pult/shared-ui/empty-state";
 import { Icon } from "@pult/shared-ui/icon";
 import { Input } from "@pult/shared-ui/input";
@@ -8,6 +7,7 @@ import {
   describeLifecycleError,
   formatLifecycleErrorDescription,
 } from "@/lib/lifecycle-errors";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { resolveRightPanelFileIconName } from "../rightPanelFileVisuals";
 import type { ThreadStorageBrowserController } from "../useThreadStorageBrowser";
@@ -68,6 +68,7 @@ export function ThreadStorageSection({
   controller,
   filesError,
 }: ThreadStorageSectionProps) {
+  const t = useTranslate();
   const {
     expandedFolders,
     foldersShowingAll,
@@ -117,7 +118,7 @@ export function ThreadStorageSection({
       return (
         <InfoListMoreRow
           key={`${row.folderPath}/:more`}
-          label={`${row.hiddenCount} more`}
+          label={fillTemplate(t("{count} more"), { count: row.hiddenCount })}
           expanded={false}
           depth={row.depth}
           onToggle={() => showAllInFolder(row.folderPath)}
@@ -168,13 +169,13 @@ export function ThreadStorageSection({
           />
         }
         name={node.name}
-        title={`Open ${node.path}`}
+        title={fillTemplate(t("Open {path}"), { path: node.path })}
         selected={selectedPath === node.path}
         target={{ kind: "button", onSelect: () => selectPath(node.path) }}
         actions={[
           {
             icon: "ExternalLink",
-            label: "Open file in tab",
+            label: t("Open file in tab"),
             onSelect: () => selectPath(node.path),
           },
         ]}
@@ -188,15 +189,15 @@ export function ThreadStorageSection({
   const searchable = infoListCollapses(loadedFiles.length);
   return (
     <InfoSection
-      label="Thread storage"
+      label={t("Thread storage")}
       count={loadedFiles.length}
       trailing={
         !searchable ? null : isSearchOpen ? (
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <Input
               autoFocus
-              aria-label="Search files"
-              placeholder="Search files"
+              aria-label={t("Search files")}
+              placeholder={t("Search files")}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               onBlur={() => {
@@ -210,12 +211,12 @@ export function ThreadStorageSection({
               }}
               className={cn(
                 "h-5 min-w-0 flex-1 rounded border-input/50 px-1.5 py-0 focus-visible:ring-0 max-md:pointer-coarse:-my-2 max-md:pointer-coarse:h-9",
-                COARSE_POINTER_TEXT_SM_CLASS,
+                "text-xs max-md:pointer-coarse:text-base",
               )}
             />
             <button
               type="button"
-              aria-label="Close search"
+              aria-label={t("Close search")}
               onClick={closeSearch}
               className={STORAGE_SEARCH_BUTTON_CLASS}
             >
@@ -225,7 +226,7 @@ export function ThreadStorageSection({
         ) : (
           <button
             type="button"
-            aria-label="Search files"
+            aria-label={t("Search files")}
             onClick={() => setIsSearchOpen(true)}
             className={STORAGE_SEARCH_BUTTON_CLASS}
           >
@@ -240,7 +241,7 @@ export function ThreadStorageSection({
           messageClassName="text-destructive-text"
         />
       ) : filteredFiles.length === 0 ? (
-        <EmptyState message="No files match search." />
+        <EmptyState message={t("No files match search.")} />
       ) : isSearching ? (
         <InfoList
           items={searchRows}

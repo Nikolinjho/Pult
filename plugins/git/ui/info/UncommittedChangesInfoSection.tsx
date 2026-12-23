@@ -20,11 +20,12 @@ export function UncommittedChangesSectionView({
   workspace: WorkspaceStatus | undefined;
   actions: ChangedFileActions;
 }) {
+  const ru = document.documentElement.lang === "ru";
   const section = selectChangedFilesSection(workspace, "uncommitted");
   if (section === undefined) return null;
   return (
     <InfoSection
-      label="Uncommitted files"
+      label={ru ? "Файлы вне коммитов" : "Uncommitted files"}
       count={section.stats.fileCount}
       trailing={<ChangedFilesTally section={section} />}
     >

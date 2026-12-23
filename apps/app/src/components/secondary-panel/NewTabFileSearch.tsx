@@ -36,6 +36,7 @@ import {
   getFileNameFromPath,
   resolveRightPanelFileIconName,
 } from "./rightPanelFileVisuals";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { AppCommandShortcutHint } from "@/components/commands/AppCommandShortcutHint";
 import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
@@ -469,6 +470,7 @@ function ShowMoreToggle({
   onToggle,
   showMoreCount,
 }: ShowMoreToggleProps) {
+  const t = useTranslate();
   return (
     <button
       type="button"
@@ -489,7 +491,11 @@ function ShowMoreToggle({
         )}
         aria-hidden
       />
-      <span>{isExpanded ? "Show less" : `Show ${showMoreCount} more`}</span>
+      <span>
+        {isExpanded
+          ? t("Show less")
+          : fillTemplate(t("Show {count} more"), { count: showMoreCount })}
+      </span>
     </button>
   );
 }
@@ -510,6 +516,7 @@ export function NewTabFileSearch({
   showFileSearch = true,
   workspaceFolders = EMPTY_WORKSPACE_FOLDERS,
 }: NewTabFileSearchProps) {
+  const t = useTranslate();
   const quickOpenShortcut = useAppCommandShortcut("file.quickOpen");
   const inputRef = useRef<HTMLInputElement>(null);
   const focusFrameRef = useRef<number | null>(null);
@@ -729,7 +736,7 @@ export function NewTabFileSearch({
     : undefined;
   const hasListbox = !isUnavailable && navigableEntries.length > 0;
   const searchLabel =
-    actions.length > 0 ? "Search files and actions" : "Search files";
+    actions.length > 0 ? t("Search files and actions") : t("Search files");
 
   const idleActions = <NewTabActions actions={actions} />;
 
@@ -765,10 +772,10 @@ export function NewTabFileSearch({
           aria-expanded={hasListbox}
           aria-controls={hasListbox ? listboxId : undefined}
           aria-activedescendant={hasListbox ? activeEntryId : undefined}
-          placeholder={isUnavailable ? "No searchable source" : searchLabel}
+          placeholder={isUnavailable ? t("No searchable source") : searchLabel}
           className={cn(
             "h-8 pl-8 pr-8 focus-visible:ring-0 max-md:pointer-coarse:h-10",
-            COARSE_POINTER_TEXT_SM_CLASS,
+            "text-xs max-md:pointer-coarse:text-base",
           )}
         />
         {isDebouncing ? (
@@ -784,11 +791,11 @@ export function NewTabFileSearch({
       {workspaceFolders.length > 0 ? (
         <div
           role="group"
-          aria-label="Search workspace folders"
+          aria-label={t("Search workspace folders")}
           className="flex flex-wrap gap-1"
         >
           {[
-            { id: null, label: "All files", title: undefined },
+            { id: null, label: t("All files"), title: undefined },
             ...workspaceFolders.map((folder) => ({
               id: folder.id,
               label: workspaceFolderLabel(folder),
@@ -818,7 +825,7 @@ export function NewTabFileSearch({
       {isUnavailable ? (
         <FileSearchMessage
           iconName="FileQuestion"
-          message="No searchable source is available."
+          message={t("No searchable source is available.")}
         />
       ) : (
         <NewTabResults
@@ -887,6 +894,7 @@ function NewTabResults({
   recent,
   sections,
 }: NewTabResultsProps) {
+  const t = useTranslate();
   const showFilesSection = sections.some(
     (section) => section.kind === "files" || section.kind === "code",
   );
@@ -907,7 +915,9 @@ function NewTabResults({
       <FileSearchMessage
         iconName={hasQuery ? "FileQuestion" : "File"}
         message={
-          hasQuery ? "No results match your search." : "Type to search files."
+          hasQuery
+            ? t("No results match your search.")
+            : t("Type to search files.")
         }
       />
     );
@@ -921,10 +931,10 @@ function NewTabResults({
       iconClassName={showLoading ? "motion-safe:animate-spin" : undefined}
       message={
         showError
-          ? "Search failed."
+          ? t("Search failed.")
           : showLoading
-            ? "Searching files..."
-            : "No files match your search."
+            ? t("Searching files…")
+            : t("No files match your search.")
       }
     />
   ) : null;
@@ -934,18 +944,18 @@ function NewTabResults({
       {hasQuery ? null : searchMessage}
 
       {sections.length > 0 ? (
-        <div id={listboxId} role="listbox" aria-label="Search results">
+        <div id={listboxId} role="listbox" aria-label={t("Search results")}>
           {sections.map((section, sectionIndex) => {
             const spaced = sectionIndex > 0 || hasRecentSectionPredecessor;
             return (
               <section
                 key={section.kind}
                 role="group"
-                aria-label={FILE_SEARCH_SECTION_LABELS[section.kind]}
+                aria-label={t(FILE_SEARCH_SECTION_LABELS[section.kind])}
                 className={cn(spaced && "mt-3")}
               >
                 <LauncherSectionHeader
-                  label={FILE_SEARCH_SECTION_LABELS[section.kind]}
+                  label={t(FILE_SEARCH_SECTION_LABELS[section.kind])}
                   count={
                     section.kind === "recent" && recent.count > 0
                       ? recent.count
@@ -1007,12 +1017,12 @@ function NewTabResults({
       {recent.emptyHintVisible ? (
         <section className={cn(hasRecentSectionPredecessor && "mt-3")}>
           <LauncherSectionHeader
-            label={FILE_SEARCH_SECTION_LABELS.recent}
+            label={t(FILE_SEARCH_SECTION_LABELS.recent)}
             sticky
             className={hasRecentSectionPredecessor ? "pt-2" : undefined}
           />
           <EmptyStatePanel className={cn("py-4", COARSE_POINTER_TEXT_SM_CLASS)}>
-            Plans, mockups, and files you open will show up here.
+            {t("Plans, mockups, and files you open will show up here.")}
           </EmptyStatePanel>
         </section>
       ) : null}

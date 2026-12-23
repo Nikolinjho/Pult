@@ -4,6 +4,7 @@ import { COARSE_POINTER_TEXT_SM_CLASS } from "@pult/shared-ui/coarse-pointer-siz
 import { Button } from "@pult/shared-ui/button";
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
+import { useTranslate } from "@/lib/i18n";
 import type { BrowserFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
 import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
@@ -311,6 +312,7 @@ function BrowserTabElsewhere({
   reason: keyof typeof BROWSER_TAB_ELSEWHERE_COPY;
   onRetry: (() => void) | null;
 }) {
+  const t = useTranslate();
   const copy = BROWSER_TAB_ELSEWHERE_COPY[reason];
   const parsedUrl = URL.canParse(url) ? new URL(url) : null;
   const canOpenExternally =
@@ -320,14 +322,14 @@ function BrowserTabElsewhere({
       <span className="flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
         <Icon name="Globe" className="size-6" aria-hidden />
       </span>
-      <div className="text-sm font-medium text-foreground">{copy.title}</div>
+      <div className="text-sm font-medium text-foreground">{t(copy.title)}</div>
       <p
         className={cn(
           "max-w-xs text-muted-foreground",
           COARSE_POINTER_TEXT_SM_CLASS,
         )}
       >
-        {copy.body}
+        {t(copy.body)}
       </p>
       {url.length > 0 ? (
         <p
@@ -344,7 +346,7 @@ function BrowserTabElsewhere({
         {onRetry !== null ? (
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>
             <Icon name="RotateCcw" aria-hidden />
-            Try again
+            {t("Try again")}
           </Button>
         ) : null}
         {url.length > 0 ? (
@@ -357,7 +359,7 @@ function BrowserTabElsewhere({
                 onClick={() => openUrlInExternalBrowser(url)}
               >
                 <Icon name="ExternalLink" aria-hidden />
-                Open in browser
+                {t("Open in browser")}
               </Button>
             ) : null}
             <Button
@@ -366,7 +368,7 @@ function BrowserTabElsewhere({
               size="sm"
               onClick={() => {
                 void copyToClipboardWithToast(url, {
-                  successMessage: "Link copied",
+                  successMessage: t("Link copied"),
                 });
               }}
             >

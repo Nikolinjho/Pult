@@ -348,7 +348,9 @@ describe("CompactSecondaryPanelShelf", () => {
     );
     const shelf = screen.getByTestId("secondary-panel-shelf");
     Object.defineProperty(shelf, "clientWidth", { value: 390 });
-    const tab = screen.getByRole("button", { name: "package.json" });
+    const tab = screen.getByRole("button", {
+      name: "package.json, all tabs",
+    });
 
     for (const endX of [280, 40]) {
       fireTouch(tab, "touchstart", createTouch(160, 20));

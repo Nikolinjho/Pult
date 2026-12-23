@@ -634,6 +634,11 @@ export function GitDiffCardImagePreviewBody({
             <figure key={side.url} className="min-w-0 max-w-full">
               <button
                 type="button"
+                aria-label={
+                  ru
+                    ? `Увеличить изображение ${getGitDiffCardImageAlt(fileDiffLabel, side)}`
+                    : `Enlarge image ${getGitDiffCardImageAlt(fileDiffLabel, side)}`
+                }
                 className={
                   fitToFrame
                     ? "flex h-64 w-full cursor-zoom-in items-center justify-center rounded-md border border-border bg-surface-recessed p-3"
@@ -804,7 +809,7 @@ export function GitDiffCardBody({
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
+              className="h-auto p-0 text-xs underline underline-offset-4 hover:underline max-md:pointer-coarse:min-h-9"
               onClick={loadDeletedDiff}
             >
               {ru ? "Загрузить изменения" : "Load diff"}
@@ -891,7 +896,7 @@ function GitDiffCardContextExpansionFooter({
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
+              className="h-auto p-0 text-xs underline underline-offset-4 hover:underline max-md:pointer-coarse:min-h-9"
               onClick={request}
             >
               {status === "error"

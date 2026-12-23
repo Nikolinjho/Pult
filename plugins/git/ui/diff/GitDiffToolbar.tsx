@@ -442,7 +442,11 @@ export function GitDiffToolbar({
                 ) : null}
               </>
             ) : (
-              renderChangeSummary(changeTally, ru)
+              renderChangeSummary(
+                changeTally,
+                ru,
+                "max-md:pointer-coarse:sr-only",
+              )
             )}
           </span>
           <div

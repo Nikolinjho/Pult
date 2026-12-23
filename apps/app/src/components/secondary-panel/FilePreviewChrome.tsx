@@ -13,6 +13,7 @@ import {
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
 import { TruncateStart } from "@pult/shared-ui/truncate-start";
+import { useTranslate } from "@/lib/i18n";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import { useFilePreviewBack } from "./FilePreviewBackProvider";
 import { BrowserChromeIconButton } from "./BrowserFindBar";
@@ -53,7 +54,8 @@ export function FilePreviewPath({
   copyPath: string | null;
 }) {
   const copyTarget = copyPath ?? path;
-  const label = "Copy file path";
+  const t = useTranslate();
+  const label = t("Copy file path");
   const className = cn(
     "min-w-0 font-mono font-medium leading-5 text-file-accent",
     COARSE_POINTER_TEXT_SM_CLASS,
@@ -67,13 +69,13 @@ export function FilePreviewPath({
             type="button"
             className={cn(
               className,
-              "cursor-pointer rounded-sm text-left underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              "cursor-pointer rounded-sm text-left max-md:pointer-coarse:min-h-9 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
             )}
             aria-label={label}
             onClick={() => {
               void copyToClipboardWithToast(copyTarget, {
-                successMessage: "File path copied",
-                errorMessage: "Failed to copy file path",
+                successMessage: t("File path copied"),
+                errorMessage: t("Failed to copy file path"),
               });
             }}
           >

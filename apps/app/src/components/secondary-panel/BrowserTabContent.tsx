@@ -37,6 +37,7 @@ import {
   getBrowserUrlHost,
   resolveBrowserAddressInput,
 } from "@/lib/browser-url";
+import { useTranslate } from "@/lib/i18n";
 import { useBrowserHistory } from "@/lib/browser-history";
 import { BROWSER_VIEW_BOUNDS_SYNC_EVENT } from "@/lib/browser-view-bounds-sync";
 import { useIsBrowserDimmingModalOpen } from "@/hooks/useBrowserDimmingModal";
@@ -364,13 +365,14 @@ function BrowserChrome({
 }
 
 function BrowserUnavailable() {
+  const t = useTranslate();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
       <span className="flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
         <Icon name="Globe" className="size-6" aria-hidden />
       </span>
       <div className="text-sm font-medium text-foreground">
-        Browser tabs need the desktop app
+        {t("Browser tabs need the desktop app")}
       </div>
       <p
         className={cn(
@@ -378,8 +380,9 @@ function BrowserUnavailable() {
           COARSE_POINTER_TEXT_SM_CLASS,
         )}
       >
-        The in-app web browser runs in the Pult desktop app. Open this thread
-        there to browse the web.
+        {t(
+          "The in-app web browser runs in the Pult desktop app. Open this thread there to browse the web.",
+        )}
       </p>
     </div>
   );

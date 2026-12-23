@@ -67,21 +67,22 @@ export function RepositoryInfoRow({
   threadId,
   environment,
 }: ExperimentalThreadInfoProps) {
+  const ru = document.documentElement.lang === "ru";
   const workspace = useThreadGitWorkspace(threadId, environment);
   if (workspace.kind !== "repository") return null;
   const { repository } = workspace;
   return (
     <DetailRow
       icon={repository.isWorktree ? "GitBranch" : "FolderOpen"}
-      label="Repository"
+      label={ru ? "Репозиторий" : "Repository"}
     >
       <span className="block truncate">
         <CopyableValue
           text={repository.path}
-          label="Copy repository path"
+          label={ru ? "Скопировать путь к репозиторию" : "Copy repository path"}
           title={repository.path}
-          successMessage="Repository path copied"
-          errorMessage="Failed to copy repository path"
+          successMessage={ru ? "Путь к репозиторию скопирован" : "Repository path copied"}
+          errorMessage={ru ? "Не удалось скопировать путь к репозиторию" : "Failed to copy repository path"}
         >
           {repositoryLabel(repository)}
         </CopyableValue>
@@ -100,19 +101,39 @@ export function BranchInfoRow({
 }
 
 export function BranchRowView({ workspace }: { workspace: WorkspaceStatus }) {
+  const ru = document.documentElement.lang === "ru";
+  const isBranch = workspace.checkout.kind === "branch";
   const display = formatWorkspaceCheckoutDisplay({
     checkout: workspace.checkout,
   });
   return (
-    <DetailRow icon="GitBranch" label={display.rowLabel}>
+    <DetailRow icon="GitBranch" label={ru && display.rowLabel === "Branch" ? "Ветка" : display.rowLabel}>
       {display.copyValue !== null ? (
         <span className="block truncate">
           <CopyableValue
             text={display.copyValue}
-            label={display.copyLabel ?? "Copy checkout value"}
+            label={
+              ru
+                ? isBranch
+                  ? "Скопировать имя ветки"
+                  : "Скопировать SHA коммита"
+                : (display.copyLabel ?? "Copy checkout value")
+            }
             title={display.title}
-            successMessage={display.copySuccessMessage ?? "Value copied"}
-            errorMessage={display.copyErrorMessage ?? "Failed to copy value"}
+            successMessage={
+              ru
+                ? isBranch
+                  ? "Имя ветки скопировано"
+                  : "SHA коммита скопирован"
+                : (display.copySuccessMessage ?? "Value copied")
+            }
+            errorMessage={
+              ru
+                ? isBranch
+                  ? "Не удалось скопировать имя ветки"
+                  : "Не удалось скопировать SHA коммита"
+                : (display.copyErrorMessage ?? "Failed to copy value")
+            }
           >
             {display.label}
           </CopyableValue>
@@ -199,11 +220,21 @@ export function formatBranchComparison({
   aheadCount,
   behindCount,
   baseBranch,
+  ru = false,
 }: {
   aheadCount: number;
   behindCount: number;
   baseBranch: string;
+  ru?: boolean;
 }): string {
+  if (ru) {
+    if (aheadCount > 0 && behindCount > 0) {
+      return `Впереди ${baseBranch} на ${aheadCount}, позади на ${behindCount}`;
+    }
+    if (aheadCount > 0) return `Впереди ${baseBranch} на ${aheadCount}`;
+    if (behindCount > 0) return `Позади ${baseBranch} на ${behindCount}`;
+    return `Вровень с ${baseBranch}`;
+  }
   if (aheadCount > 0 && behindCount > 0) {
     return `${aheadCount} ahead, ${behindCount} behind ${baseBranch}`;
   }
@@ -236,6 +267,7 @@ export function GitStatusRowView({
   failure: WorkspaceResolutionFailure | undefined;
   errorMessage: string | null;
 }) {
+  const ru = document.documentElement.lang === "ru";
   if (
     workspace === undefined &&
     failure === undefined &&
@@ -247,18 +279,23 @@ export function GitStatusRowView({
     const mergeBase = workspace.mergeBase;
     if (!mergeBase?.mergeBaseBranch) return null;
     const refreshFailure = errorMessage
-      ? `Couldn't refresh: ${getGitStatusDisplay(undefined, {
-          errorMessage,
-        }).summary.replace(/\.$/, "")}. Showing the last known status.`
+      ? ru
+        ? `Не удалось обновить: ${getGitStatusDisplay(undefined, {
+            errorMessage,
+          }).summary.replace(/\.$/, "")}. Показан последний известный статус.`
+        : `Couldn't refresh: ${getGitStatusDisplay(undefined, {
+            errorMessage,
+          }).summary.replace(/\.$/, "")}. Showing the last known status.`
       : null;
     return (
-      <DetailRow icon="FileDiff" label="Git status">
+      <DetailRow icon="FileDiff" label={ru ? "Статус Git" : "Git status"}>
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="block min-w-0 truncate text-foreground">
             {formatBranchComparison({
               aheadCount: mergeBase.aheadCount,
               behindCount: mergeBase.behindCount,
               baseBranch: mergeBase.mergeBaseBranch,
+              ru,
             })}
           </span>
           {refreshFailure ? (
@@ -289,7 +326,7 @@ export function GitStatusRowView({
     ...(failure === undefined ? {} : { workspaceUnavailable: failure }),
   });
   return (
-    <DetailRow icon="FileDiff" label="Git status" align="start">
+    <DetailRow icon="FileDiff" label={ru ? "Статус Git" : "Git status"} align="start">
       <span className="flex min-w-0 items-center gap-1.5">
         <Icon
           name="AlertTriangle"
