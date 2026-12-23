@@ -11,6 +11,7 @@ import {
   type UiPreferenceEntries,
 } from "@pult/domain";
 import type { PluginSdkTestFakes } from "@pult/plugin-sdk/testing/app";
+import { COMPACT_VIEWPORT_QUERY } from "../../ui/hooks/use-compact-viewport";
 import {
   DIFF_NAVIGATOR_SIZE_KEY,
   type StoredDiffNavigatorSize,
@@ -136,6 +137,40 @@ async function withViewSize(
   }
 }
 
+async function withCompactViewport(run: () => Promise<void>): Promise<void> {
+  const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query === COMPACT_VIEWPORT_QUERY,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+  try {
+    await withViewSize(NARROW_VIEW, run);
+  } finally {
+    if (original) Object.defineProperty(window, "matchMedia", original);
+    else Reflect.deleteProperty(window, "matchMedia");
+  }
+}
+
+function navigatorToggle(): HTMLElement {
+  return within(navigator()).getByRole("button", { name: /^Files: / });
+}
+
+function navigatorFile(path: string): HTMLElement | null {
+  return within(navigator()).queryByRole("button", {
+    name: `Show changes in ${path}`,
+  });
+}
+
 function resizeHandle(): HTMLElement {
   return screen.getByRole("separator", { name: "Resize changed files" });
 }
@@ -237,6 +272,58 @@ export const diffFilesContractCases: readonly DiffFilesContractCase[] = [
       );
       await expectCollapsed("src/alpha/first.ts", false);
     },
+  },
+  {
+    name: "на телефоне список файлов свёрнут в строку и не занимает место кода",
+    run: (surface) =>
+      withCompactViewport(async () => {
+        surface.render(FILES);
+        await waitFor(() =>
+          assert(
+            navigatorToggle().getAttribute("aria-expanded") === "false",
+            "список файлов на телефоне должен быть свёрнут",
+          ),
+        );
+        await waitFor(() =>
+          within(navigator()).getByText(/Viewed\s+1\s+of\s+3/),
+        );
+        assert(
+          navigatorFile("docs/notes.md") === null,
+          "свёрнутый список показывает файлы",
+        );
+        assert(
+          navigator().style.height === "",
+          "у строки задана высота списка",
+        );
+        assert(
+          screen.queryByRole("separator", { name: "Resize changed files" }) ===
+            null,
+          "у свёрнутого списка осталась ручка размера",
+        );
+        card("docs/notes.md");
+      }),
+  },
+  {
+    name: "на телефоне выбор файла раскрывает карточку и сворачивает список",
+    run: (surface) =>
+      withCompactViewport(async () => {
+        surface.render(FILES);
+        await waitFor(() => navigatorToggle());
+        fireEvent.click(navigatorToggle());
+        await expectNavigatorSize("height", 288);
+        const file = navigatorFile("src/alpha/first.ts");
+        if (file === null) throw new Error("файл не появился в списке");
+        fireEvent.click(file);
+        await expectCollapsed("src/alpha/first.ts", false);
+        assert(
+          navigatorToggle().getAttribute("aria-expanded") === "false",
+          "список не свернулся после выбора файла",
+        );
+        assert(
+          document.activeElement === navigatorToggle(),
+          "фокус потерян после выбора файла",
+        );
+      }),
   },
   {
     name: "фильтр по пути оставляет только подходящие файлы",

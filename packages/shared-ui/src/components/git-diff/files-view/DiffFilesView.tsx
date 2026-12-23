@@ -13,6 +13,7 @@ import { experimental_useCanOpenFileExternally as useCanOpenFileExternally } fro
 import type { ExperimentalLiveFileTarget } from "@pult/plugin-sdk";
 import { cn } from "../../../lib/utils";
 import { EmptyStatePanel } from "../../ui/empty-state";
+import { useIsCompactViewport } from "../../ui/hooks/use-compact-viewport";
 import { useMeasuredValue } from "../../ui/hooks/use-measured-value";
 import { PaneResizeHandle } from "../../ui/pane-resize-handle";
 import type { RequestDiffFileContents } from "../GitDiffCardBody";
@@ -48,6 +49,7 @@ import type {
 const DIFF_FILES_OVERSCAN = 4;
 const DIFF_FILES_GAP_PX = 8;
 const selectedPaths = createDiffStateStore<string | null>(null);
+const navigatorExpandedByDiff = createDiffStateStore(false);
 interface DiffScrollPosition {
   key: VirtualItem["key"];
   offset: number;
@@ -117,6 +119,13 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
     UNMEASURED_VIEW,
   );
   const layout = diffNavigatorLayout(view);
+  const isCompactViewport = useIsCompactViewport();
+  const isNavigatorCollapsible = isCompactViewport && layout === "stacked";
+  const [navigatorExpanded, setNavigatorExpanded] = useDiffState(
+    navigatorExpandedByDiff,
+    diffIdentity,
+  );
+  const isNavigatorOpen = !isNavigatorCollapsible || navigatorExpanded;
   const navigatorLimits = diffNavigatorLimits(layout, view);
   const { stored: storedNavigatorSize, setSize: setNavigatorSize } =
     useStoredDiffNavigatorSize();
@@ -287,6 +296,7 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
       ]);
     }
     setPendingPath(entry.path);
+    if (isNavigatorCollapsible) setNavigatorExpanded(false);
   }
 
   const selectedIndex = visibleFiles.findIndex(
@@ -324,16 +334,24 @@ export function DiffFilesView<T extends DiffFilesViewEntry>({
           activePath={activePath}
           viewedRevisionByPath={viewedRevisionByPath}
           onSelect={selectFile}
+          expanded={isNavigatorOpen}
+          onExpandedChange={
+            isNavigatorCollapsible ? setNavigatorExpanded : undefined
+          }
         />
-        <PaneResizeHandle
-          label={ru ? "Изменить размер списка файлов" : "Resize changed files"}
-          axis={layout === "side" ? "x" : "y"}
-          pane="before"
-          size={navigatorSize}
-          limits={navigatorLimits}
-          onPreview={setDraggedNavigatorSize}
-          onCommit={(size) => setNavigatorSize(layout, size)}
-        />
+        {isNavigatorOpen ? (
+          <PaneResizeHandle
+            label={
+              ru ? "Изменить размер списка файлов" : "Resize changed files"
+            }
+            axis={layout === "side" ? "x" : "y"}
+            pane="before"
+            size={navigatorSize}
+            limits={navigatorLimits}
+            onPreview={setDraggedNavigatorSize}
+            onCommit={(size) => setNavigatorSize(layout, size)}
+          />
+        ) : null}
         <div
           ref={scrollRef}
           className={cn(DIFF_FILES_SCROLL_SLOT_CLASS, "min-w-0 px-3")}

@@ -51,6 +51,8 @@ interface NavigatorProps<T extends DiffFilesViewEntry> {
   onSelect: (entry: T) => void;
   fileFilter: string;
   onFileFilterChange: (value: string) => void;
+  expanded: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 export function DiffFileNavigator<T extends DiffFilesViewEntry>({
@@ -63,6 +65,8 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
   onSelect,
   fileFilter,
   onFileFilterChange,
+  expanded: isOpen,
+  onExpandedChange,
 }: NavigatorProps<T>) {
   const ru = useDiffLanguage() === "ru";
   const [flat, setFlat] = useDiffState(flatByDiff, diffIdentity);
@@ -75,7 +79,8 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
     return () => {
       scrollOffsets.write(diffIdentity, list.scrollTop);
     };
-  }, [diffIdentity]);
+  }, [diffIdentity, isOpen]);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const root = useMemo(() => groupFiles(files), [files]);
 
@@ -99,7 +104,12 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
               : `Show changes in ${file.path}`
           }
           title={file.path}
-          onClick={() => onSelect(file)}
+          onClick={() => {
+            onSelect(file);
+            if (onExpandedChange) {
+              toggleRef.current?.focus({ preventScroll: true });
+            }
+          }}
         >
           {extension && extension.length <= 4 ? (
             <span
@@ -177,96 +187,150 @@ export function DiffFileNavigator<T extends DiffFilesViewEntry>({
     );
   }
 
+  const viewedCount = files.filter(
+    (file) => viewedRevisionByPath.get(file.path) === file.revision,
+  ).length;
+  const viewedLabel = ru
+    ? `Просмотрено ${viewedCount} из ${files.length}`
+    : `Viewed ${viewedCount} of ${files.length}`;
+  const title = (
+    <>
+      {ru ? "Файлы" : "Files"}{" "}
+      <span className="text-muted-foreground">{files.length}</span>
+    </>
+  );
+
   return (
     <nav
       aria-label={ru ? "Изменённые файлы" : "Changed files"}
       data-layout={layout}
-      style={layout === "side" ? { width: size } : { height: size }}
+      style={
+        layout === "side"
+          ? { width: size }
+          : isOpen
+            ? { height: size }
+            : undefined
+      }
       className={cn(
         "flex min-h-0 shrink-0 flex-col gap-1.5 p-2 text-xs",
         layout === "side" && "max-h-full",
+        !isOpen && "border-b border-border py-0",
       )}
     >
       <div className="flex items-center gap-1 px-1">
-        <span className="mr-auto font-medium">
-          {ru ? "Файлы" : "Files"}{" "}
-          <span className="text-muted-foreground">{files.length}</span>
-        </span>
-        {([true, false] as const).map((list) => (
-          <Button
-            key={String(list)}
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS}
-            aria-label={
-              list
-                ? ru
-                  ? "Список файлов"
-                  : "File list"
-                : ru
-                  ? "Дерево папок"
-                  : "Folder tree"
-            }
-            aria-pressed={list === flat}
-            onClick={() => setFlat(list)}
-          >
-            <Icon name={list ? "ListBullets" : "ListTree"} />
-          </Button>
-        ))}
-      </div>
-      <div className="relative">
-        <Input
-          ref={filterRef}
-          type="search"
-          aria-label={
-            ru
-              ? "Фильтр изменённых файлов по пути"
-              : "Filter changed files by path"
-          }
-          placeholder={
-            ru ? "Найти файлы, например *.md" : "Find files, e.g. *.md"
-          }
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={fileFilter}
-          className="h-8 pr-7 text-xs pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
-          onChange={(event) => {
-            setClosed(new Set());
-            onFileFilterChange(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (isNonImeKey(event, "Escape")) onFileFilterChange("");
-          }}
-        />
-        {fileFilter ? (
+        {onExpandedChange ? (
           <button
+            ref={toggleRef}
             type="button"
-            aria-label={ru ? "Сбросить фильтр файлов" : "Clear file filter"}
-            className="absolute inset-y-0 right-1 px-1 text-muted-foreground"
-            onClick={() => {
-              onFileFilterChange("");
-              filterRef.current?.focus();
-            }}
+            aria-expanded={isOpen}
+            aria-label={
+              ru
+                ? `Файлы: ${files.length}. ${viewedLabel}`
+                : `Files: ${files.length}. ${viewedLabel}`
+            }
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:min-h-11"
+            onClick={() => onExpandedChange(!isOpen)}
           >
-            <Icon name="X" className="size-3.5" />
+            <Icon
+              name="ChevronRight"
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+                isOpen && "rotate-90",
+              )}
+            />
+            <span className="shrink-0 font-medium">{title}</span>
+            {isOpen ? null : (
+              <>
+                <span className="min-w-0 truncate text-muted-foreground">
+                  {fileFilter}
+                </span>
+                {files.length ? (
+                  <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
+                    {viewedLabel}
+                  </span>
+                ) : null}
+              </>
+            )}
           </button>
-        ) : null}
+        ) : (
+          <span className="mr-auto font-medium">{title}</span>
+        )}
+        {isOpen
+          ? ([true, false] as const).map((list) => (
+              <Button
+                key={String(list)}
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS}
+                aria-label={
+                  list
+                    ? ru
+                      ? "Список файлов"
+                      : "File list"
+                    : ru
+                      ? "Дерево папок"
+                      : "Folder tree"
+                }
+                aria-pressed={list === flat}
+                onClick={() => setFlat(list)}
+              >
+                <Icon name={list ? "ListBullets" : "ListTree"} />
+              </Button>
+            ))
+          : null}
       </div>
-      <ul ref={listRef} className="min-h-0 flex-1 overflow-auto">
-        {flat ? files.map(fileRow) : folderRows(root)}
-      </ul>
-      {files.length ? (
-        <span className="shrink-0 border-t border-border pt-1.5 pl-1 text-2xs tabular-nums text-muted-foreground">
-          {ru ? "Просмотрено" : "Viewed"}{" "}
-          {
-            files.filter(
-              (file) => viewedRevisionByPath.get(file.path) === file.revision,
-            ).length
-          }{" "}
-          {ru ? "из" : "of"} {files.length}
-        </span>
+      {isOpen ? (
+        <>
+          <div className="relative">
+            <Input
+              ref={filterRef}
+              type="search"
+              aria-label={
+                ru
+                  ? "Фильтр изменённых файлов по пути"
+                  : "Filter changed files by path"
+              }
+              placeholder={
+                ru ? "Найти файлы, например *.md" : "Find files, e.g. *.md"
+              }
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={fileFilter}
+              className="h-8 pr-7 text-xs pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
+              onChange={(event) => {
+                setClosed(new Set());
+                onFileFilterChange(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (isNonImeKey(event, "Escape")) onFileFilterChange("");
+              }}
+            />
+            {fileFilter ? (
+              <button
+                type="button"
+                aria-label={ru ? "Сбросить фильтр файлов" : "Clear file filter"}
+                className="absolute inset-y-0 right-1 px-1 text-muted-foreground"
+                onClick={() => {
+                  onFileFilterChange("");
+                  filterRef.current?.focus();
+                }}
+              >
+                <Icon name="X" className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
+          <ul ref={listRef} className="min-h-0 flex-1 overflow-auto">
+            {flat ? files.map(fileRow) : folderRows(root)}
+          </ul>
+          {files.length ? (
+            <span className="shrink-0 border-t border-border pt-1.5 pl-1 text-2xs tabular-nums text-muted-foreground">
+              {viewedLabel}
+            </span>
+          ) : null}
+        </>
       ) : null}
     </nav>
   );
