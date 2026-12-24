@@ -361,13 +361,15 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
       collector: threadCollector,
       watchStates: (keys) => watchEngine.effectiveStates(keys),
     });
-    pult.events.on("thread.idle", ({ thread }) => {
-      threadCollector.collect(thread.id).catch((error: unknown) => {
+    const collectThread = (threadId: string) => {
+      threadCollector.collect(threadId).catch((error: unknown) => {
         pult.log.debug(
-          `collecting merge requests of ${thread.id} failed: ${error instanceof Error ? error.message : String(error)}`,
+          `collecting merge requests of ${threadId} failed: ${error instanceof Error ? error.message : String(error)}`,
         );
       });
-    });
+    };
+    pult.events.on("thread.active", ({ thread }) => collectThread(thread.id));
+    pult.events.on("thread.idle", ({ thread }) => collectThread(thread.id));
 
     const changes = createChanges({
       db,

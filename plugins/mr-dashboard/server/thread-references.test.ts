@@ -97,15 +97,42 @@ describe("привязка MR к треду", () => {
         SOURCES,
       ),
     ).toEqual([]);
+  });
+
+  it.each([
+    [`${url}\nпоправь конфликты`, ["src_b:shop/site!7"]],
+    [`Глянь ${url}.`, ["src_b:shop/site!7"]],
+    [`[MR](${url}), потом ответь`, ["src_b:shop/site!7"]],
+    [`${url}/diffs?tab=changes#note_12`, ["src_b:shop/site!7"]],
+    [
+      `${url},https://git.example.test/team/ledger/-/merge_requests/12 ${url}`,
+      ["src_b:shop/site!7", "src_a:team/ledger!12"],
+    ],
+    ["Посмотри !44 и shop/site!7", []],
+    ["https://elsewhere.test/shop/site/-/merge_requests/7", []],
+    ["https://git.example.test/team/ledger/-/merge_requests/new", []],
+    ["https://git.example.test/team/ledger/-/merge_requests/12abc", []],
+    ["https://git.example.test/team/ledger/-/issues/12", []],
+  ])("читает ссылки на MR из сообщения пользователя %j", (text, keys) => {
     expect(
       threadMergeRequestKeys(
         "client/turn/requested",
-        {
-          initiator: "user",
-          input: [{ type: "text", text: input[0]!.text }],
-        },
+        { initiator: "user", input: [{ type: "text", text }] },
         SOURCES,
       ),
+    ).toEqual(keys);
+  });
+
+  it.each([
+    { initiator: "agent", input: [{ type: "text", text: url }] },
+    { initiator: "system", input: [{ type: "text", text: url }] },
+    {
+      initiator: "user",
+      input: [{ type: "text", text: url, visibility: "agent-only" }],
+    },
+  ])("пропускает ссылку, которую пользователь не писал: %j", (data) => {
+    expect(
+      threadMergeRequestKeys("client/turn/requested", data, SOURCES),
     ).toEqual([]);
   });
 

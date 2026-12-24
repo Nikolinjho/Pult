@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { experimental_PultHttpError } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
@@ -1385,6 +1385,88 @@ describe("MR треда: бейдж, сегмент и CLI", () => {
       others: 1,
     });
     expect(badges.thr_bare).toEqual({ outcome: "absent" });
+  });
+
+  it("находит MR по вставленной ссылке в уже просмотренном треде и сохраняет прежние привязки", async () => {
+    const { call, pult } = await setup({
+      events: {
+        thr_personal: [
+          {
+            seq: 1,
+            input: [
+              {
+                type: "text",
+                text: `${gitlab.url}/shop/storefront/-/merge_requests/482\nпоправь конфликты`,
+                mentions: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const source = await addTokenSource(call);
+    await call("sync", null);
+    const kept = `${source.id}:shop/ui-kit!466`;
+    pult.storage
+      .database()
+      .prepare(
+        `INSERT INTO thread_merge_requests (thread_id, scanned_seq, refs, found, updated_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        "thr_personal",
+        1,
+        JSON.stringify({ keys: [kept] }),
+        JSON.stringify([
+          { key: kept, origins: ["reference"], repositoryPath: null },
+        ]),
+        NOW.toISOString(),
+      );
+    const found = await call<ThreadMergeRequests>("threadMergeRequests", {
+      threadId: "thr_personal",
+    });
+    expect(
+      found.mergeRequests.map((entry) => [
+        entry.mergeRequest.iid,
+        entry.origins,
+      ]),
+    ).toEqual([
+      [482, ["reference"]],
+      [466, ["reference"]],
+    ]);
+  });
+
+  it("собирает MR в начале хода, не дожидаясь ответа агента", async () => {
+    const { call, harness } = await setup({
+      events: {
+        thr_personal: [
+          {
+            seq: 1,
+            input: [
+              {
+                type: "text",
+                text: `${gitlab.url}/shop/storefront/-/merge_requests/482`,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    await addTokenSource(call);
+    await call("sync", null);
+    await harness.behavior.emitThreadEvent("thread.active", {
+      thread: makeThreadResponse({ id: "thr_personal" }),
+    });
+    await vi.waitFor(async () => {
+      expect(
+        await call<Record<string, ThreadMergeRequestBadge>>(
+          "threadMergeRequestBadges",
+          { keys: ["thr_personal"] },
+        ),
+      ).toMatchObject({
+        thr_personal: { outcome: "available", mergeRequest: { iid: 482 } },
+      });
+    });
   });
 
   it("пересобирает старые привязки и убирает бейдж случайно упомянутого MR", async () => {

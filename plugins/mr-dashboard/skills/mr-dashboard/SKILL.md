@@ -96,10 +96,12 @@ come from:
 - `repository`: the current branch of a repository with completed file changes
   in the thread. Its remotes (origin first) identify the project of a configured
   source.
-- `reference`: a merge request explicitly picked with `!` in the composer
-  or created successfully in the thread with `glab mr create` or the
-  `create_merge_request` tool. Links to uncached merge requests are read from
-  GitLab.
+- `reference`: a merge request the user picked with `!` in the composer or
+  linked by its URL in a message, or one created successfully in the thread
+  with `glab mr create` or the `create_merge_request` tool. The URL must belong
+  to a configured source. Links in agent replies, command output and messages
+  from other threads are ignored, and so is a bare `!44` in the text. Uncached
+  merge requests are read from GitLab.
 - `source` identifies merge requests inherited by a fork or handoff with no
   matches of its own. Diff opens the inherited MR when the local diff is
   empty. Select All changes to stay on the local view.
@@ -109,7 +111,8 @@ first within each. Each line shows the merge request, its URL, where it was
 found (`Found by: repository, reference in /work/api`) and its watch state.
 `--json` returns `{threadId, environmentId, mergeRequests: [{mergeRequest,
 origins, repositoryPath, watch}]}`. The first collection reads the thread's
-events and later collections read new events. Collection reruns when the turn ends.
+events and later collections read new events. Collection reruns when a turn
+starts and when it ends.
 
 `pult git diff --thread <thread-id> --target mr [--mr <ref>]` prints a thread
 merge request's diff from GitLab.

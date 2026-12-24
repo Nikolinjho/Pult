@@ -15,6 +15,7 @@ const selectedReferencesSchema = z.object({
   input: z.array(
     z.object({
       type: z.string(),
+      text: z.string().optional(),
       visibility: z.string().optional(),
       mentions: z.array(z.object({ resource: z.unknown() })).optional(),
     }),
@@ -45,6 +46,8 @@ const createdMergeRequestSchema = z.object({
 
 const CREATE_COMMAND = /^\s*(?:[^\s]+\/)?glab\s+mr\s+create(?:\s|$)/u;
 const MERGE_REQUEST_PATH = /^(.*?)\/-\/merge_requests\/(\d+)\/?$/u;
+const MERGE_REQUEST_LINK =
+  /https?:\/\/[^\s"'`<>()[\]{}\\,;|]+?\/-\/merge_requests\/\d+(?![\w-])/gu;
 
 function mergeRequestKeyFromUrl(
   value: string,
@@ -82,17 +85,21 @@ export function threadMergeRequestKeys(
   if (eventType === "client/turn/requested") {
     const selected = selectedReferencesSchema.safeParse(data);
     if (!selected.success) return [];
-    return selected.data.input.flatMap((part) =>
-      part.type !== "text" || part.visibility === "agent-only"
-        ? []
-        : (part.mentions ?? []).flatMap(({ resource }) => {
-            const mention = mergeRequestMentionSchema.safeParse(resource);
-            return mention.success &&
-              parseMergeRequestKey(mention.data.itemId) !== null
-              ? [mention.data.itemId]
-              : [];
-          }),
-    );
+    const keys = selected.data.input.flatMap((part) => {
+      if (part.type !== "text" || part.visibility === "agent-only") return [];
+      const mentioned = (part.mentions ?? []).flatMap(({ resource }) => {
+        const mention = mergeRequestMentionSchema.safeParse(resource);
+        return mention.success &&
+          parseMergeRequestKey(mention.data.itemId) !== null
+          ? [mention.data.itemId]
+          : [];
+      });
+      const linked = (part.text?.match(MERGE_REQUEST_LINK) ?? []).flatMap(
+        (link) => mergeRequestKeyFromUrl(link, sources) ?? [],
+      );
+      return [...mentioned, ...linked];
+    });
+    return [...new Set(keys)];
   }
   if (eventType !== "item/completed") return [];
   const created = createdMergeRequestSchema.safeParse(data);

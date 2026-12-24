@@ -26,6 +26,7 @@ export const THREAD_MIGRATIONS: readonly string[] = [
 
 export const EVENT_PAGE_SIZE = 100;
 const EVENT_PAGES_PER_SCAN = 50;
+const REFERENCE_RULES_VERSION = 2;
 
 export interface RepositoryHead {
   path: string;
@@ -108,7 +109,10 @@ export function createThreadMergeRequestStore(
       if (!Array.isArray(keys)) return null;
       const found = parseJson(row.found);
       return {
-        scannedSeq: row.scanned_seq,
+        scannedSeq:
+          Reflect.get(references, "rulesVersion") === REFERENCE_RULES_VERSION
+            ? row.scanned_seq
+            : 0,
         referenceKeys: keys.filter(
           (key): key is string => typeof key === "string" && parseMergeRequestKey(key) !== null,
         ),
@@ -119,7 +123,10 @@ export function createThreadMergeRequestStore(
       upsert.run({
         threadId,
         scannedSeq: state.scannedSeq,
-        refs: JSON.stringify({ keys: state.referenceKeys }),
+        refs: JSON.stringify({
+          rulesVersion: REFERENCE_RULES_VERSION,
+          keys: state.referenceKeys,
+        }),
         found: JSON.stringify(state.found),
         updatedAt: now.toISOString(),
       });
