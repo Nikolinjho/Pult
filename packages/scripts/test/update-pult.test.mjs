@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { expect, it, onTestFinished } from "vitest";
 import {
+  describeProgress,
   selectReleaseAsset,
   saveVerifiedImage,
 } from "../../../scripts/update-pult.mjs";
@@ -60,7 +61,14 @@ it("выбирает образ из официального релиза и п
   const dir = await mkdtemp(join(tmpdir(), "update-"));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   const output = join(dir, "valid");
-  await saveVerifiedImage(Readable.from([data]), selected, output);
+  const received = [];
+  await saveVerifiedImage(
+    Readable.from([data.subarray(0, 2), data.subarray(2)]),
+    selected,
+    output,
+    (bytes) => received.push(bytes),
+  );
+  expect(received).toEqual([0, 2, data.length]);
   expect(await readFile(output)).toEqual(data);
   for (const bad of ["incomplete", "bad", "wrong"]) {
     await expect(
@@ -71,4 +79,22 @@ it("выбирает образ из официального релиза и п
       ),
     ).rejects.toThrow();
   }
+});
+it("в терминале печатает загрузку через каждые 10% и называет треды, которых ждёт", () => {
+  const downloading = (receivedBytes) =>
+    describeProgress({
+      phase: "downloading",
+      version: "1.1.0",
+      receivedBytes,
+      totalBytes: 200e6,
+    });
+  expect(downloading(40e6)).toBe("Downloading Pult 1.1.0: 20% (40 of 200 MB)");
+  expect(downloading(42e6)).toBeNull();
+  expect(
+    describeProgress({
+      phase: "waiting",
+      version: "1.1.0",
+      threads: [{ id: "thr_alpha", title: "Alpha" }],
+    }),
+  ).toBe("Waiting for active threads:\n  thr_alpha  Alpha");
 });

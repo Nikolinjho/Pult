@@ -43,6 +43,8 @@ import {
   type PultDesktopBrowserUnsubscribe,
   type PultDesktopBrowserViewBounds,
   type PultDesktopCloseWindowRequestHandler,
+  pultDesktopUpdateProgressSchema,
+  type PultDesktopUpdateProgress,
   type PultDesktopInfo,
   type PultDesktopInfoChangeHandler,
   type PultDesktopInfoUnsubscribe,
@@ -62,6 +64,8 @@ import {
   PULT_DESKTOP_SET_THEME_CHANNEL,
   PULT_DESKTOP_ZOOM_CHANGED_CHANNEL,
   PULT_DESKTOP_ZOOM_COMMAND_CHANNEL,
+  PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL,
+  PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL,
 } from "./desktop-update-ipc.js";
 import {
   PULT_DESKTOP_BROWSER_ATTACH_CHANNEL,
@@ -157,6 +161,9 @@ function createInitialDesktopWindowState(): PultDesktopWindowState {
 }
 
 const listeners = new Set<PultDesktopInfoChangeHandler>();
+const updateProgressListeners = new Set<
+  (progress: PultDesktopUpdateProgress) => void
+>();
 const appCommandListeners = new Set<PultDesktopAppCommandHandler>();
 const windowStateListeners = new Set<PultDesktopWindowStateChangeHandler>();
 let currentInfo = createInitialDesktopInfo();
@@ -515,8 +522,17 @@ const pultDesktopApi: PultDesktopApi = {
       version,
       language,
     );
-    if (result === "waiting" || result === "cancelled") return result;
+    if (result === "started" || result === "cancelled") return result;
     throw new Error("Unexpected update response.");
+  },
+  async getUpdateProgress() {
+    const parsed = pultDesktopUpdateProgressSchema.safeParse(
+      await ipcRenderer.invoke(PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL),
+    );
+    return parsed.success ? parsed.data : null;
+  },
+  onUpdateProgress(listener): PultDesktopInfoUnsubscribe {
+    return addListener(updateProgressListeners, listener);
   },
   onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe {
     return addListener(listeners, listener);
@@ -583,6 +599,15 @@ ipcRenderer.on(
   PULT_DESKTOP_INFO_CHANGED_CHANNEL,
   (_event, payload: unknown) => {
     applyDesktopInfoPayload(payload);
+  },
+);
+
+ipcRenderer.on(
+  PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL,
+  (_event, payload: unknown) => {
+    const parsed = pultDesktopUpdateProgressSchema.safeParse(payload);
+    if (!parsed.success) return;
+    for (const listener of updateProgressListeners) listener(parsed.data);
   },
 );
 

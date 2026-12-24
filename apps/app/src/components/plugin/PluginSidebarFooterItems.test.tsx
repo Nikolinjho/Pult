@@ -128,11 +128,7 @@ describe("PluginSidebarFooterItems", () => {
     renderWithProviders(
       <SidebarMenu>
         <PluginSidebarFooterItems
-          beforeMore={
-            <li>
-              <button type="button">Updates</button>
-            </li>
-          }
+          beforeMore={<button type="button">Updates</button>}
           onCustomize={vi.fn()}
           activeDisclosureKey={null}
           onDisclosureCommand={vi.fn()}
@@ -145,6 +141,40 @@ describe("PluginSidebarFooterItems", () => {
       screen.getByRole("button", { name: "More footer actions" }),
     ]);
   });
+
+  it.each([
+    ["обычной ширины", 30, 4],
+    ["с процентом загрузки", 60, 3],
+  ])(
+    "оставляет место для меню, когда кнопка обновления %s",
+    (_name, updateWidth, capacity) => {
+      const measure = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          const width =
+            this.tagName === "UL"
+              ? 180
+              : this.textContent === "Updates"
+                ? updateWidth
+                : 30;
+          return new DOMRect(0, 0, width, 30);
+        });
+      const store = createStore();
+      renderWithProviders(
+        <SidebarMenu>
+          <PluginSidebarFooterItems
+            beforeMore={<button type="button">Updates</button>}
+            onCustomize={vi.fn()}
+            activeDisclosureKey={null}
+            onDisclosureCommand={vi.fn()}
+          />
+        </SidebarMenu>,
+        store,
+      );
+      measure.mockRestore();
+      expect(store.get(sidebarFooterCapacityAtom)).toBe(capacity);
+    },
+  );
 
   it("fills the footer to its measured capacity and keeps overflow in More when an icon is removed", () => {
     setPluginSlotRegistrations(

@@ -49,6 +49,17 @@ const russian: Readonly<Record<string, string>> = {
     "Не удалось проверить обновления. Попробуй ещё раз.",
   "Update Pult": "Обновить Pult",
   "Preparing update…": "Готовим обновление…",
+  "Downloading Pult {version}…": "Скачиваем Pult {version}…",
+  "Verifying the downloaded version…": "Проверяем загруженную версию…",
+  "Restarting Pult. The window will reopen by itself.":
+    "Перезапускаем Pult. Окно откроется само.",
+  "Could not download the update. Check your connection and try again.":
+    "Не удалось скачать обновление. Проверь сеть и попробуй ещё раз.",
+  "{received} of {total} MB": "{received} из {total} МБ",
+  Downloading: "Загрузка",
+  Verification: "Проверка",
+  Restarting: "Перезапуск",
+  "Waiting for threads": "Ожидание тредов",
   "Waiting for threads to finish before restarting Pult.":
     "Pult перезапустится после завершения тредов.",
   "Update failed. Open the release to install it manually.":

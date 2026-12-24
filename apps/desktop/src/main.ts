@@ -38,6 +38,7 @@ import {
   pultDesktopBrowserImportCookiesRequestSchema,
   pultDesktopThemeSchema,
   type PultDesktopInfo,
+  type PultDesktopUpdateProgress,
   type PultDesktopWindowState,
 } from "@pult/desktop-contract";
 import {
@@ -117,6 +118,7 @@ import {
   PULT_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
   PULT_DESKTOP_SET_THEME_CHANNEL,
   PULT_DESKTOP_ZOOM_COMMAND_CHANNEL,
+  PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL,
 } from "./desktop-update-ipc.js";
 import {
   PULT_DESKTOP_APP_COMMAND_CHANNEL,
@@ -488,6 +490,23 @@ function sendDesktopInfoChanged(): void {
     } else {
       browserWindow.webContents.send(PULT_DESKTOP_INFO_CHANGED_CHANNEL, info);
     }
+  }
+}
+
+function sendDesktopUpdateProgress(progress: PultDesktopUpdateProgress): void {
+  for (const browserWindow of BrowserWindow.getAllWindows()) {
+    if (!applicationWindowWebContentsIds.has(browserWindow.webContents.id))
+      continue;
+    sendToApplicationRenderer(
+      browserWindow,
+      PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL,
+      progress,
+    );
+    browserWindow.setProgressBar(
+      progress.phase === "downloading"
+        ? progress.receivedBytes / progress.totalBytes
+        : -1,
+    );
   }
 }
 
@@ -1185,6 +1204,7 @@ function registerDesktopIpc(): void {
     applicationWindowWebContentsIds,
     () => currentRuntime?.serverUrl,
     getCurrentDesktopInfo,
+    sendDesktopUpdateProgress,
   );
   registerDesktopWindowFocusIpc(applicationWindowWebContentsIds);
   registerDesktopAttentionIpc(applicationWindowWebContentsIds);

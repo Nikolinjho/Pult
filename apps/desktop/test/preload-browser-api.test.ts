@@ -15,6 +15,7 @@ import {
   PULT_DESKTOP_GET_INFO_CHANNEL,
   PULT_DESKTOP_INFO_CHANGED_CHANNEL,
   PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+  PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL,
   PULT_DESKTOP_SET_THEME_CHANNEL,
 } from "../src/desktop-update-ipc.js";
 import {
@@ -115,7 +116,7 @@ const electronMock = vi.hoisted(() => {
       invoke(channel: string): Promise<unknown> {
         invokeCalls.push(channel);
         if (channel === PULT_DESKTOP_INSTALL_UPDATE_CHANNEL)
-          return Promise.resolve("waiting");
+          return Promise.resolve("started");
         if (channel === "pult-desktop:browser:list-threads-with-tabs") {
           return Promise.resolve(["thread-1", "thread-2"]);
         }
@@ -211,10 +212,32 @@ describe("desktop preload browser API", () => {
     expect(electronMock.invokeCalls).not.toContain(
       PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
     );
-    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("waiting");
+    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("started");
     expect(electronMock.invokeCalls.at(-1)).toBe(
       PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
     );
+  });
+
+  it("передаёт ход обновления подписчикам и отбрасывает неизвестные сообщения", () => {
+    const seen: unknown[] = [];
+    const unsubscribe = api.onUpdateProgress?.((next) => seen.push(next));
+    const progress = {
+      phase: "downloading",
+      version: "1.2.3",
+      receivedBytes: 5,
+      totalBytes: 10,
+    };
+    const emit = (payload: unknown) =>
+      electronMock.listeners.get(PULT_DESKTOP_UPDATE_PROGRESS_CHANNEL)?.(
+        {} as never,
+        payload,
+      );
+    emit(progress);
+    emit("waiting");
+    emit({ phase: "downloading", version: "1.2.3" });
+    unsubscribe?.();
+    emit(progress);
+    expect(seen).toEqual([progress]);
   });
 
   it("exposes only the typed browser commands and forwards them over fixed channels", async () => {
@@ -312,7 +335,7 @@ describe("desktop preload browser API", () => {
       isFullScreen: false,
       isFocused: true,
     });
-    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("waiting");
+    await expect(api.installUpdate("1.2.3", "ru")).resolves.toBe("started");
 
     expect(electronMock.sendCalls).toEqual([
       { channel: PULT_DESKTOP_BROWSER_ATTACH_CHANNEL, payload: attachRequest },

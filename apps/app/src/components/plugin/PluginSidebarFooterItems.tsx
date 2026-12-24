@@ -271,7 +271,13 @@ export function PluginSidebarFooterItems({
   const footerShownAfterClose = useRef<boolean | null>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  useMeasureSidebarFooterCapacity(menuRef, moreRef, beforeMore ? 2 : 1);
+  const beforeMoreRef = useRef<HTMLLIElement>(null);
+  useMeasureSidebarFooterCapacity(
+    menuRef,
+    moreRef,
+    beforeMore ? 2 : 1,
+    beforeMoreRef,
+  );
   const isAvailable = (item: FooterItem) =>
     item.kind === "plugin" ||
     builtInActions.some((action) => action.id === item.id);
@@ -423,7 +429,11 @@ export function PluginSidebarFooterItems({
               </ContextMenu>
             );
           })}
-          {beforeMore}
+          {beforeMore && (
+            <SidebarMenuItem ref={beforeMoreRef} className="min-w-0 shrink-0">
+              {beforeMore}
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem className="min-w-0 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

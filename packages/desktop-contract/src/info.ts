@@ -30,6 +30,42 @@ export const pultDesktopInfoSchema = z.object({
 });
 export type PultDesktopInfo = z.infer<typeof pultDesktopInfoSchema>;
 
+const updateVersionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
+
+export const pultDesktopUpdateStepSchema = z.enum([
+  "preparing",
+  "downloading",
+  "verifying",
+  "waiting",
+  "restarting",
+]);
+export type PultDesktopUpdateStep = z.infer<typeof pultDesktopUpdateStepSchema>;
+
+export const pultDesktopUpdateProgressSchema = z.discriminatedUnion("phase", [
+  z.object({ phase: z.literal("preparing"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("downloading"),
+    version: updateVersionSchema,
+    receivedBytes: z.number().int().nonnegative(),
+    totalBytes: z.number().int().positive(),
+  }),
+  z.object({ phase: z.literal("verifying"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("waiting"),
+    version: updateVersionSchema,
+    threads: z.array(z.object({ id: z.string().min(1), title: z.string() })),
+  }),
+  z.object({ phase: z.literal("restarting"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("failed"),
+    version: updateVersionSchema,
+    step: pultDesktopUpdateStepSchema,
+  }),
+]);
+export type PultDesktopUpdateProgress = z.infer<
+  typeof pultDesktopUpdateProgressSchema
+>;
+
 export const pultDesktopWindowStateSchema = z
   .object({
     isFullScreen: z.boolean(),
@@ -176,7 +212,11 @@ export interface PultDesktopApi extends PultDesktopInfo {
   installUpdate(
     version: string,
     language: "en" | "ru",
-  ): Promise<"waiting" | "cancelled" | void>;
+  ): Promise<"started" | "cancelled" | void>;
+  getUpdateProgress?(): Promise<PultDesktopUpdateProgress | null>;
+  onUpdateProgress?(
+    listener: (progress: PultDesktopUpdateProgress) => void,
+  ): PultDesktopInfoUnsubscribe;
   macosTrafficLightInset?: number;
   macosTrafficLightTopInset?: number;
   onChange(listener: PultDesktopInfoChangeHandler): PultDesktopInfoUnsubscribe;

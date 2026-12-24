@@ -128,10 +128,12 @@ The download icon next to provider limits in the thread sidebar always opens
 Pult updates. Check for updates uses `pult settings version --force`'s fresh
 GitHub release check (`sdk.system.version({ force: true })`). On macOS,
 `window.pultDesktop.installUpdate(version, language)` requests native confirmation.
+The icon then shows the download percentage, the number of threads the installer
+waits for, or a failure; the card lists the steps and those threads.
 From a terminal outside Pult, the bundled CLI's `pult settings update <version>`
 installs the latest stable release matching the exact version (without v) on
-Apple Silicon. It waits for idle threads before restarting. The CLI command
-itself confirms installation. Provider CLI updates are separate.
+Apple Silicon. It prints the download percentage and the threads it waits for,
+then restarts once they are idle. The CLI command itself confirms installation. Provider CLI updates are separate.
 
 After an update, open What's new in Pult updates or run
 `pult settings version --changes` (`sdk.system.version({ changes: true })`).

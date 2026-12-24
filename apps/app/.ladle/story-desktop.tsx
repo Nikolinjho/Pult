@@ -46,7 +46,7 @@ function createStoryDesktopBrowserApi(
   };
 }
 
-function createStoryDesktopApi(
+export function createStoryDesktopApi(
   browserState: PultDesktopBrowserState | null,
 ): PultDesktopApi {
   return {

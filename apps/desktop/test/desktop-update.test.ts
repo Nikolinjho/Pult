@@ -1,12 +1,16 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { PULT_DESKTOP_INSTALL_UPDATE_CHANNEL } from "../src/desktop-update-ipc.js";
+import {
+  PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL,
+  PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
+} from "../src/desktop-update-ipc.js";
 import { registerDesktopUpdateIpc } from "../src/desktop-update.js";
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
   confirm: vi.fn(),
   spawn: vi.fn(),
+  progress: vi.fn(),
 }));
 vi.mock("electron", () => ({
   app: { isPackaged: true },
@@ -67,6 +71,7 @@ beforeEach(() => {
       updateDownloaded: false,
       version: "1.0.0",
     }),
+    mocks.progress,
   );
 });
 
@@ -98,18 +103,64 @@ it("проверяет доступную версию заново и учит�
   expect(mocks.spawn).not.toHaveBeenCalled();
 });
 
-it("после подтверждения передаёт установщику только номер релиза и ждёт активные треды", async () => {
-  mocks.confirm.mockResolvedValueOnce({ response: 0 });
+function installer() {
   const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+  mocks.confirm.mockResolvedValueOnce({ response: 0 });
   mocks.spawn.mockReturnValueOnce(child);
-  const started = install(event, "1.1.0", "en");
-  await vi.waitFor(() => expect(mocks.spawn).toHaveBeenCalledTimes(1));
+  return child;
+}
+const currentProgress = () =>
+  Promise.resolve(
+    mocks.handlers.get(PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL)!(event),
+  );
+
+it("после подтверждения передаёт установщику только номер релиза и рассылает ход обновления", async () => {
+  const child = installer();
+  await expect(install(event, "1.1.0", "en")).resolves.toBe("started");
   expect(mocks.confirm.mock.calls[0]?.[1].message).toContain("Update Pult");
   expect(mocks.spawn.mock.calls[0]?.[1]).toEqual([
     "/example/Resources/updater/update-pult.mjs",
     "1.1.0",
   ]);
+  const downloading = {
+    phase: "downloading",
+    version: "1.1.0",
+    receivedBytes: 5,
+    totalBytes: 10,
+  };
+  child.emit("message", downloading);
+  child.emit("message", { phase: "unknown" });
+  await expect(currentProgress()).resolves.toEqual(downloading);
+  const waiting = {
+    phase: "waiting",
+    version: "1.1.0",
+    threads: [{ id: "thr_alpha", title: "Alpha" }],
+  };
+  child.emit("message", waiting);
+  expect(mocks.progress.mock.calls.map(([progress]) => progress)).toEqual([
+    { phase: "preparing", version: "1.1.0" },
+    downloading,
+    waiting,
+  ]);
   await expect(install()).rejects.toThrow();
-  child.emit("message", "waiting");
-  await expect(started).resolves.toBe("waiting");
+  expect(mocks.spawn).toHaveBeenCalledTimes(1);
+});
+
+it("сообщает, на каком шаге остановился установщик, и позволяет начать заново", async () => {
+  const child = installer();
+  await install();
+  child.emit("message", { phase: "waiting", version: "1.1.0", threads: [] });
+  child.emit("error", new Error("spawn"));
+  child.emit("exit", 1);
+  const failed = { phase: "failed", version: "1.1.0", step: "waiting" };
+  expect(
+    mocks.progress.mock.calls.filter(([next]) => next.phase === "failed"),
+  ).toEqual([[failed]]);
+  await expect(currentProgress()).resolves.toEqual(failed);
+  installer();
+  await expect(install()).resolves.toBe("started");
+  await expect(currentProgress()).resolves.toEqual({
+    phase: "preparing",
+    version: "1.1.0",
+  });
 });

@@ -400,11 +400,18 @@ test("с ожиданием дожидается, пока треды освоб
     ...args,
     activeThreads: "wait",
     onWaitForThreads: (busy) => waits.push(busy.map((thread) => thread.id)),
+    onRestart: () => actions.push("restart"),
   });
   assert.equal(result.status, "installed");
   assert.equal(await readBundle(args.destination), "next");
   assert.deepEqual(waits, [["thr_alpha"]]);
-  assert.deepEqual(actions, ["stage", "threads idle", "quit 1", "open next"]);
+  assert.deepEqual(actions, [
+    "stage",
+    "threads idle",
+    "restart",
+    "quit 1",
+    "open next",
+  ]);
 });
 
 test("не спрашивает про треды, если Pult не запущен", async () => {

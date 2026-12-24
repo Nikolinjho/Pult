@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PultDesktopUpdateProgress } from "@pult/desktop-contract";
 import type { SystemVersionResponse } from "@pult/server-contract";
 import { TooltipProvider } from "@pult/shared-ui/tooltip";
 import { LanguageContext } from "@/lib/i18n";
@@ -463,11 +464,17 @@ describe("значок в футере сайдбара", () => {
     const installUpdate = vi
       .fn()
       .mockResolvedValueOnce("cancelled")
-      .mockResolvedValueOnce("waiting");
+      .mockResolvedValueOnce("started");
+    let publish: (progress: PultDesktopUpdateProgress) => void = () => {};
     mocks.desktop.mockReturnValue({
       version: "0.40.0",
       platform: "macos",
       installUpdate,
+      getUpdateProgress: async () => null,
+      onUpdateProgress: (listener: typeof publish) => {
+        publish = listener;
+        return () => {};
+      },
     });
     renderNotice();
     fireEvent.click(updateButton());
@@ -481,9 +488,105 @@ describe("значок в футере сайдбара", () => {
       expect(install.hasAttribute("disabled")).toBe(false),
     );
     fireEvent.click(install);
-    await screen.findByText("Pult перезапустится после завершения тредов.");
-    expect(install.hasAttribute("disabled")).toBe(true);
+    await vi.waitFor(() => expect(installUpdate).toHaveBeenCalledTimes(2));
+    act(() => publish({ phase: "preparing", version: "0.52.0" }));
+    expect(screen.queryByRole("button", { name: "Обновить Pult" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Проверить обновления" }),
+    ).toBeNull();
   });
+
+  describe("ход обновления", () => {
+    let publish: (progress: PultDesktopUpdateProgress) => void;
+    const downloading: PultDesktopUpdateProgress = {
+      phase: "downloading",
+      version: "0.52.0",
+      receivedBytes: 68e6,
+      totalBytes: 165e6,
+    };
+    function start(initial: PultDesktopUpdateProgress | null) {
+      setVersion(
+        versionResponse({ installKind: "desktop", upgradeCommand: "" }),
+      );
+      mocks.desktop.mockReturnValue({
+        version: "0.40.0",
+        platform: "macos",
+        installUpdate: vi.fn(),
+        getUpdateProgress: async () => initial,
+        onUpdateProgress: (listener: typeof publish) => {
+          publish = listener;
+          return () => {};
+        },
+      });
+      renderNotice();
+    }
+
+    it("виден на кнопке без открытия карточки и сохраняется после перезагрузки окна", async () => {
+      start(downloading);
+      await screen.findByText("41%");
+      expect(
+        screen.getByRole("button", { name: "Скачиваем Pult 0.52.0…" }),
+      ).toBe(updateButton());
+      expect(screen.queryByTestId("sidebar-update-card")).toBeNull();
+      expect(screen.queryByTestId("sidebar-update-dot")).toBeNull();
+    });
+
+    it("показывает полосу загрузки, затем треды, которых ждёт установщик", () => {
+      start(null);
+      act(() => publish(downloading));
+      fireEvent.click(updateButton());
+      expect(
+        screen.getByRole("progressbar").getAttribute("aria-valuenow"),
+      ).toBe("41");
+      expect(screen.getByText("68 из 165 МБ")).toBeTruthy();
+      act(() =>
+        publish({
+          phase: "waiting",
+          version: "0.52.0",
+          threads: ["Альфа", "Бета", "Гамма", "Дельта", "Эпсилон"].map(
+            (title, index) => ({ id: `thr_${index}`, title }),
+          ),
+        }),
+      );
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(screen.getByText("Гамма")).toBeTruthy();
+      expect(screen.queryByText("Дельта")).toBeNull();
+      expect(screen.getByText("и ещё 2 треда")).toBeTruthy();
+      expect(updateButton().textContent).toContain("5");
+      act(() => publish({ phase: "restarting", version: "0.52.0" }));
+      expect(screen.getByRole("status").textContent).toBe(
+        "Перезапускаем Pult. Окно откроется само.",
+      );
+    });
+
+    it.each([
+      [
+        "downloading",
+        "Не удалось скачать обновление. Проверь сеть и попробуй ещё раз.",
+      ],
+      [
+        "waiting",
+        "Не удалось обновить Pult. Открой релиз для ручной установки.",
+      ],
+    ] as const)(
+      "после сбоя на шаге %s объясняет причину и даёт повторить",
+      (step, message) => {
+        start(null);
+        act(() => publish({ phase: "failed", version: "0.52.0", step }));
+        expect(screen.getByRole("button", { name: message })).toBe(
+          updateButton(),
+        );
+        fireEvent.click(updateButton());
+        expect(screen.getByRole("status").textContent).toBe(message);
+        expect(
+          screen
+            .getByRole("button", { name: "Попробовать снова" })
+            .hasAttribute("disabled"),
+        ).toBe(false);
+      },
+    );
+  });
+
   it.each([
     ["ru", "Открыть релиз", "Скачай DMG"],
     ["en", "Open release", "Download the DMG"],

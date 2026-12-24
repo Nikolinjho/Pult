@@ -393,6 +393,7 @@ export async function reinstallPult({
   keepBackup = true,
   onWaitForThreads,
   onThreadCheckFailed,
+  onRestart,
 }) {
   signal?.throwIfAborted();
   const candidate = await system.inspect(source);
@@ -438,6 +439,7 @@ export async function reinstallPult({
       });
     }
     signal?.throwIfAborted();
+    onRestart?.();
     if (originalPid !== null) {
       quitRequested = true;
       await stopPult(system, destination, originalPid);

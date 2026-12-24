@@ -50,9 +50,40 @@ export function selectReleaseAsset(release, current, expected) {
   };
 }
 
-export async function saveVerifiedImage(body, asset, image) {
+export function describeProgress(progress) {
+  const megabytes = (bytes) => Math.round(bytes / 1e6);
+  switch (progress.phase) {
+    case "downloading": {
+      const percent = Math.floor(
+        (progress.receivedBytes / progress.totalBytes) * 100,
+      );
+      return percent % 10 === 0
+        ? `Downloading Pult ${progress.version}: ${percent}% (${megabytes(progress.receivedBytes)} of ${megabytes(progress.totalBytes)} MB)`
+        : null;
+    }
+    case "verifying":
+      return "Verifying the download.";
+    case "waiting":
+      return `Waiting for active threads:\n${progress.threads.map((thread) => `  ${thread.id}  ${thread.title}`).join("\n")}`;
+    case "restarting":
+      return "Restarting Pult.";
+  }
+}
+
+function report(progress) {
+  if (process.send) {
+    if (process.connected) process.send(progress, () => {});
+    return;
+  }
+  const line = describeProgress(progress);
+  if (line) process.stdout.write(`${line}\n`);
+}
+
+export async function saveVerifiedImage(body, asset, image, onProgress) {
   const hash = createHash("sha256");
   let size = 0;
+  let reported = 0;
+  onProgress?.(0);
   await pipeline(
     body,
     async function* (source) {
@@ -60,6 +91,11 @@ export async function saveVerifiedImage(body, asset, image) {
         size += chunk.length;
         if (size > asset.size) throw new Error("Unexpected DMG size.");
         hash.update(chunk);
+        const percent = Math.floor((size / asset.size) * 100);
+        if (percent > reported) {
+          reported = percent;
+          onProgress?.(size);
+        }
         yield chunk;
       }
     },
@@ -79,7 +115,12 @@ async function bundleVersion(bundle) {
   return stdout.trim();
 }
 
-export async function withReleaseBundle(current, expected, install) {
+export async function withReleaseBundle(
+  current,
+  expected,
+  install,
+  onProgress,
+) {
   const response = await fetch(
     `https://api.github.com/repos/${REPO}/releases/latest`,
     {
@@ -99,7 +140,15 @@ export async function withReleaseBundle(current, expected, install) {
     });
     if (!download.ok || !download.body)
       throw new Error("Could not download update.");
-    await saveVerifiedImage(download.body, asset, image);
+    await saveVerifiedImage(download.body, asset, image, (receivedBytes) =>
+      onProgress({
+        phase: "downloading",
+        version: expected,
+        receivedBytes,
+        totalBytes: asset.size,
+      }),
+    );
+    onProgress({ phase: "verifying", version: expected });
     await mkdir(mount);
     await run("/usr/bin/hdiutil", [
       "attach",
@@ -139,21 +188,25 @@ async function update(expected) {
   await withInstallLock(destination, async () => {
     const current = await bundleVersion(destination);
     await system.inspect(destination);
-    await withReleaseBundle(current, expected, async (source) => {
+    const install = async (source) => {
       const result = await reinstallPult({
         source,
         destination,
         system,
         activeThreads: "wait",
         keepBackup: false,
-        onWaitForThreads: () => {
-          if (process.connected) process.send("waiting");
-          else process.stdout.write("Waiting for active threads.\n");
-        },
+        onWaitForThreads: (busy) =>
+          report({
+            phase: "waiting",
+            version: expected,
+            threads: busy.map(({ id, title }) => ({ id, title })),
+          }),
+        onRestart: () => report({ phase: "restarting", version: expected }),
       });
       if (result.status !== "installed")
         throw new Error("Update was not applied.");
-    });
+    };
+    await withReleaseBundle(current, expected, install, report);
   });
 }
 

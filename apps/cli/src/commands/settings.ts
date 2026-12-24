@@ -934,11 +934,17 @@ export function registerSettingsCommands(
         if (directory < 0 || process.platform !== "darwin")
           throw new Error("Use the CLI bundled with Pult for Mac.");
         const resources = entry.slice(0, directory + marker.length);
-        const { execHostFile } = await import("@pult/process-utils");
-        await execHostFile(process.execPath, [
-          resources + "updater/update-pult.mjs",
-          version,
-        ]);
+        const { spawnHostProcess } = await import("@pult/process-utils");
+        const child = spawnHostProcess(
+          process.execPath,
+          [resources + "updater/update-pult.mjs", version],
+          { stdio: "inherit" },
+        );
+        const exitCode = await new Promise((resolve, reject) => {
+          child.once("error", reject);
+          child.once("close", resolve);
+        });
+        if (exitCode !== 0) throw new Error("Pult was not updated.");
         console.log(`Installed Pult ${version}.`);
       }),
     );

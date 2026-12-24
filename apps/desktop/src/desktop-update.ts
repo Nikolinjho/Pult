@@ -8,47 +8,59 @@ import {
   BrowserWindow,
   type IpcMainInvokeEvent,
 } from "electron";
-import type { PultDesktopInfo } from "@pult/desktop-contract";
+import {
+  pultDesktopUpdateProgressSchema,
+  type PultDesktopInfo,
+  type PultDesktopUpdateProgress,
+} from "@pult/desktop-contract";
 import { systemVersionResponseSchema } from "@pult/server-contract";
 import {
   PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+  PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL,
   PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
 } from "./desktop-update-ipc.js";
 
-function runInstaller(version: string): Promise<"waiting"> {
-  return new Promise((resolve, reject) => {
-    const child = spawnHostProcess(
-      process.execPath,
-      [join(process.resourcesPath, "updater", "update-pult.mjs"), version],
-      {
-        env: {
-          ELECTRON_RUN_AS_NODE: "1",
-          HOME: homedir(),
-          TMPDIR: tmpdir(),
-          PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
-        },
-        cwd: homedir(),
-        detached: true,
-        stdio: ["ignore", "ignore", "ignore", "ipc"],
+function runInstaller(
+  version: string,
+  onProgress: (progress: PultDesktopUpdateProgress) => void,
+  onStopped: () => void,
+) {
+  const child = spawnHostProcess(
+    process.execPath,
+    [join(process.resourcesPath, "updater", "update-pult.mjs"), version],
+    {
+      env: {
+        ELECTRON_RUN_AS_NODE: "1",
+        HOME: homedir(),
+        TMPDIR: tmpdir(),
+        PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
       },
-    );
-    child.once("error", reject);
-    child.once("exit", () =>
-      reject(new Error("Pult update stopped before restart.")),
-    );
-    child.on("message", (message: unknown) => {
-      if (message === "waiting") resolve("waiting");
-    });
-    child.unref();
-    child.channel?.unref();
+      cwd: homedir(),
+      detached: true,
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+    },
+  );
+  child.once("error", onStopped);
+  child.once("exit", onStopped);
+  child.on("message", (message: unknown) => {
+    const parsed = pultDesktopUpdateProgressSchema.safeParse(message);
+    if (parsed.success) onProgress(parsed.data);
   });
+  child.unref();
+  child.channel?.unref();
 }
 
 export function registerDesktopUpdateIpc(
   windows: ReadonlySet<number>,
   getServer: () => string | undefined,
   getInfo: () => PultDesktopInfo,
+  onProgress: (progress: PultDesktopUpdateProgress) => void,
 ) {
+  let progress: PultDesktopUpdateProgress | null = null;
+  function publish(next: PultDesktopUpdateProgress) {
+    progress = next;
+    onProgress(next);
+  }
   function localServer(event: IpcMainInvokeEvent) {
     const server = getServer();
     if (
@@ -86,6 +98,10 @@ export function registerDesktopUpdateIpc(
   ipcMain.handle(PULT_DESKTOP_CHECK_FOR_UPDATES_CHANNEL, (event) =>
     check(localServer(event)),
   );
+  ipcMain.handle(PULT_DESKTOP_GET_UPDATE_PROGRESS_CHANNEL, (event) => {
+    localServer(event);
+    return progress;
+  });
   let pending = false;
   ipcMain.handle(
     PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
@@ -101,7 +117,8 @@ export function registerDesktopUpdateIpc(
         typeof version !== "string" ||
         !/^\d+\.\d+\.\d+$/.test(version) ||
         (language !== "ru" && language !== "en") ||
-        pending
+        pending ||
+        (progress !== null && progress.phase !== "failed")
       )
         throw new Error("Desktop update unavailable.");
       pending = true;
@@ -124,7 +141,12 @@ export function registerDesktopUpdateIpc(
           defaultId: 0,
         });
         if (choice.response !== 0) return "cancelled";
-        return await runInstaller(version);
+        publish({ phase: "preparing", version });
+        runInstaller(version, publish, () => {
+          if (progress === null || progress.phase === "failed") return;
+          publish({ phase: "failed", version, step: progress.phase });
+        });
+        return "started";
       } finally {
         pending = false;
       }

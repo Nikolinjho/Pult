@@ -24,28 +24,38 @@ export function useMeasureSidebarFooterCapacity(
   rowRef: RefObject<HTMLElement | null>,
   moreRef: RefObject<HTMLElement | null>,
   reservedSlots = 2,
+  resizableRef?: RefObject<HTMLElement | null>,
 ) {
   const setCapacity = useSetAtom(sidebarFooterCapacityAtom);
   useLayoutEffect(() => {
     const row = rowRef.current;
     const more = moreRef.current;
+    const resizable = resizableRef?.current;
     if (!row || !more) return;
     const measure = (): number | null => {
       const width = row.getBoundingClientRect().width;
       const controlWidth = more.getBoundingClientRect().width;
       if (width === 0 || controlWidth === 0) return null;
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+      const extraWidth = Math.max(
+        0,
+        (resizable?.getBoundingClientRect().width ?? 0) - controlWidth,
+      );
       return Math.max(
         0,
-        Math.floor((width + gap) / (controlWidth + gap)) - reservedSlots,
+        Math.floor((width + gap - extraWidth) / (controlWidth + gap)) -
+          reservedSlots,
       );
     };
     const apply = (capacity: number | null) => {
       if (capacity !== null) setCapacity(capacity);
     };
     apply(measure());
-    return observeSharedResize([row, more], { read: measure, write: apply });
-  }, [rowRef, moreRef, reservedSlots, setCapacity]);
+    return observeSharedResize(
+      resizable ? [row, more, resizable] : [row, more],
+      { read: measure, write: apply },
+    );
+  }, [rowRef, moreRef, reservedSlots, resizableRef, setCapacity]);
 }
 
 export type BuiltinFooterId = "settings" | "mobile";
