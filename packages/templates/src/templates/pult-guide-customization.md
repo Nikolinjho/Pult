@@ -599,9 +599,9 @@ inputs or stopping capture. Preview audio is never saved or transcribed.
 
 Pult on iPhone
 
-Open Settings → iPhone on the Mac and connect Tailscale. Scan the verified QR
-code with Camera on an iPhone connected to the same tailnet, or use the HTTPS link. In Safari,
-use Share → Add to Home Screen. `pult tailscale qr` prints the code and address.
+Open Settings → iPhone on the Mac and connect Tailscale. Click the tree to
+show the verified QR code and scan it with Camera on an iPhone connected to the
+same tailnet, or use the HTTPS link. In Safari, use Share → Add to Home Screen. `pult tailscale qr` prints the code and address.
 `pult settings mobile-app --json` returns the same setup steps as the text
 command.
 

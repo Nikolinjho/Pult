@@ -25,8 +25,8 @@ themselves; it has no default address, ships no sign-in plugin, and nothing
 starts until a relay address is configured (`PULT_CONNECT_BASE_URL`).
 
 For a private tailnet route, open the iPhone icon in the sidebar and choose
-**Set up**. When the address has been verified, scan the QR code on a phone
-connected to the same tailnet. The CLI can show the same address:
+**Set up**. When the address has been verified, a tree appears: click it to show
+the QR code, then scan the code on a phone connected to the same tailnet. The CLI can show the same address:
 
 ```bash
 pult tailscale setup
@@ -63,8 +63,8 @@ Tailscale Funnel, behind a sign-in that Pult enforces itself:
 2. Settings → Tailscale → Public access → **Turn on**, or
    `pult tailscale funnel-on`. Funnel must be allowed for the tailnet in the
    Tailscale admin console.
-3. Settings → iPhone → **Connect phone**, then scan the QR code with the
-   phone camera. Pult opens already signed in. `pult tailscale qr` shows the
+3. Settings → iPhone → **Connect phone**, click the tree to show the QR code,
+   then scan it with the phone camera. Pult opens already signed in. `pult tailscale qr` shows the
    same kind of code in the terminal, and `pult remote sign-in-link` prints the
    link itself.
 

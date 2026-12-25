@@ -1816,6 +1816,10 @@ Settings → iPhone displays a QR code after the private HTTPS address passes th
 Pult server identity check. Scan it on a phone connected to the same tailnet.
 With Funnel on, **Connect phone** shows a one-time code instead: it signs the
 phone in without a password, works once and expires after 2 minutes.
+Both screens show a tree first: click it and its leaves form the code, click
+again to bring the tree back. The season follows the date and can be changed
+below the tree; the device remembers the choice. Without WebGL the plain QR code
+is shown.
 `pult tailscale qr` prints the code in the terminal. With `--json` it returns
 `{url, svg, kind, linkId, expiresAt}`; `linkId` and `expiresAt` are null for the
 private address. The plugin RPC `qr` returns the same object, or null until

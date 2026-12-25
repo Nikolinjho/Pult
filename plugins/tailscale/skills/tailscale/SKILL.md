@@ -9,7 +9,8 @@ Settings → iPhone displays a QR code after the address is verified. When Funne
 is on, **Connect phone** shows a one-time sign-in code (`kind: "public"`): the
 phone that scans it first is signed in at once, without a password or approval.
 The code expires after 2 minutes. Otherwise the code holds the private tailnet
-address (`kind: "tailnet"`), for a phone on the same tailnet.
+address (`kind: "tailnet"`), for a phone on the same tailnet. Both screens show
+a tree first: the user clicks it to see the code.
 `pult tailscale qr` prints the code in the terminal. With `--json` it returns
 `{url, svg, kind, linkId, expiresAt}`. The plugin RPC `qr` returns the same
 object, or null until ready; `qrState` with `{linkId}` returns `waiting`, `used`

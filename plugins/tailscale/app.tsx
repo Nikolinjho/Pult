@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   definePluginApp,
-  experimental_useUiPreference,
   UrlLink,
   useRealtime,
   useRealtimeConnectionState,
@@ -20,12 +19,14 @@ import {
   TooltipTrigger,
 } from "@pult/shared-ui/tooltip";
 import { tailnetQr } from "./src/phone-qr.js";
+import { QrTree } from "./src/qr-tree/QrTree.js";
 import type { tailscaleRpcContract } from "./src/rpc.js";
 import {
   TAILSCALE_REALTIME_CHANNEL,
   tailscaleStatusSchema,
   type TailscaleStatus,
 } from "./src/types.js";
+import { useTranslate } from "./src/use-translate.js";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -36,35 +37,19 @@ function asStatus(value: unknown): TailscaleStatus | null {
   return parsed.success ? parsed.data : null;
 }
 
-const RUSSIAN: Record<string, string> = {
-  "Connect phone": "Подключить телефон",
-  "Connect another phone": "Подключить ещё один",
-  "Creating the code…": "Создаём код…",
-  "QR code that signs in your phone": "QR-код для входа с телефона",
-  "Point the phone camera at the code to open Pult already signed in. The code works once and renews every 2 minutes. Don't show it to anyone: it gives full access to Pult.":
-    "Наведи камеру телефона на код, и Pult откроется без пароля. Код действует один раз и обновляется каждые 2 минуты. Никому его не показывай: он даёт полный доступ к Pult.",
-  Hide: "Скрыть",
-  "Try again": "Повторить",
-  "Couldn't create the code": "Не удалось создать код",
-  "Phone connected": "Телефон подключён",
-  "Remove access in Settings → Remote access.":
-    "Отозвать доступ можно в разделе «Настройки → Удалённый доступ».",
-  "Open Pult from any network, for a phone that can't join your tailnet. Every device must sign in: with a one-time QR code, or with a password and your approval on this machine.":
-    "Открывай Pult из любой сети, даже если телефон не может войти в tailnet. Каждое устройство должно войти: по одноразовому QR-коду или по паролю с подтверждением на этом компьютере.",
-};
-
-function useTranslate(): (text: string) => string {
-  const russian = experimental_useUiPreference("appearance.language") === "ru";
-  return (text) => (russian ? (RUSSIAN[text] ?? text) : text);
-}
-
 const QR_POLL_MS = 2_000;
 const QR_MAX_CODES = 5;
 
 type PhoneSignIn =
   | { step: "idle" }
   | { step: "loading" }
-  | { step: "code"; svg: string; linkId: string; codes: number }
+  | {
+      step: "code";
+      url: string;
+      svg: string;
+      linkId: string;
+      codes: number;
+    }
   | { step: "connected"; deviceLabel: string | null }
   | { step: "failed"; message: string };
 
@@ -84,7 +69,13 @@ function ConnectPhone() {
           setState(
             qr === null || qr.linkId === null
               ? { step: "failed", message: "" }
-              : { step: "code", svg: qr.svg, linkId: qr.linkId, codes },
+              : {
+                  step: "code",
+                  url: qr.url,
+                  svg: qr.svg,
+                  linkId: qr.linkId,
+                  codes,
+                },
           );
         },
         (error: unknown) => {
@@ -144,11 +135,10 @@ function ConnectPhone() {
   if (state.step === "code") {
     return (
       <figure className="space-y-2 py-2">
-        <img
-          width={192}
-          height={192}
-          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(state.svg)}`}
-          alt={t("QR code that signs in your phone")}
+        <QrTree
+          url={state.url}
+          svg={state.svg}
+          label={t("QR code that signs in your phone")}
         />
         <figcaption className="text-sm text-muted-foreground">
           {t(
@@ -691,6 +681,7 @@ function CopyAddressButton({ url }: { url: string }) {
 }
 
 function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
+  const t = useTranslate();
   const { status, loadError, actionError, busy, run, refetch } =
     useTailscaleStatus();
 
@@ -721,14 +712,13 @@ function TailscaleSettingsSection({ mobile = false }: { mobile?: boolean }) {
         </div>
         {qr !== null ? (
           <figure className="space-y-2 py-2">
-            <img
-              width={192}
-              height={192}
-              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.svg)}`}
-              alt="QR code to open Pult on your phone"
+            <QrTree
+              url={qr.url}
+              svg={qr.svg}
+              label={t("QR code to open Pult on your phone")}
             />
             <figcaption className="text-sm text-muted-foreground">
-              Connect your iPhone to the same tailnet before scanning.
+              {t("Connect your iPhone to the same tailnet before scanning.")}
             </figcaption>
           </figure>
         ) : null}
