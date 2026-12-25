@@ -22,7 +22,13 @@ import {
   renderWatchMessage,
   type WatchEvent,
 } from "./watch-message.js";
-import type { WatchFacts, WatchFactsStore, WatchStore } from "./watch-store.js";
+import type { WatchStartReason } from "./agent-prompts.js";
+import type {
+  StartedThreadStore,
+  WatchFacts,
+  WatchFactsStore,
+  WatchStore,
+} from "./watch-store.js";
 
 const EXCERPT_FETCH_BYTES = 16 * 1024;
 
@@ -37,11 +43,15 @@ export interface WatchEngineOptions {
   hiddenStages: () => Promise<string[]>;
   findThread: (projectId: string, branch: string) => Promise<string | null>;
   deliver: (threadId: string, text: string) => Promise<DeliveryOutcome>;
+  startedThreads: StartedThreadStore;
   startThread: (input: {
     projectId: string;
     mergeRequest: CachedMergeRequest;
+    reasons: readonly WatchStartReason[];
     update: string;
   }) => Promise<string>;
+  threadBusy: (threadId: string) => Promise<boolean | null>;
+  archiveThread: (threadId: string) => Promise<void>;
   collapseOlderThanDays: () => Promise<number>;
   onWatchChanged: (key: string) => void;
   now: () => number;
@@ -80,8 +90,18 @@ export interface WatchEngine {
     next: CachedMergeRequest | null,
   ): Promise<WatchEvent[]>;
   baseline(key: string): Promise<void>;
+  threadIdle(threadId: string): Promise<void>;
   effectiveStates(keys: readonly string[]): Promise<Record<string, WatchState>>;
   idle(): Promise<void>;
+}
+
+function startReasons(events: readonly WatchEvent[]): WatchStartReason[] {
+  const reasons: WatchStartReason[] = [];
+  if (events.some((event) => event.kind === "pipeline_failed"))
+    reasons.push("pipeline");
+  if (events.some((event) => event.kind === "conflicts"))
+    reasons.push("conflicts");
+  return reasons;
 }
 
 function message(error: unknown): string {
@@ -174,15 +194,9 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
 
   async function projectToStartIn(
     mergeRequest: CachedMergeRequest,
-    events: readonly WatchEvent[],
+    reasons: readonly WatchStartReason[],
   ): Promise<string | null> {
-    if (
-      !events.some(
-        (event) =>
-          event.kind === "pipeline_failed" || event.kind === "conflicts",
-      )
-    )
-      return null;
+    if (reasons.length === 0) return null;
     const app = await applicationFor(
       mergeRequest.sourceId,
       mergeRequest.projectPath,
@@ -402,7 +416,12 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       merged: facts.merged || snapshot.state === "merged",
     };
 
-    if (events.length > 0) {
+    const retired =
+      state.threadId !== null &&
+      (snapshot.state === "merged" || snapshot.state === "closed") &&
+      (await retireStartedThread(snapshot.key, state.threadId));
+
+    if (events.length > 0 && !retired) {
       const known = next ?? previous;
       const current: CachedMergeRequest | null =
         known === null
@@ -425,8 +444,9 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
             `thread ${state.threadId} for ${snapshot.key} no longer exists`,
           );
       } else {
+        const reasons = startReasons(events);
         const projectId =
-          current === null ? null : await projectToStartIn(current, events);
+          current === null ? null : await projectToStartIn(current, reasons);
         if (current === null || projectId === null) {
           options.log.info(
             `${snapshot.key} changed but no thread is linked; skipping the update`,
@@ -435,7 +455,12 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
           const threadId = await options.startThread({
             projectId,
             mergeRequest: current,
+            reasons,
             update: text,
+          });
+          await options.startedThreads.set(snapshot.key, {
+            threadId,
+            archiveWhenIdle: false,
           });
           await options.watches.set(snapshot.key, { watching: true, threadId });
           options.onWatchChanged(snapshot.key);
@@ -445,6 +470,28 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     }
     await options.facts.set(snapshot.key, updated);
     return events;
+  }
+
+  async function retireStartedThread(
+    key: string,
+    threadId: string,
+  ): Promise<boolean> {
+    const started = await options.startedThreads.get(key);
+    if (started === null || started.threadId !== threadId) return false;
+    const busy = await options.threadBusy(threadId);
+    if (busy === true) {
+      await options.startedThreads.set(key, {
+        threadId,
+        archiveWhenIdle: true,
+      });
+      return true;
+    }
+    if (busy === false) {
+      await options.archiveThread(threadId);
+      options.log.info(`archived thread ${threadId} of finished ${key}`);
+    }
+    await options.startedThreads.delete(key);
+    return true;
   }
 
   function snapshotAsMergeRequest(snapshot: Snapshot): CachedMergeRequest {
@@ -514,6 +561,16 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
           factsFrom(snapshot, maxNoteId(notes, 0), snapshot.updatedAt),
         );
       });
+    },
+    async threadIdle(threadId) {
+      for (const { key, started } of await options.startedThreads.list()) {
+        if (started.threadId !== threadId || !started.archiveWhenIdle) continue;
+        await serialized(key, async () => {
+          await options.archiveThread(threadId);
+          await options.startedThreads.delete(key);
+          options.log.info(`archived thread ${threadId} of finished ${key}`);
+        });
+      }
     },
     async effectiveStates(keys) {
       const result: Record<string, WatchState> = {};

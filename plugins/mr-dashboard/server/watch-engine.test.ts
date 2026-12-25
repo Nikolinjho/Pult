@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { experimental_PultHttpError } from "@pult/plugin-sdk";
-import { createFakePluginHost } from "@pult/plugin-sdk/testing";
+import {
+  createFakePluginHost,
+  makeThreadResponse,
+} from "@pult/plugin-sdk/testing";
 import type { SettingsView, WatchState } from "../contract";
 import { createMrDashboardPlugin } from "../server";
 import {
@@ -169,6 +172,8 @@ async function setup(
   clock = 0;
   const sent: SentMessage[] = [];
   const spawned: SpawnedThread[] = [];
+  const archived: string[] = [];
+  const busyThreads = new Set<string>();
   const threads: ThreadRow[] = options.threads ?? [];
   const plugin = createMrDashboardPlugin({
     fetch: (input, init) => fetch(input, init),
@@ -224,6 +229,19 @@ async function setup(
       spawned.push(thread);
       return { id: `thr_started_${spawned.length}` };
     });
+    target.sdk.stub("threads.get", async ({ threadId }: { threadId: string }) =>
+      makeThreadResponse({
+        id: threadId,
+        status: busyThreads.has(threadId) ? "active" : "idle",
+      }),
+    );
+    target.sdk.stub(
+      "threads.archive",
+      async ({ threadId }: { threadId: string }) => {
+        archived.push(threadId);
+        return {};
+      },
+    );
   }
   stubSdk(harness);
   plugin(pult);
@@ -247,6 +265,8 @@ async function setup(
     call,
     sent,
     spawned,
+    archived,
+    busyThreads,
     threads,
     source,
     key,
@@ -263,6 +283,11 @@ async function setup(
         startThreadOnWatch: true,
       }),
   };
+}
+
+async function settle(): Promise<void> {
+  for (let index = 0; index < 5; index += 1)
+    await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function failPipeline(iid: number, id = 905): void {
@@ -762,7 +787,7 @@ describe("наблюдение за merge request", () => {
         environmentProviderId: "git-worktree",
         inputs: { branch: { kind: "named", name: "feat/payment-retry" } },
       },
-      title: "shop/storefront!482: Payment: retry failed charges",
+      title: "Fix pipeline · !482 Payment: retry failed charges",
     });
     expect(thread!.prompt).toContain(
       "MR dashboard: shop/storefront!482 · pipeline failed",
@@ -798,7 +823,78 @@ describe("наблюдение за merge request", () => {
     touch(482);
     await env.sync();
     expect(env.spawned).toHaveLength(1);
+    expect(env.spawned[0]!.title).toBe(
+      "Fix conflicts · !482 Payment: retry failed charges",
+    );
     expect(env.spawned[0]!.prompt).toContain("shop/storefront!482 · conflicts");
+  });
+
+  it("архивирует запущенный тред после слияния MR и не будит агента", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+
+    mr(482).state = "merged";
+    touch(482);
+    await env.sync();
+    expect(env.archived).toEqual(["thr_started_1"]);
+    expect(env.sent).toHaveLength(0);
+
+    touch(482);
+    await env.sync();
+    expect(env.archived).toEqual(["thr_started_1"]);
+  });
+
+  it("архивирует запущенный тред, когда MR закрыт", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+
+    mr(482).state = "closed";
+    touch(482);
+    await env.sync();
+    expect(env.archived).toEqual(["thr_started_1"]);
+  });
+
+  it("ждёт конца хода агента и только потом архивирует тред влитого MR", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+
+    env.busyThreads.add("thr_started_1");
+    mr(482).state = "merged";
+    touch(482);
+    await env.sync();
+    expect(env.archived).toEqual([]);
+    expect(env.sent).toHaveLength(0);
+
+    env.busyThreads.delete("thr_started_1");
+    await env.harness.behavior.emitThreadEvent("thread.idle", {
+      thread: makeThreadResponse({ id: "thr_other" }),
+      lastAssistantText: null,
+    });
+    await settle();
+    expect(env.archived).toEqual([]);
+    await env.harness.behavior.emitThreadEvent("thread.idle", {
+      thread: makeThreadResponse({ id: "thr_started_1" }),
+      lastAssistantText: null,
+    });
+    await settle();
+    expect(env.archived).toEqual(["thr_started_1"]);
+  });
+
+  it("не архивирует тред, который выбрал пользователь, после слияния MR", async () => {
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    mr(482).state = "merged";
+    touch(482);
+    await env.sync();
+    expect(env.archived).toEqual([]);
+    expect(env.sent).toHaveLength(1);
   });
 
   it("не запускает тред для чужого MR на ревью и для нового комментария", async () => {

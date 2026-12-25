@@ -35,6 +35,20 @@ function checkoutLine(mergeRequest: MergeRequest): string {
   return `Source branch \`${mergeRequest.sourceBranch}\` → \`${mergeRequest.targetBranch}\`. If this checkout is on another branch, switch to it first: \`git fetch origin ${mergeRequest.sourceBranch} && git switch ${mergeRequest.sourceBranch}\`.`;
 }
 
+export type WatchStartReason = "pipeline" | "conflicts";
+
+const WATCH_START_TITLE_MAX_CHARS = 120;
+
+export function watchStartTitle(
+  mergeRequest: Pick<MergeRequest, "iid" | "title">,
+  reasons: readonly WatchStartReason[],
+): string {
+  return `Fix ${reasons.join(" and ")} · !${mergeRequest.iid} ${mergeRequest.title}`.slice(
+    0,
+    WATCH_START_TITLE_MAX_CHARS,
+  );
+}
+
 export function watchStartPrompt(
   mergeRequest: Pick<MergeRequest, "sourceBranch" | "targetBranch">,
   update: string,

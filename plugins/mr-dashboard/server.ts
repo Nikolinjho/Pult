@@ -28,7 +28,7 @@ import {
 import type { FetchLike } from "./server/gitlab-client.js";
 import { createSyncScheduler } from "./server/scheduler.js";
 import { createAgentLinks } from "./server/agent-links.js";
-import { mergeRequestRef, watchStartPrompt } from "./server/agent-prompts.js";
+import { watchStartPrompt, watchStartTitle } from "./server/agent-prompts.js";
 import {
   GIT_PLUGIN_ID,
   gitDiffInput,
@@ -55,6 +55,7 @@ import {
   gitRepositoryHeadsOutputSchema,
 } from "./server/thread-sources.js";
 import {
+  createStartedThreadStore,
   createWatchFactsStore,
   createWatchStore,
 } from "./server/watch-store.js";
@@ -64,7 +65,12 @@ const LINK_LIST_LIMIT = 200;
 const THREAD_PAGE_SIZE = 100;
 const THREAD_PAGES_MAX = 3;
 const WORKTREE_PROVIDER_ID = "git-worktree";
-const WATCH_THREAD_TITLE_MAX_CHARS = 120;
+const BUSY_THREAD_STATUSES: ReadonlySet<string> = new Set([
+  "pending",
+  "starting",
+  "active",
+  "stopping",
+]);
 const PERSONAL_PROJECT_ID = "proj_personal";
 const THREAD_EVENT_PAGE_SIZE = 100;
 
@@ -173,7 +179,23 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           throw error;
         }
       },
-      async startThread({ projectId, mergeRequest, update }) {
+      startedThreads: createStartedThreadStore(pult.storage.kv),
+      async threadBusy(threadId) {
+        try {
+          const thread = await pult.sdk.threads.get({ threadId });
+          return (
+            thread.archivedAt === null && BUSY_THREAD_STATUSES.has(thread.status)
+          );
+        } catch (error) {
+          if (error instanceof experimental_PultHttpError && error.status === 404)
+            return null;
+          throw error;
+        }
+      },
+      async archiveThread(threadId) {
+        await pult.sdk.threads.archive({ threadId });
+      },
+      async startThread({ projectId, mergeRequest, reasons, update }) {
         const thread = await pult.sdk.threads.spawn({
           projectId,
           environment: {
@@ -183,11 +205,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
               branch: { kind: "named", name: mergeRequest.sourceBranch },
             },
           },
-          title:
-            `${mergeRequestRef(mergeRequest)}: ${mergeRequest.title}`.slice(
-              0,
-              WATCH_THREAD_TITLE_MAX_CHARS,
-            ),
+          title: watchStartTitle(mergeRequest, reasons),
           prompt: watchStartPrompt(mergeRequest, update),
         });
         threadFinder.invalidate();
@@ -438,6 +456,13 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
     pult.events.on("thread.idle", ({ thread, lastAssistantText }) =>
       helperAgent.onIdle(thread.id, lastAssistantText),
     );
+    pult.events.on("thread.idle", ({ thread }) => {
+      watchEngine.threadIdle(thread.id).catch((error: unknown) => {
+        pult.log.warn(
+          `could not archive thread ${thread.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    });
     pult.events.on("thread.failed", ({ thread, error }) =>
       helperAgent.onFailed(thread.id, error),
     );

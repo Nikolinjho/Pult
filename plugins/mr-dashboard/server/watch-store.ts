@@ -60,6 +60,49 @@ export function createWatchStore(
   };
 }
 
+const STARTED_PREFIX = "watch-started:";
+
+const startedThreadSchema = z
+  .object({ threadId: z.string().min(1), archiveWhenIdle: z.boolean() })
+  .strict();
+export type StartedThread = z.infer<typeof startedThreadSchema>;
+
+export interface StartedThreadStore {
+  get(key: string): Promise<StartedThread | null>;
+  set(key: string, started: StartedThread): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(): Promise<{ key: string; started: StartedThread }[]>;
+}
+
+export function createStartedThreadStore(
+  kv: PluginKvStorage,
+): StartedThreadStore {
+  async function get(key: string): Promise<StartedThread | null> {
+    const parsed = startedThreadSchema.safeParse(
+      await kv.get<unknown>(`${STARTED_PREFIX}${key}`),
+    );
+    return parsed.success ? parsed.data : null;
+  }
+  return {
+    get,
+    async set(key, started) {
+      await kv.set(`${STARTED_PREFIX}${key}`, started);
+    },
+    async delete(key) {
+      await kv.delete(`${STARTED_PREFIX}${key}`);
+    },
+    async list() {
+      const entries: { key: string; started: StartedThread }[] = [];
+      for (const storageKey of await kv.list(STARTED_PREFIX)) {
+        const key = storageKey.slice(STARTED_PREFIX.length);
+        const started = await get(key);
+        if (started !== null) entries.push({ key, started });
+      }
+      return entries;
+    },
+  };
+}
+
 const FACTS_PREFIX = "watch-facts:";
 
 const watchFactsSchema = z

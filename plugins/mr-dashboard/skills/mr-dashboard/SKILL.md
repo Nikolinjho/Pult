@@ -284,8 +284,13 @@ restart; events from before the watch started are not reported.
   new conflicts start a thread in the application's Pult project, in a new
   worktree whose branch starts at `origin/<source branch>`, with the update as
   its prompt. The agent pushes with `git push origin HEAD:<source branch>`.
-  Later updates go to that thread. Merge requests in Older, merge requests
-  you only review, and comments alone do not start a thread.
+  Later updates go to that thread. Its title starts with the reason, such as
+  `Fix pipeline · !12 <title>` or `Fix conflicts · !12 <title>`. When the merge
+  request is merged or closed, Pult archives the thread it started instead of
+  sending the update, after the running turn ends if the agent is busy; the
+  worktree follows the usual teardown after archive. Threads you linked
+  yourself are never archived. Merge requests in Older, merge requests you
+  only review, and comments alone do not start a thread.
 - `show` prints the watch state; `--json` adds `watch`.
 - `sync` returns after the updates it found are sent.
 - The composer segment's Watch toggle turns watching on or off for the thread
