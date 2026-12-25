@@ -180,22 +180,21 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
         }
       },
       startedThreads: createStartedThreadStore(pult.storage.kv),
-      async threadBusy(threadId) {
+      async threadState(threadId) {
         try {
           const thread = await pult.sdk.threads.get({ threadId });
-          return (
-            thread.archivedAt === null && BUSY_THREAD_STATUSES.has(thread.status)
-          );
+          if (thread.archivedAt !== null) return "archived";
+          return BUSY_THREAD_STATUSES.has(thread.status) ? "busy" : "idle";
         } catch (error) {
           if (error instanceof experimental_PultHttpError && error.status === 404)
-            return null;
+            return "missing";
           throw error;
         }
       },
       async archiveThread(threadId) {
         await pult.sdk.threads.archive({ threadId });
       },
-      async startThread({ projectId, mergeRequest, reasons, update }) {
+      async startThread({ projectId, mergeRequest, reasons, attempt, update }) {
         const thread = await pult.sdk.threads.spawn({
           projectId,
           environment: {
@@ -206,7 +205,7 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
             },
           },
           title: watchStartTitle(mergeRequest, reasons),
-          prompt: watchStartPrompt(mergeRequest, update),
+          prompt: watchStartPrompt(mergeRequest, update, attempt),
         });
         threadFinder.invalidate();
         return thread.id;

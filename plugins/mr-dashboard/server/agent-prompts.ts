@@ -49,16 +49,31 @@ export function watchStartTitle(
   );
 }
 
+const WATCH_START_UNASKED_ATTEMPTS = 2;
+
 export function watchStartPrompt(
   mergeRequest: Pick<MergeRequest, "sourceBranch" | "targetBranch">,
   update: string,
+  attempt: number,
 ): string {
-  return [
+  const intro = [
     update,
     "",
     `Pult started this thread for the update above because no thread was on the source branch. The worktree is a new branch that starts at \`origin/${mergeRequest.sourceBranch}\`, the source branch of the merge request. Its target branch is \`${mergeRequest.targetBranch}\`.`,
     "",
+  ];
+  if (attempt > WATCH_START_UNASKED_ATTEMPTS)
+    return [
+      ...intro,
+      `Pult already started ${attempt - 1} threads for this merge request, and the problem came back. Do not change the branch. Find the cause, tell the user what you found, and wait for the answer. The user archives this thread.`,
+    ].join("\n");
+  return [
+    ...intro,
     `Fix the failed pipeline or the conflicts in this worktree. Push the result to the merge request with \`git push origin HEAD:${mergeRequest.sourceBranch}\`.`,
+    "",
+    "Ask the user in this thread before you change code if the fix is not clear. Examples: the conflicts are in many files, the two sides changed the same logic, or you cannot find why a test fails. Then wait for the answer. The user archives a thread that had a question.",
+    "",
+    "If you finished the fix without a question to the user, report the cause, the fix and the link to the new pipeline. Then archive this thread with `pult thread archive --self` as your last action.",
   ].join("\n");
 }
 

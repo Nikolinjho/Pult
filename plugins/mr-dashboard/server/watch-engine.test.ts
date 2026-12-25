@@ -174,6 +174,8 @@ async function setup(
   const spawned: SpawnedThread[] = [];
   const archived: string[] = [];
   const busyThreads = new Set<string>();
+  const archivedThreads = new Set<string>();
+  const deletedThreads = new Set<string>();
   const threads: ThreadRow[] = options.threads ?? [];
   const plugin = createMrDashboardPlugin({
     fetch: (input, init) => fetch(input, init),
@@ -229,11 +231,22 @@ async function setup(
       spawned.push(thread);
       return { id: `thr_started_${spawned.length}` };
     });
-    target.sdk.stub("threads.get", async ({ threadId }: { threadId: string }) =>
-      makeThreadResponse({
-        id: threadId,
-        status: busyThreads.has(threadId) ? "active" : "idle",
-      }),
+    target.sdk.stub(
+      "threads.get",
+      async ({ threadId }: { threadId: string }) => {
+        if (deletedThreads.has(threadId))
+          throw new experimental_PultHttpError({
+            status: 404,
+            code: "thread_not_found",
+            message: "Thread not found",
+            body: null,
+          });
+        return makeThreadResponse({
+          id: threadId,
+          status: busyThreads.has(threadId) ? "active" : "idle",
+          archivedAt: archivedThreads.has(threadId) ? NOW.getTime() : null,
+        });
+      },
     );
     target.sdk.stub(
       "threads.archive",
@@ -267,6 +280,8 @@ async function setup(
     spawned,
     archived,
     busyThreads,
+    archivedThreads,
+    deletedThreads,
     threads,
     source,
     key,
@@ -885,6 +900,141 @@ describe("наблюдение за merge request", () => {
     });
     await settle();
     expect(env.archived).toEqual(["thr_started_1"]);
+  });
+
+  it("запускает новый тред, когда прежний запущенный тред в архиве", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+
+    env.archivedThreads.add("thr_started_1");
+    mr(482).pipeline = { id: 906, status: "running" };
+    touch(482);
+    await env.sync();
+    failPipeline(482, 906);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+    expect(env.spawned).toHaveLength(2);
+    expect(env.spawned[1]!.prompt).toContain("### Pipeline #906 failed");
+    const key = env.key("shop/storefront", 482);
+    const states = await env.call<Record<string, WatchState>>("watchStates", {
+      keys: [key],
+    });
+    expect(states[key]!.threadId).toBe("thr_started_2");
+  });
+
+  it("запускает новый тред, когда прежний запущенный тред удалён", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+
+    env.deletedThreads.add("thr_started_1");
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+    expect(env.spawned).toHaveLength(2);
+    expect(env.spawned[1]!.title).toBe(
+      "Fix conflicts · !482 Payment: retry failed charges",
+    );
+  });
+
+  it("запускает тред, когда тред, который выбрал пользователь, в архиве", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    env.archivedThreads.add("thr_payment");
+    failPipeline(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+    expect(env.spawned).toHaveLength(1);
+  });
+
+  it("пишет в живой тред на ветке MR, когда прежний тред в архиве", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+
+    env.archivedThreads.add("thr_started_1");
+    env.threads.push({
+      id: "thr_branch",
+      projectId: "proj_store",
+      environmentBranchName: "feat/payment-retry",
+      parentThreadId: null,
+      updatedAt: 1,
+    });
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+    expect(env.sent.map((message) => message.threadId)).toEqual(["thr_branch"]);
+  });
+
+  it("не трогает прежний тред в архиве, пока в приложении выключен запуск тредов", async () => {
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    env.archivedThreads.add("thr_payment");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+    expect(env.sent.map((message) => message.threadId)).toEqual([
+      "thr_payment",
+    ]);
+  });
+
+  it("просит агента спросить пользователя в неясном случае и заархивировать тред после починки без вопросов", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    const prompt = env.spawned[0]!.prompt;
+    expect(prompt).toContain(
+      "Ask the user in this thread before you change code if the fix is not clear.",
+    );
+    expect(prompt).toContain("The user archives a thread that had a question.");
+    expect(prompt).toContain("pult thread archive --self");
+  });
+
+  it("с третьего треда подряд просит агента не менять ветку и ждать пользователя", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    for (const [index, pipelineId] of [905, 906, 907].entries()) {
+      if (index > 0) env.archivedThreads.add(`thr_started_${index}`);
+      failPipeline(482, pipelineId);
+      await env.sync();
+    }
+    expect(env.spawned).toHaveLength(3);
+    expect(env.spawned[1]!.prompt).toContain("pult thread archive --self");
+    const third = env.spawned[2]!.prompt;
+    expect(third).toContain(
+      "Pult already started 2 threads for this merge request, and the problem came back.",
+    );
+    expect(third).toContain("Do not change the branch.");
+    expect(third).not.toContain("pult thread archive --self");
+    expect(third).not.toContain("git push");
+  });
+
+  it("считает попытки заново после успешного пайплайна", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    for (const [index, pipelineId] of [905, 906].entries()) {
+      if (index > 0) env.archivedThreads.add(`thr_started_${index}`);
+      failPipeline(482, pipelineId);
+      await env.sync();
+    }
+    env.archivedThreads.add("thr_started_2");
+    mr(482).pipeline = { id: 907, status: "success" };
+    touch(482);
+    await env.sync();
+    failPipeline(482, 908);
+    await env.sync();
+    expect(env.spawned).toHaveLength(3);
+    expect(env.spawned[2]!.prompt).toContain("pult thread archive --self");
   });
 
   it("не архивирует тред, который выбрал пользователь, после слияния MR", async () => {

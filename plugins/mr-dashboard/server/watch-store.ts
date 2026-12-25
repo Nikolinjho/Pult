@@ -63,7 +63,11 @@ export function createWatchStore(
 const STARTED_PREFIX = "watch-started:";
 
 const startedThreadSchema = z
-  .object({ threadId: z.string().min(1), archiveWhenIdle: z.boolean() })
+  .object({
+    threadId: z.string().min(1),
+    archiveWhenIdle: z.boolean(),
+    attempts: z.number().int().nonnegative().default(0),
+  })
   .strict();
 export type StartedThread = z.infer<typeof startedThreadSchema>;
 

@@ -1648,9 +1648,11 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   Show in dashboard (default on) and Watch by default (default off).
   `--watch-start-thread on|off` sets Start thread (default off): a watched
   merge request you authored that has no thread gets one in a new worktree
-  when its pipeline fails or it gets conflicts, and Pult archives that thread
-  when the merge request is merged or closed. It needs Watch by default and
-  an application that is a Pult project.
+  when its pipeline fails or it gets conflicts, also after its earlier thread
+  was archived or deleted. The agent asks you when the fix is not clear and
+  archives the thread itself after a fix that needed no question. Pult
+  archives a thread it started when the merge request is merged or closed. It
+  needs Watch by default and an application that is a Pult project.
 - Display: `pult mr display --thread-rows on|off` (default on),
   `--open-comments pult-diff|source-site` (default `pult-diff`) and
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`

@@ -285,12 +285,20 @@ restart; events from before the watch started are not reported.
   worktree whose branch starts at `origin/<source branch>`, with the update as
   its prompt. The agent pushes with `git push origin HEAD:<source branch>`.
   Later updates go to that thread. Its title starts with the reason, such as
-  `Fix pipeline · !12 <title>` or `Fix conflicts · !12 <title>`. When the merge
-  request is merged or closed, Pult archives the thread it started instead of
-  sending the update, after the running turn ends if the agent is busy; the
-  worktree follows the usual teardown after archive. Threads you linked
-  yourself are never archived. Merge requests in Older, merge requests you
-  only review, and comments alone do not start a thread.
+  `Fix pipeline · !12 <title>` or `Fix conflicts · !12 <title>`. The prompt
+  tells the agent to ask you before it changes code when the fix is not clear,
+  and to archive the thread with `pult thread archive --self` after a fix that
+  needed no question. You archive a thread that had a question. When the
+  linked thread is archived or deleted, also one you linked yourself, the next
+  failed pipeline or conflicts go to a live thread on the source branch, or
+  start a new thread when there is none. From the third thread in a row for
+  one merge request, the prompt tells the agent to leave the branch as it is,
+  report the cause and wait for you; a successful pipeline resets the count.
+  When the merge request is merged or closed, Pult archives the thread it
+  started instead of sending the update, after the running turn ends if the
+  agent is busy; the worktree follows the usual teardown after archive. Pult
+  never archives threads you linked yourself. Merge requests in Older, merge
+  requests you only review, and comments alone do not start a thread.
 - `show` prints the watch state; `--json` adds `watch`.
 - `sync` returns after the updates it found are sent.
 - The composer segment's Watch toggle turns watching on or off for the thread

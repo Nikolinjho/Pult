@@ -34,6 +34,8 @@ const EXCERPT_FETCH_BYTES = 16 * 1024;
 
 export type DeliveryOutcome = "delivered" | "thread_missing";
 
+export type LinkedThreadState = "missing" | "archived" | "busy" | "idle";
+
 export interface WatchEngineOptions {
   watches: WatchStore;
   facts: WatchFactsStore;
@@ -48,9 +50,10 @@ export interface WatchEngineOptions {
     projectId: string;
     mergeRequest: CachedMergeRequest;
     reasons: readonly WatchStartReason[];
+    attempt: number;
     update: string;
   }) => Promise<string>;
-  threadBusy: (threadId: string) => Promise<boolean | null>;
+  threadState: (threadId: string) => Promise<LinkedThreadState>;
   archiveThread: (threadId: string) => Promise<void>;
   collapseOlderThanDays: () => Promise<number>;
   onWatchChanged: (key: string) => void;
@@ -416,6 +419,15 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       merged: facts.merged || snapshot.state === "merged",
     };
 
+    if (pipeline?.status === "success") {
+      const started = await options.startedThreads.get(snapshot.key);
+      if (started !== null && started.attempts > 0)
+        await options.startedThreads.set(snapshot.key, {
+          ...started,
+          attempts: 0,
+        });
+    }
+
     const retired =
       state.threadId !== null &&
       (snapshot.state === "merged" || snapshot.state === "closed") &&
@@ -437,39 +449,81 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
         current ?? snapshotAsMergeRequest(snapshot),
         events,
       );
-      if (state.threadId !== null) {
-        const outcome = await options.deliver(state.threadId, text);
+      const reasons = startReasons(events);
+      const projectId =
+        current === null ? null : await projectToStartIn(current, reasons);
+      let linkedThreadId = state.threadId;
+      if (
+        linkedThreadId !== null &&
+        current !== null &&
+        projectId !== null &&
+        (await threadIsGone(linkedThreadId))
+      ) {
+        linkedThreadId = await liveThreadOnBranch(current, linkedThreadId);
+        if (linkedThreadId !== null) {
+          await options.watches.set(snapshot.key, {
+            watching: true,
+            threadId: linkedThreadId,
+          });
+          options.onWatchChanged(snapshot.key);
+        }
+      }
+      if (linkedThreadId !== null) {
+        const outcome = await options.deliver(linkedThreadId, text);
         if (outcome === "thread_missing")
           options.log.warn(
-            `thread ${state.threadId} for ${snapshot.key} no longer exists`,
+            `thread ${linkedThreadId} for ${snapshot.key} no longer exists`,
           );
+      } else if (current === null || projectId === null) {
+        options.log.info(
+          `${snapshot.key} changed but no thread is linked; skipping the update`,
+        );
       } else {
-        const reasons = startReasons(events);
-        const projectId =
-          current === null ? null : await projectToStartIn(current, reasons);
-        if (current === null || projectId === null) {
-          options.log.info(
-            `${snapshot.key} changed but no thread is linked; skipping the update`,
-          );
-        } else {
-          const threadId = await options.startThread({
-            projectId,
-            mergeRequest: current,
-            reasons,
-            update: text,
-          });
-          await options.startedThreads.set(snapshot.key, {
-            threadId,
-            archiveWhenIdle: false,
-          });
-          await options.watches.set(snapshot.key, { watching: true, threadId });
-          options.onWatchChanged(snapshot.key);
-          options.log.info(`started thread ${threadId} for ${snapshot.key}`);
-        }
+        const earlier = await options.startedThreads.get(snapshot.key);
+        const attempt = (earlier?.attempts ?? 0) + 1;
+        const threadId = await options.startThread({
+          projectId,
+          mergeRequest: current,
+          reasons,
+          attempt,
+          update: text,
+        });
+        await options.startedThreads.set(snapshot.key, {
+          threadId,
+          archiveWhenIdle: false,
+          attempts: attempt,
+        });
+        await options.watches.set(snapshot.key, { watching: true, threadId });
+        options.onWatchChanged(snapshot.key);
+        options.log.info(`started thread ${threadId} for ${snapshot.key}`);
       }
     }
     await options.facts.set(snapshot.key, updated);
     return events;
+  }
+
+  async function threadIsGone(threadId: string): Promise<boolean> {
+    const threadState = await options.threadState(threadId);
+    return threadState === "missing" || threadState === "archived";
+  }
+
+  async function liveThreadOnBranch(
+    mergeRequest: CachedMergeRequest,
+    goneThreadId: string,
+  ): Promise<string | null> {
+    const app = await applicationFor(
+      mergeRequest.sourceId,
+      mergeRequest.projectPath,
+    );
+    if (app === null) return null;
+    const threadId = await threadFor(app, mergeRequest.sourceBranch);
+    if (
+      threadId === null ||
+      threadId === goneThreadId ||
+      (await threadIsGone(threadId))
+    )
+      return null;
+    return threadId;
   }
 
   async function retireStartedThread(
@@ -478,15 +532,15 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
   ): Promise<boolean> {
     const started = await options.startedThreads.get(key);
     if (started === null || started.threadId !== threadId) return false;
-    const busy = await options.threadBusy(threadId);
-    if (busy === true) {
+    const threadState = await options.threadState(threadId);
+    if (threadState === "busy") {
       await options.startedThreads.set(key, {
-        threadId,
+        ...started,
         archiveWhenIdle: true,
       });
       return true;
     }
-    if (busy === false) {
+    if (threadState === "idle") {
       await options.archiveThread(threadId);
       options.log.info(`archived thread ${threadId} of finished ${key}`);
     }
