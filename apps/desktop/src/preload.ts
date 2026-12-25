@@ -635,7 +635,10 @@ ipcRenderer.on(PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL, () => {
   for (const listener of closeWindowRequestListeners) {
     handled = listener() || handled;
   }
-  ipcRenderer.send(PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, handled);
+  ipcRenderer.send(PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, {
+    handled,
+    language: document.documentElement.lang === "ru" ? "ru" : "en",
+  });
 });
 
 forwardParsed(

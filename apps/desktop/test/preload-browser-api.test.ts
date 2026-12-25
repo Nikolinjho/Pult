@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppCommandId } from "@pult/domain";
 import type {
   PultDesktopApi,
@@ -178,8 +178,13 @@ describe("desktop preload browser API", () => {
   let api: PultDesktopApi;
 
   beforeEach(async () => {
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
     api = await loadPreload();
   }, 30_000);
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it("сохраняет смену фокуса окна, пришедшую во время чтения состояния", async () => {
     const previous = api.getWindowState?.();
@@ -649,7 +654,7 @@ describe("desktop preload browser API", () => {
     expect(appCommands).toEqual(["thread.new"]);
     expect(electronMock.sendCalls).toContainEqual({
       channel: PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
-      payload: true,
+      payload: { handled: true, language: "en" },
     });
   });
 
@@ -676,15 +681,19 @@ describe("desktop preload browser API", () => {
     expect(api.serverDaemonLogsAvailable).toBe(true);
   });
 
-  it("answers unhandled close-window requests so main closes the window", () => {
-    emitIpcPayload({
-      channel: PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
-      payload: null,
-    });
+  it.each(["ru", "en"])(
+    "сообщает main, что закрывать нечего, и язык интерфейса: %s",
+    (language) => {
+      document.documentElement.lang = language;
+      emitIpcPayload({
+        channel: PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+        payload: null,
+      });
 
-    expect(electronMock.sendCalls).toContainEqual({
-      channel: PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
-      payload: false,
-    });
-  });
+      expect(electronMock.sendCalls).toContainEqual({
+        channel: PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
+        payload: { handled: false, language },
+      });
+    },
+  );
 });

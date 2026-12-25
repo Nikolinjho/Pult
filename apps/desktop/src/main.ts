@@ -49,6 +49,7 @@ import { z } from "zod";
 import { registerDesktopClipboardIpc } from "./desktop-clipboard.js";
 import { registerDesktopNotificationIpc } from "./desktop-notifications.js";
 import { registerDesktopAttentionIpc } from "./desktop-attention.js";
+import { createDesktopWindowClose } from "./desktop-window-close.js";
 import { registerDesktopWindowFocusIpc } from "./desktop-window-focus.js";
 import {
   assertPathExists,
@@ -132,7 +133,6 @@ import {
   PULT_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
   PULT_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
   PULT_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
-  CLOSE_WINDOW_REQUEST_TIMEOUT_MS,
 } from "./desktop-window-command-ipc.js";
 import {
   createDesktopBrowserViewManager,
@@ -568,29 +568,15 @@ function createDesktopPathContext(): DesktopPathContext {
   };
 }
 
-const pendingCloseWindowRequests = new Map<number, NodeJS.Timeout>();
-
-function requestRendererWindowClose(browserWindow: BrowserWindow): void {
-  const webContentsId = browserWindow.webContents.id;
-  const pending = pendingCloseWindowRequests.get(webContentsId);
-  if (pending !== undefined) {
-    clearTimeout(pending);
-  }
-  pendingCloseWindowRequests.set(
-    webContentsId,
-    setTimeout(() => {
-      pendingCloseWindowRequests.delete(webContentsId);
-      if (!browserWindow.isDestroyed()) {
-        browserWindow.close();
-      }
-    }, CLOSE_WINDOW_REQUEST_TIMEOUT_MS),
-  );
-  sendToApplicationRenderer(
-    browserWindow,
-    PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
-    null,
-  );
-}
+const desktopWindowClose = createDesktopWindowClose({
+  requestRenderer(browserWindow) {
+    sendToApplicationRenderer(
+      browserWindow,
+      PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
+      null,
+    );
+  },
+});
 
 function closeFocusedDetachedDevTools(): void {
   for (const browserWindow of BrowserWindow.getAllWindows()) {
@@ -700,7 +686,7 @@ function refreshApplicationMenu(): void {
         browserWindow.close();
         return;
       }
-      requestRendererWindowClose(browserWindow);
+      desktopWindowClose.request(browserWindow);
     },
     openLocalLogs() {
       void openLocalLogs();
@@ -1291,13 +1277,9 @@ function registerDesktopIpc(): void {
   });
 
   ipcMain.on(PULT_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL, (event, payload) => {
-    const pending = pendingCloseWindowRequests.get(event.sender.id);
-    if (pending !== undefined) {
-      clearTimeout(pending);
-      pendingCloseWindowRequests.delete(event.sender.id);
-    }
-    if (payload === false) {
-      resolveApplicationWindow(event.sender)?.close();
+    const browserWindow = resolveApplicationWindow(event.sender);
+    if (browserWindow !== null) {
+      desktopWindowClose.respond(browserWindow, payload);
     }
   });
   ipcMain.handle(
