@@ -218,7 +218,7 @@ function mentionPillTrailingText(
 const COLLAPSING_GRID_CLASS =
   "grid transition-[grid-template-rows] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none";
 const VOICE_ACTION_TRANSITION_MS = 180;
-const PASTED_TEXT_ATTACHMENT_MIN_LENGTH = 5_000;
+const PASTED_TEXT_ATTACHMENT_MIN_LENGTH = 2_000;
 
 function uniqueAttachmentName(
   name: string,

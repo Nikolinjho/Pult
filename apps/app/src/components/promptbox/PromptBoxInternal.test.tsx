@@ -5497,13 +5497,13 @@ describe("ComposerBox prompt actions", () => {
     expect(onAttachFiles).toHaveBeenCalledWith([image]);
   });
 
-  it("attaches pasted text of 5,000 characters as a file and keeps the draft", async () => {
+  it("attaches pasted text of 2,000 characters as a file and keeps the draft", async () => {
     const onAttachFiles = vi.fn().mockResolvedValue([]);
     const { changes, promptBoxRef } = renderPromptBox("Before ", {
       onAttachFiles,
     });
-    const text = `${"log line\r\n".repeat(499)}\t    tail\n`;
-    expect(text).toHaveLength(5_000);
+    const text = `${"log line\r\n".repeat(199)}\t    tail\n`;
+    expect(text).toHaveLength(2_000);
 
     await focusPromptEnd(promptBoxRef);
     pastePlainText(text);
@@ -5740,10 +5740,10 @@ describe("ComposerBox prompt actions", () => {
   });
 
   it.each([
-    ["shorter pasted text", "x".repeat(4_999), []],
+    ["shorter pasted text", "x".repeat(1_999), []],
     [
       "large pasted text beside a clipboard image",
-      "x".repeat(5_000),
+      "x".repeat(2_000),
       [new File(["image"], "sheet.png", { type: "image/png" })],
     ],
   ])("keeps %s inline", async (_label, text, files) => {
