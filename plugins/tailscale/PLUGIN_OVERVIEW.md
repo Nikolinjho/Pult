@@ -17,7 +17,7 @@ Reach this Pult privately at `https://<machine>.<tailnet>.ts.net` through Tailsc
 
 ## How it works
 
-The plugin runs the `tailscale` CLI by its absolute path and normally checks status every 30 seconds. During a requested connection it checks once per second and finishes Serve after sign-in. It remembers the mapping it created, and **Remove** or `pult tailscale teardown` removes only that one and cancels pending automatic setup. External mappings stay in place when Pult stops; a managed daemon stops with Pult. Mappings you made yourself are never changed.
+The plugin runs the `tailscale` CLI by its absolute path and normally checks status every 30 seconds. During a requested connection it checks once per second and finishes Serve after sign-in. It remembers the mapping it created, and **Remove** or `pult tailscale teardown` removes only that one and cancels pending automatic setup. External mappings stay in place when Pult stops.
 
 ## Requirements
 
