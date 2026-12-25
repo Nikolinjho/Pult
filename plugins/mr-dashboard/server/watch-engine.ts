@@ -13,7 +13,7 @@ import {
   fetchSingleMergeRequest,
   type DiscussionNote,
 } from "./gitlab-api.js";
-import { reportedFailedJobs } from "../merge-request-view.js";
+import { isOlderThan, reportedFailedJobs } from "../merge-request-view.js";
 import { parseMergeRequestKey } from "./model.js";
 import { cleanJobLog } from "./job-log.js";
 import type { SourceSession, SyncEngine } from "./sync.js";
@@ -37,8 +37,21 @@ export interface WatchEngineOptions {
   hiddenStages: () => Promise<string[]>;
   findThread: (projectId: string, branch: string) => Promise<string | null>;
   deliver: (threadId: string, text: string) => Promise<DeliveryOutcome>;
+  startThread: (input: {
+    projectId: string;
+    mergeRequest: CachedMergeRequest;
+    update: string;
+  }) => Promise<string>;
+  collapseOlderThanDays: () => Promise<number>;
+  onWatchChanged: (key: string) => void;
+  now: () => number;
   log: PluginLogger;
 }
+
+type WatchSubject = Pick<
+  CachedMergeRequest,
+  "sourceBranch" | "relations" | "state" | "updatedAt"
+>;
 
 interface Snapshot {
   key: string;
@@ -116,13 +129,31 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     }
   }
 
+  async function startsThreads(
+    app: Application,
+    subject: WatchSubject,
+  ): Promise<boolean> {
+    return (
+      app.startThreadOnWatch &&
+      app.projectId !== null &&
+      subject.relations.includes("authored") &&
+      subject.state !== "merged" &&
+      subject.state !== "closed" &&
+      !isOlderThan(
+        subject,
+        await options.collapseOlderThanDays(),
+        options.now(),
+      )
+    );
+  }
+
   async function resolveState(
     key: string,
-    sourceBranch: string | null,
+    subject: WatchSubject | null,
   ): Promise<WatchState> {
     const stored = await options.watches.get(key);
     const parsed = parseMergeRequestKey(key);
-    if (parsed === null || sourceBranch === null) return stored;
+    if (parsed === null || subject === null) return stored;
     const explicit = stored.updatedAt !== null;
     if (explicit && (!stored.watching || stored.threadId !== null))
       return stored;
@@ -130,13 +161,34 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     if (explicit)
       return {
         ...stored,
-        threadId: app === null ? null : await threadFor(app, sourceBranch),
+        threadId:
+          app === null ? null : await threadFor(app, subject.sourceBranch),
       };
     if (app === null || !app.watchByDefault) return stored;
-    const threadId = await threadFor(app, sourceBranch);
-    return threadId === null
-      ? stored
-      : { watching: true, threadId, updatedAt: null };
+    const threadId = await threadFor(app, subject.sourceBranch);
+    if (threadId !== null) return { watching: true, threadId, updatedAt: null };
+    return (await startsThreads(app, subject))
+      ? { watching: true, threadId: null, updatedAt: null }
+      : stored;
+  }
+
+  async function projectToStartIn(
+    mergeRequest: CachedMergeRequest,
+    events: readonly WatchEvent[],
+  ): Promise<string | null> {
+    if (
+      !events.some(
+        (event) =>
+          event.kind === "pipeline_failed" || event.kind === "conflicts",
+      )
+    )
+      return null;
+    const app = await applicationFor(
+      mergeRequest.sourceId,
+      mergeRequest.projectPath,
+    );
+    if (app === null || !(await startsThreads(app, mergeRequest))) return null;
+    return app.projectId;
   }
 
   function snapshotOf(mergeRequest: CachedMergeRequest): Snapshot {
@@ -247,8 +299,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
   ): Promise<WatchEvent[]> {
     const parsed = parseMergeRequestKey(key);
     if (parsed === null) return [];
-    const branch = next?.sourceBranch ?? previous?.sourceBranch ?? null;
-    const state = await resolveState(key, branch);
+    const state = await resolveState(key, next ?? previous);
     if (!state.watching) return [];
     const session = await options.session(parsed.sourceId);
     const snapshot =
@@ -286,6 +337,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
         });
         return [];
       }
+      await options.facts.set(key, baselineFacts);
       return deliverEvents(
         session,
         state,
@@ -351,28 +403,44 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     };
 
     if (events.length > 0) {
-      if (state.threadId === null) {
-        options.log.info(
-          `${snapshot.key} changed but no thread is linked; skipping the update`,
-        );
-      } else {
-        const known = next ?? previous;
-        const text = renderWatchMessage(
-          known === null
-            ? snapshotAsMergeRequest(snapshot)
-            : {
-                ...known,
-                state: snapshot.state,
-                pipeline: snapshot.pipeline,
-                hasConflicts: snapshot.hasConflicts,
-              },
-          events,
-        );
+      const known = next ?? previous;
+      const current: CachedMergeRequest | null =
+        known === null
+          ? null
+          : {
+              ...known,
+              state: snapshot.state,
+              updatedAt: snapshot.updatedAt,
+              pipeline: snapshot.pipeline,
+              hasConflicts: snapshot.hasConflicts,
+            };
+      const text = renderWatchMessage(
+        current ?? snapshotAsMergeRequest(snapshot),
+        events,
+      );
+      if (state.threadId !== null) {
         const outcome = await options.deliver(state.threadId, text);
         if (outcome === "thread_missing")
           options.log.warn(
             `thread ${state.threadId} for ${snapshot.key} no longer exists`,
           );
+      } else {
+        const projectId =
+          current === null ? null : await projectToStartIn(current, events);
+        if (current === null || projectId === null) {
+          options.log.info(
+            `${snapshot.key} changed but no thread is linked; skipping the update`,
+          );
+        } else {
+          const threadId = await options.startThread({
+            projectId,
+            mergeRequest: current,
+            update: text,
+          });
+          await options.watches.set(snapshot.key, { watching: true, threadId });
+          options.onWatchChanged(snapshot.key);
+          options.log.info(`started thread ${threadId} for ${snapshot.key}`);
+        }
       }
     }
     await options.facts.set(snapshot.key, updated);
@@ -450,9 +518,10 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     async effectiveStates(keys) {
       const result: Record<string, WatchState> = {};
       for (const key of keys) {
-        const branch =
-          options.cache.get(key)?.mergeRequest.sourceBranch ?? null;
-        result[key] = await resolveState(key, branch);
+        result[key] = await resolveState(
+          key,
+          options.cache.get(key)?.mergeRequest ?? null,
+        );
       }
       return result;
     },

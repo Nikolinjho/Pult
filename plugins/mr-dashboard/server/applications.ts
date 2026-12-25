@@ -87,6 +87,7 @@ export function resolveApplications(
         origin: "project",
         showInDashboard: override?.showInDashboard ?? true,
         watchByDefault: override?.watchByDefault ?? false,
+        startThreadOnWatch: override?.startThreadOnWatch ?? false,
       });
       break;
     }
@@ -104,6 +105,7 @@ export function resolveApplications(
       origin: "extra",
       showInDashboard: override?.showInDashboard ?? true,
       watchByDefault: override?.watchByDefault ?? false,
+      startThreadOnWatch: false,
     });
   }
   const sourceIds = new Set(config.sources.map((source) => source.id));
@@ -121,6 +123,7 @@ export function resolveApplications(
       origin: "discovered",
       showInDashboard: override?.showInDashboard ?? true,
       watchByDefault: override?.watchByDefault ?? false,
+      startThreadOnWatch: false,
     });
   }
   return [...byId.values()];

@@ -653,6 +653,7 @@ describe("плагин MR dashboard", () => {
       applicationId: `${source.id}:shop/storefront`,
       showInDashboard: false,
       watchByDefault: true,
+      startThreadOnWatch: false,
     });
     const hidden = await call<Dashboard>("dashboard", {
       relation: "all",
@@ -686,6 +687,7 @@ describe("плагин MR dashboard", () => {
       applicationId: `${source.id}:backend/partner-dashboard`,
       showInDashboard: false,
       watchByDefault: false,
+      startThreadOnWatch: false,
     });
     const withoutDiscovered = await call<Dashboard>("dashboard", {
       relation: "all",

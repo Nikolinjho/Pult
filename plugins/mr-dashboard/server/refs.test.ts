@@ -20,6 +20,7 @@ const applications: Application[] = [
     origin: "project",
     showInDashboard: true,
     watchByDefault: false,
+    startThreadOnWatch: false,
   },
 ];
 

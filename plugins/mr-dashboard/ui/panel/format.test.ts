@@ -23,6 +23,7 @@ const APP: Application = {
   origin: "project",
   showInDashboard: true,
   watchByDefault: false,
+  startThreadOnWatch: false,
 };
 
 describe("форматирование панели", () => {

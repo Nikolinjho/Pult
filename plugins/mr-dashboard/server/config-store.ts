@@ -21,6 +21,7 @@ const SOURCE_STATE_PREFIX = "source-state:";
 export interface ApplicationOverride {
   showInDashboard: boolean;
   watchByDefault: boolean;
+  startThreadOnWatch: boolean;
 }
 
 export interface ExtraPath {
@@ -55,7 +56,11 @@ const storedConfigSchema = z.object({
 });
 
 const overrideSchema = z
-  .object({ showInDashboard: z.boolean(), watchByDefault: z.boolean() })
+  .object({
+    showInDashboard: z.boolean(),
+    watchByDefault: z.boolean(),
+    startThreadOnWatch: z.boolean().default(false),
+  })
   .strict();
 
 const extraPathSchema = z

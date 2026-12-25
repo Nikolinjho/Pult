@@ -25,6 +25,13 @@ interface SentMessage {
   text: string;
 }
 
+interface SpawnedThread {
+  projectId: string;
+  environment: unknown;
+  title: string;
+  prompt: string;
+}
+
 interface ThreadRow {
   id: string;
   projectId: string;
@@ -156,10 +163,12 @@ async function setup(
   options: {
     threads?: ThreadRow[];
     send?: (message: SentMessage) => void;
+    spawn?: (thread: SpawnedThread) => void;
   } = {},
 ) {
   clock = 0;
   const sent: SentMessage[] = [];
+  const spawned: SpawnedThread[] = [];
   const threads: ThreadRow[] = options.threads ?? [];
   const plugin = createMrDashboardPlugin({
     fetch: (input, init) => fetch(input, init),
@@ -210,6 +219,11 @@ async function setup(
         return { ok: true, delivery: "sent", messageSequence: 1 };
       },
     );
+    target.sdk.stub("threads.spawn", async (thread: SpawnedThread) => {
+      options.spawn?.(thread);
+      spawned.push(thread);
+      return { id: `thr_started_${spawned.length}` };
+    });
   }
   stubSdk(harness);
   plugin(pult);
@@ -232,6 +246,7 @@ async function setup(
     harness,
     call,
     sent,
+    spawned,
     threads,
     source,
     key,
@@ -240,6 +255,13 @@ async function setup(
     sync: () => call("sync", null),
     watch: (mrKey: string, threadId: string | null) =>
       call<WatchState>("setWatch", { key: mrKey, watching: true, threadId }),
+    startThreads: (projectPath: string) =>
+      call("setApplication", {
+        applicationId: `${source.id}:${projectPath}`,
+        showInDashboard: true,
+        watchByDefault: true,
+        startThreadOnWatch: true,
+      }),
   };
 }
 
@@ -541,11 +563,13 @@ describe("наблюдение за merge request", () => {
       applicationId: `${env.source.id}:shop/storefront`,
       showInDashboard: true,
       watchByDefault: true,
+      startThreadOnWatch: false,
     });
     await env.call("setApplication", {
       applicationId: `${env.source.id}:backend/api`,
       showInDashboard: true,
       watchByDefault: true,
+      startThreadOnWatch: false,
     });
     const states = await env.call<Record<string, WatchState>>("watchStates", {
       keys: [payment, catalog],
@@ -581,6 +605,7 @@ describe("наблюдение за merge request", () => {
       applicationId: `${env.source.id}:shop/storefront`,
       showInDashboard: true,
       watchByDefault: true,
+      startThreadOnWatch: false,
     });
     const off = await env.call<WatchState>("setWatch", {
       key,
@@ -710,6 +735,223 @@ describe("наблюдение за merge request", () => {
     await env.sync();
     expect(env.sent).toHaveLength(1);
     expect(env.sent[0]!.text).toContain("Pipeline #905 failed");
+  });
+
+  it("запускает тред в новом worktree, когда у своего MR без треда упал пайплайн, и шлёт туда следующие обновления", async () => {
+    const env = await setup();
+    const key = env.key("shop/storefront", 482);
+    await env.startThreads("shop/storefront");
+    const before = await env.call<Record<string, WatchState>>("watchStates", {
+      keys: [key],
+    });
+    expect(before[key]).toEqual({
+      watching: true,
+      threadId: null,
+      updatedAt: null,
+    });
+
+    failPipeline(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+    expect(env.spawned).toHaveLength(1);
+    const [thread] = env.spawned;
+    expect(thread).toMatchObject({
+      projectId: "proj_store",
+      environment: {
+        type: "provider",
+        environmentProviderId: "git-worktree",
+        inputs: { branch: { kind: "named", name: "feat/payment-retry" } },
+      },
+      title: "shop/storefront!482: Payment: retry failed charges",
+    });
+    expect(thread!.prompt).toContain(
+      "MR dashboard: shop/storefront!482 · pipeline failed",
+    );
+    expect(thread!.prompt).toContain("### Pipeline #905 failed");
+    expect(thread!.prompt).toContain("origin/feat/payment-retry");
+    expect(thread!.prompt).toContain("git push origin HEAD:feat/payment-retry");
+
+    const after = await env.call<Record<string, WatchState>>("watchStates", {
+      keys: [key],
+    });
+    expect(after[key]).toEqual({
+      watching: true,
+      threadId: "thr_started_1",
+      updatedAt: NOW.toISOString(),
+    });
+
+    mr(482).pipeline = { id: 906, status: "running" };
+    touch(482);
+    await env.sync();
+    failPipeline(482, 906);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+    expect(env.sent.map((message) => message.threadId)).toEqual([
+      "thr_started_1",
+    ]);
+  });
+
+  it("запускает тред, когда у своего MR без треда появились конфликты", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+    expect(env.spawned[0]!.prompt).toContain("shop/storefront!482 · conflicts");
+  });
+
+  it("не запускает тред для чужого MR на ревью и для нового комментария", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    const review = await env.call<Record<string, WatchState>>("watchStates", {
+      keys: [env.key("shop/storefront", 490)],
+    });
+    expect(review[env.key("shop/storefront", 490)]!.watching).toBe(false);
+
+    mr(490).pipeline = { id: 905, status: "failed" };
+    touch(490);
+    mr(482).discussions.push({
+      id: "disc-2",
+      notes: [
+        {
+          id: 41,
+          author: "dev-b",
+          body: "Please add a test.",
+          createdAt: "2026-12-01T10:30:00.000Z",
+          resolvable: true,
+        },
+      ],
+    });
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+    expect(env.sent).toHaveLength(0);
+  });
+
+  it("не запускает тред, пока в приложении включено только наблюдение", async () => {
+    const env = await setup();
+    await env.call("setApplication", {
+      applicationId: `${env.source.id}:shop/storefront`,
+      showInDashboard: true,
+      watchByDefault: true,
+      startThreadOnWatch: false,
+    });
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+  });
+
+  it("не запускает тред для MR, который ушёл в Older", async () => {
+    const env = await setup();
+    await env.startThreads("shop/storefront");
+    mr(482).pipeline = { id: 905, status: "failed" };
+    mr(482).updatedAt = "2026-10-01T10:00:00.000Z";
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+  });
+
+  it("не запускает второй тред, когда на ветке MR уже есть тред", async () => {
+    const env = await setup({
+      threads: [
+        {
+          id: "thr_branch",
+          projectId: "proj_store",
+          environmentBranchName: "feat/payment-retry",
+          parentThreadId: null,
+          updatedAt: 1,
+        },
+      ],
+    });
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+    expect(env.sent.map((message) => message.threadId)).toEqual(["thr_branch"]);
+  });
+
+  it("повторяет запуск треда на следующей синхронизации после ошибки", async () => {
+    let fail = true;
+    const env = await setup({
+      spawn() {
+        if (fail) throw new Error("server is busy");
+      },
+    });
+    await env.startThreads("shop/storefront");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+    fail = false;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+  });
+
+  it("не даёт включить запуск тредов без наблюдения и без проекта Pult", async () => {
+    const env = await setup();
+    await expect(
+      env.call("setApplication", {
+        applicationId: `${env.source.id}:shop/storefront`,
+        showInDashboard: true,
+        watchByDefault: false,
+        startThreadOnWatch: true,
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await env.call("addApplicationPath", {
+      sourceId: env.source.id,
+      projectPath: "shop/ui-kit",
+    });
+    await expect(
+      env.call("setApplication", {
+        applicationId: `${env.source.id}:shop/ui-kit`,
+        showInDashboard: true,
+        watchByDefault: true,
+        startThreadOnWatch: true,
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("CLI включает запуск тредов и выключает его вместе с наблюдением", async () => {
+    const env = await setup();
+    const refused = await env.harness.behavior.runCli([
+      "app",
+      "set",
+      "shop/storefront",
+      "--watch-start-thread",
+      "on",
+    ]);
+    expect(refused.exitCode).not.toBe(0);
+
+    const enabled = await env.harness.behavior.runCli([
+      "app",
+      "set",
+      "shop/storefront",
+      "--watch-default",
+      "on",
+      "--watch-start-thread",
+      "on",
+    ]);
+    expect(enabled.exitCode).toBe(0);
+    const listed = await env.harness.behavior.runCli(["apps"]);
+    expect(listed.stdout).toMatch(
+      /shop\/storefront.*watch-default=on\twatch-start-thread=on/,
+    );
+
+    const disabled = await env.harness.behavior.runCli([
+      "app",
+      "set",
+      "shop/storefront",
+      "--watch-default",
+      "off",
+    ]);
+    expect(disabled.exitCode).toBe(0);
+    const after = await env.harness.behavior.runCli(["apps"]);
+    expect(after.stdout).toMatch(
+      /shop\/storefront.*watch-default=off\twatch-start-thread=off/,
+    );
   });
 
   it("недоступный источник не теряет событие", async () => {

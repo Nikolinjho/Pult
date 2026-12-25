@@ -199,6 +199,7 @@ const STOREFRONT: Application = {
   origin: "project",
   showInDashboard: true,
   watchByDefault: false,
+  startThreadOnWatch: false,
 };
 const API: Application = {
   ...STOREFRONT,

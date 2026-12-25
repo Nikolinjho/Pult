@@ -487,10 +487,20 @@ export function createService(options: ServiceOptions) {
       applicationId: string;
       showInDashboard: boolean;
       watchByDefault: boolean;
+      startThreadOnWatch: boolean;
     }): Promise<Application> {
       const apps = await applications();
-      if (!apps.some((app) => app.id === input.applicationId))
-        return notFound(`No application with id ${input.applicationId}`);
+      const target =
+        apps.find((app) => app.id === input.applicationId) ??
+        notFound(`No application with id ${input.applicationId}`);
+      if (input.startThreadOnWatch && target.projectId === null)
+        invalid(
+          `${target.projectPath} is not a Pult project, so there is no checkout to start a thread in. Add the project to Pult first.`,
+        );
+      if (input.startThreadOnWatch && !input.watchByDefault)
+        invalid(
+          "Threads start only for watched merge requests. Turn on watching by default for this application first.",
+        );
       await options.config.update((current) => ({
         ...current,
         applications: {
@@ -498,6 +508,7 @@ export function createService(options: ServiceOptions) {
           [input.applicationId]: {
             showInDashboard: input.showInDashboard,
             watchByDefault: input.watchByDefault,
+            startThreadOnWatch: input.startThreadOnWatch,
           },
         },
       }));

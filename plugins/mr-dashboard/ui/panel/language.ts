@@ -60,6 +60,12 @@ const russian: Readonly<Record<string, string>> = {
   "Open thread": "Открыть тред",
   "Review with agent": "Ревью с агентом",
   "Start thread": "Создать тред",
+  "Start a thread for merge requests of {name}":
+    "Создавать тред для merge request приложения {name}",
+  "Turn on Watch first.": "Сначала включи Watch.",
+  "Add this project to Pult first.": "Сначала добавь проект в Pult.",
+  "Start thread: when your watched merge request gets a failed pipeline or conflicts and no thread is on its branch, Pult starts one in a new worktree.":
+    "Создать тред: если у твоего merge request с наблюдением упал pipeline или появились конфликты, а треда на ветке нет, Pult создаёт тред в новом worktree.",
   "Open on site ↗": "Открыть на сайте ↗",
   Approved: "Одобрено",
   Approve: "Одобрить",

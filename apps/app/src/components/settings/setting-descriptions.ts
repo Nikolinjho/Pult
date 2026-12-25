@@ -102,6 +102,8 @@ export const settingDescriptions = {
     "Merge requests with no activity for longer go into Older at the end of each application. 0 turns it off.",
   "Confirm runs in stages":
     "Comma-separated stages whose manual jobs ask for confirmation, naming the environment and branch, before they run.",
+  "Start thread":
+    "When your watched merge request gets a failed pipeline or conflicts and no thread is on its branch, Pult starts one in a new worktree.",
 } satisfies Record<string, string>;
 
 export const PROJECT_GIT_SETTING_LABELS = [

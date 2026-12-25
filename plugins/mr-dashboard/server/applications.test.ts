@@ -106,6 +106,7 @@ describe("определение приложений", () => {
         projectId: "proj_2",
         showInDashboard: false,
         watchByDefault: true,
+        startThreadOnWatch: false,
       }),
       expect.objectContaining({
         id: "src_a:shop/ui-kit",

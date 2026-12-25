@@ -113,6 +113,7 @@ export const applicationSchema = z
     origin: applicationOriginSchema,
     showInDashboard: z.boolean(),
     watchByDefault: z.boolean(),
+    startThreadOnWatch: z.boolean(),
   })
   .strict();
 export type Application = z.infer<typeof applicationSchema>;
@@ -791,6 +792,7 @@ export const mrDashboardRpcContract = defineRpcContract({
         applicationId: z.string().min(1),
         showInDashboard: z.boolean(),
         watchByDefault: z.boolean(),
+        startThreadOnWatch: z.boolean(),
       })
       .strict(),
     output: z.object({ application: applicationSchema }).strict(),

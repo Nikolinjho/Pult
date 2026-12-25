@@ -1646,6 +1646,10 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   `pult mr app add <group/project>` adds others.
   `pult mr app set <application> --show on|off --watch-default on|off` sets
   Show in dashboard (default on) and Watch by default (default off).
+  `--watch-start-thread on|off` sets Start thread (default off): a watched
+  merge request you authored that has no thread gets one in a new worktree
+  when its pipeline fails or it gets conflicts. It needs Watch by default and
+  an application that is a Pult project.
 - Display: `pult mr display --thread-rows on|off` (default on),
   `--open-comments pult-diff|source-site` (default `pult-diff`) and
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`

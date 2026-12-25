@@ -339,6 +339,9 @@ describe("настройки MR dashboard в поиске", () => {
     expect(searchTitles("deploy confirmation", items)).toContain(
       "MR dashboard › Confirm runs in stages",
     );
+    expect(searchTitles("failed pipeline worktree", items)).toContain(
+      "MR dashboard › Start thread",
+    );
     const row = items.find(
       (item) =>
         item.id === "plugin-setting:pult--mr-dashboard:showOnThreadRows",

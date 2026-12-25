@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { experimental_useUiPreference as useUiPreference } from "@pult/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Application } from "../../contract";
+import { panelLanguage } from "../panel/language";
 import { errorText, useMrDashboardMutation, useSettingsView } from "../queries";
 import { ORIGIN_LABEL } from "./copy";
 import { ChoiceDropdown, InlineError } from "./settings-rows";
@@ -75,10 +77,29 @@ function ApplicationRow({ application }: { application: Application }) {
   const set = useMrDashboardMutation("setApplication");
   const remove = useMrDashboardMutation("removeApplicationPath");
   const [error, setError] = useState<string | null>(null);
-  function save(next: { showInDashboard: boolean; watchByDefault: boolean }) {
+  const { t } = panelLanguage(useUiPreference("appearance.language"));
+  const startThreadBlocked =
+    application.projectId === null
+      ? t("Add this project to Pult first.")
+      : application.watchByDefault
+        ? null
+        : t("Turn on Watch first.");
+  function save(next: {
+    showInDashboard?: boolean;
+    watchByDefault?: boolean;
+    startThreadOnWatch?: boolean;
+  }) {
     setError(null);
+    const watchByDefault = next.watchByDefault ?? application.watchByDefault;
     set
-      .mutate({ applicationId: application.id, ...next })
+      .mutate({
+        applicationId: application.id,
+        showInDashboard: next.showInDashboard ?? application.showInDashboard,
+        watchByDefault,
+        startThreadOnWatch:
+          watchByDefault &&
+          (next.startThreadOnWatch ?? application.startThreadOnWatch),
+      })
       .catch((cause: unknown) => setError(errorText(cause)));
   }
   return (
@@ -115,25 +136,27 @@ function ApplicationRow({ application }: { application: Application }) {
         <Switch
           checked={application.showInDashboard}
           aria-label={`Show ${application.name} in dashboard`}
-          onCheckedChange={(checked) =>
-            save({
-              showInDashboard: checked,
-              watchByDefault: application.watchByDefault,
-            })
-          }
+          onCheckedChange={(checked) => save({ showInDashboard: checked })}
         />
       </TableCell>
       <TableCell className="py-2">
         <Switch
           checked={application.watchByDefault}
           aria-label={`Watch new merge requests of ${application.name} by default`}
-          onCheckedChange={(checked) =>
-            save({
-              showInDashboard: application.showInDashboard,
-              watchByDefault: checked,
-            })
-          }
+          onCheckedChange={(checked) => save({ watchByDefault: checked })}
         />
+      </TableCell>
+      <TableCell className="py-2">
+        <span title={startThreadBlocked ?? undefined}>
+          <Switch
+            checked={application.startThreadOnWatch}
+            disabled={startThreadBlocked !== null}
+            aria-label={t(
+              "Start a thread for merge requests of {name}",
+            ).replace("{name}", application.name)}
+            onCheckedChange={(checked) => save({ startThreadOnWatch: checked })}
+          />
+        </span>
       </TableCell>
     </TableRow>
   );
@@ -142,6 +165,7 @@ function ApplicationRow({ application }: { application: Application }) {
 export function ApplicationsSection() {
   const view = useSettingsView();
   const [adding, setAdding] = useState(false);
+  const { t } = panelLanguage(useUiPreference("appearance.language"));
   const data = view.data;
   if (data === undefined)
     return view.error !== null ? (
@@ -167,13 +191,16 @@ export function ApplicationsSection() {
               <TableHead className="h-8 text-xs font-normal text-subtle-foreground">
                 Watch
               </TableHead>
+              <TableHead className="h-8 text-xs font-normal text-subtle-foreground">
+                {t("Start thread")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.applications.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={5}
                   className="py-3 text-xs text-muted-foreground"
                 >
                   {data.sources.length === 0
@@ -192,6 +219,14 @@ export function ApplicationsSection() {
           </TableBody>
         </Table>
       </div>
+      <p
+        data-settings-anchor="Start thread"
+        className="text-xs text-muted-foreground"
+      >
+        {t(
+          "Start thread: when your watched merge request gets a failed pipeline or conflicts and no thread is on its branch, Pult starts one in a new worktree.",
+        )}
+      </p>
       {adding ? (
         <AddProjectForm
           sources={data.sources}

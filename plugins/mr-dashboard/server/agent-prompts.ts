@@ -9,7 +9,9 @@ export const FAILURE_EXCERPT_MAX_LINES = 40;
 const FAILURE_CONTEXT_LINES = 3;
 const DESCRIPTION_PROMPT_MAX_CHARS = 2_000;
 
-export function mergeRequestRef(mergeRequest: MergeRequest): string {
+export function mergeRequestRef(
+  mergeRequest: Pick<MergeRequest, "projectPath" | "iid">,
+): string {
   return `${mergeRequest.projectPath}!${mergeRequest.iid}`;
 }
 
@@ -31,6 +33,19 @@ function fence(text: string): string {
 
 function checkoutLine(mergeRequest: MergeRequest): string {
   return `Source branch \`${mergeRequest.sourceBranch}\` → \`${mergeRequest.targetBranch}\`. If this checkout is on another branch, switch to it first: \`git fetch origin ${mergeRequest.sourceBranch} && git switch ${mergeRequest.sourceBranch}\`.`;
+}
+
+export function watchStartPrompt(
+  mergeRequest: Pick<MergeRequest, "sourceBranch" | "targetBranch">,
+  update: string,
+): string {
+  return [
+    update,
+    "",
+    `Pult started this thread for the update above because no thread was on the source branch. The worktree is a new branch that starts at \`origin/${mergeRequest.sourceBranch}\`, the source branch of the merge request. Its target branch is \`${mergeRequest.targetBranch}\`.`,
+    "",
+    `Fix the failed pipeline or the conflicts in this worktree. Push the result to the merge request with \`git push origin HEAD:${mergeRequest.sourceBranch}\`.`,
+  ].join("\n");
 }
 
 export function startPrompt(mergeRequest: MergeRequest): string {

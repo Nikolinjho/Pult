@@ -279,7 +279,7 @@ const ORIGIN_LABEL: Record<Application["origin"], string> = {
 };
 
 function describeApplication(app: Application): string {
-  return `${app.id}\t${app.name}\t${app.projectPath}\t${ORIGIN_LABEL[app.origin]}\tshown=${app.showInDashboard ? "on" : "off"}\twatch-default=${app.watchByDefault ? "on" : "off"}`;
+  return `${app.id}\t${app.name}\t${app.projectPath}\t${ORIGIN_LABEL[app.origin]}\tshown=${app.showInDashboard ? "on" : "off"}\twatch-default=${app.watchByDefault ? "on" : "off"}\twatch-start-thread=${app.startThreadOnWatch ? "on" : "off"}`;
 }
 
 function onOff(value: string | undefined, current: boolean): boolean {
@@ -911,7 +911,7 @@ export function createMrCli(
       }),
       "app set": cliCommand({
         summary:
-          "Show or hide an application, or watch its new merge requests by default",
+          "Show or hide an application, watch its new merge requests by default, or start threads for watched merge requests without one",
         positionals: [
           {
             name: "application",
@@ -930,21 +930,35 @@ export function createMrCli(
             values: ["on", "off"],
             description: "Watch new merge requests by default",
           },
+          "watch-start-thread": {
+            type: "enum",
+            values: ["on", "off"],
+            description:
+              "Start a thread in a new worktree when your watched merge request gets a failed pipeline or conflicts and no thread is on its branch; needs --watch-default on and a Pult project",
+          },
           json: JSON_OPTION,
         },
         constraints: [
-          { kind: "at-least-one", options: ["show", "watch-default"] },
+          {
+            kind: "at-least-one",
+            options: ["show", "watch-default", "watch-start-thread"],
+          },
         ],
         async run(input) {
           return guarded(async () => {
             const app = await resolveApplication(input.positionals.application);
+            const watchByDefault = onOff(
+              input.options["watch-default"],
+              app.watchByDefault,
+            );
             const application = await service.setApplication({
               applicationId: app.id,
               showInDashboard: onOff(input.options.show, app.showInDashboard),
-              watchByDefault: onOff(
-                input.options["watch-default"],
-                app.watchByDefault,
-              ),
+              watchByDefault,
+              startThreadOnWatch:
+                input.options["watch-start-thread"] === undefined
+                  ? watchByDefault && app.startThreadOnWatch
+                  : input.options["watch-start-thread"] === "on",
             });
             return input.options.json
               ? json({ application })

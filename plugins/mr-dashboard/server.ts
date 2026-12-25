@@ -28,6 +28,7 @@ import {
 import type { FetchLike } from "./server/gitlab-client.js";
 import { createSyncScheduler } from "./server/scheduler.js";
 import { createAgentLinks } from "./server/agent-links.js";
+import { mergeRequestRef, watchStartPrompt } from "./server/agent-prompts.js";
 import {
   GIT_PLUGIN_ID,
   gitDiffInput,
@@ -62,6 +63,8 @@ const KEYCHAIN_BINARY = "/usr/bin/security";
 const LINK_LIST_LIMIT = 200;
 const THREAD_PAGE_SIZE = 100;
 const THREAD_PAGES_MAX = 3;
+const WORKTREE_PROVIDER_ID = "git-worktree";
+const WATCH_THREAD_TITLE_MAX_CHARS = 120;
 const PERSONAL_PROJECT_ID = "proj_personal";
 const THREAD_EVENT_PAGE_SIZE = 100;
 
@@ -170,6 +173,32 @@ export function createMrDashboardPlugin(dependencies: MrDashboardDependencies) {
           throw error;
         }
       },
+      async startThread({ projectId, mergeRequest, update }) {
+        const thread = await pult.sdk.threads.spawn({
+          projectId,
+          environment: {
+            type: "provider",
+            environmentProviderId: WORKTREE_PROVIDER_ID,
+            inputs: {
+              branch: { kind: "named", name: mergeRequest.sourceBranch },
+            },
+          },
+          title:
+            `${mergeRequestRef(mergeRequest)}: ${mergeRequest.title}`.slice(
+              0,
+              WATCH_THREAD_TITLE_MAX_CHARS,
+            ),
+          prompt: watchStartPrompt(mergeRequest, update),
+        });
+        threadFinder.invalidate();
+        return thread.id;
+      },
+      collapseOlderThanDays: async () =>
+        (await config.read()).display.collapseOlderThanDays,
+      onWatchChanged(key) {
+        pult.rpc.experimental_invalidate([watchTag(key)]);
+      },
+      now: () => dependencies.now().getTime(),
       log: pult.log,
     });
 

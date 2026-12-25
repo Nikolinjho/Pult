@@ -619,6 +619,11 @@ export const BUNDLED_PLUGIN_SETTING_ROWS: Readonly<
       label: "Confirm runs in stages",
       keywords: ["deploy", "production", "release", "manual job", "run"],
     },
+    {
+      key: "startThread",
+      label: "Start thread",
+      keywords: ["watch", "worktree", "conflicts", "agent", "applications"],
+    },
   ],
 };
 

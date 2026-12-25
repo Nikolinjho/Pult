@@ -279,6 +279,13 @@ restart; events from before the watch started are not reported.
   the merge request's source branch in that application.
 - An application with `--watch-default on` watches its merge requests that
   have such a thread. `unwatch` turns it off for one merge request.
+- With `--watch-start-thread on` as well, the application also watches the
+  merge requests you authored that have no thread. A new failed pipeline or
+  new conflicts start a thread in the application's Pult project, in a new
+  worktree whose branch starts at `origin/<source branch>`, with the update as
+  its prompt. The agent pushes with `git push origin HEAD:<source branch>`.
+  Later updates go to that thread. Merge requests in Older, merge requests
+  you only review, and comments alone do not start a thread.
 - `show` prints the watch state; `--json` adds `watch`.
 - `sync` returns after the updates it found are sent.
 - The composer segment's Watch toggle turns watching on or off for the thread
@@ -302,11 +309,15 @@ pult mr source remove <source-id>
 pult mr app add <group/project> [--source <id>]
 pult mr app remove <application>
 pult mr app set <application> [--show on|off] [--watch-default on|off]
+                              [--watch-start-thread on|off]
 pult mr display [--thread-rows on|off] [--open-comments pult-diff|source-site] [--refresh 2|5|15]
                 [--hidden-stages "deploy, verify"] [--collapse-older <days>] [--hide-merged on|off]
                 [--confirm-stages "deploy, production, release"]
 ```
 
+- `--watch-start-thread` needs `--watch-default on` and an application that
+  is a Pult project; `--watch-default off` turns it off. `pult mr apps` prints
+  both as `watch-default=` and `watch-start-thread=`.
 - `--hidden-stages` takes comma-separated stage names, case-insensitive
   (default `deploy, verify`; `""` hides none). The panel folds their jobs,
   `pult mr jobs` leaves them out unless `--all`, watch messages and `!`
