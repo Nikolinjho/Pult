@@ -11,7 +11,6 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ExperimentalSidebarFooterCommandKind } from "@pult/plugin-sdk/internal/plugin-app-collector";
-import { observeSharedResize } from "@pult/shared-ui/lib/shared-resize-observer";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@pult/shared-ui/icon";
@@ -47,6 +46,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@pult/shared-ui/dropdown-menu";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@pult/shared-ui/popover";
 import {
   useSidebarFooterPreferences,
   useMeasureSidebarFooterCapacity,
@@ -184,40 +188,68 @@ export function usePluginSidebarFooterDisclosure() {
 
 export function PluginSidebarFooterDisclosure({
   item,
+  visible,
   onDismiss,
 }: {
   item: PluginSidebarFooterItemSlot | null;
+  visible: boolean;
   onDismiss: () => void;
 }) {
   const t = useTranslate();
-  const contentRef = useRef<HTMLDivElement | null>(null);
-  const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const isCompactViewport = useIsCompactViewport();
+  const [isAnchorSettled, setAnchorSettled] = useState(false);
+  const trackAnchor = useCallback((anchor: HTMLDivElement) => {
+    const detachment = new AbortController();
+    const slides =
+      anchor.closest('[data-sidebar="panel"]')?.getAnimations?.() ?? [];
+    if (slides.length === 0) {
+      setAnchorSettled(true);
+    } else {
+      void Promise.allSettled(slides.map((slide) => slide.finished)).then(
+        () => {
+          if (!detachment.signal.aborted) setAnchorSettled(true);
+        },
+      );
+    }
+    return () => {
+      detachment.abort();
+      setAnchorSettled(false);
+    };
+  }, []);
 
-  useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (content === null) return;
-    const measure = () => content.getBoundingClientRect().height;
-    setContentHeight(measure());
-    if (typeof ResizeObserver === "undefined") return;
-    return observeSharedResize(content, {
-      read: measure,
-      write: setContentHeight,
-    });
-  }, [item]);
-
-  if (item === null || item.kind !== "disclosure") return null;
+  if (item === null || item.kind !== "disclosure" || !visible) return null;
   const Component = item.component;
+  const label = pluginPanelTitle(item.pluginId, item.label, t);
   return (
-    <section
-      id={footerDisclosureId(item)}
-      aria-label={pluginPanelTitle(item.pluginId, item.label, t)}
-      data-testid={`plugin-sidebar-footer-disclosure-${item.pluginId}-${item.id}`}
-      className="box-content overflow-hidden rounded-lg border border-sidebar-border bg-sidebar-accent/50 transition-[height] duration-200 ease-out motion-reduce:transition-none"
-      style={{ height: contentHeight ?? undefined }}
+    <Popover
+      open={isAnchorSettled}
+      onOpenChange={(open) => {
+        if (!open) onDismiss();
+      }}
     >
       <div
-        ref={contentRef}
-        className="flex max-h-[50svh] flex-col overflow-auto"
+        ref={trackAnchor}
+        aria-hidden="true"
+        className="absolute inset-x-2 bottom-0"
+      >
+        <PopoverAnchor className="h-px" />
+      </div>
+      <PopoverContent
+        id={footerDisclosureId(item)}
+        role="region"
+        aria-label={label}
+        mobileTitle={label}
+        data-testid={`plugin-sidebar-footer-disclosure-${item.pluginId}-${item.id}`}
+        side="top"
+        align="start"
+        dismissOnOutsideInteraction={isCompactViewport}
+        onOpenAutoFocus={(event) => {
+          if (document.activeElement?.id !== footerTriggerId(item)) {
+            event.preventDefault();
+          }
+        }}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        className="flex max-h-[50svh] w-(--radix-popover-trigger-width) flex-col overflow-auto rounded-lg p-0"
       >
         <PluginSlotMount
           pluginId={item.pluginId}
@@ -226,8 +258,8 @@ export function PluginSidebarFooterDisclosure({
         >
           <Component dismiss={onDismiss} />
         </PluginSlotMount>
-      </div>
-    </section>
+      </PopoverContent>
+    </Popover>
   );
 }
 

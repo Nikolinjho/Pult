@@ -3322,10 +3322,10 @@ Before stabilization, audit:
 ## `app.experimental_sidebarFooter` (`@pult/plugin-sdk/app`)
 
 Registers host-rendered icon items in the sidebar footer: an `action` with
-`onActivate`, or a `disclosure` whose component is revealed above the row and
-receives `dismiss()`. A disclosure registration returns an
-`open`/`close`/`toggle` controller, and only one disclosure is active across
-all plugins.
+`onActivate`, or a `disclosure` whose component floats above the row, over the
+sidebar content (in a drawer on compact viewports), and receives `dismiss()`. A
+disclosure registration returns an `open`/`close`/`toggle` controller, and only
+one disclosure is active across all plugins.
 
 Docs: `frontend-core-slots.md`.
 

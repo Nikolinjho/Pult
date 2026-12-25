@@ -226,7 +226,8 @@ onChange }` — the control the New Thread environment picker renders beside
   `openPluginDetails()` plus the
   [callback context](frontend-hooks-and-ui.md#callback-context). A disclosure adds
   `{ kind: "disclosure", component }`; Pult toggles that component above the
-  row and passes it only `{ dismiss }`. A disclosure registration returns a
+  row and passes it only `{ dismiss }`. The component floats over the sidebar,
+  so it never moves the thread list; compact viewports show it in a drawer. A disclosure registration returns a
   controller that requests `open`, `close`, or `toggle`; an action registration
   returns nothing. Pult keeps only one disclosure open across all plugins.
   The component owns everything inside, including tabs and navigation.

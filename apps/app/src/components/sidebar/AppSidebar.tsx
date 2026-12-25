@@ -354,8 +354,7 @@ export function AppSidebar({
       <div
         className={cn(
           "relative flex flex-col gap-2",
-          (isFooterCustomizing || pluginSidebarFooter.activeItem !== null) &&
-            "px-2 pt-2",
+          isFooterCustomizing && "px-2 pt-2",
         )}
       >
         <OverflowFade placement="above" tone="sidebar" size="sm" />
@@ -371,6 +370,7 @@ export function AppSidebar({
         ) : (
           <PluginSidebarFooterDisclosure
             item={pluginSidebarFooter.activeItem}
+            visible={isThreadListVisible}
             onDismiss={pluginSidebarFooter.dismiss}
           />
         )}

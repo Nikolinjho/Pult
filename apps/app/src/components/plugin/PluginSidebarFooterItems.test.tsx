@@ -82,16 +82,21 @@ function renderWithProviders(ui: ReactNode, store = createStore()) {
 
 function FooterHarness({
   onCustomize = () => {},
+  visible = true,
 }: {
   onCustomize?: () => void;
+  visible?: boolean;
 }) {
   const disclosure = usePluginSidebarFooterDisclosure();
   return (
     <>
-      <PluginSidebarFooterDisclosure
-        item={disclosure.activeItem}
-        onDismiss={disclosure.dismiss}
-      />
+      <div data-testid="sidebar-flow">
+        <PluginSidebarFooterDisclosure
+          item={disclosure.activeItem}
+          visible={visible}
+          onDismiss={disclosure.dismiss}
+        />
+      </div>
       <SidebarMenu>
         <PluginSidebarFooterItems
           onCustomize={onCustomize}
@@ -427,6 +432,7 @@ describe("PluginSidebarFooterItems", () => {
       return open ? (
         <PluginSidebarFooterDisclosure
           item={disclosure.activeItem}
+          visible={open}
           onDismiss={disclosure.dismiss}
         />
       ) : null;
@@ -462,6 +468,91 @@ describe("PluginSidebarFooterItems", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Лимиты providers" }));
     screen.getByRole("region", { name: "Лимиты providers" });
+  });
+
+  it("показывает раскрытый блок поверх боковой панели и не закрывает его кликом мимо", () => {
+    let controller: ExperimentalSidebarFooterDisclosureController | undefined;
+    const definition = definePluginApp((app) => {
+      controller = app.experimental_sidebarFooter.register({
+        kind: "disclosure",
+        id: "usage",
+        label: "Provider usage",
+        icon: "ChartColumn",
+        component: UsageDisclosure,
+      });
+    });
+    setPluginSlotRegistrations(
+      "usage-plugin",
+      collectPluginAppRegistrations(definition),
+    );
+    const store = createStore();
+    const tree = (visible: boolean) => (
+      <Provider store={store}>
+        <MemoryRouter>
+          <TooltipProvider>
+            <SidebarProvider>
+              <input aria-label="Draft" />
+              <FooterHarness visible={visible} />
+            </SidebarProvider>
+          </TooltipProvider>
+        </MemoryRouter>
+      </Provider>
+    );
+    const { rerender } = render(tree(true));
+    const draft = screen.getByRole("textbox", { name: "Draft" });
+    draft.focus();
+
+    act(() => controller?.open());
+    const popup = screen.getByRole("region", { name: "Provider usage" });
+    expect(screen.getByTestId("sidebar-flow").contains(popup)).toBe(false);
+    expect(document.activeElement).toBe(draft);
+
+    fireEvent.pointerDown(draft);
+    fireEvent.click(draft);
+    expect(screen.getByText("Provider usage content")).toBeDefined();
+
+    rerender(tree(false));
+    expect(screen.queryByText("Provider usage content")).toBeNull();
+    rerender(tree(true));
+    expect(screen.getByText("Provider usage content")).toBeDefined();
+
+    fireEvent.keyDown(draft, { key: "Escape" });
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText("Provider usage content")).toBeNull();
+  });
+
+  it("открывает блок только после того, как боковая панель закончила выезжать", async () => {
+    const definition = definePluginApp((app) => {
+      app.experimental_sidebarFooter.register({
+        kind: "disclosure",
+        id: "usage",
+        label: "Provider usage",
+        icon: "ChartColumn",
+        component: UsageDisclosure,
+      });
+    });
+    setPluginSlotRegistrations(
+      "usage-plugin",
+      collectPluginAppRegistrations(definition),
+    );
+    let finishSlide = () => {};
+    const slide = new Promise<void>((resolve) => {
+      finishSlide = resolve;
+    });
+    renderWithProviders(
+      <div data-sidebar="panel" data-testid="panel">
+        <FooterHarness />
+      </div>,
+    );
+    Object.assign(screen.getByTestId("panel"), {
+      getAnimations: () => [{ finished: slide }],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Provider usage" }));
+    expect(screen.queryByText("Provider usage content")).toBeNull();
+
+    finishSlide();
+    expect(await screen.findByText("Provider usage content")).toBeDefined();
   });
 
   it("toggles and dismisses a disclosure accessibly", () => {
