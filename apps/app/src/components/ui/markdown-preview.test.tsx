@@ -295,6 +295,24 @@ describe("MarkdownPreview", () => {
     startAlignedSheet.remove();
   });
 
+  it.each(["breakout", "contained"] as const)(
+    "sizes %s table columns by content on compact viewports",
+    (tableLayout) => {
+      const { container } = render(
+        <MarkdownPreview
+          tableLayout={tableLayout}
+          content={"| Task | Result |\n| --- | --- |\n| Retry | Done |"}
+        />,
+      );
+      const table = container.querySelector("table");
+      expect(table?.classList).toContain("max-md:w-max");
+      expect(table?.parentElement?.classList).toContain("overflow-x-auto");
+      for (const cell of container.querySelectorAll("th, td")) {
+        expect(cell.classList).toContain("max-md:max-w-60");
+      }
+    },
+  );
+
   it("skips height-only resize events for tables", () => {
     const { notifyResize } = mockResizeObserverDeliveries();
     let width = 320;

@@ -210,6 +210,24 @@ horizontally inside it.
 Notice the scrollbar inside the wrapper — the surrounding paragraphs stay at
 the column width.`;
 
+const PROSE_TABLE_MARKDOWN = `Long cells keep a readable line length on a phone, and the table scrolls sideways.
+
+| # | Task | Current behavior | Expected result | Risk |
+| --- | --- | --- | --- | --- |
+| 1 | Retry a failed upload | The whole list reloads and the selected file is lost | Only the failed file is sent again, the rest stay in place | Low |
+| 2 | Rename a workspace | The old name stays in \`settings.workspace.displayName\` until restart | Every open window shows the new name immediately | Medium |
+| 3 | Export a report | A long export has no progress | A progress row appears with a cancel button | Low |`;
+
+export function ProseTable() {
+  return (
+    <div className="p-4">
+      <MarkdownPreview content={PROSE_TABLE_MARKDOWN} />
+      <MarkdownPreview content={NARROW_TABLE_MARKDOWN} />
+      <MarkdownPreview tableLayout="contained" content={PROSE_TABLE_MARKDOWN} />
+    </div>
+  );
+}
+
 export function Overview() {
   return (
     <StoryCard>

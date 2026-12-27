@@ -322,6 +322,9 @@ type MarkdownUnorderedListProps = ComponentPropsWithoutRef<"ul"> & ExtraProps;
 type MarkdownRehypePlugins = NonNullable<ReactMarkdownOptions["rehypePlugins"]>;
 type MarkdownRemarkPlugins = NonNullable<ReactMarkdownOptions["remarkPlugins"]>;
 
+const MARKDOWN_TABLE_CLASS_NAME = "border border-border max-md:w-max";
+const MARKDOWN_TABLE_CELL_CLASS_NAME =
+  "border border-border px-2 py-1 max-md:max-w-60";
 const MARKDOWN_TABLE_BREAKOUT_LIMIT_VARIABLE = "--md-table-breakout-max";
 const MARKDOWN_TABLE_BREAKOUT_WIDTH = `max(100%, min(1100px, 100cqw - 2rem, var(${MARKDOWN_TABLE_BREAKOUT_LIMIT_VARIABLE}, 100cqw)))`;
 const MARKDOWN_TABLE_BREAKOUT_START_MARGIN = `var(${MARKDOWN_TABLE_START_OFFSET_VARIABLE}, calc((100% - ${MARKDOWN_TABLE_BREAKOUT_WIDTH}) / 2))`;
@@ -1104,7 +1107,7 @@ function MarkdownBlockquote({ children }: MarkdownBlockquoteProps) {
 function ContainedMarkdownTable({ children }: MarkdownTableProps) {
   return (
     <div className="my-2 max-w-full overflow-x-auto">
-      <table className="border border-border">{children}</table>
+      <table className={MARKDOWN_TABLE_CLASS_NAME}>{children}</table>
     </div>
   );
 }
@@ -1130,7 +1133,7 @@ function MarkdownTable({ children }: MarkdownTableProps) {
           marginInlineEnd: "auto",
         }}
       >
-        <table className="border border-border">{children}</table>
+        <table className={MARKDOWN_TABLE_CLASS_NAME}>{children}</table>
       </div>
     </div>
   );
@@ -1143,7 +1146,7 @@ function MarkdownTableHead({ children }: MarkdownTableHeadProps) {
 function MarkdownTableHeader({ children, style }: MarkdownTableHeaderProps) {
   return (
     <th
-      className="border border-border px-2 py-1 text-left font-medium"
+      className={cn(MARKDOWN_TABLE_CELL_CLASS_NAME, "text-left font-medium")}
       style={style}
     >
       {children}
@@ -1153,7 +1156,7 @@ function MarkdownTableHeader({ children, style }: MarkdownTableHeaderProps) {
 
 function MarkdownTableCell({ children, style }: MarkdownTableCellProps) {
   return (
-    <td className="border border-border px-2 py-1" style={style}>
+    <td className={MARKDOWN_TABLE_CELL_CLASS_NAME} style={style}>
       {children}
     </td>
   );
