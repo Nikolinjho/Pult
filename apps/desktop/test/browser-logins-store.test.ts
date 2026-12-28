@@ -440,4 +440,21 @@ describe("список сохранённых сайтов", () => {
       expect((await open()).list()).toHaveLength(1);
     },
   );
+
+  it("не пишет результат прежней попытки в заново сохранённую запись", async () => {
+    const store = await open();
+    const { id } = await store.save(input);
+    const revision = store.revision(id) ?? -1;
+    const saving = store.save(input);
+    await store.setStatus(
+      id,
+      { state: "needs-user", at: 1, reason: "rejected" },
+      { revision },
+    );
+    await saving;
+
+    expect(store.list()[0]?.status).toEqual({ state: "never" });
+    await store.remove(id);
+    expect(store.revision(id)).toBeNull();
+  });
 });

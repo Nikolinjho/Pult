@@ -144,7 +144,7 @@ type PopupCreateWindowOptions = BrowserWindowConstructorOptions & {
   webContents?: WebContents;
 };
 
-function guardMainFrameNavigation(
+export function guardMainFrameNavigation(
   webContents: WebContents,
   isAllowedUrl: (url: string) => boolean,
 ): void {
@@ -271,9 +271,16 @@ interface DispatchDesktopBrowserAppCommandArgs {
   hostWebContentsId: number;
 }
 
+export interface BrowserMainFrameEvent {
+  webContents: WebContents;
+  kind: "requested" | "settled";
+  url: string;
+}
+
 export interface CreateDesktopBrowserViewManagerArgs {
   dispatchAppCommand: (args: DispatchDesktopBrowserAppCommandArgs) => void;
   focusHostWebContents: (hostWebContentsId: number) => void;
+  onMainFrame?: (event: BrowserMainFrameEvent) => void;
   pagePreloadPath: string | null;
   partition?: string;
   resolveAppCommand: (
@@ -342,7 +349,10 @@ export interface DesktopBrowserViewManager {
     args: HostScopedRequestArgs<PultDesktopBrowserSetThreadDiscardedRequest>,
   ): void;
   focus(args: HostScopedTabArgs): void;
-  navigate(args: HostScopedRequestArgs<PultDesktopBrowserNavigateRequest>): void;
+  navigate(
+    args: HostScopedRequestArgs<PultDesktopBrowserNavigateRequest>,
+  ): void;
+  loadInTab(webContents: WebContents, url: string): void;
   goBack(args: HostScopedTabArgs): void;
   goForward(args: HostScopedTabArgs): void;
   reload(args: HostScopedTabArgs): void;
@@ -822,6 +832,7 @@ export function createDesktopBrowserViewManager(
     }
     const browserSession = session.fromPartition(partition);
     browserSession.on("will-download", (_event, item, contents) => {
+      if (!contents) return;
       downloadingPages.set(contents, (downloadingPages.get(contents) ?? 0) + 1);
       item.once("done", () => {
         const remaining = (downloadingPages.get(contents) ?? 1) - 1;
@@ -1190,9 +1201,18 @@ export function createDesktopBrowserViewManager(
       refresh();
     });
     webContents.on("did-start-loading", refresh);
+    const reportSettledPage = () => {
+      if (webContents.isDestroyed()) return;
+      args.onMainFrame?.({
+        webContents,
+        kind: "settled",
+        url: webContents.getURL(),
+      });
+    };
     webContents.on("did-stop-loading", () => {
       if (entry.lastErrorText === null) entry.pendingNavigationUrl = null;
       refresh();
+      reportSettledPage();
     });
     let pageFaviconOrigin: string | null = null;
     let faviconCache = faviconCaches.get(entry.registry);
@@ -1220,12 +1240,15 @@ export function createDesktopBrowserViewManager(
     webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
       if (isMainFrame) entry.pendingNavigationUrl = null;
       refresh();
+      if (isMainFrame) reportSettledPage();
     });
     webContents.on("did-start-navigation", (event) => {
       if (!event.isMainFrame) return;
       entry.pendingNavigationUrl = event.url;
       entry.lastErrorText = null;
       refresh();
+      if (!event.isSameDocument)
+        args.onMainFrame?.({ webContents, kind: "requested", url: event.url });
     });
     webContents.on("did-redirect-navigation", (event) => {
       if (!event.isMainFrame) return;
@@ -1339,6 +1362,12 @@ export function createDesktopBrowserViewManager(
     }
     entry.lastErrorText = null;
     entry.webContents.loadURL(url).catch(() => {});
+  }
+
+  function navigateEntry(entry: BrowserViewEntry, url: string): void {
+    resetEntryRendererRecovery(entry);
+    applyEntryVisibility(entry, entry.hostWindow);
+    loadBrowserUrl(entry, url);
   }
 
   function disposeEntry(key: string, entry: BrowserViewEntry): void {
@@ -1815,10 +1844,16 @@ export function createDesktopBrowserViewManager(
     navigate({ hostWindow, request }) {
       warmEntry(browserViewKey(hostWindow, request.tabId));
       withEntry({ hostWindow, tabId: request.tabId }, (entry) => {
-        resetEntryRendererRecovery(entry);
-        applyEntryVisibility(entry, hostWindow);
-        loadBrowserUrl(entry, request.url);
+        navigateEntry(entry, request.url);
       });
+    },
+    loadInTab(webContents, url) {
+      if (webContents.isDestroyed()) return;
+      for (const registry of new Set([entries, ...serverEntries.values()])) {
+        for (const entry of registry.values()) {
+          if (entry.webContents === webContents) navigateEntry(entry, url);
+        }
+      }
     },
     goBack({ hostWindow, tabId }) {
       withEntry({ hostWindow, tabId }, (entry) => {

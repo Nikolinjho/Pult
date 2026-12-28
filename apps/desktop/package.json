@@ -24,7 +24,8 @@
     "smoke:browser-broker": "node scripts/smoke-browser-broker.mjs",
     "smoke:browser-address": "node scripts/smoke-browser-address.mjs",
     "smoke:keychain": "node scripts/smoke-keychain.mjs",
-    "smoke:browser-sessions": "node scripts/smoke-browser-sessions.mjs"
+    "smoke:browser-sessions": "node scripts/smoke-browser-sessions.mjs",
+    "smoke:browser-logins": "node scripts/smoke-browser-logins.mjs"
   },
   "dependencies": {
     "@pult/host-daemon-contract": "workspace:*",

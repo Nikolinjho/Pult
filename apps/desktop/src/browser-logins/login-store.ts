@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { KeychainStore } from "./keychain.js";
 
@@ -58,6 +59,11 @@ export interface SaveLoginInput {
   password: string;
 }
 
+export interface ExpectedLogin {
+  revision: number;
+  status?: LoginStatus;
+}
+
 export interface LoginStore {
   list(): BrowserLogin[];
   findByOrigin(origin: string): BrowserLogin | null;
@@ -66,7 +72,12 @@ export interface LoginStore {
     id: string,
   ): Promise<{ username: string; password: string } | null>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
-  setStatus(id: string, status: LoginStatus): Promise<void>;
+  revision(id: string): number | null;
+  setStatus(
+    id: string,
+    status: LoginStatus,
+    expected?: ExpectedLogin,
+  ): Promise<void>;
   remove(id: string): Promise<void>;
   persistSessions(): boolean;
   setPersistSessions(enabled: boolean): Promise<void>;
@@ -132,6 +143,7 @@ export async function createLoginStore(options: {
   const { file, keychain, log } = options;
   let state = await readLoginFile(file, log);
   const listeners = new Set<() => void>();
+  const revisions = new Map<string, number>();
   let queue: Promise<unknown> = Promise.resolve();
 
   function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -158,12 +170,25 @@ export async function createLoginStore(options: {
     }
   }
 
+  function revision(id: string): number | null {
+    if (!state.logins.some((login) => login.id === id)) return null;
+    return revisions.get(id) ?? 0;
+  }
+
   function update(
     id: string,
     change: Partial<Pick<BrowserLogin, "enabled" | "status">>,
+    expected?: ExpectedLogin,
   ): Promise<void> {
     return enqueue(async () => {
-      if (!state.logins.some((login) => login.id === id)) return;
+      const current = state.logins.find((login) => login.id === id);
+      if (!current) return;
+      if (expected && expected.revision !== revision(id)) return;
+      if (
+        expected?.status &&
+        !isDeepStrictEqual(expected.status, current.status)
+      )
+        return;
       const next = {
         ...state,
         logins: state.logins.map((login) =>
@@ -215,6 +240,7 @@ export async function createLoginStore(options: {
               .catch(() => log("Could not remove an unused Keychain item"));
           throw error;
         }
+        revisions.set(login.id, (revisions.get(login.id) ?? 0) + 1);
         publish(next);
         return structuredClone(login);
       });
@@ -229,7 +255,8 @@ export async function createLoginStore(options: {
       return null;
     },
     setEnabled: (id, enabled) => update(id, { enabled }),
-    setStatus: (id, status) => update(id, { status }),
+    revision,
+    setStatus: (id, status, expected) => update(id, { status }, expected),
     remove: (id) =>
       enqueue(async () => {
         if (!state.logins.some((login) => login.id === id)) return;

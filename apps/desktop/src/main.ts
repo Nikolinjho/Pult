@@ -140,6 +140,7 @@ import {
 } from "./desktop-window-command-ipc.js";
 import {
   createDesktopBrowserViewManager,
+  PULT_BROWSER_PARTITION,
   type DesktopBrowserViewManager,
 } from "./desktop-browser-view.js";
 import { resolveDesktopBrowserAppCommand } from "./desktop-browser-shortcuts.js";
@@ -150,6 +151,15 @@ import {
   type DesktopFindViewManager,
 } from "./desktop-find-view.js";
 import { createKeychainStore } from "./browser-logins/keychain.js";
+import {
+  createLoginService,
+  type LoginService,
+} from "./browser-logins/login-service.js";
+import { createLoginStore } from "./browser-logins/login-store.js";
+import {
+  isOpeningSignInWindow,
+  openSignInWindow,
+} from "./browser-logins/sign-in-window.js";
 import {
   createSessionCookieStore,
   settleWithin,
@@ -321,6 +331,7 @@ let desktopBrowserBrokerClient: ReturnType<
   typeof createDesktopBrowserBrokerClient
 > | null = null;
 let sessionCookieStore: SessionCookieStore | null = null;
+let loginService: LoginService | null = null;
 let savingBrowserSessions = false;
 let currentAppKeybindings: AppKeybindings = STARTUP_RELOAD_KEYBINDINGS;
 let currentApplicationMenuAccelerators = DEFAULT_APPLICATION_MENU_ACCELERATORS;
@@ -1191,6 +1202,7 @@ async function saveBrowserSessions(): Promise<void> {
 }
 
 async function finishQuit(): Promise<void> {
+  loginService?.dispose();
   await saveBrowserSessions();
   desktopBrowserBrokerClient?.stop();
   desktopBrowserBroker?.dispose();
@@ -1601,6 +1613,7 @@ async function runDesktopApp(): Promise<void> {
     }
   });
   app.on("browser-window-created", (_event, browserWindow) => {
+    if (isOpeningSignInWindow()) return;
     const webContentsId = browserWindow.webContents.id;
     windowCrashRecoveries.set(
       webContentsId,
@@ -1742,6 +1755,7 @@ async function runDesktopApp(): Promise<void> {
   });
   desktopBrowserViewManager = createDesktopBrowserViewManager({
     pagePreloadPath: browserPagePreloadPath,
+    onMainFrame: (event) => loginService?.handleMainFrame(event),
     dispatchAppCommand({ command, hostWebContentsId }) {
       const browserWindow = BrowserWindow.getAllWindows().find(
         (candidate) => candidate.webContents.id === hostWebContentsId,
@@ -1918,19 +1932,46 @@ async function runDesktopApp(): Promise<void> {
   refreshApplicationMenu();
   await loadLoadingView();
   if (process.platform === "darwin") {
+    const manager = desktopBrowserViewManager;
+    const keychain = createKeychainStore();
+    const log = (message: string) => desktopLogger.warn(`[desktop] ${message}`);
+    const loginStore = await createLoginStore({
+      file: join(userDataPath, "browser-logins.json"),
+      keychain,
+      log,
+    }).catch((error: unknown) => {
+      const reason =
+        error instanceof Error && "code" in error
+          ? error.code
+          : "unknown error";
+      log(`Automatic sign-in is off: the site list is unreadable (${reason})`);
+      return null;
+    });
     const store = createSessionCookieStore({
-      cookies: desktopBrowserViewManager.session().cookies,
+      cookies: manager.session().cookies,
       file: join(userDataPath, "browser-sessions.json"),
-      keychain: createKeychainStore(),
-      enabled: true,
+      keychain,
+      enabled: loginStore?.persistSessions() ?? false,
       now: Date.now,
-      log: (message) => desktopLogger.warn(`[desktop] ${message}`),
+      log,
     });
     sessionCookieStore = store;
     await settleWithin(
       store.restore().then(() => store.start()),
       SESSION_RESTORE_TIMEOUT_MS,
     );
+    if (loginStore && !stoppingForQuit) {
+      loginService = createLoginService({
+        store: loginStore,
+        openPage() {
+          manager.session();
+          return openSignInWindow({ partition: PULT_BROWSER_PARTITION });
+        },
+        loadInTab: manager.loadInTab,
+        now: Date.now,
+        log,
+      });
+    }
   }
   await desktopWindowFactory.restoreSavedWindows({
     initialUrl: currentWindowUrl,

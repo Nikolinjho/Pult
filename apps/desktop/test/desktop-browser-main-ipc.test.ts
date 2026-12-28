@@ -118,6 +118,7 @@ interface SendBrowserIpcArgs {
 
 class RecordingDesktopBrowserViewManager implements DesktopBrowserViewManager {
   setServerOrigin(): void {}
+  loadInTab(): void {}
   setChromeFocus(): void {}
   reloadFocusedTab(): boolean {
     return false;
@@ -174,7 +175,9 @@ class RecordingDesktopBrowserViewManager implements DesktopBrowserViewManager {
   public readonly setVisibleCalls: SetVisibleCall[] = [];
   public readonly evaluateCalls: EvaluateCall[] = [];
 
-  async evaluate(call: EvaluateCall): Promise<PultDesktopBrowserEvaluateResult> {
+  async evaluate(
+    call: EvaluateCall,
+  ): Promise<PultDesktopBrowserEvaluateResult> {
     this.evaluateCalls.push(call);
     return { ok: true, value: "evaluated" };
   }

@@ -1,6 +1,7 @@
 import type {
   MenuItemConstructorOptions,
   RenderProcessGoneDetails,
+  WebContents,
   WebContentsView,
 } from "electron";
 import { clipboard, Menu, shell } from "electron";
@@ -187,6 +188,7 @@ interface FakeWebContentsEventMap {
   "did-start-navigation": (event: {
     url: string;
     isMainFrame: boolean;
+    isSameDocument: boolean;
   }) => void;
   "did-redirect-navigation": (event: {
     url: string;
@@ -591,9 +593,13 @@ const electronMock = vi.hoisted(() => {
       if (index !== -1) this.listeners[eventName].splice(index, 1);
     }
 
-    emitDidStartNavigation(url = this.url, isMainFrame = true): void {
+    emitDidStartNavigation(
+      url = this.url,
+      isMainFrame = true,
+      isSameDocument = false,
+    ): void {
       for (const listener of this.listeners["did-start-navigation"])
-        listener({ url, isMainFrame });
+        listener({ url, isMainFrame, isSameDocument });
     }
 
     emitDidRedirectNavigation(url: string, isMainFrame = true): void {
@@ -723,10 +729,10 @@ const electronMock = vi.hoisted(() => {
       }
     }
 
-    emitDidNavigateInPage(url: string): void {
-      this.url = url;
+    emitDidNavigateInPage(url: string, isMainFrame = true): void {
+      if (isMainFrame) this.url = url;
       for (const listener of this.listeners["did-navigate-in-page"]) {
-        listener(fakeWebContentsEvent, url, true);
+        listener(fakeWebContentsEvent, url, isMainFrame);
       }
     }
 
@@ -5407,6 +5413,102 @@ describe("archived thread discarding", () => {
     });
     vi.advanceTimersByTime(6 * 60_000);
     expect(requireFakeView(1).webContents.isDestroyed()).toBe(false);
+    manager.destroyAll();
+  });
+});
+
+it("загрузка файла из уже закрытой страницы не роняет Pult", () => {
+  const manager = createDesktopBrowserViewManager();
+  manager.session();
+
+  expect(() =>
+    electronMock.fakeSessions[0]?.willDownloadListeners[0]?.(
+      { preventDefault() {} },
+      { once() {} },
+      undefined,
+    ),
+  ).not.toThrow();
+  manager.destroyAll();
+});
+
+describe("события главного фрейма", () => {
+  function createWatchedTab() {
+    const events: Array<{ kind: string; url: string; webContents: unknown }> =
+      [];
+    const manager = createDesktopBrowserViewManager({
+      onMainFrame: (event) => events.push(event),
+    });
+    const hostWindow = new FakeHostWindow({
+      webContentsId: 1,
+      contentBounds: { width: 1000, height: 800 },
+    });
+    attachBrowserTab({
+      manager,
+      hostWindow,
+      tabId: "browser:a",
+      url: "https://ci.example.test/job/42",
+    });
+    const { webContents } = requireFakeView(0);
+    return { events, manager, webContents };
+  }
+
+  it("сообщает о запрошенном адресе и об открытой странице", () => {
+    const { events, manager, webContents } = createWatchedTab();
+    webContents.emitDidStartNavigation("https://ci.example.test/job/42");
+    webContents.emitDidNavigate("https://ci.example.test/login?from=job");
+    webContents.emitDidStopLoading();
+    webContents.emitDidNavigateInPage("https://ci.example.test/login#form");
+
+    expect(events).toEqual([
+      {
+        webContents,
+        kind: "requested",
+        url: "https://ci.example.test/job/42",
+      },
+      {
+        webContents,
+        kind: "settled",
+        url: "https://ci.example.test/login?from=job",
+      },
+      {
+        webContents,
+        kind: "settled",
+        url: "https://ci.example.test/login#form",
+      },
+    ]);
+    manager.destroyAll();
+  });
+
+  it("не сообщает о вложенных фреймах, а переход внутри документа не считает запросом", () => {
+    const { events, manager, webContents } = createWatchedTab();
+    webContents.emitDidStartNavigation("https://frame.example.test/", false);
+    webContents.emitDidStartNavigation(
+      "https://ci.example.test/job/42#log",
+      true,
+      true,
+    );
+    webContents.emitDidNavigateInPage("https://frame.example.test/#a", false);
+
+    expect(events).toEqual([]);
+    manager.destroyAll();
+  });
+
+  it("загружает адрес во вкладку по её webContents, в том числе у другого сервера", () => {
+    const { manager, webContents } = createWatchedTab();
+    manager.setServerOrigin("https://first.example.test");
+    manager.setServerOrigin("https://second.example.test");
+    const page = webContents as unknown as WebContents;
+    manager.loadInTab(page, "https://ci.example.test/job/42");
+    manager.loadInTab(page, "file:///etc/hosts");
+    manager.loadInTab(
+      electronMock.createFakeWebContents() as unknown as WebContents,
+      "https://ci.example.test/other",
+    );
+
+    expect(webContents.loadURLCalls).toEqual([
+      "https://ci.example.test/job/42",
+      "https://ci.example.test/job/42",
+    ]);
     manager.destroyAll();
   });
 });
