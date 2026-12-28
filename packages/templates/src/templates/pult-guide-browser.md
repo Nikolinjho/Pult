@@ -27,7 +27,7 @@ Discovery finds known browsers plus other Chromium and Firefox cookie stores in 
 
 ## Automatic sign-in
 
-The desktop app on macOS can sign in to saved sites in the Pult browser. The user saves each site in the Pult window. No command reads or accepts a username or a password.
+The desktop app on macOS can sign in to saved sites in the Pult browser. The user saves each site in the Pult window. No command reads or accepts a username or a password. The passwords are in the macOS Keychain. Do not read them from there.
 
 When a page shows a sign-in form, do these steps:
 

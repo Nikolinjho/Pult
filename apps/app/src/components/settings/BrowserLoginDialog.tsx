@@ -114,7 +114,7 @@ export function BrowserLoginDialog({
               {t(
                 saving
                   ? "This only takes a moment."
-                  : "The password is stored in Keychain on this Mac.",
+                  : "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.",
               )}
             </DialogDescription>
           </DialogHeader>

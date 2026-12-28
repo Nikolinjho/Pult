@@ -1883,7 +1883,10 @@ are ignored), and Flatpak and Snap data directories are also searched. See
 
 The desktop app on macOS signs in to sites that the user saved in the Pult
 window. No configuration file, environment variable, or command sets a username
-or a password. See `pult guide browser` for the `pult browser logins` commands.
+or a password. Pult keeps the password in the macOS Keychain and does not give
+it to agents, but an agent with terminal access can read it from there. Do not
+save passwords for email, banks, or Google. See `pult guide browser` for the
+`pult browser logins` commands.
 
 ## Startup Flags
 

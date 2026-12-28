@@ -558,6 +558,30 @@ describe("форма автовхода", () => {
     expect(api.setEnabled).toHaveBeenCalledWith("ci", true);
   });
 
+  it.each<[InterfaceLanguage, string]>([
+    [
+      "en",
+      "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.",
+    ],
+    [
+      "ru",
+      "Пароль хранится в Keychain на этом Mac. Агент с доступом к терминалу может прочитать его оттуда. Не сохраняй пароли от почты, банков и Google.",
+    ],
+  ])(
+    "предупреждает, что агент может прочитать пароль: %s",
+    async (language, text) => {
+      renderSection([], { language });
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: language === "ru" ? "Добавить сайт" : "Add site",
+        }),
+      );
+      expect(
+        within(await screen.findByRole("dialog")).getByText(text),
+      ).toBeTruthy();
+    },
+  );
+
   it("открывается по запросу из CLI с адресом и не теряет начатый ввод", async () => {
     const { openForm } = renderSection([login()]);
     await screen.findByText("ci.example.test");

@@ -1635,8 +1635,8 @@ const russian: Readonly<Record<string, string>> = {
   "Automatic sign-in for {name}": "Автовход для {name}",
   "Sign in now": "Войти сейчас",
   "Change username and password": "Изменить логин и пароль",
-  "The password is stored in Keychain on this Mac.":
-    "Пароль хранится в Keychain на этом Mac.",
+  "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.":
+    "Пароль хранится в Keychain на этом Mac. Агент с доступом к терминалу может прочитать его оттуда. Не сохраняй пароли от почты, банков и Google.",
   "Sign-in page address": "Адрес страницы входа",
   Username: "Логин",
   "Allow HTTP. The password is sent as plain text, and anyone on the network can intercept it.":
