@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useLocalHostDaemonAccess } from "@/hooks/useHostDaemon";
 import {
+  getDesktopBrowserApi,
   isDesktopBrowserAvailable,
   isGhosttyTerminalAvailable,
 } from "@/lib/pult-desktop";
@@ -23,6 +24,9 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
   const performanceDiagnosticsAvailable =
     systemConfig?.performanceDiagnosticsAvailable ?? false;
   const [desktopBrowserAvailable] = useState(isDesktopBrowserAvailable);
+  const [browserLoginsAvailable] = useState(
+    () => getDesktopBrowserApi()?.logins !== undefined,
+  );
   const hasTerminalRendererSetting =
     isGhosttyTerminalAvailable() &&
     systemConfig?.generalSettings.terminalRenderer !== undefined;
@@ -44,6 +48,7 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
 
   return useMemo(() => {
     const conditions: [SettingsSearchCondition, boolean][] = [
+      ["browserLogins", browserLoginsAvailable],
       ["composers", hasComposers],
       ["desktopBrowser", desktopBrowserAvailable],
       ["diffRenderers", hasDiffRenderers],
@@ -60,6 +65,7 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
       conditions.flatMap(([condition, met]) => (met ? [condition] : [])),
     );
   }, [
+    browserLoginsAvailable,
     desktopBrowserAvailable,
     hasComposers,
     hasDiffRenderers,

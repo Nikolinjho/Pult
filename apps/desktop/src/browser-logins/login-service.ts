@@ -34,6 +34,8 @@ export interface LoginService {
   signIn(origin: string): Promise<SignInResult>;
   retry(id: string): Promise<SignInResult>;
   beginManualSignIn(id: string): void;
+  isSigningIn(id: string): boolean;
+  subscribe(listener: () => void): () => void;
   handleMainFrame(event: BrowserMainFrameEvent): void;
   dispose(): void;
 }
@@ -95,6 +97,7 @@ export function createLoginService(options: {
   >();
   const unconfirmed = new Map<string, number>();
   const pausedUrls = new Map<string, number>();
+  const listeners = new Set<() => void>();
   let order = 0;
 
   const unsubscribe = store.subscribe(() => {
@@ -106,6 +109,10 @@ export function createLoginService(options: {
         attempt.controller.abort();
     }
   });
+
+  function notifyListeners(): void {
+    for (const listener of listeners) listener();
+  }
 
   function tabState(webContents: WebContents): TabState {
     let tab = tabs.get(webContents);
@@ -339,11 +346,13 @@ export function createLoginService(options: {
       revision,
       controller,
       outcome: run().finally(() => {
-        if (attempts.get(login.origin) === attempt)
-          attempts.delete(login.origin);
+        if (attempts.get(login.origin) !== attempt) return;
+        attempts.delete(login.origin);
+        notifyListeners();
       }),
     };
     attempts.set(login.origin, attempt);
+    notifyListeners();
     return attempt.outcome;
   }
 
@@ -543,6 +552,14 @@ export function createLoginService(options: {
         checking: false,
         checkAgain: false,
       });
+    },
+    isSigningIn: (id) =>
+      [...attempts.values()].some((attempt) => attempt.id === id),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     handleMainFrame({ webContents, kind, url }) {
       if (lifetime.signal.aborted) return;

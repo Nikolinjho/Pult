@@ -34,6 +34,7 @@ import {
 } from "./settings-sections";
 
 export type SettingsSearchCondition =
+  | "browserLogins"
   | "composers"
   | "desktopBrowser"
   | "diffRenderers"
@@ -455,7 +456,18 @@ export const SETTINGS_SEARCH_INDEX: Record<
       "login",
       "Bring signed-in sessions from a browser on this machine into the Pult browser, so previews and agent tabs open already logged in.",
     ],
-    settings: [],
+    settings: [
+      {
+        title: "Automatic sign-in",
+        keywords: ["password", "username", "login", "Keychain", "sites"],
+        when: "browserLogins",
+      },
+      {
+        title: "Keep sessions between restarts",
+        keywords: ["cookies", "sessions", "restart", "sign in"],
+        when: "browserLogins",
+      },
+    ],
   },
   files: {
     keywords: ["editor", "open with"],

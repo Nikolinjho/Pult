@@ -2,6 +2,7 @@ import { jsonValueSchema } from "@pult/domain";
 import { z } from "zod";
 import {
   desktopBrowserImportSelectionSchema,
+  desktopBrowserLoginStatusSchema,
   type DesktopBrowserImportOutcome,
   type DesktopBrowserImportSource,
 } from "@pult/host-daemon-contract";
@@ -200,7 +201,9 @@ export const pultDesktopBrowserStateSchema = z
     errorText: z.string().max(PULT_DESKTOP_BROWSER_MAX_TITLE_LENGTH).nullable(),
   })
   .strict();
-export type PultDesktopBrowserState = z.infer<typeof pultDesktopBrowserStateSchema>;
+export type PultDesktopBrowserState = z.infer<
+  typeof pultDesktopBrowserStateSchema
+>;
 
 export const pultDesktopBrowserOpenTabRequestSchema = z
   .object({
@@ -286,17 +289,23 @@ export const pultDesktopBrowserEvaluateRequestSchema = z
       .min(1)
       .max(PULT_DESKTOP_BROWSER_MAX_PAGE_EXPRESSION_LENGTH),
     world: pultDesktopBrowserPageWorldSchema,
-    channel: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
+    channel: z
+      .string()
+      .min(1)
+      .max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
   })
   .strict();
 export type PultDesktopBrowserEvaluateRequest = z.infer<
   typeof pultDesktopBrowserEvaluateRequestSchema
 >;
 
-export const pultDesktopBrowserEvaluateResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), value: jsonValueSchema }).strict(),
-  z.object({ ok: z.literal(false), error: z.string() }).strict(),
-]);
+export const pultDesktopBrowserEvaluateResultSchema = z.discriminatedUnion(
+  "ok",
+  [
+    z.object({ ok: z.literal(true), value: jsonValueSchema }).strict(),
+    z.object({ ok: z.literal(false), error: z.string() }).strict(),
+  ],
+);
 export type PultDesktopBrowserEvaluateResult = z.infer<
   typeof pultDesktopBrowserEvaluateResultSchema
 >;
@@ -304,7 +313,10 @@ export type PultDesktopBrowserEvaluateResult = z.infer<
 export const pultDesktopBrowserPageMessageSchema = z
   .object({
     tabId: z.string().min(1),
-    channel: z.string().min(1).max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
+    channel: z
+      .string()
+      .min(1)
+      .max(PULT_DESKTOP_BROWSER_MAX_PAGE_CHANNEL_LENGTH),
     data: jsonValueSchema,
   })
   .strict();
@@ -343,7 +355,80 @@ export type PultDesktopBrowserImportSourcesResult = {
 };
 export type PultDesktopBrowserImportCookiesResult = DesktopBrowserImportOutcome;
 
+export const pultBrowserLoginSchema = z
+  .object({
+    id: z.string().min(1),
+    origin: z.string().min(1),
+    loginUrl: z.string().min(1),
+    allowHttp: z.boolean(),
+    enabled: z.boolean(),
+    status: desktopBrowserLoginStatusSchema,
+    username: z.string().nullable(),
+    signingIn: z.boolean(),
+  })
+  .strict();
+export type PultBrowserLogin = z.infer<typeof pultBrowserLoginSchema>;
+
+export const pultBrowserLoginsStateSchema = z
+  .object({
+    persistSessions: z.boolean(),
+    logins: z.array(pultBrowserLoginSchema),
+  })
+  .strict();
+export type PultBrowserLoginsState = z.infer<
+  typeof pultBrowserLoginsStateSchema
+>;
+
+export const pultBrowserLoginInputSchema = z
+  .object({
+    loginUrl: z.string().max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
+    allowHttp: z.boolean(),
+    username: z.string().min(1),
+    password: z.string().min(1),
+  })
+  .strict();
+export type PultBrowserLoginInput = z.infer<typeof pultBrowserLoginInputSchema>;
+
+export const pultBrowserLoginSaveResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }).strict(),
+  z
+    .object({
+      ok: z.literal(false),
+      reason: z.enum(["invalid-url", "http-not-allowed", "keychain"]),
+    })
+    .strict(),
+]);
+export type PultBrowserLoginSaveResult = z.infer<
+  typeof pultBrowserLoginSaveResultSchema
+>;
+
+export const pultBrowserLoginCheckResultSchema = z.enum([
+  "signed-in",
+  "needs-user",
+  "not-saved",
+]);
+export type PultBrowserLoginCheckResult = z.infer<
+  typeof pultBrowserLoginCheckResultSchema
+>;
+
+export interface PultDesktopBrowserLoginsApi {
+  get(): Promise<PultBrowserLoginsState>;
+  save(input: PultBrowserLoginInput): Promise<PultBrowserLoginSaveResult>;
+  setEnabled(id: string, enabled: boolean): Promise<void>;
+  remove(id: string): Promise<void>;
+  retry(id: string): Promise<PultBrowserLoginCheckResult>;
+  signInManually(id: string): Promise<void>;
+  setPersistSessions(enabled: boolean): Promise<void>;
+  onChanged(
+    listener: (state: PultBrowserLoginsState) => void,
+  ): PultDesktopBrowserUnsubscribe;
+  onOpenForm(
+    listener: (loginUrl: string | null) => void,
+  ): PultDesktopBrowserUnsubscribe;
+}
+
 export interface PultDesktopBrowserApi {
+  logins?: PultDesktopBrowserLoginsApi;
   listImportSources?(): Promise<PultDesktopBrowserImportSourcesResult>;
   importCookies?(
     request: PultDesktopBrowserImportCookiesRequest,
@@ -360,7 +445,9 @@ export interface PultDesktopBrowserApi {
   ): PultDesktopBrowserUnsubscribe;
   attach(request: PultDesktopBrowserAttachRequest): void;
   detach(tabId: string): void;
-  setThreadDiscarded?(request: PultDesktopBrowserSetThreadDiscardedRequest): void;
+  setThreadDiscarded?(
+    request: PultDesktopBrowserSetThreadDiscardedRequest,
+  ): void;
   listThreadIdsWithTabs?(): Promise<string[]>;
   navigate(request: PultDesktopBrowserNavigateRequest): void;
   goBack(tabId: string): void;
@@ -372,14 +459,18 @@ export interface PultDesktopBrowserApi {
   setBounds(request: PultDesktopBrowserSetBoundsRequest): void;
   setVisible(request: PultDesktopBrowserSetVisibleRequest): void;
   setVisibleWithoutFocus?(request: PultDesktopBrowserSetVisibleRequest): void;
-  onState(listener: PultDesktopBrowserStateHandler): PultDesktopBrowserUnsubscribe;
+  onState(
+    listener: PultDesktopBrowserStateHandler,
+  ): PultDesktopBrowserUnsubscribe;
   onOpenTab(
     listener: PultDesktopBrowserOpenTabHandler,
   ): PultDesktopBrowserUnsubscribe;
   onScopedOpenTab?(
     listener: PultDesktopBrowserScopedOpenTabHandler,
   ): PultDesktopBrowserUnsubscribe;
-  onFocus?(listener: PultDesktopBrowserFocusHandler): PultDesktopBrowserUnsubscribe;
+  onFocus?(
+    listener: PultDesktopBrowserFocusHandler,
+  ): PultDesktopBrowserUnsubscribe;
   onSnapshot?(
     listener: PultDesktopBrowserSnapshotHandler,
   ): PultDesktopBrowserUnsubscribe;

@@ -55,6 +55,22 @@ export const PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL =
   "pult-desktop:browser:import-cookies";
 export const PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL =
   "pult-desktop:browser:open-login-form";
+export const PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL =
+  "pult-desktop:browser:logins:get";
+export const PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL =
+  "pult-desktop:browser:logins:save";
+export const PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL =
+  "pult-desktop:browser:logins:set-enabled";
+export const PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL =
+  "pult-desktop:browser:logins:remove";
+export const PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL =
+  "pult-desktop:browser:logins:retry";
+export const PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL =
+  "pult-desktop:browser:logins:sign-in-manually";
+export const PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL =
+  "pult-desktop:browser:logins:set-persist-sessions";
+export const PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL =
+  "pult-desktop:browser:logins:changed";
 export const PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL =
   "pult-desktop:browser:open-full-disk-access-settings";
 export const PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL =

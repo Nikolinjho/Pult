@@ -276,6 +276,22 @@ describe("автовход на сохранённые сайты", () => {
   });
 
   describe("успешный вход", () => {
+    it("сообщает подписчикам, пока идёт вход", async () => {
+      await save();
+      const [login] = store.list();
+      const seen: boolean[] = [];
+      const unsubscribe = service.subscribe(() =>
+        seen.push(service.isSigningIn(login.id)),
+      );
+      expect(service.isSigningIn(login.id)).toBe(false);
+      const result = service.signIn(origin);
+      expect(service.isSigningIn(login.id)).toBe(true);
+      await wait(20_000);
+      await expect(result).resolves.toBe("signed-in");
+      expect(seen).toEqual([true, false]);
+      unsubscribe();
+    });
+
     it("возвращает вкладку на запрошенный адрес после одной отправки", async () => {
       await save();
       const tab = createTab();

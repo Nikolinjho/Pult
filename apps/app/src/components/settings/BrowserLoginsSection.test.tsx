@@ -1,0 +1,480 @@
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type {
+  PultBrowserLogin,
+  PultBrowserLoginInput,
+  PultBrowserLoginsState,
+  PultDesktopBrowserLoginsApi,
+} from "@pult/desktop-contract";
+import type { InterfaceLanguage } from "@pult/domain";
+import { createStore, Provider } from "jotai";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RouteNavigationProvider } from "@/components/ui/app-route-anchor";
+import { appToast } from "@/components/ui/app-toast";
+import { LanguageContext } from "@/lib/i18n";
+import { pendingComposeBrowserUrlAtom } from "@/lib/compose-browser-tab";
+import { createNoopDesktopBrowserApi } from "@/test/pult-desktop-test-utils";
+import { BrowserLoginFormRequests } from "./browser-login-form-request";
+import { BrowserSettingsSectionContent } from "./BrowserSettingsSection";
+
+vi.mock("@/components/ui/app-toast", () => ({
+  appToast: { success: vi.fn(), error: vi.fn() },
+}));
+
+const password = "s3cret";
+
+function login(overrides: Partial<PultBrowserLogin> = {}): PultBrowserLogin {
+  return {
+    id: "ci",
+    origin: "https://ci.example.test",
+    loginUrl: "https://ci.example.test/login",
+    allowHttp: false,
+    enabled: true,
+    status: { state: "never" },
+    username: "robin",
+    signingIn: false,
+    ...overrides,
+  };
+}
+
+function stopped(
+  reason: Extract<
+    PultBrowserLogin["status"],
+    { state: "needs-user" }
+  >["reason"],
+): PultBrowserLogin {
+  return login({ status: { state: "needs-user", at: 1, reason } });
+}
+
+function createLogins(initial: PultBrowserLogin[]) {
+  let state: PultBrowserLoginsState = {
+    persistSessions: true,
+    logins: initial,
+  };
+  const listeners = new Set<(state: PultBrowserLoginsState) => void>();
+  const formListeners = new Set<(loginUrl: string | null) => void>();
+  const push = (next: Partial<PultBrowserLoginsState>) => {
+    state = { ...state, ...next };
+    for (const listener of listeners) listener(state);
+  };
+  const patch = (id: string, change: Partial<PultBrowserLogin>) =>
+    push({
+      logins: state.logins.map((entry) =>
+        entry.id === id ? { ...entry, ...change } : entry,
+      ),
+    });
+  const api = {
+    get: vi.fn(async () => state),
+    save: vi.fn<PultDesktopBrowserLoginsApi["save"]>(async (input) => {
+      const { origin } = new URL(input.loginUrl);
+      const existing = state.logins.find((entry) => entry.origin === origin);
+      const saved = login({
+        id: existing?.id ?? origin,
+        origin,
+        loginUrl: input.loginUrl,
+        allowHttp: input.allowHttp,
+        username: input.username,
+      });
+      push({
+        logins: existing
+          ? state.logins.map((entry) => (entry === existing ? saved : entry))
+          : [...state.logins, saved],
+      });
+      return { ok: true };
+    }),
+    setEnabled: vi.fn(async (id: string, enabled: boolean) =>
+      patch(id, { enabled }),
+    ),
+    remove: vi.fn(async (id: string) =>
+      push({ logins: state.logins.filter((entry) => entry.id !== id) }),
+    ),
+    retry: vi.fn<PultDesktopBrowserLoginsApi["retry"]>(async (id) => {
+      patch(id, { status: { state: "signed-in", at: Date.now() } });
+      return "signed-in";
+    }),
+    signInManually: vi.fn(async () => undefined),
+    setPersistSessions: vi.fn(async (persistSessions: boolean) =>
+      push({ persistSessions }),
+    ),
+    onChanged(listener: (state: PultBrowserLoginsState) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    onOpenForm(listener: (loginUrl: string | null) => void) {
+      formListeners.add(listener);
+      return () => formListeners.delete(listener);
+    },
+  } satisfies PultDesktopBrowserLoginsApi;
+  return {
+    api,
+    push,
+    patch,
+    openForm: (loginUrl: string | null) => {
+      for (const listener of formListeners) listener(loginUrl);
+    },
+  };
+}
+
+function Path() {
+  return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
+function renderSection(
+  initial: PultBrowserLogin[],
+  { language = "en" }: { language?: InterfaceLanguage } = {},
+) {
+  const logins = createLogins(initial);
+  const store = createStore();
+  const desktopBrowser = {
+    ...createNoopDesktopBrowserApi(),
+    logins: logins.api,
+  };
+  window.pultDesktop = { browser: desktopBrowser } as never;
+  render(
+    <Provider store={store}>
+      <LanguageContext.Provider value={language}>
+        <MemoryRouter initialEntries={["/settings/browser"]}>
+          <RouteNavigationProvider>
+            <BrowserLoginFormRequests />
+            <BrowserSettingsSectionContent desktopBrowser={desktopBrowser} />
+            <Path />
+          </RouteNavigationProvider>
+        </MemoryRouter>
+      </LanguageContext.Provider>
+    </Provider>,
+  );
+  return { ...logins, store };
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillForm(input: Partial<PultBrowserLoginInput> = {}) {
+  fill(
+    "Sign-in page address",
+    input.loginUrl ?? "https://wiki.example.test/in",
+  );
+  fill("Username", input.username ?? "robin");
+  fill("Password", input.password ?? password);
+}
+
+const saveButton = () =>
+  screen.getByRole<HTMLButtonElement>("button", { name: "Save and check" });
+
+async function openAddForm() {
+  fireEvent.click(await screen.findByRole("button", { name: "Add site" }));
+  await screen.findByRole("dialog");
+}
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+  delete window.pultDesktop;
+});
+
+describe("раздел «Автовход»", () => {
+  it("не показывает раздел без API автовхода", () => {
+    render(
+      <MemoryRouter>
+        <BrowserSettingsSectionContent
+          desktopBrowser={createNoopDesktopBrowserApi()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("Automatic sign-in")).toBeNull();
+  });
+
+  it("предлагает добавить сайт, когда список пуст", async () => {
+    renderSection([], { language: "ru" });
+    expect(
+      await screen.findByText(
+        "Сайтов пока нет. Добавь сайт, и Pult будет входить на него сам.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("switch", { name: "Сохранять сессии между запусками" }),
+    ).toBeTruthy();
+  });
+
+  it("показывает ошибку загрузки и повторяет запрос", async () => {
+    const { api } = createLogins([]);
+    api.get.mockRejectedValueOnce(new Error("unavailable"));
+    render(
+      <MemoryRouter>
+        <BrowserSettingsSectionContent
+          desktopBrowser={{ ...createNoopDesktopBrowserApi(), logins: api }}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/No sites yet/)).toBeTruthy();
+  });
+
+  it.each<[string, Partial<PultBrowserLogin>, string, string]>([
+    ["не входил", {}, "Not signed in yet", "Ещё не входил"],
+    ["выполняет вход", { signingIn: true }, "Signing in…", "Выполняет вход…"],
+    ["выключен", { enabled: false }, "Turned off", "Выключен"],
+    [
+      "вошёл",
+      { status: { state: "signed-in", at: Date.now() } },
+      "Signed in just now",
+      "Вошёл только что",
+    ],
+  ])("называет состояние «%s»", async (_name, change, english, russian) => {
+    renderSection([login(change)]);
+    expect((await screen.findByRole("status")).textContent).toBe(english);
+    cleanup();
+    renderSection([login(change)], { language: "ru" });
+    expect((await screen.findByRole("status")).textContent).toBe(russian);
+  });
+
+  it.each([
+    ["rejected", true, "Нужен ты: пароль не подошёл"],
+    ["no-form", false, "Нужен ты: на странице нет формы входа"],
+    ["extra-step", false, "Нужен ты: сайт просит код"],
+    ["timeout", true, "Нужен ты: не удалось подтвердить вход"],
+    ["repeated", true, "Нужен ты: сайт снова попросил войти"],
+    ["keychain", true, "Нужен ты: пароль не читается из Keychain"],
+  ] as const)(
+    "при остановке %s показывает причину и подходящие действия",
+    async (reason, canRetry, text) => {
+      renderSection([stopped(reason)], { language: "ru" });
+      expect((await screen.findByRole("status")).textContent).toBe(text);
+      expect(
+        screen.getByRole("button", { name: "Войти вручную" }),
+      ).toBeTruthy();
+      for (const name of ["Обновить пароль", "Повторить"])
+        expect(screen.queryByRole("button", { name }) !== null).toBe(canRetry);
+    },
+  );
+
+  it("обновляет строку, когда состояние меняет главный процесс", async () => {
+    const { patch } = renderSection([login()]);
+    await screen.findByText("Not signed in yet");
+    act(() => patch("ci", { signingIn: true }));
+    expect(screen.getByRole("status").textContent).toBe("Signing in…");
+  });
+
+  it("переключает сайт и сохранение сессий", async () => {
+    const { api } = renderSection([login()]);
+    fireEvent.click(
+      await screen.findByRole("switch", {
+        name: "Automatic sign-in for ci.example.test",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("Turned off"),
+    );
+    expect(api.setEnabled).toHaveBeenCalledWith("ci", false);
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Keep sessions between restarts" }),
+    );
+    expect(api.setPersistSessions).toHaveBeenCalledWith(false);
+  });
+
+  it("сообщает о сбое, если вход закончился без нового состояния", async () => {
+    const { api } = renderSection([stopped("timeout")]);
+    api.retry.mockImplementationOnce(async () => "needs-user");
+    api.get.mockResolvedValueOnce({ persistSessions: true, logins: [login()] });
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(appToast.error).toHaveBeenCalledWith(
+        "Couldn't sign in to ci.example.test. Check that the site opens, then try again.",
+      ),
+    );
+  });
+
+  it("открывает страницу входа во вкладке для ручного входа", async () => {
+    const { api, store } = renderSection([stopped("extra-step")]);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign in manually" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("path").textContent).toBe("/"),
+    );
+    expect(api.signInManually).toHaveBeenCalledWith("ci");
+    expect(store.get(pendingComposeBrowserUrlAtom)).toBe(
+      "https://ci.example.test/login",
+    );
+  });
+});
+
+describe("форма автовхода", () => {
+  it("сохраняет сайт, проверяет вход и нигде не оставляет пароль", async () => {
+    const { api } = renderSection([]);
+    let finish: (() => void) | undefined;
+    api.retry.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve("signed-in");
+        }),
+    );
+    await openAddForm();
+    expect(saveButton().disabled).toBe(true);
+    fillForm();
+    fireEvent.click(saveButton());
+
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("Signing in…"),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.save).toHaveBeenCalledWith({
+      loginUrl: "https://wiki.example.test/in",
+      allowHttp: false,
+      username: "robin",
+      password,
+    });
+    expect(api.retry).toHaveBeenCalledWith("https://wiki.example.test");
+    await act(async () => finish?.());
+
+    expect(document.body.innerHTML).not.toContain(password);
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(password);
+    for (const [name, method] of Object.entries(api))
+      if (name !== "save" && vi.isMockFunction(method))
+        expect(JSON.stringify(method.mock.calls)).not.toContain(password);
+    expect(JSON.stringify(vi.mocked(appToast.error).mock.calls)).not.toContain(
+      password,
+    );
+  });
+
+  it("требует согласия для http и сбрасывает его для другого адреса", async () => {
+    const { api } = renderSection([]);
+    await openAddForm();
+    fillForm({ loginUrl: "http://ci.example.test/login" });
+    expect(
+      screen.getByText(/anyone on the network can intercept/),
+    ).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(saveButton().disabled).toBe(false);
+    fill("Sign-in page address", "http://wiki.example.test/login");
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          loginUrl: "http://wiki.example.test/login",
+          allowHttp: true,
+        }),
+      ),
+    );
+  });
+
+  it.each([
+    ["keychain", "Couldn't save the password to Keychain. Try again."],
+    [
+      "invalid-url",
+      "Check the address: it needs https:// or http:// and no username or password.",
+    ],
+    ["http-not-allowed", "Allow HTTP to save this site."],
+  ] as const)(
+    "после отказа %s оставляет введённые данные",
+    async (reason, text) => {
+      const { api } = renderSection([]);
+      api.save.mockResolvedValueOnce({ ok: false, reason });
+      await openAddForm();
+      fillForm();
+      fireEvent.click(saveButton());
+      expect((await screen.findByRole("alert")).textContent).toBe(text);
+      expect(screen.getByLabelText<HTMLInputElement>("Username").value).toBe(
+        "robin",
+      );
+      expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe(
+        password,
+      );
+      expect(api.retry).not.toHaveBeenCalled();
+    },
+  );
+
+  it("сообщает о непредвиденном сбое сохранения", async () => {
+    const { api } = renderSection([]);
+    api.save.mockRejectedValueOnce(new Error(password));
+    await openAddForm();
+    fillForm();
+    fireEvent.click(saveButton());
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn't save the site. Try again.",
+    );
+  });
+
+  it("стирает пароль при закрытии и просит его заново при изменении", async () => {
+    renderSection([stopped("rejected")]);
+    const update = await screen.findByRole("button", {
+      name: "Update password",
+    });
+    fireEvent.click(update);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByLabelText<HTMLInputElement>("Username").value,
+    ).toBe("robin");
+    fill("Password", password);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(update));
+    fireEvent.click(update);
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("Password")).value,
+    ).toBe("");
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it("заменяет сайт, если при изменении указали другой адрес", async () => {
+    const { api } = renderSection([stopped("rejected")]);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Update password" }),
+    );
+    fillForm();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith("ci"));
+    await screen.findByText("wiki.example.test");
+    expect(screen.queryByText("ci.example.test")).toBeNull();
+  });
+
+  it("включает сайт перед проверкой, если он выключен", async () => {
+    const { api } = renderSection([login({ enabled: false })]);
+    api.save.mockResolvedValueOnce({ ok: true });
+    await openAddForm();
+    fillForm({ loginUrl: "https://ci.example.test/login" });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.retry).toHaveBeenCalledWith("ci"));
+    expect(api.setEnabled).toHaveBeenCalledWith("ci", true);
+  });
+
+  it("открывается по запросу из CLI с адресом и не теряет начатый ввод", async () => {
+    const { openForm } = renderSection([login()]);
+    await screen.findByText("ci.example.test");
+    act(() => openForm("https://wiki.example.test/in"));
+    const address = await screen.findByLabelText<HTMLInputElement>(
+      "Sign-in page address",
+    );
+    expect(address.value).toBe("https://wiki.example.test/in");
+    fill("Password", password);
+    act(() => openForm("https://stats.example.test/"));
+    expect(address.value).toBe("https://wiki.example.test/in");
+    expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe(
+      password,
+    );
+  });
+});

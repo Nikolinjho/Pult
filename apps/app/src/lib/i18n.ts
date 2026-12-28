@@ -1607,6 +1607,52 @@ const russian: Readonly<Record<string, string>> = {
     "Из {name} не импортировано ни одного cookie",
   "Could not check installed browsers.":
     "Не удалось проверить установленные браузеры.",
+  "Automatic sign-in": "Автовход",
+  "Add site": "Добавить сайт",
+  "Keep sessions between restarts": "Сохранять сессии между запусками",
+  "No sites yet. Add a site, and Pult will sign in to it for you.":
+    "Сайтов пока нет. Добавь сайт, и Pult будет входить на него сам.",
+  "Couldn't load the sites.": "Не удалось загрузить список сайтов.",
+  "Signing in…": "Выполняет вход…",
+  "Turned off": "Выключен",
+  "Not signed in yet": "Ещё не входил",
+  "Signed in just now": "Вошёл только что",
+  "Signed in today at {time}": "Вошёл сегодня в {time}",
+  "Signed in on {date} at {time}": "Вошёл {date} в {time}",
+  "Needs you: the password was rejected": "Нужен ты: пароль не подошёл",
+  "Needs you: the page has no sign-in form":
+    "Нужен ты: на странице нет формы входа",
+  "Needs you: the site asks for a code": "Нужен ты: сайт просит код",
+  "Needs you: couldn't confirm the sign-in":
+    "Нужен ты: не удалось подтвердить вход",
+  "Needs you: the site asked to sign in again":
+    "Нужен ты: сайт снова попросил войти",
+  "Needs you: couldn't read the password from Keychain":
+    "Нужен ты: пароль не читается из Keychain",
+  "HTTP allowed": "HTTP разрешён",
+  "Update password": "Обновить пароль",
+  "Sign in manually": "Войти вручную",
+  "Automatic sign-in for {name}": "Автовход для {name}",
+  "Sign in now": "Войти сейчас",
+  "Change username and password": "Изменить логин и пароль",
+  "The password is stored in Keychain on this Mac.":
+    "Пароль хранится в Keychain на этом Mac.",
+  "Sign-in page address": "Адрес страницы входа",
+  Username: "Логин",
+  "Allow HTTP. The password is sent as plain text, and anyone on the network can intercept it.":
+    "Разрешить HTTP. Пароль пойдёт по сети открытым текстом, в чужой сети его могут перехватить.",
+  "Save and check": "Сохранить и проверить",
+  "Check the address: it needs https:// or http:// and no username or password.":
+    "Проверь адрес: он начинается с https:// или http:// и не содержит логин и пароль.",
+  "Allow HTTP to save this site.": "Чтобы сохранить сайт, разреши HTTP.",
+  "Couldn't save the password to Keychain. Try again.":
+    "Не удалось сохранить пароль в Keychain. Попробуй ещё раз.",
+  "Couldn't save the site. Try again.":
+    "Не удалось сохранить сайт. Попробуй ещё раз.",
+  "Couldn't save the change. Try again.":
+    "Не удалось сохранить изменение. Попробуй ещё раз.",
+  "Couldn't sign in to {name}. Check that the site opens, then try again.":
+    "Не удалось войти на {name}. Проверь, что сайт открывается, и попробуй ещё раз.",
   Browsers: "Браузеры",
   "Bring signed-in sessions from a browser on this machine into the Pult browser, so previews and agent tabs open already logged in.":
     "Перенеси сессии из браузера на этом компьютере в браузер Pult, чтобы превью и вкладки агентов открывались уже с выполненным входом.",

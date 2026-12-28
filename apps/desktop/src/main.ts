@@ -36,6 +36,7 @@ import {
 } from "@pult/domain";
 import {
   pultDesktopBrowserImportCookiesRequestSchema,
+  type PultBrowserLoginsState,
   pultDesktopThemeSchema,
   type PultDesktopInfo,
   type PultDesktopUpdateProgress,
@@ -155,6 +156,12 @@ import {
   createLoginService,
   type LoginService,
 } from "./browser-logins/login-service.js";
+import { registerBrowserLoginsIpc } from "./browser-logins/login-ipc.js";
+import { createLoginNotifications } from "./browser-logins/login-notifications.js";
+import {
+  createLoginSettings,
+  type LoginSettings,
+} from "./browser-logins/login-settings.js";
 import {
   createLoginStore,
   type LoginStore,
@@ -187,6 +194,8 @@ import {
   PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL,
   PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
   PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
   PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
 } from "./desktop-browser-ipc.js";
@@ -325,6 +334,14 @@ const logViewerCopyRequestSchema = z
   })
   .strict();
 
+const BROWSER_SETTINGS_PATH = "/settings/browser";
+const INTERFACE_LANGUAGE_TIMEOUT_MS = 2_000;
+const interfaceLanguageResponseSchema = z.object({
+  preferences: z.object({
+    "appearance.language": z.object({ value: z.enum(["en", "ru"]) }),
+  }),
+});
+
 let desktopWindowFactory: DesktopWindowFactory | null = null;
 let desktopWindowRequests: DesktopWindowRequests | null = null;
 let desktopBrowserViewManager: DesktopBrowserViewManager | null = null;
@@ -336,6 +353,7 @@ let desktopBrowserBrokerClient: ReturnType<
 let sessionCookieStore: SessionCookieStore | null = null;
 let loginService: LoginService | null = null;
 let browserLoginStore: LoginStore | null = null;
+let browserLoginSettings: LoginSettings | null = null;
 let savingBrowserSessions = false;
 let currentAppKeybindings: AppKeybindings = STARTUP_RELOAD_KEYBINDINGS;
 let currentApplicationMenuAccelerators = DEFAULT_APPLICATION_MENU_ACCELERATORS;
@@ -523,6 +541,17 @@ function sendDesktopInfoChanged(): void {
   }
 }
 
+function sendBrowserLoginsChanged(state: PultBrowserLoginsState): void {
+  for (const browserWindow of BrowserWindow.getAllWindows()) {
+    if (applicationWindowWebContentsIds.has(browserWindow.webContents.id))
+      sendToApplicationRenderer(
+        browserWindow,
+        PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+        state,
+      );
+  }
+}
+
 function sendDesktopUpdateProgress(progress: PultDesktopUpdateProgress): void {
   for (const browserWindow of BrowserWindow.getAllWindows()) {
     if (!applicationWindowWebContentsIds.has(browserWindow.webContents.id))
@@ -635,6 +664,42 @@ function getFocusedApplicationWindow(): BrowserWindow | null {
     }
   }
   return null;
+}
+
+function showWindow(browserWindow: BrowserWindow): void {
+  if (browserWindow.isMinimized()) browserWindow.restore();
+  browserWindow.show();
+  browserWindow.focus();
+}
+
+async function readInterfaceLanguage(serverUrl: string): Promise<"en" | "ru"> {
+  const response = await fetch(new URL("/api/v1/preferences/ui", serverUrl), {
+    signal: AbortSignal.timeout(INTERFACE_LANGUAGE_TIMEOUT_MS),
+  });
+  const { preferences } = interfaceLanguageResponseSchema.parse(
+    await response.json(),
+  );
+  return preferences["appearance.language"].value;
+}
+
+function openBrowserLoginSettings(): void {
+  const browserWindow = getFocusedApplicationWindow();
+  if (browserWindow !== null) {
+    showWindow(browserWindow);
+    sendToApplicationRenderer(
+      browserWindow,
+      PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+      { url: BROWSER_SETTINGS_PATH },
+    );
+    return;
+  }
+  void createApplicationWindow({
+    initialUrl:
+      pultAppLoaded && currentWindowUrl !== null
+        ? new URL(BROWSER_SETTINGS_PATH, currentWindowUrl).toString()
+        : currentWindowUrl,
+    stateKey: null,
+  });
 }
 
 function refreshApplicationMenu(): void {
@@ -1206,6 +1271,7 @@ async function saveBrowserSessions(): Promise<void> {
 }
 
 async function finishQuit(): Promise<void> {
+  browserLoginSettings?.dispose();
   loginService?.dispose();
   await saveBrowserSessions();
   desktopBrowserBrokerClient?.stop();
@@ -1244,6 +1310,10 @@ function registerDesktopIpc(): void {
     warn: (message) => desktopLogger.warn(message),
   });
   registerDesktopClipboardIpc(applicationWindowWebContentsIds);
+  registerBrowserLoginsIpc(
+    applicationWindowWebContentsIds,
+    () => browserLoginSettings,
+  );
   ipcMain.on(PULT_DESKTOP_ZOOM_COMMAND_CHANNEL, (event, payload: unknown) => {
     const parsed = pultDesktopZoomCommandSchema.safeParse(payload);
     if (parsed.success) {
@@ -1821,10 +1891,7 @@ async function runDesktopApp(): Promise<void> {
               const browserWindow = BrowserWindow.getAllWindows().find(
                 (candidate) => candidate.webContents.id === webContentsId,
               );
-              if (browserWindow === undefined) return;
-              if (browserWindow.isMinimized()) browserWindow.restore();
-              browserWindow.show();
-              browserWindow.focus();
+              if (browserWindow !== undefined) showWindow(browserWindow);
             },
           }
         : null,
@@ -1994,6 +2061,19 @@ async function runDesktopApp(): Promise<void> {
         loadInTab: manager.loadInTab,
         now: Date.now,
         log,
+      });
+      const notifications = createLoginNotifications({
+        language: () =>
+          readInterfaceLanguage(currentRuntime?.serverUrl ?? serverUrl),
+        openSection: openBrowserLoginSettings,
+      });
+      browserLoginSettings = createLoginSettings({
+        store: loginStore,
+        service: loginService,
+        setSessionsEnabled: (enabled) => store.setEnabled(enabled),
+        onChanged: sendBrowserLoginsChanged,
+        onStopped: (stop) => void notifications.show(stop),
+        onSettled: (id) => notifications.close(id),
       });
     }
   }

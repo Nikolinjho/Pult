@@ -6,6 +6,7 @@ import { LazyRootComposeView } from "./views/LazyRootComposeView";
 import { useRouteState } from "./hooks/useRouteState";
 import { lazy, Suspense, useEffect } from "react";
 import { parseMessageLink } from "@pult/client-core";
+import { BrowserLoginFormRequests } from "@/components/settings/browser-login-form-request";
 import {
   matchPath,
   Navigate,
@@ -474,6 +475,7 @@ export function App() {
               <HashNavigationScroll />
               <NativeShellReporter />
               <UiPreferencesSync />
+              <BrowserLoginFormRequests />
               <Routes>
                 <Route
                   path={AUTH_CALLBACK_ROUTE_PATH}

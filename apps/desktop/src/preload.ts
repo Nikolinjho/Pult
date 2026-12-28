@@ -11,6 +11,9 @@ import {
 } from "@pult/host-daemon-contract";
 import { z } from "zod";
 import {
+  pultBrowserLoginCheckResultSchema,
+  pultBrowserLoginSaveResultSchema,
+  pultBrowserLoginsStateSchema,
   pultDesktopBrowserEvaluateResultSchema,
   pultDesktopBrowserFindResultSchema,
   pultDesktopBrowserOpenTabRequestSchema,
@@ -30,7 +33,9 @@ import {
   type PultDesktopApi,
   type DesktopNotificationResponse,
   type PultDesktopAppCommandHandler,
+  type PultBrowserLoginsState,
   type PultDesktopBrowserApi,
+  type PultDesktopBrowserLoginsApi,
   type PultDesktopBrowserFindResultHandler,
   type PultDesktopWindowFindRequest,
   type PultDesktopBrowserPageMessageHandler,
@@ -97,6 +102,15 @@ import {
   PULT_DESKTOP_BROWSER_STOP_FIND_IN_PAGE_CHANNEL,
   PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
   PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
   PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL,
   PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
@@ -250,6 +264,12 @@ const browserPageMessageListeners =
 const browserSnapshotListeners = new Set<PultDesktopBrowserSnapshotHandler>();
 const browserFindResultListeners =
   new Set<PultDesktopBrowserFindResultHandler>();
+const browserLoginsListeners = new Set<
+  (state: PultBrowserLoginsState) => void
+>();
+const browserLoginFormListeners = new Set<
+  (request: { loginUrl: string | null }) => void
+>();
 const closeWindowRequestListeners =
   new Set<PultDesktopCloseWindowRequestHandler>();
 const openNewTabListeners = new Set<PultDesktopOpenNewTabHandler>();
@@ -316,7 +336,59 @@ function browserViewBoundsAtWindowScale(
   };
 }
 
+const pultBrowserLoginsApi: PultDesktopBrowserLoginsApi = {
+  async get() {
+    return pultBrowserLoginsStateSchema.parse(
+      await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL),
+    );
+  },
+  async save(input) {
+    return pultBrowserLoginSaveResultSchema.parse(
+      await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL, input),
+    );
+  },
+  async setEnabled(id, enabled) {
+    await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL, {
+      id,
+      enabled,
+    });
+  },
+  async remove(id) {
+    await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL, {
+      id,
+    });
+  },
+  async retry(id) {
+    return pultBrowserLoginCheckResultSchema.parse(
+      await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL, {
+        id,
+      }),
+    );
+  },
+  async signInManually(id) {
+    await ipcRenderer.invoke(
+      PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
+      { id },
+    );
+  },
+  async setPersistSessions(enabled) {
+    await ipcRenderer.invoke(
+      PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
+      { enabled },
+    );
+  },
+  onChanged(listener) {
+    return addListener(browserLoginsListeners, listener);
+  },
+  onOpenForm(listener) {
+    return addListener(browserLoginFormListeners, ({ loginUrl }) =>
+      listener(loginUrl),
+    );
+  },
+};
+
 const pultBrowserApi: PultDesktopBrowserApi = {
+  ...(process.platform === "darwin" ? { logins: pultBrowserLoginsApi } : {}),
   async getTarget() {
     return pultDesktopBrowserTargetSchema
       .nullable()
@@ -640,6 +712,18 @@ ipcRenderer.on(PULT_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL, () => {
     language: document.documentElement.lang === "ru" ? "ru" : "en",
   });
 });
+
+forwardParsed(
+  PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  pultBrowserLoginsStateSchema,
+  browserLoginsListeners,
+);
+
+forwardParsed(
+  PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+  z.object({ loginUrl: z.string().nullable() }).strict(),
+  browserLoginFormListeners,
+);
 
 forwardParsed(
   PULT_DESKTOP_BROWSER_STATE_CHANNEL,

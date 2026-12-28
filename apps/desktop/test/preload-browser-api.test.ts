@@ -28,7 +28,16 @@ import {
   PULT_DESKTOP_BROWSER_FIND_RESULT_CHANNEL,
   PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
   PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
   PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
   PULT_DESKTOP_BROWSER_RELOAD_CHANNEL,
   PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
@@ -77,6 +86,8 @@ const electronMock = vi.hoisted(() => {
     isFocused: true,
   };
   const invokeCalls: string[] = [];
+  const invokePayloads = new Map<string, unknown>();
+  const invokeResults = new Map<string, unknown>();
   const listeners = new Map<string, IpcRendererListener>();
   const sendCalls: SendCall[] = [];
   let exposedApi: PultDesktopApi | null = null;
@@ -91,12 +102,16 @@ const electronMock = vi.hoisted(() => {
       return exposedName;
     },
     invokeCalls,
+    invokePayloads,
+    invokeResults,
     listeners,
     sendCalls,
     reset(): void {
       exposedApi = null;
       exposedName = null;
       invokeCalls.length = 0;
+      invokePayloads.clear();
+      invokeResults.clear();
       listeners.clear();
       sendCalls.length = 0;
       zoomFactor = 1;
@@ -113,8 +128,11 @@ const electronMock = vi.hoisted(() => {
       },
     },
     ipcRenderer: {
-      invoke(channel: string): Promise<unknown> {
+      invoke(channel: string, payload?: unknown): Promise<unknown> {
         invokeCalls.push(channel);
+        invokePayloads.set(channel, payload);
+        if (invokeResults.has(channel))
+          return Promise.resolve(invokeResults.get(channel));
         if (channel === PULT_DESKTOP_INSTALL_UPDATE_CHANNEL)
           return Promise.resolve("started");
         if (channel === "pult-desktop:browser:list-threads-with-tabs") {
@@ -151,8 +169,11 @@ interface EmitIpcPayloadArgs {
   payload: unknown;
 }
 
-async function loadPreload(): Promise<PultDesktopApi> {
+async function loadPreload(
+  platform: NodeJS.Platform = "darwin",
+): Promise<PultDesktopApi> {
   electronMock.reset();
+  vi.stubGlobal("process", { ...process, env: process.env, platform });
   vi.resetModules();
   process.env.PULT_DESKTOP_VERSION = "0.0.0-test";
   await import("../src/preload.js");
@@ -184,6 +205,94 @@ describe("desktop preload browser API", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("отдаёт автовход только на macOS", async () => {
+    expect(api.browser.logins).toBeDefined();
+    const linux = await loadPreload("linux");
+    expect(linux.browser.logins).toBeUndefined();
+  });
+
+  it("отправляет пароль только в save и не возвращает его", async () => {
+    const { logins } = api.browser;
+    if (!logins) throw new Error("Expected the sign-in API");
+    const input = {
+      loginUrl: "https://ci.example.test/login",
+      allowHttp: false,
+      username: "robin",
+      password: "s3cret",
+    };
+    const login = {
+      id: "a",
+      origin: "https://ci.example.test",
+      loginUrl: input.loginUrl,
+      allowHttp: false,
+      enabled: true,
+      status: { state: "never" },
+      username: "robin",
+      signingIn: false,
+    };
+    const state = { persistSessions: true, logins: [login] };
+    const { invokePayloads, invokeResults } = electronMock;
+    invokeResults.set(PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL, state);
+    invokeResults.set(PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL, { ok: true });
+    invokeResults.set(PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL, "needs-user");
+
+    await expect(logins.get()).resolves.toEqual(state);
+    await expect(logins.save(input)).resolves.toEqual({ ok: true });
+    await expect(logins.retry("a")).resolves.toBe("needs-user");
+    await logins.setEnabled("a", false);
+    await logins.remove("a");
+    await logins.signInManually("a");
+    await logins.setPersistSessions(false);
+
+    expect(
+      invokePayloads.get(PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL),
+    ).toEqual(input);
+    expect(
+      invokePayloads.get(PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL),
+    ).toEqual({ id: "a", enabled: false });
+    expect(
+      invokePayloads.get(
+        PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
+      ),
+    ).toEqual({ enabled: false });
+    for (const channel of [
+      PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
+      PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
+      PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
+    ])
+      expect(invokePayloads.get(channel)).toEqual({ id: "a" });
+
+    invokeResults.set(PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL, {
+      persistSessions: true,
+      logins: [{ ...login, password: "s3cret" }],
+    });
+    await expect(logins.get()).rejects.toThrow();
+
+    const changes = vi.fn();
+    const forms = vi.fn();
+    logins.onChanged(changes);
+    logins.onOpenForm(forms);
+    emitIpcPayload({
+      channel: PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+      payload: { persistSessions: true, logins: [{ ...login, password: "x" }] },
+    });
+    expect(changes).not.toHaveBeenCalled();
+    emitIpcPayload({
+      channel: PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+      payload: state,
+    });
+    expect(changes).toHaveBeenCalledWith(state);
+    emitIpcPayload({
+      channel: PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+      payload: { loginUrl: null },
+    });
+    emitIpcPayload({
+      channel: PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+      payload: { loginUrl: input.loginUrl },
+    });
+    expect(forms.mock.calls).toEqual([[null], [input.loginUrl]]);
   });
 
   it("сохраняет смену фокуса окна, пришедшую во время чтения состояния", async () => {
@@ -290,6 +399,7 @@ describe("desktop preload browser API", () => {
       "importCookies",
       "listImportSources",
       "listThreadIdsWithTabs",
+      "logins",
       "navigate",
       "onControl",
       "onFindResult",

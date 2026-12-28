@@ -77,6 +77,10 @@ const descriptions: Readonly<Record<string, string>> = {
     "Выбери объём сведений о вызовах. Скрытые вызовы можно развернуть одной строкой.",
   [settingDescriptions["Setup guide"]]:
     "Заново выбери агентов, плагины и проекты или пройди тур по рабочему экрану и новым возможностям.",
+  [settingDescriptions["Automatic sign-in"]]:
+    "Pult сам входит на эти сайты, когда они просят логин. Пароли хранятся в Keychain.",
+  [settingDescriptions["Keep sessions between restarts"]]:
+    "Сайты, где ты уже вошёл, не попросят логин после перезапуска Pult.",
   [settingDescriptions["Open links in the in-app browser"]]:
     "Открывать веб-страницы внутри Pult.",
   [settingDescriptions["Terminal renderer"]]:

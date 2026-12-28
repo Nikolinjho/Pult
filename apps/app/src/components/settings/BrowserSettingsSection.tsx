@@ -18,6 +18,7 @@ import {
 import { getDesktopBrowserApi } from "@/lib/pult-desktop";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { BrowserImportDialog } from "./BrowserImportDialog";
+import { BrowserLoginsSection } from "./BrowserLoginsSection";
 import { BrowserSourceIcon } from "./BrowserSourceIcon";
 import {
   fillTemplate,
@@ -289,6 +290,9 @@ export function BrowserSettingsSectionContent({
 
   return (
     <>
+      {desktopBrowser?.logins ? (
+        <BrowserLoginsSection logins={desktopBrowser.logins} />
+      ) : null}
       <SettingsSection
         title="Browsers"
         description="Bring signed-in sessions from a browser on this machine into the Pult browser, so previews and agent tabs open already logged in."

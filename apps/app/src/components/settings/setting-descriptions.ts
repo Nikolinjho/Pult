@@ -41,6 +41,10 @@ export const settingDescriptions = {
     "How much of each tool call the thread timeline shows. Hidden calls fold into one row you can open. Shell commands at Summary or below get short titles for reads, lists and searches.",
   "Setup guide":
     "Choose agents, plugins and projects again, or take a tour of the workspace and new features.",
+  "Automatic sign-in":
+    "Pult signs in to these sites by itself when they ask. Passwords are stored in Keychain.",
+  "Keep sessions between restarts":
+    "Sites where you are already signed in won't ask you to sign in after Pult restarts.",
   "Open links in the in-app browser": "Open web links inside Pult.",
   "Terminal renderer":
     "Open a new terminal tab to use this renderer. Open tabs keep their renderer through reconnects.",

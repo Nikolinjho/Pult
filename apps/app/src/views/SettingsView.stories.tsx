@@ -13,12 +13,14 @@ import {
   type FollowUpBehavior,
   type TerminalRenderer,
 } from "@pult/domain";
+import type { PultDesktopBrowserLoginsApi } from "@pult/desktop-contract";
 import type {
   WorkspaceOpenTarget,
   WorkspaceOpenTargetId,
 } from "@pult/host-daemon-contract";
 import { VoiceInputSettingsSectionContent } from "@/components/settings/VoiceInputSettingsSection";
 import { AiServicesSettingsSection } from "@/components/settings/AiServicesSettingsSection";
+import { BrowserLoginsSection } from "@/components/settings/BrowserLoginsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
 import { FileOpenersSettingsSection } from "@/components/settings/FileOpenersSettingsSection";
 import { KeyboardSettingsSection } from "@/components/settings/KeyboardSettingsSection";
@@ -327,6 +329,32 @@ function ProvidersSettingsStory() {
   );
 }
 
+const browserLogins: PultDesktopBrowserLoginsApi = {
+  get: async () => ({
+    persistSessions: true,
+    logins: [
+      {
+        id: "wiki",
+        origin: "https://wiki.example.test",
+        loginUrl: "https://wiki.example.test/login",
+        allowHttp: false,
+        enabled: true,
+        status: { state: "needs-user", at: 1, reason: "rejected" },
+        username: "robin",
+        signingIn: false,
+      },
+    ],
+  }),
+  save: async () => ({ ok: true }),
+  setEnabled: async () => {},
+  remove: async () => {},
+  retry: async () => "needs-user",
+  signInManually: async () => {},
+  setPersistSessions: async () => {},
+  onChanged: () => () => {},
+  onOpenForm: () => () => {},
+};
+
 function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
   if (route.kind === "machine") {
     return (
@@ -364,6 +392,8 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
       return <AppearanceSettingsStory />;
     case "keyboard":
       return <KeyboardSettingsSection />;
+    case "browser":
+      return <BrowserLoginsSection logins={browserLogins} />;
     case "files":
       return <FilePreferencesStory />;
     case "projects":

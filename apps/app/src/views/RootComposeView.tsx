@@ -118,6 +118,7 @@ import {
   useUpdateFixedPanelTabsState,
 } from "@/lib/fixed-panel-tabs";
 import type { MarkdownPreviewLinkHandler } from "@/components/ui/markdown-link";
+import { usePendingComposeBrowserTab } from "@/lib/compose-browser-tab";
 import { UrlOpenRoutingProvider } from "@/lib/url-open-routing";
 import {
   AppNavigationHostCapture,
@@ -874,6 +875,7 @@ function RootComposeSurface({
     reveal: secondaryPanelDrawerVisibility.openDrawer,
   });
   const openBrowser = panelBrowser.open;
+  usePendingComposeBrowserTab({ isFocused: isFocusedPane, openBrowser });
   const openBrowserUrl = panelBrowser.openUrl;
   const pendingTerminalIds = usePendingTerminalIds();
   const syncedOrderedSecondaryFileTabs = useMemo(
