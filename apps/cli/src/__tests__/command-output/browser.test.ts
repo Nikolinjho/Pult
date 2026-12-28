@@ -233,6 +233,20 @@ describe("pult browser logins", () => {
     },
   );
 
+  it("при needs-user называет и другие причины и отправляет к списку", async () => {
+    stubServerApi({
+      "v1.desktop-browsers.sign-in.$post": vi.fn(async () => ({
+        result: "needs-user",
+      })),
+    });
+    await run(["sign-in", origin]).catch((error: unknown) => error);
+    const printedErrors = collectLogLines(vi.mocked(console.error)).join("\n");
+    expect(printedErrors).toContain(
+      `Could not sign in to ${origin}. The site needs the user, does not open, or has automatic sign-in turned off.`,
+    );
+    expect(printedErrors).toContain("pult browser logins list");
+  });
+
   it.each(["enable", "disable", "remove"])(
     "%s меняет запись и отличает неизвестный сайт",
     async (action) => {

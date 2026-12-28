@@ -33,7 +33,10 @@ When a page shows a sign-in form, do these steps:
 
 1. Run `pult browser logins sign-in <url>`.
 2. If the result is `signed-in`, open the page again.
-3. If the result is `needs-user`, ask the user to sign in from the Pult window.
+3. If the result is `needs-user`, run `pult browser logins list` and find the site:
+   - If its status is `needs-user`, ask the user to sign in from the Pult window.
+   - If the site is disabled, tell the user that automatic sign-in is off.
+   - If the status is different, make sure that the site opens. The site can be unreachable, or its form is not the sign-in form.
 4. If the result is `not-saved`, run `pult browser logins add <url>`. Then ask the user to fill in the form.
 
 These commands take `--host`, `--instance`, and `--generation` but no `--thread`:

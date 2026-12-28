@@ -111,9 +111,9 @@ function signInFailure(
       return null;
     case "needs-user":
       return {
-        message: `Sign-in to ${origin} needs the user. Ask the user to sign in from the Pult window.`,
+        message: `Could not sign in to ${origin}. The site needs the user, does not open, or has automatic sign-in turned off.`,
         code: "browser_sign_in_needs_user",
-        hint: null,
+        hint: "Run `pult browser logins list` to see the state. If it is `needs-user`, ask the user to sign in from the Pult window.",
       };
     case "not-saved":
       return {
