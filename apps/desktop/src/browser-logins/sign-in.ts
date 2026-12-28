@@ -38,7 +38,8 @@ export type SignInOutcome =
       avoidUrl: string | null;
     }
   | { ok: false; reason: NeedsUserReason }
-  | { ok: false; reason: "unreachable" | "cancelled" | "unexpected-form" };
+  | { ok: false; reason: "cancelled"; passwordSent: boolean }
+  | { ok: false; reason: "unreachable" | "unexpected-form" };
 
 export interface PageForm {
   origin: string;
@@ -397,7 +398,8 @@ export async function signInWithPassword(options: {
   try {
     return await attempt();
   } catch {
-    if (isCancelled(signal)) return { ok: false, reason: "cancelled" };
+    if (isCancelled(signal))
+      return { ok: false, reason: "cancelled", passwordSent };
     return { ok: false, reason: passwordSent ? "timeout" : "unreachable" };
   }
 }

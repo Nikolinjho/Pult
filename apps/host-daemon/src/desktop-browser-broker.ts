@@ -23,6 +23,8 @@ import {
   type DesktopBrowserResult,
 } from "@pult/host-daemon-contract";
 
+const SIGN_IN_TIMEOUT_MS = 40_000;
+
 interface Peer {
   socket: WebSocket;
   instances: DesktopBrowserInstance[];
@@ -301,11 +303,15 @@ export async function startDesktopBrowserBroker(options: {
     }
     return new Promise((resolve, reject) => {
       const requestId = randomUUID();
+      const limitMs =
+        command.type === "desktop.browser.sign_in"
+          ? SIGN_IN_TIMEOUT_MS
+          : timeoutMs;
       const timer = setTimeout(() => {
         pending.delete(requestId);
         reject(new Error("Desktop browser request timed out"));
         disconnect(peer);
-      }, timeoutMs);
+      }, limitMs);
       timer.unref();
       pending.set(requestId, { peer, command, resolve, reject, timer });
       try {

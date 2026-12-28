@@ -202,6 +202,38 @@ describe("desktop browser broker", () => {
     ).toEqual({ instances: [] });
   });
 
+  it("ждёт ответ на sign_in дольше обычного предела и не рвёт соединение", async () => {
+    const { broker } = await setup(100);
+    const socket = await connect(broker);
+    await registered(broker);
+    socket.on("message", (data) => {
+      const request = desktopBrowserBrokerRequestSchema.parse(
+        JSON.parse(data.toString()),
+      );
+      setTimeout(() => {
+        socket.send(
+          JSON.stringify({
+            type: "result",
+            requestId: request.requestId,
+            result: { result: "signed-in" },
+          }),
+        );
+      }, 250);
+    });
+    await expect(
+      broker.request({
+        type: "desktop.browser.sign_in",
+        instanceId: scope.instanceId,
+        generation: scope.generation,
+        origin: "https://ci.example.test",
+      }),
+    ).resolves.toEqual({ result: "signed-in" });
+    expect(
+      (await broker.request({ type: "desktop.browser.list_instances" }))
+        .instances,
+    ).toHaveLength(1);
+  });
+
   it("rejects malformed results and cross-thread metadata", async () => {
     for (const result of [
       { tabs: [{ ...tab, threadId: "other-thread" }] },

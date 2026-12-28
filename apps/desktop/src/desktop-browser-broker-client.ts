@@ -238,7 +238,7 @@ export function createDesktopBrowserBrokerClient(args: {
           return;
         }
         const parsed = request;
-        requests = requests.then(async () => {
+        const run = async () => {
           if (connection.readyState !== WebSocket.OPEN) return;
           try {
             const result = desktopBrowserResultSchemas[
@@ -267,7 +267,10 @@ export function createDesktopBrowserBrokerClient(args: {
           } finally {
             pending -= 1;
           }
-        });
+        };
+        if (parsed.command.type === "desktop.browser.sign_in")
+          void run().catch(() => connection.terminate());
+        else requests = requests.then(run);
       });
       connection.on("error", () => connection.terminate());
       connection.on("close", () => {

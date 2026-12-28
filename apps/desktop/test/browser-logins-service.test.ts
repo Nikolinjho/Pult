@@ -829,8 +829,45 @@ describe("автовход на сохранённые сайты", () => {
       await wait(60_000);
 
       expect(status()).toEqual({ state: "never" });
+      expect(site.posts).toHaveLength(site.hangs ? 0 : 1);
       await expect(service.signIn(origin)).resolves.toBe("needs-user");
       expect(hidden.opened).toHaveLength(1);
+    });
+
+    it("отключение после отправки зовёт пользователя и не даёт отправить пароль снова", async () => {
+      const { id } = await save();
+      site.navigation = "hangs";
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(2_000);
+      expect(site.posts).toHaveLength(1);
+      await store.setEnabled(id, false);
+      await wait(1_000);
+      await store.setEnabled(id, true);
+
+      expect(status()).toMatchObject({
+        state: "needs-user",
+        reason: "timeout",
+      });
+      site.navigation = "navigated";
+      tab.open(`${origin}/job/42`);
+      await wait(20_000);
+      await expect(service.signIn(origin)).resolves.toBe("needs-user");
+      expect(site.posts).toHaveLength(1);
+    });
+
+    it("отключение до отправки не меняет состояние", async () => {
+      const { id } = await save();
+      site.hangs = true;
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(2_000);
+      await store.setEnabled(id, false);
+      await wait(1_000);
+
+      expect(hidden.opened).toMatchObject([{ closed: true }]);
+      expect(site.posts).toHaveLength(0);
+      expect(status()).toEqual({ state: "never" });
     });
   });
 

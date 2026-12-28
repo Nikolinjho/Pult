@@ -279,3 +279,83 @@ it("backs off proof requests while no broker can be verified", async () => {
     await rm(homeDir, { recursive: true, force: true });
   }
 });
+
+it("отвечает на другие команды, пока идёт sign_in, и сохраняет их порядок", async () => {
+  const homeDir = await mkdtemp(join(tmpdir(), "pult-broker-order-"));
+  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  const address = server.address();
+  if (typeof address === "string" || address === null)
+    throw new Error("No port");
+  await writeDescriptor(homeDir, "trusted.example", address.port);
+  const messages: Array<{ type: string; requestId?: string }> = [];
+  server.on("connection", (socket) =>
+    socket.on("message", (data) => messages.push(JSON.parse(data.toString()))),
+  );
+  let failSignIn = (_error: Error) => {};
+  let finishList = () => {};
+  const started: string[] = [];
+  const execute: DesktopBrowserBroker["execute"] = (command) => {
+    started.push(command.type);
+    if (command.type === "desktop.browser.sign_in")
+      return new Promise((_resolve, reject) => {
+        failSignIn = reject;
+      });
+    if (command.type === "desktop.browser.list_logins")
+      return new Promise((resolve) => {
+        finishList = () => resolve({ persistSessions: true, logins: [] });
+      });
+    return Promise.resolve({ updated: false });
+  };
+  const client = createDesktopBrowserBrokerClient({
+    broker: { ...stubBroker(), execute },
+    homeDir,
+    dataDir: join(homeDir, ".pult"),
+    getServerUrl: () => "https://trusted.example",
+    fetchImpl: vi.fn(async () => new Response(null, { status: 409 })),
+  });
+  const instance = { instanceId: "window", generation: "generation" };
+  const origin = "https://ci.example.test";
+  const send = (requestId: string, command: object) => {
+    for (const socket of server.clients)
+      socket.send(
+        JSON.stringify({
+          type: "request",
+          requestId,
+          command: { ...instance, ...command },
+        }),
+      );
+  };
+  const answered = () => messages.flatMap((entry) => entry.requestId ?? []);
+  try {
+    await vi.waitFor(() => expect(messages).toHaveLength(1));
+    send("sign-in", { type: "desktop.browser.sign_in", origin });
+    send("list", { type: "desktop.browser.list_logins" });
+    send("update", {
+      type: "desktop.browser.update_login",
+      origin,
+      action: "disable",
+    });
+    await vi.waitFor(() =>
+      expect(started).toEqual([
+        "desktop.browser.sign_in",
+        "desktop.browser.list_logins",
+      ]),
+    );
+    finishList();
+    await vi.waitFor(() => expect(answered()).toEqual(["list", "update"]));
+    failSignIn(new Error("Sign-in page failed"));
+    await vi.waitFor(() =>
+      expect(messages.at(-1)).toEqual({
+        type: "error",
+        requestId: "sign-in",
+        message: "Sign-in page failed",
+      }),
+    );
+  } finally {
+    client.stop();
+    for (const socket of server.clients) socket.terminate();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(homeDir, { recursive: true, force: true });
+  }
+});

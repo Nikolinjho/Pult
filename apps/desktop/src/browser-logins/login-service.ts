@@ -269,10 +269,9 @@ export function createLoginService(options: {
         }),
       );
     } catch {
-      return {
-        ok: false,
-        reason: isCancelled(signal) ? "cancelled" : "unreachable",
-      };
+      return isCancelled(signal)
+        ? { ok: false, reason: "cancelled", passwordSent: false }
+        : { ok: false, reason: "unreachable" };
     }
   }
 
@@ -291,8 +290,16 @@ export function createLoginService(options: {
       await recordSignIn(login, revision);
       return;
     }
-    if (outcome.reason === "cancelled" || outcome.reason === "unexpected-form")
+    if (outcome.reason === "unexpected-form") return;
+    if (outcome.reason === "cancelled") {
+      if (outcome.passwordSent && !lifetime.signal.aborted)
+        await writeStatus(
+          login,
+          { state: "needs-user", at: now(), reason: "timeout" },
+          { revision },
+        );
       return;
+    }
     if (outcome.reason === "unreachable") {
       log(`Sign-in to ${login.origin} did not finish: unreachable`);
       return;
@@ -313,7 +320,11 @@ export function createLoginService(options: {
     if (running?.id === login.id && running.revision === revision)
       return running.outcome;
     if (revision === null)
-      return Promise.resolve({ ok: false, reason: "cancelled" });
+      return Promise.resolve({
+        ok: false,
+        reason: "cancelled",
+        passwordSent: false,
+      });
     running?.controller.abort();
     const controller = new AbortController();
     const run = async (): Promise<SignInOutcome> => {
