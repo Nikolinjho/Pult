@@ -1,4 +1,5 @@
 import {
+  getContextCompactionSummary,
   getLatestCompletedThreadContextClearSequence,
   getLatestModelFallbackRowSinceTurnRequest,
   listContextWindowUsageRows,
@@ -6,6 +7,7 @@ import {
   listOpenTurnInputAcceptedRowsByThreadIds,
   listStoredClientTurnRequestRowsByKeys,
   listTodoSnapshotEventRowsForThread,
+  type ContextCompactionSignal,
   type DbConnection,
   type StoredEventRow,
   type ThreadClientTurnRequestKey,
@@ -123,11 +125,18 @@ export function listOpenTurnRequestRows(
   );
 }
 
+function contextCompactionSignal(providerId: string): ContextCompactionSignal {
+  return providerId === "codex"
+    ? { type: "item/completed", itemKind: "contextCompaction" }
+    : { type: "thread/compacted", itemKind: null };
+}
+
 export function readThreadContextWindowUsage(
   db: DbConnection,
   args: {
     atOrBeforeSequence?: number;
     compactionOfferEnabled: boolean;
+    providerId: string;
     threadId: string;
   },
 ): ThreadContextWindowUsage | null {
@@ -145,14 +154,29 @@ export function readThreadContextWindowUsage(
       }),
     ),
   );
-  return usage === null
-    ? null
-    : withCompactionOffer(db, {
-        enabled: args.compactionOfferEnabled,
-        sequenceStart,
-        threadId: args.threadId,
-        usage,
-      });
+  if (usage === null) return null;
+  const compactions = getContextCompactionSummary(db, {
+    sequenceStart,
+    signal: contextCompactionSignal(args.providerId),
+    threadId: args.threadId,
+  });
+  return withCompactionOffer(db, {
+    enabled: args.compactionOfferEnabled,
+    sequenceStart,
+    threadId: args.threadId,
+    usage:
+      compactions === null
+        ? usage
+        : {
+            ...usage,
+            compactions: {
+              count: compactions.count,
+              lastCompactedAt: new Date(
+                compactions.lastCreatedAt,
+              ).toISOString(),
+            },
+          },
+  });
 }
 
 export function readThreadHeadState(
@@ -195,6 +219,7 @@ export function readThreadHeadState(
     contextWindowUsage: readThreadContextWindowUsage(db, {
       atOrBeforeSequence,
       compactionOfferEnabled: options.compactionOfferEnabled,
+      providerId: thread.providerId,
       threadId: thread.id,
     }),
     extensionStates: extractThreadExtensionStates(

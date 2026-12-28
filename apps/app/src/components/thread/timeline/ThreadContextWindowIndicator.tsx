@@ -26,6 +26,7 @@ import {
   formatUsageCost,
   type ContextWindowTone,
 } from "./thread-context-window-usage.js";
+import { formatShortMessageTime } from "./message-time.js";
 
 import {
   ThreadContextCompactionControl,
@@ -72,6 +73,7 @@ export function ThreadContextWindowCard({
 }: ThreadContextWindowCardProps) {
   const language = useLanguage();
   const t = useTranslate();
+  const [now] = useState(() => new Date());
   const cardRef = useRef<HTMLDivElement>(null);
   const details = usage.snapshot?.categories.length
     ? usage.snapshot
@@ -240,6 +242,23 @@ export function ThreadContextWindowCard({
           <span>{formatUsageCost(usage.cost, language)}</span>
         </div>
       ) : null}
+      {usage.compactions ? (
+        <div className="mt-2 flex items-baseline justify-between gap-2 text-xs tabular-nums max-md:pointer-coarse:text-sm">
+          <span>{t("Compactions")}</span>
+          <span className="text-right">
+            {t("{count}, last: {time}")
+              .replace("{count}", String(usage.compactions.count))
+              .replace(
+                "{time}",
+                formatShortMessageTime(
+                  Date.parse(usage.compactions.lastCompactedAt),
+                  now,
+                  language,
+                ),
+              )}
+          </span>
+        </div>
+      ) : null}
       {compaction ? (
         <ThreadContextCompactionControl
           {...compaction}
@@ -302,7 +321,11 @@ export function ThreadContextWindowIndicator({
   const usedPercent = calculateContextWindowUsagePercent(usage);
   const visualPercent = Math.min(Math.max(usedPercent, 0), 100);
 
-  const radius = 6.5;
+  const compactionCount = usage.compactions?.count ?? 0;
+  const ringSize = compactionCount > 0 ? 20 : 16;
+  const strokeWidth = compactionCount > 0 ? 2.25 : 3;
+  const center = ringSize / 2;
+  const radius = (ringSize - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - visualPercent / 100);
 
@@ -326,10 +349,13 @@ export function ThreadContextWindowIndicator({
             "-m-1 inline-flex size-8 cursor-pointer max-md:pointer-coarse:my-0 max-md:pointer-coarse:-mr-3 max-md:pointer-coarse:-ml-1 max-md:pointer-coarse:h-11 max-md:w-auto max-md:gap-1.5 max-md:pointer-coarse:pl-2 max-md:pointer-coarse:pr-3.5 items-center justify-center rounded-full motion-safe:transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             tone !== "normal" && "w-auto gap-1.5 px-2",
           )}
-          aria-label={t("Context window {percent}% used").replace(
-            "{percent}",
-            String(usedPercent),
-          )}
+          aria-label={t(
+            compactionCount > 0
+              ? "Context window {percent}% used, compactions: {count}"
+              : "Context window {percent}% used",
+          )
+            .replace("{percent}", String(usedPercent))
+            .replace("{count}", String(compactionCount))}
         >
           <span
             aria-hidden="true"
@@ -341,45 +367,57 @@ export function ThreadContextWindowIndicator({
           >
             {usedPercent}%
           </span>
-          <svg
-            viewBox="0 0 16 16"
-            className={cn("size-4", toneClass)}
-            aria-hidden="true"
-          >
-            <circle
-              cx="8"
-              cy="8"
-              r={radius}
-              fill="none"
-              strokeWidth="3"
-              className="stroke-border-hairline"
-            />
-            <circle
-              cx="8"
-              cy="8"
-              r={radius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-              className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-out"
-              transform="rotate(-90 8 8)"
-            />
-            {thresholdAngle !== null ? (
-              <line
-                data-context-ring-threshold=""
-                x1="8"
-                y1="0"
-                x2="8"
-                y2="3.25"
-                strokeWidth="1.25"
-                className="stroke-foreground"
-                transform={`rotate(${thresholdAngle} 8 8)`}
+          <span className="relative inline-grid" aria-hidden="true">
+            <svg
+              viewBox={`0 0 ${ringSize} ${ringSize}`}
+              className={cn(
+                compactionCount > 0 ? "size-5" : "size-4",
+                toneClass,
+              )}
+            >
+              <circle
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                strokeWidth={strokeWidth}
+                className="stroke-border-hairline"
               />
+              <circle
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-out"
+                transform={`rotate(-90 ${center} ${center})`}
+              />
+              {thresholdAngle !== null ? (
+                <line
+                  data-context-ring-threshold=""
+                  x1={center}
+                  y1="0"
+                  x2={center}
+                  y2={strokeWidth + 0.25}
+                  strokeWidth="1.25"
+                  className="stroke-foreground"
+                  transform={`rotate(${thresholdAngle} ${center} ${center})`}
+                />
+              ) : null}
+            </svg>
+            {compactionCount > 0 ? (
+              <span
+                data-context-ring-compactions=""
+                className="absolute inset-0 grid place-items-center text-2xs leading-none font-semibold tabular-nums text-foreground"
+              >
+                {compactionCount}
+              </span>
             ) : null}
-          </svg>
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent

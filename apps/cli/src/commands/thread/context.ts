@@ -44,6 +44,11 @@ export function registerContextCommand(
               `Session cost: ${usage.cost.amount} ${usage.cost.currency}`,
             );
           }
+          if (usage.compactions) {
+            console.log(
+              `Compactions: ${count(usage.compactions.count)} (last: ${usage.compactions.lastCompactedAt})`,
+            );
+          }
           const { snapshot } = usage;
           if (!snapshot?.categories.length) {
             console.log(

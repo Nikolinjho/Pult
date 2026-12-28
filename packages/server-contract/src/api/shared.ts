@@ -31,12 +31,25 @@ export function isCommaSeparatedIncludeQueryValue(
   );
 }
 
+export const threadContextCompactionsSchema = z.object({
+  count: z.number().int().positive(),
+  lastCompactedAt: z.iso.datetime(),
+});
+export type ThreadContextCompactions = z.infer<
+  typeof threadContextCompactionsSchema
+>;
+
 export const threadContextWindowUsageSchema = z.object({
   snapshot: contextSnapshotSchema.optional(),
   usedTokens: z.number(),
   modelContextWindow: z.number(),
   estimated: z.boolean(),
   cost: threadUsageCostSchema.optional(),
+  /**
+   * Successful compactions of this context since it was last cleared, without
+   * those of subagents. Absent until the first one.
+   */
+  compactions: threadContextCompactionsSchema.optional(),
   /**
    * When the composer starts offering to compact before the next send: the
    * provider's prompt cache for this context expires then, so the next turn

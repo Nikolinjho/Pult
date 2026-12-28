@@ -217,6 +217,16 @@ const staleUsage: ThreadContextWindowUsage = {
   estimated: true,
 };
 
+function compacted(
+  u: ThreadContextWindowUsage,
+  count: number,
+): ThreadContextWindowUsage {
+  return {
+    ...u,
+    compactions: { count, lastCompactedAt: "2026-09-11T11:20:00.000Z" },
+  };
+}
+
 function SnapshotRow({
   label,
   hint,
@@ -249,6 +259,13 @@ const indicatorVariants = [
   { label: "Estimated", percent: "75%", usage: estimated },
   { label: "With threshold", percent: "31%", usage: exactUsage },
   { label: "Near compaction", percent: "81%", usage: nearCompactionUsage },
+  { label: "1 compaction", percent: "18%", usage: compacted(low, 1) },
+  { label: "17 compactions", percent: "31%", usage: compacted(exactUsage, 17) },
+  {
+    label: "3, near the next",
+    percent: "81%",
+    usage: compacted(nearCompactionUsage, 3),
+  },
 ];
 
 export function Overview() {
@@ -303,6 +320,13 @@ export function Overview() {
           label="Pinned — Russian"
           hint="Longer labels and token counts"
           usage={{ ...nearCompactionUsage, estimated: true }}
+        />
+      </LanguageContext.Provider>
+      <LanguageContext.Provider value="ru">
+        <SnapshotRow
+          label="Pinned — compacted"
+          hint="Count and time of the last compaction"
+          usage={compacted(exactUsage, 2)}
         />
       </LanguageContext.Provider>
       <SnapshotRow

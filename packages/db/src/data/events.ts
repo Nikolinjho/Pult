@@ -4283,6 +4283,57 @@ const prepareLatestTokenUsageRow = (db: DbQueryConnection) =>
     .limit(1)
     .prepare();
 
+export type ContextCompactionSignal =
+  | { type: "thread/compacted"; itemKind: null }
+  | { type: "item/completed"; itemKind: "contextCompaction" };
+
+interface GetContextCompactionSummaryArgs {
+  sequenceStart: number;
+  signal: ContextCompactionSignal;
+  threadId: string;
+}
+
+export interface ContextCompactionSummary {
+  count: number;
+  lastCreatedAt: number;
+}
+
+export function getContextCompactionSummary(
+  db: DbConnection,
+  args: GetContextCompactionSummaryArgs,
+): ContextCompactionSummary | null {
+  const { itemKind, type } = args.signal;
+  const row = prepareCachedQueryVariant(
+    db,
+    `events.contextCompactionSummary:${type}`,
+    (connection) =>
+      connection
+        .select({
+          count: sql<number>`count(*)`,
+          lastCreatedAt: sql<number | null>`max(${events.createdAt})`,
+        })
+        .from(
+          sql`${events} INDEXED BY events_thread_type_item_kind_sequence_idx`,
+        )
+        .where(
+          and(
+            eq(events.threadId, placeholder("threadId")),
+            eq(events.type, type),
+            itemKind === null
+              ? isNull(events.itemKind)
+              : eq(events.itemKind, itemKind),
+            gte(events.sequence, placeholder("sequenceStart")),
+            isNull(events.parentToolCallId),
+            isNotNestedTurnUsageEvent,
+          ),
+        )
+        .prepare(),
+  ).get({ sequenceStart: args.sequenceStart, threadId: args.threadId });
+  return row === undefined || row.lastCreatedAt === null
+    ? null
+    : { count: row.count, lastCreatedAt: row.lastCreatedAt };
+}
+
 interface GetTurnFinalAgentMessageEventRowArgs {
   threadId: string;
   turnId: string;

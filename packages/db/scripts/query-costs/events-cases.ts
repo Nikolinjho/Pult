@@ -45,6 +45,7 @@ import {
   getLatestThreadStopAim,
   getLatestThreadSequence,
   getLatestThreadSystemErrorEventRow,
+  getContextCompactionSummary,
   getLatestTokenUsageRow,
   getStoredConversationOutlineProjectionState,
   findStoredItemTurnIdInRange,
@@ -1312,6 +1313,15 @@ export const EVENTS_COST_CASES: readonly QueryCostCase[] = [
       listStoredTimelineWindowEventRows(db, {
         ...turnDetailsWindow(fixture),
         maxInlineOutputChars: null,
+      }),
+  },
+  {
+    name: `${EVENTS}#getContextCompactionSummary`,
+    run: (db, fixture) =>
+      getContextCompactionSummary(db, {
+        sequenceStart: 0,
+        signal: { type: "thread/compacted", itemKind: null },
+        threadId: fixture.threadId,
       }),
   },
   {

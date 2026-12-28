@@ -277,6 +277,90 @@ describe("recorded thread context API", () => {
     });
   });
 
+  it.each([
+    ["pi", "thread/compacted", "item/completed"],
+    ["codex", "item/completed", "thread/compacted"],
+  ] as const)(
+    "считает успешные compaction корня у %s и начинает заново после очистки",
+    async (providerId, successType, otherType) => {
+      await withTestHarness(async (harness) => {
+        const { thread } = seedThreadFixture(harness, {
+          thread: { providerId },
+        });
+        const read = async () => {
+          const context = await harness.app.request(
+            `/api/v1/threads/${thread.id}/context`,
+          );
+          const timeline = await harness.app.request(
+            `/api/v1/threads/${thread.id}/timeline`,
+          );
+          const { usage } = await context.json();
+          expect((await timeline.json()).contextWindowUsage).toEqual(usage);
+          return usage.compactions;
+        };
+        const base = {
+          threadId: thread.id,
+          itemId: null,
+          itemKind: null,
+          parentToolCallId: null,
+        };
+        const compaction = (
+          sequence: number,
+          turnId: string,
+          type: "thread/compacted" | "item/completed",
+        ) => ({
+          ...base,
+          providerThreadId: "claude-session",
+          sequence,
+          createdAt: Date.UTC(2026, 8, 11, 12, sequence),
+          scope: turnScope(turnId),
+          type,
+          ...(type === "item/completed"
+            ? {
+                itemId: `compaction-${sequence}`,
+                itemKind: "contextCompaction" as const,
+                data: JSON.stringify({
+                  item: {
+                    type: "contextCompaction",
+                    id: `compaction-${sequence}`,
+                  },
+                }),
+              }
+            : { data: JSON.stringify({}) }),
+        });
+        insertEvents(harness.db, harness.hub, [
+          { ...base, ...usageRow(1, 100_000) },
+        ]);
+        expect(await read()).toBeUndefined();
+        insertEvents(harness.db, harness.hub, [
+          compaction(2, "turn-1", successType),
+          compaction(3, "turn-1", successType),
+          compaction(4, "turn-2", otherType),
+          {
+            ...base,
+            providerThreadId: "claude-session",
+            sequence: 5,
+            scope: turnScope("nested-turn"),
+            parentToolCallId: "nested-tool",
+            type: "turn/started",
+            data: JSON.stringify({ parentToolCallId: "nested-tool" }),
+          },
+          compaction(6, "nested-turn", successType),
+          { ...base, ...usageRow(7, 20_000) },
+        ]);
+        expect(await read()).toEqual({
+          count: 2,
+          lastCompactedAt: "2026-09-11T12:03:00.000Z",
+        });
+        insertEvents(harness.db, harness.hub, [
+          { ...base, ...boundaryRow(8, "system/operation") },
+          { ...base, ...usageRow(9, 10_000) },
+        ]);
+        expect(await read()).toBeUndefined();
+      });
+    },
+  );
+
   it("offers compaction once a large context's prompt cache expires", async () => {
     await withTestHarness(async (harness) => {
       const { thread } = seedThreadFixture(harness, {

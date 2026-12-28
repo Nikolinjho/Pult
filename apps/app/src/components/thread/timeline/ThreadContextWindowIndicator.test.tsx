@@ -227,6 +227,40 @@ describe("Карточка контекста", () => {
     expect(button.querySelector("[data-context-ring-threshold]")).toBeTruthy();
   });
 
+  it("показывает число и время последнего compaction только после первого", () => {
+    const compacted = {
+      ...usage,
+      compactions: {
+        count: 17,
+        lastCompactedAt: new Date(2020, 11, 26, 21, 40).toISOString(),
+      },
+    };
+    const count = () =>
+      document.querySelector("[data-context-ring-compactions]")?.textContent;
+    const view = render(
+      <LanguageContext.Provider value="ru">
+        <ThreadContextWindowIndicator usage={usage} defaultOpen />
+      </LanguageContext.Provider>,
+    );
+    expect(count()).toBeUndefined();
+    expect(screen.queryByText("Compaction")).toBeNull();
+    view.rerender(
+      <LanguageContext.Provider value="ru">
+        <ThreadContextWindowIndicator usage={compacted} defaultOpen />
+      </LanguageContext.Provider>,
+    );
+    expect(count()).toBe("17");
+    expect(
+      screen.getByRole("button", {
+        name: "Context window заполнено на 31%, compaction: 17",
+        hidden: true,
+      }),
+    ).toBeTruthy();
+    expect(plain(screen.getByText("Compaction").parentElement)).toBe(
+      "Compaction17, последний: 26 дек. 2020 г., 21:40",
+    );
+  });
+
   it.each([null, 0, 259_000])(
     "скрывает метку при пороге %s и сохраняет категории и свободную долю окна",
     (autoCompactAtTokens) => {

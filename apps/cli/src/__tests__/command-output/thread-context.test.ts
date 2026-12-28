@@ -19,6 +19,7 @@ describe("pult thread context", () => {
         usedTokens: 100,
         modelContextWindow: 1_000,
         estimated: true,
+        compactions: { count: 2, lastCompactedAt: "2026-09-11T11:20:00.000Z" },
         snapshot: {
           capturedAt: "2026-09-11T12:00:00.000Z",
           usedTokens: 100,
@@ -48,6 +49,9 @@ describe("pult thread context", () => {
     expect(get).toHaveBeenCalledWith({ param: { id: "thread-1" } });
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "Estimated context: 100 / 1,000 tokens",
+    );
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Compactions: 2 (last: 2026-09-11T11:20:00.000Z)",
     );
     expect(collectLogLines(vi.mocked(console.log))).toContain(
       "Until auto-compaction: ≈ 750 tokens (threshold: 850)",

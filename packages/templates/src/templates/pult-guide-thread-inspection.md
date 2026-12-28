@@ -145,7 +145,9 @@ Inspecting:
   In `usage.snapshot`, subtract `usedTokens` from `autoCompactAtTokens` when
   the threshold is available. Use zero for a negative result.
   When the provider reports the session's cumulative cost,
-  `usage.cost` is `{ amount, currency }`. With the `compactExpiredCache`
+  `usage.cost` is `{ amount, currency }`. After the first successful compaction,
+  `usage.compactions` is `{ count, lastCompactedAt }` and the CLI prints the same
+  numbers. It counts from the last context clear and leaves out subagents. With the `compactExpiredCache`
   experiment on, `usage.compactionOfferAt` is when the provider's prompt cache
   for this context expires (Claude Code and Pi report cache lifetimes); after
   it, `pult thread tell --compact-first` avoids re-reading the context uncached.

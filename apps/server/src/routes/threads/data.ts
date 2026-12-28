@@ -206,6 +206,7 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
           deps,
           thread.providerId,
         ),
+        providerId: thread.providerId,
         threadId: thread.id,
       }),
     });

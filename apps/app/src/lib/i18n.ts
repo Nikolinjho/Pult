@@ -204,6 +204,10 @@ const russian: Readonly<Record<string, string>> = {
   "Context window": "Context window",
   "Estimated context": "Оценка контекста",
   "Context window {percent}% used": "Context window заполнено на {percent}%",
+  "Context window {percent}% used, compactions: {count}":
+    "Context window заполнено на {percent}%, compaction: {count}",
+  Compactions: "Compaction",
+  "{count}, last: {time}": "{count}, последний: {time}",
   "{percent}% left": "Свободно {percent}%",
   "Until auto-compaction ≈ {count}": "До auto-compaction ≈ {count}",
   "Auto-compaction soon: ≈ {count} left":
