@@ -231,13 +231,23 @@ export function createSessionCookieStore(options: {
     return { restored, skipped };
   }
 
+  async function removeSnapshot(): Promise<void> {
+    await rm(temporaryFile, { force: true });
+    await rm(file, { force: true });
+  }
+
   async function save(): Promise<void> {
     if (!enabled || savingBlocked) return;
     try {
+      const sessionCookies = await cookies.get({ session: true });
+      if (sessionCookies.length === 0) {
+        await removeSnapshot();
+        return;
+      }
       const key = (await readKey()) ?? (await createKey());
       const content = JSON.stringify({
         savedAt: now(),
-        cookies: await cookies.get({ session: true }),
+        cookies: sessionCookies,
       });
       await mkdir(dirname(file), { recursive: true });
       await writeFile(temporaryFile, encryptSnapshot(key, content), {
@@ -301,8 +311,7 @@ export function createSessionCookieStore(options: {
       }
       cancelTimer();
       await enqueue(async () => {
-        await rm(temporaryFile, { force: true });
-        await rm(file, { force: true });
+        await removeSnapshot();
         savingBlocked = false;
       });
     },

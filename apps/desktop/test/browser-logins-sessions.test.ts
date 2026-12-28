@@ -94,8 +94,9 @@ function fakeCookies(initial: FakeCookie[] = []) {
 
 function fakeKeychain() {
   const items = new Map<string, string>();
-  const state = { locked: false, writes: 0 };
+  const state = { locked: false, calls: 0, writes: 0 };
   const guard = () => {
+    state.calls += 1;
     if (state.locked) throw new KeychainError("Keychain read did not finish");
   };
   const keychain: KeychainStore = {
@@ -453,6 +454,39 @@ describe("сохранение сессий браузера", () => {
 
     await store.setEnabled(true);
     expect((await restoreInto()).result.restored).toBe(2);
+  });
+
+  it("без сессионных cookies не обращается к Keychain и не пишет снимок", async () => {
+    await saveSnapshot([cookie({ session: false, expirationDate: 2e9 })]);
+
+    expect(vault.state.calls).toBe(0);
+    expect(messages).toEqual([]);
+    await expect(stat(file)).rejects.toThrow("ENOENT");
+  });
+
+  it("удаляет снимок, когда сессионных cookies не осталось", async () => {
+    await saveSnapshot([cookie()]);
+    const { jar, store } = await restoreInto();
+    await writeFile(`${file}.tmp`, "unfinished");
+    const calls = vault.state.calls;
+    store.start();
+    jar.remove(cookie());
+    await store.flush();
+
+    expect(vault.state.calls).toBe(calls);
+    await expect(stat(file)).rejects.toThrow("ENOENT");
+    await expect(stat(`${file}.tmp`)).rejects.toThrow("ENOENT");
+  });
+
+  it("не удаляет снимок без сессионных cookies, пока запись остановлена", async () => {
+    await saveSnapshot([cookie()]);
+    const before = await readFile(file, "utf8");
+    vault.state.locked = true;
+    const { store } = await restoreInto();
+    store.start();
+    await store.flush();
+
+    expect(await readFile(file, "utf8")).toBe(before);
   });
 
   it("выключенное хранилище не читает снимок и не обращается к Keychain", async () => {
