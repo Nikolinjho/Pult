@@ -95,7 +95,11 @@ afterEach(() => {
 describe("распознавание и заполнение формы входа", () => {
   it("заполняет форму Jenkins и отправляет её один раз", () => {
     render(jenkinsForm);
-    expect(inspectLoginPage()).toEqual({ origin, form: "password" });
+    expect(inspectLoginPage()).toEqual({
+      origin,
+      form: "password",
+      passwordForm: { field: "j_password", action: "j_spring_security_check" },
+    });
     expect(fill()).toEqual({ outcome: "submitted" });
     expect(input("#j_username").value).toBe(username);
     expect(input("#j_password").value).toBe(password);
@@ -109,6 +113,25 @@ describe("распознавание и заполнение формы вход
     ]);
   });
 
+  it.each([
+    [``, null],
+    [`action=""`, null],
+    [`action="#"`, null],
+    [`action="?next=1"`, null],
+    [`action="/auth/session"`, "session"],
+    [`action="../session/?next=1#top"`, "session"],
+    [`action="/session;sid=42"`, "session"],
+    [`action="/"`, ""],
+  ])("описывает форму пароля: %s", (action, expected) => {
+    render(
+      `<form ${action}><input type="password" name="secret"><button>Sign in</button></form>`,
+    );
+    expect(inspectLoginPage().passwordForm).toEqual({
+      field: "secret",
+      action: expected,
+    });
+  });
+
   it("проходит отдельный шаг логина, а затем шаг пароля", () => {
     render(identifierForm);
     expect(inspectLoginPage()).toEqual({ origin, form: "identifier" });
@@ -119,7 +142,11 @@ describe("распознавание и заполнение формы вход
     render(
       `<form><input type="password" name="secret"><button>Sign in</button></form>`,
     );
-    expect(inspectLoginPage()).toEqual({ origin, form: "password" });
+    expect(inspectLoginPage()).toEqual({
+      origin,
+      form: "password",
+      passwordForm: { field: "secret", action: null },
+    });
     expect(fill()).toEqual({ outcome: "submitted" });
     expect(input("[name=secret]").value).toBe(password);
     expect(submissions).toHaveLength(1);
@@ -435,7 +462,11 @@ describe("вызов функций строкой", () => {
     render(jenkinsForm);
     expect(
       (0, eval)(built.pageCall(built.inspectLoginPage, undefined)),
-    ).toEqual({ origin, form: "password" });
+    ).toEqual({
+      origin,
+      form: "password",
+      passwordForm: { field: "j_password", action: "j_spring_security_check" },
+    });
     expect(
       (0, eval)(
         built.pageCall(built.fillLogin, {

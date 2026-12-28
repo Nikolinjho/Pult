@@ -5,6 +5,7 @@ import {
   fillLogin,
   inspectLoginPage,
   type FillOutcome,
+  type PasswordForm,
 } from "../src/browser-logins/login-page.js";
 import { createLoginService } from "../src/browser-logins/login-service.js";
 import {
@@ -67,6 +68,7 @@ function createSite() {
     rejection: null as FakeAddress | null,
     afterSubmit: null as (() => void) | null,
     pages: new Map<string, Form>(),
+    passwordForms: new Map<string, PasswordForm>(),
     posts: [] as Array<{ username: string; password: string }>,
     open(url: string): FakeAddress {
       const target = new URL(url);
@@ -84,10 +86,19 @@ function createSite() {
 
 type Site = ReturnType<typeof createSite>;
 
-function answerInspection(address: FakeAddress) {
+function answerInspection(address: FakeAddress, site: Site) {
+  const { origin: pageOrigin, pathname } = new URL(address.url);
   return {
-    origin: new URL(address.url).origin,
+    origin: pageOrigin,
     form: address.form === "code" ? "none" : address.form,
+    ...(address.form === "password"
+      ? {
+          passwordForm: site.passwordForms.get(pathname) ?? {
+            field: "password",
+            action: null,
+          },
+        }
+      : {}),
   };
 }
 
@@ -103,7 +114,7 @@ function createHiddenPages(site: Site) {
     origins.push(pageOrigin);
     let address: FakeAddress = { url: "about:blank", form: "none" };
     function answer(fn: unknown, input: unknown): unknown {
-      if (fn === inspectLoginPage) return answerInspection(address);
+      if (fn === inspectLoginPage) return answerInspection(address, site);
       if (fn === hasCodeField) return address.form === "code";
       if (fn !== fillLogin) throw new Error("unexpected page function");
       const values = input as Parameters<typeof fillLogin>[0];
@@ -182,7 +193,7 @@ describe("автовход на сохранённые сайты", () => {
       ) => {
         if (script?.code.startsWith(`(${inspectLoginPage.toString()})`)) {
           inspections.push(address.url);
-          return answerInspection(address);
+          return answerInspection(address, site);
         }
         if (script?.code.startsWith(`(${hasEditedField.toString()})`))
           return edited;
@@ -303,7 +314,12 @@ describe("автовход на сохранённые сайты", () => {
       expect(tab.url()).toBe(`${origin}/job/42`);
       expect(hidden.opened).toEqual([
         {
-          loads: [`${origin}/`, loginUrl, `${origin}/job/42`],
+          loads: [
+            `${origin}/job/42`,
+            `${origin}/`,
+            loginUrl,
+            `${origin}/job/42`,
+          ],
           closed: true,
         },
       ]);
@@ -829,6 +845,86 @@ describe("автовход на сохранённые сайты", () => {
       expect(inside.loads).toEqual([]);
       expect(requested.loads).toEqual([]);
       expect(status()).toMatchObject({ state: "signed-in" });
+    });
+  });
+
+  describe("форма пароля на запрошенном адресе", () => {
+    const requested = `${origin}/credentials/new`;
+
+    beforeEach(async () => {
+      site.session = true;
+      site.pages.set("/login", "password");
+      site.pages.set("/credentials/new", "password");
+      site.passwordForms.set("/login", {
+        field: "j_password",
+        action: "j_spring_security_check",
+      });
+      await save();
+    });
+
+    it.each<[string, PasswordForm]>([
+      [
+        "другое имя поля",
+        { field: "secret", action: "j_spring_security_check" },
+      ],
+      ["другой action", { field: "j_password", action: "createCredentials" }],
+      ["другое имя поля без action", { field: "secret", action: null }],
+    ])(
+      "не отправляет пароль и не останавливает вход: %s",
+      async (_name, form) => {
+        site.passwordForms.set("/credentials/new", form);
+        const tab = createTab();
+        tab.open(requested);
+        await wait(25_000);
+
+        expect(site.posts).toHaveLength(0);
+        expect(status()).toEqual({ state: "never" });
+        expect(log).not.toHaveBeenCalled();
+        expect(tab.loads).toEqual([]);
+        expect(hidden.opened).toMatchObject([{ closed: true }]);
+      },
+    );
+
+    it("не отправляет пароль на втором шаге, если форма другая", async () => {
+      site.pages.set("/login", "identifier");
+      site.passwordForms.set("/credentials/new", {
+        field: "secret",
+        action: null,
+      });
+      createTab().open(requested);
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(0);
+      expect(status()).toEqual({ state: "never" });
+    });
+
+    it("входит, когда сервис рисует ту же форму на запрошенном адресе", async () => {
+      site.session = false;
+      site.passwordForms.clear();
+      site.open = (url) =>
+        site.session ? { url, form: "none" } : { url, form: "password" };
+      site.pages.clear();
+      const tab = createTab();
+      tab.open(`${origin}/board/7`);
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      expect(tab.loads).toEqual([`${origin}/board/7`]);
+    });
+
+    it("входит, когда action есть только у одной из одинаковых форм", async () => {
+      site.session = false;
+      site.pages.delete("/credentials/new");
+      site.open = (url) =>
+        site.session ? { url, form: "none" } : { url, form: "password" };
+      site.passwordForms.set("/board/7", { field: "j_password", action: null });
+      const tab = createTab();
+      tab.open(`${origin}/board/7`);
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([`${origin}/board/7`]);
     });
   });
 

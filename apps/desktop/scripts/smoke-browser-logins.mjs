@@ -24,12 +24,20 @@ const loginForm = `<title>Sign in</title>
   <button type="submit">Sign in</button>
 </form>`;
 
+const credentialForm = `<title>New credential</title>
+<form action="/createCredential" method="post">
+  <input type="text" name="title">
+  <input type="password" name="secret">
+  <button type="submit">Create</button>
+</form>`;
+
 async function startSite(name, options = {}) {
   const posts = [];
   const cookie = `sid-${name}=yes`;
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, "http://site.example.test");
-    const signedIn = (request.headers.cookie ?? "").includes(cookie);
+    const signedIn =
+      options.keepsSession || (request.headers.cookie ?? "").includes(cookie);
     const redirect = (location, headers = {}) => {
       response.writeHead(302, { Location: location, ...headers });
       response.end();
@@ -87,6 +95,12 @@ async function startSite(name, options = {}) {
       return response.end("smoke");
     }
     if (options.refuses) return show("<p>public page</p>");
+    if (!signedIn && pathname.startsWith("/script/"))
+      return show(
+        `<script>location.replace("/login?from=" + encodeURIComponent(location.pathname))</script>`,
+      );
+    if (pathname === "/credentials/new" && signedIn)
+      return show(credentialForm);
     if (!signedIn)
       return options.loginTarget
         ? show(loginForm)
@@ -150,6 +164,8 @@ try {
   const forward307 = await startSite("forward307", forward(307));
   const forward308 = await startSite("forward308", forward(308));
   const refusing = await startSite("refusing", { refuses: true });
+  const rooted = await startSite("rooted");
+  const inside = await startSite("inside", { keepsSession: true });
   const page = await startSite("page");
   const closed = await startSite("closed");
   await new Promise((resolve) => closed.server.close(resolve));
@@ -174,6 +190,8 @@ try {
       forward307: forward307.origin,
       forward308: forward308.origin,
       refusing: refusing.origin,
+      rooted: rooted.origin,
+      inside: inside.origin,
       page: page.origin,
       closed: closed.origin,
     },
@@ -227,6 +245,16 @@ try {
   assert.deepEqual(refusing.posts, [sent]);
   assert.equal(result.statuses.refusing.reason, "rejected");
 
+  assert.deepEqual(rooted.posts, [sent]);
+  assert.equal(result.statuses.rooted.state, "signed-in");
+  assert.deepEqual(result.rootedUrls, [
+    `${rooted.origin}/`,
+    `${rooted.origin}/script/42`,
+  ]);
+  assert.deepEqual(inside.posts, []);
+  assert.deepEqual(result.statuses.inside, { state: "never" });
+  assert.equal(result.insideUrl, `${inside.origin}/credentials/new`);
+
   assert.match(result.typingUrl, /\/login\?from=/);
   assert.equal(result.typingText, "still typing");
 
@@ -235,8 +263,11 @@ try {
     "first",
     "forward307",
     "forward308",
+    "inside",
     "redirecting",
     "refusing",
+    "rootedPage",
+    "rootedScript",
     "second",
     "typing",
     "wrong",
@@ -249,7 +280,7 @@ try {
   for (const hidden of result.hiddenPages)
     assert.deepEqual(hidden, { preload: "undefined", notifications: "denied" });
   assert.equal(result.tabPreload, "boolean");
-  assert.equal(result.hiddenWindowsOpened, 7);
+  assert.equal(result.hiddenWindowsOpened, 9);
   assert.equal(result.hiddenWindowsLeft, 0);
 
   const journal = [output, ...result.log].join("\n");

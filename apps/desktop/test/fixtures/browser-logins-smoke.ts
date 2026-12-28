@@ -39,6 +39,8 @@ const configSchema = z.object({
     forward307: z.string(),
     forward308: z.string(),
     refusing: z.string(),
+    rooted: z.string(),
+    inside: z.string(),
     page: z.string(),
     closed: z.string(),
   }),
@@ -141,6 +143,7 @@ async function main() {
     origins.forward307,
     origins.forward308,
     origins.refusing,
+    origins.inside,
   ])
     await store.save({
       loginUrl: `${origin}/login`,
@@ -148,6 +151,12 @@ async function main() {
       username: config.username,
       password: config.password,
     });
+  await store.save({
+    loginUrl: `${origins.rooted}/`,
+    allowHttp: true,
+    username: config.username,
+    password: config.password,
+  });
   await store.save({
     loginUrl: `${origins.wrong}/login`,
     allowHttp: true,
@@ -249,7 +258,12 @@ async function main() {
   open(first, "forward307", `${origins.forward307}/job/42`);
   open(first, "forward308", `${origins.forward308}/job/42`);
   open(first, "refusing", `${origins.refusing}/login`);
-  await until(() => hiddenWindows.length === 7, "every site started once");
+  const rooted = [
+    open(first, "rootedPage", `${origins.rooted}/`),
+    open(second, "rootedScript", `${origins.rooted}/script/42`),
+  ];
+  const inside = open(first, "inside", `${origins.inside}/credentials/new`);
+  await until(() => hiddenWindows.length === 9, "every site started once");
   const hiddenIds = hiddenWindows
     .filter((window) => !window.isDestroyed())
     .map((window) => window.webContents.id);
@@ -286,6 +300,14 @@ async function main() {
       ].every((origin) => (status(origin)?.state ?? "never") !== "never"),
     "failed sites stopped",
   );
+  await until(
+    () => rooted.every((tab) => !tab.getURL().includes("/login")),
+    "both tabs left the sign-in page behind the root",
+  );
+  await until(
+    () => hiddenWindows.every((window) => window.isDestroyed()),
+    "every hidden window closed",
+  );
   await delay(300);
   const wrongField = await wrong.executeJavaScript(
     'document.querySelector("[name=j_username]").value',
@@ -313,6 +335,8 @@ async function main() {
     hiddenPages,
     tabPreload: await wrong.executeJavaScript("typeof smokePreload"),
     tabUrls: tabs.map((tab) => tab.getURL()),
+    rootedUrls: rooted.map((tab) => tab.getURL()),
+    insideUrl: inside.getURL(),
     tabTexts: await Promise.all(tabs.map(readText)),
     statuses: {
       good: status(origins.good),
@@ -322,6 +346,8 @@ async function main() {
       forward307: status(origins.forward307),
       forward308: status(origins.forward308),
       refusing: status(origins.refusing),
+      rooted: status(origins.rooted),
+      inside: status(origins.inside),
     },
     hiddenWindowsOpened: hiddenWindows.length,
     hiddenWindowsLeft: hiddenWindows.filter((window) => !window.isDestroyed())

@@ -4,6 +4,7 @@ import {
   inspectLoginPage,
   pageCall,
   type LoginPageInspection,
+  type PasswordForm,
 } from "./login-page.js";
 import type { BrowserLogin, NeedsUserReason } from "./login-store.js";
 
@@ -46,6 +47,7 @@ export interface PageForm {
   origin: string;
   path: string;
   form: LoginPageInspection["form"] | "code";
+  passwordForm?: PasswordForm;
 }
 
 export function hasCodeField(): boolean {
@@ -151,6 +153,19 @@ function asksToSignIn(found: PageForm, login: BrowserLogin): boolean {
   );
 }
 
+function isDifferentForm(
+  first: PasswordForm | undefined,
+  second: PasswordForm | undefined,
+): boolean {
+  if (!first || !second) return false;
+  return (
+    first.field !== second.field ||
+    (first.action !== null &&
+      second.action !== null &&
+      first.action !== second.action)
+  );
+}
+
 function untilAborted<T>(
   signal: AbortSignal,
   work: () => Promise<T>,
@@ -187,12 +202,15 @@ async function readPageForm(
   page: Pick<SignInPage, "run" | "url">,
 ): Promise<PageForm | null> {
   try {
-    const { origin, form } = await page.run(inspectLoginPage, null);
+    const { origin, form, passwordForm } = await page.run(
+      inspectLoginPage,
+      null,
+    );
     const path = URL.parse(page.url())?.pathname;
     if (origin === "null" || path === undefined) return null;
     if (form !== "password" && (await page.run(hasCodeField, null)))
       return { origin, path, form: "code" };
-    return { origin, path, form };
+    return { origin, path, form, passwordForm };
   } catch {
     return null;
   }
@@ -350,8 +368,13 @@ export async function signInWithPassword(options: {
   }
 
   async function attempt(): Promise<SignInOutcome> {
+    const returnResult = await check(returnUrl);
+    const returnForm =
+      returnResult === "form" && returnUrl !== login.loginUrl
+        ? await untilAborted(signal, () => readPageForm(page))
+        : null;
     const asked = {
-      returnUrl: options.returnUrlAsked || (await check(returnUrl)) === "form",
+      returnUrl: options.returnUrlAsked || returnResult === "form",
       root: false,
     };
     asked.root =
@@ -373,6 +396,7 @@ export async function signInWithPassword(options: {
     if (first.form === "unsupported") return stop("no-form");
     if (unconfirmed && !asked.returnUrl && !asked.root) return stop("repeated");
 
+    let current = first;
     const blockedBefore = page.blockedRequests();
     if (first.form === "identifier") {
       const failure = await submit(null);
@@ -388,8 +412,14 @@ export async function signInWithPassword(options: {
       if (next.form === "code") return stop("extra-step");
       if (next.form !== "password" || next.origin !== login.origin)
         return stop("no-form");
+      current = next;
     }
 
+    if (
+      returnForm?.origin === login.origin &&
+      isDifferentForm(returnForm.passwordForm, current.passwordForm)
+    )
+      return { ok: false, reason: "unexpected-form" };
     signInPath = URL.parse(page.url())?.pathname ?? null;
     const beforePassword = page.blockedRequests();
     return (

@@ -1,6 +1,12 @@
+export interface PasswordForm {
+  field: string;
+  action: string | null;
+}
+
 export interface LoginPageInspection {
   origin: string;
   form: "password" | "identifier" | "unsupported" | "none";
+  passwordForm?: PasswordForm;
 }
 
 export type FillOutcome =
@@ -53,9 +59,26 @@ export function inspectLoginPage(): LoginPageInspection {
           (token) => token === "new-password" || token === "one-time-code",
         ),
     );
+    const candidate = candidates[0];
+    if (!candidate || candidates.length > 1)
+      return { origin, form: "unsupported" };
+    const action = candidate.form?.getAttribute("action")?.trim() ?? "";
+    const target =
+      /^(?:[?#]|$)/.test(action) || !URL.canParse(action, document.baseURI)
+        ? null
+        : new URL(action, document.baseURI);
     return {
       origin,
-      form: candidates.length === 1 ? "password" : "unsupported",
+      form: "password",
+      passwordForm: {
+        field: candidate.name,
+        action:
+          target &&
+          (target.pathname.split("/").filter(Boolean).at(-1) ?? "").replace(
+            /;.*$/,
+            "",
+          ),
+      },
     };
   }
   const identifiers = inputs.filter(
