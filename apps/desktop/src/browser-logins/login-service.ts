@@ -42,11 +42,24 @@ export interface LoginService {
 
 interface TabTarget {
   url: string;
+  previousUrl: string | null;
   asked: boolean;
 }
 
+interface RequestedPage {
+  url: string;
+  at: number;
+  order: number;
+}
+
+interface PasswordSignIn {
+  avoidUrl: string | null;
+  signInPath: string | null;
+}
+
 interface TabState {
-  requested: { url: string; at: number; order: number } | null;
+  requested: RequestedPage | null;
+  previous: RequestedPage | null;
   requestOrder: number;
   landedUrl: string | null;
   target: TabTarget | null;
@@ -74,6 +87,10 @@ function signsOut(url: string): boolean {
     .some((segment) => SIGN_OUT_SEGMENT.test(segment));
 }
 
+function hasPath(url: string, path: string | null): boolean {
+  return path !== null && URL.parse(url)?.pathname === path;
+}
+
 export function createLoginService(options: {
   store: LoginStore;
   openPage: (origin: string) => SignInPage;
@@ -88,12 +105,7 @@ export function createLoginService(options: {
   const watches = new Map<string, ManualWatch>();
   const lastSignIns = new Map<
     string,
-    {
-      revision: number | null;
-      at: number;
-      order: number;
-      avoidUrl: string | null;
-    }
+    PasswordSignIn & { revision: number | null; at: number; order: number }
   >();
   const unconfirmed = new Map<string, number>();
   const pausedUrls = new Map<string, number>();
@@ -119,6 +131,7 @@ export function createLoginService(options: {
     if (!tab) {
       tab = {
         requested: null,
+        previous: null,
         requestOrder: 0,
         landedUrl: null,
         target: null,
@@ -153,7 +166,7 @@ export function createLoginService(options: {
 
   function recentSignIn(
     login: BrowserLogin,
-  ): { order: number; avoidUrl: string | null } | null {
+  ): (PasswordSignIn & { order: number }) | null {
     const last = lastSignIns.get(login.id);
     return last &&
       last.revision === store.revision(login.id) &&
@@ -189,10 +202,16 @@ export function createLoginService(options: {
   function startRepeatGuard(
     login: BrowserLogin,
     revision: number,
-    avoidUrl: string | null,
+    { avoidUrl, signInPath }: PasswordSignIn,
   ): void {
     order += 1;
-    lastSignIns.set(login.id, { revision, at: now(), order, avoidUrl });
+    lastSignIns.set(login.id, {
+      revision,
+      at: now(),
+      order,
+      avoidUrl,
+      signInPath,
+    });
   }
 
   async function recordSignIn(
@@ -292,7 +311,7 @@ export function createLoginService(options: {
       if (outcome.password === "unconfirmed")
         unconfirmed.set(login.id, revision);
       if (outcome.password !== "unused") {
-        startRepeatGuard(login, revision, outcome.avoidUrl);
+        startRepeatGuard(login, revision, outcome);
       }
       await recordSignIn(login, revision);
       return;
@@ -385,7 +404,10 @@ export function createLoginService(options: {
         if (await isSignedInAt(login, `${login.origin}/`)) {
           watches.delete(login.id);
           unconfirmed.set(login.id, revision);
-          startRepeatGuard(login, revision, null);
+          startRepeatGuard(login, revision, {
+            avoidUrl: null,
+            signInPath: null,
+          });
           await recordSignIn(login, revision);
           return;
         }
@@ -396,7 +418,7 @@ export function createLoginService(options: {
   }
 
   function rootTarget(login: BrowserLogin): TabTarget {
-    return { url: `${login.origin}/`, asked: false };
+    return { url: `${login.origin}/`, previousUrl: null, asked: false };
   }
 
   function rememberTarget(
@@ -405,18 +427,19 @@ export function createLoginService(options: {
     url: string,
   ): void {
     if (tab.waiting && tab.requestOrder === tab.targetOrder) return;
-    const requested = tab.requested;
+    const isRecent = (page: RequestedPage | null): page is RequestedPage =>
+      page !== null &&
+      URL.parse(page.url)?.origin === login.origin &&
+      now() - page.at <= REQUESTED_URL_MAX_AGE_MS;
+    const { requested, previous } = tab;
     tab.targetOrder = tab.requestOrder;
-    tab.target =
-      requested &&
-      URL.parse(requested.url)?.origin === login.origin &&
-      now() - requested.at <= REQUESTED_URL_MAX_AGE_MS
-        ? {
-            url: requested.url,
-            asked:
-              requested.order === tab.requestOrder && tab.landedUrl === url,
-          }
-        : rootTarget(login);
+    tab.target = isRecent(requested)
+      ? {
+          url: requested.url,
+          previousUrl: isRecent(previous) ? previous.url : null,
+          asked: requested.order === tab.requestOrder && tab.landedUrl === url,
+        }
+      : rootTarget(login);
   }
 
   function watchTabForm(
@@ -439,7 +462,7 @@ export function createLoginService(options: {
     tab: TabState,
     login: BrowserLogin,
     startedUrl: string,
-    avoidUrl: string | null,
+    { avoidUrl, signInPath }: PasswordSignIn,
   ): Promise<void> {
     const found = await watchTabForm(webContents, () => true, lifetime.signal);
     if (!found || !startsSignIn(found, login)) return;
@@ -448,11 +471,12 @@ export function createLoginService(options: {
     );
     if (edited || lifetime.signal.aborted || webContents.isDestroyed()) return;
     if (webContents.getURL() !== startedUrl) return;
+    const rootUrl = rootTarget(login).url;
     const target = tab.target ?? rootTarget(login);
-    loadInTab(
-      webContents,
-      target.url === avoidUrl ? rootTarget(login).url : target.url,
-    );
+    const url = hasPath(target.url, signInPath)
+      ? (target.previousUrl ?? rootUrl)
+      : target.url;
+    loadInTab(webContents, url === avoidUrl ? rootUrl : url);
   }
 
   async function checkTab(
@@ -492,7 +516,12 @@ export function createLoginService(options: {
     try {
       const target = tab.target ?? rootTarget(login);
       const outcome: SignInOutcome = recent
-        ? { ok: true, password: "confirmed", avoidUrl: recent.avoidUrl }
+        ? {
+            ok: true,
+            password: "confirmed",
+            avoidUrl: recent.avoidUrl,
+            signInPath: recent.signInPath,
+          }
         : await attemptSignIn(login, target);
       if (!outcome.ok) {
         if (outcome.reason === "unexpected-form") pauseUrl(url);
@@ -500,19 +529,17 @@ export function createLoginService(options: {
       }
       const unused = outcome.password === "unused";
       if (unused) pauseUrl(url);
-      const belongsToSite = !target.asked && !isLoginPath(url, login);
+      const isSignInPage =
+        isLoginPath(url, login) || hasPath(url, outcome.signInPath);
+      const belongsToSite =
+        !isSignInPage &&
+        (!target.asked || (target.url === url && outcome.avoidUrl !== url));
       if ((unused || belongsToSite) && !(await isSignedInAt(login, url))) {
         pauseUrl(url);
         return;
       }
       if (!findById(login.id)?.enabled) return;
-      await returnToRequestedPage(
-        webContents,
-        tab,
-        login,
-        url,
-        outcome.avoidUrl,
-      );
+      await returnToRequestedPage(webContents, tab, login, url, outcome);
     } finally {
       tab.waiting = false;
     }
@@ -572,9 +599,15 @@ export function createLoginService(options: {
         order += 1;
         tab.requestOrder = order;
         tab.landedUrl = null;
-        if (login && signsOut(url)) tab.requested = null;
-        else if (login && !isLoginPath(url, login))
+        if (login && signsOut(url)) {
+          tab.requested = null;
+          tab.previous = null;
+        } else if (login && !isLoginPath(url, login)) {
+          const { requested } = tab;
+          if (requested && !hasPath(url, new URL(requested.url).pathname))
+            tab.previous = requested;
           tab.requested = { url, at: now(), order };
+        }
         return;
       }
       tab.landedUrl ??= url;

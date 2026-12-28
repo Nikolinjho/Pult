@@ -219,9 +219,9 @@ describe("автовход на сохранённые сайты", () => {
     return tab;
   }
 
-  const save = (value = password) =>
+  const save = (value = password, address = loginUrl) =>
     store.save({
-      loginUrl,
+      loginUrl: address,
       allowHttp: false,
       username: "robin",
       password: value,
@@ -716,6 +716,119 @@ describe("автовход на сохранённые сайты", () => {
       expect(site.posts).toHaveLength(1);
       expect(status()).toMatchObject({ state: "signed-in" });
       expect(tab.loads).toEqual([]);
+    });
+  });
+
+  describe("сайт сохранён по корню, а форма входа видна всегда", () => {
+    const rootUrl = `${origin}/`;
+    const signInUrl = (from: string) =>
+      `${loginUrl}?from=${encodeURIComponent(from)}`;
+
+    beforeEach(async () => {
+      site.pages.set("/login", "password");
+      await save(password, rootUrl);
+    });
+
+    function openWithScript(
+      tab: ReturnType<typeof createTab>,
+      path: string,
+    ): void {
+      tab.request(`${origin}${path}`);
+      tab.settle({ url: `${origin}${path}`, form: "none" });
+      tab.request(signInUrl(path));
+      tab.settle({ url: signInUrl(path), form: "password" });
+    }
+
+    it.each([
+      ["корень", "/"],
+      ["запрошенный адрес", "/job/42"],
+    ])("прямой переход: вкладка открывает %s", async (_name, path) => {
+      const tab = createTab();
+      tab.open(`${origin}${path}`);
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([`${origin}${path}`]);
+      expect(status()).toMatchObject({ state: "signed-in" });
+    });
+
+    it.each([
+      ["корень", "/"],
+      ["запрошенный адрес", "/job/42"],
+    ])("переход скриптом: вкладка открывает %s", async (_name, path) => {
+      const tab = createTab();
+      openWithScript(tab, path);
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([`${origin}${path}`]);
+      expect(status()).toMatchObject({ state: "signed-in" });
+    });
+
+    it.each([
+      ["прямой переход", false],
+      ["переход скриптом", true],
+    ])(
+      "вторая вкладка пользуется недавним входом: %s",
+      async (_name, script) => {
+        const slow = createTab();
+        const second = `${origin}/job/43`;
+        slow.request(second);
+        if (script) {
+          slow.settle({ url: second, form: "none" });
+          slow.request(signInUrl("/job/43"));
+        }
+        createTab().open(`${origin}/job/42`);
+        await wait(12_000);
+        expect(status()).toMatchObject({ state: "signed-in" });
+        slow.settle({ url: signInUrl("/job/43"), form: "password" });
+        await wait(8_000);
+
+        expect(site.posts).toHaveLength(1);
+        expect(slow.loads).toEqual([second]);
+        expect(status()).toMatchObject({ state: "signed-in" });
+      },
+    );
+
+    it("обновление страницы входа не делает её адресом возврата", async () => {
+      const tab = createTab();
+      openWithScript(tab, "/job/42");
+      tab.request(signInUrl("/job/42"));
+      tab.settle({ url: signInUrl("/job/42"), form: "password" });
+      await wait(25_000);
+
+      expect(tab.loads).toEqual([`${origin}/job/42`]);
+    });
+
+    it("вторая вкладка с корнем пользуется недавним входом", async () => {
+      const slow = createTab();
+      slow.request(rootUrl);
+      createTab().open(`${origin}/job/42`);
+      await wait(12_000);
+      slow.settle({ url: signInUrl("/"), form: "password" });
+      await wait(8_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(slow.loads).toEqual([rootUrl]);
+    });
+
+    it("вкладка остаётся на другой форме пароля этого сайта", async () => {
+      const connection = `${origin}/connections/new`;
+      site.pages.set("/connections/new", "password");
+      const inside = createTab();
+      const requested = createTab();
+      requested.request(connection);
+      createTab().open(`${origin}/job/42`);
+      await wait(12_000);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      inside.settle({ url: connection, form: "password" });
+      requested.settle({ url: connection, form: "password" });
+      await wait(12_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(inside.loads).toEqual([]);
+      expect(requested.loads).toEqual([]);
+      expect(status()).toMatchObject({ state: "signed-in" });
     });
   });
 

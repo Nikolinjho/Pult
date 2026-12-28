@@ -36,6 +36,7 @@ export type SignInOutcome =
       ok: true;
       password: "confirmed" | "unconfirmed" | "unused";
       avoidUrl: string | null;
+      signInPath: string | null;
     }
   | { ok: false; reason: NeedsUserReason }
   | { ok: false; reason: "cancelled"; passwordSent: boolean }
@@ -265,6 +266,7 @@ export async function signInWithPassword(options: {
   const { page, login, credentials, returnUrl, unconfirmed, signal } = options;
   const rootUrl = `${login.origin}/`;
   let passwordSent = false;
+  let signInPath: string | null = null;
 
   const stop = (reason: NeedsUserReason): SignInOutcome => ({
     ok: false,
@@ -275,7 +277,7 @@ export async function signInWithPassword(options: {
   async function signInWithoutPassword(): Promise<SignInOutcome> {
     const result = await check(returnUrl);
     if (result === "signed-in")
-      return { ok: true, password: "unused", avoidUrl: null };
+      return { ok: true, password: "unused", avoidUrl: null, signInPath };
     return {
       ok: false,
       reason: result === "unreachable" ? "unreachable" : "unexpected-form",
@@ -338,11 +340,12 @@ export async function signInWithPassword(options: {
         ok: true,
         password: asked.returnUrl || asked.root ? "confirmed" : "unconfirmed",
         avoidUrl: null,
+        signInPath,
       };
     if (startsWithRoot || !asked.root || returnUrl === rootUrl)
       return stop("rejected");
     return (await check(rootUrl)) === "signed-in"
-      ? { ok: true, password: "confirmed", avoidUrl: returnUrl }
+      ? { ok: true, password: "confirmed", avoidUrl: returnUrl, signInPath }
       : stop("rejected");
   }
 
@@ -387,6 +390,7 @@ export async function signInWithPassword(options: {
         return stop("no-form");
     }
 
+    signInPath = URL.parse(page.url())?.pathname ?? null;
     const beforePassword = page.blockedRequests();
     return (
       (await submit(credentials.password)) ??
