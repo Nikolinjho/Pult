@@ -42,7 +42,8 @@ export function BrowserLoginDialog({
   const t = useTranslate();
   const fieldId = useId();
   const [loginUrl, setLoginUrl] = useState(initialLoginUrl);
-  const [username, setUsername] = useState(login?.username ?? "");
+  const [editedUsername, setEditedUsername] = useState<string | null>(null);
+  const username = editedUsername ?? login?.username ?? "";
   const [password, setPassword] = useState("");
   const [allowedOrigin, setAllowedOrigin] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -139,7 +140,7 @@ export function BrowserLoginDialog({
               autoCapitalize="none"
               spellCheck={false}
               value={username}
-              onChange={(event) => setUsername(event.target.value)}
+              onChange={(event) => setEditedUsername(event.target.value)}
             />
           </div>
           <div className="space-y-1.5">

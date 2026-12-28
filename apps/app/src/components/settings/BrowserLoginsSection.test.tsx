@@ -582,6 +582,30 @@ describe("форма автовхода", () => {
     },
   );
 
+  it("подставляет логин, который пришёл после открытия формы", async () => {
+    const { openForm, patch } = renderSection([login({ username: null })]);
+    await screen.findByText("ci.example.test");
+    act(() => openForm("https://ci.example.test/login"));
+    const field = await screen.findByLabelText<HTMLInputElement>("Username");
+    expect(field.value).toBe("");
+    act(() => patch("ci", { username: "robin" }));
+    expect(field.value).toBe("robin");
+  });
+
+  it.each(["sam", ""])(
+    "не заменяет логин, который пользователь уже изменил: «%s»",
+    async (typed) => {
+      const { openForm, patch } = renderSection([login({ username: null })]);
+      await screen.findByText("ci.example.test");
+      act(() => openForm("https://ci.example.test/login"));
+      const field = await screen.findByLabelText<HTMLInputElement>("Username");
+      fill("Username", "s");
+      fill("Username", typed);
+      act(() => patch("ci", { username: "robin" }));
+      expect(field.value).toBe(typed);
+    },
+  );
+
   it("открывается по запросу из CLI с адресом и не теряет начатый ввод", async () => {
     const { openForm } = renderSection([login()]);
     await screen.findByText("ci.example.test");

@@ -349,6 +349,11 @@ export function BrowserLoginsSection({
     return () => window.clearTimeout(timer);
   }, [form]);
 
+  const formLogin =
+    (state.status === "ready" &&
+      state.value.logins.find((entry) => entry.id === form?.login?.id)) ||
+    (form?.login ?? null);
+
   const openForm = (next: OpenForm, trigger: HTMLElement | null) => {
     returnFocusRef.current = trigger;
     setForm(next);
@@ -481,7 +486,7 @@ export function BrowserLoginsSection({
       </SettingsSection>
       {form ? (
         <BrowserLoginDialog
-          login={form.login}
+          login={formLogin}
           loginUrl={form.loginUrl}
           onSave={(input) => save(form, input)}
           onClose={() => setForm(null)}
