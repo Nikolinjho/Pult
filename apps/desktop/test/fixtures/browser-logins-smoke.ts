@@ -116,10 +116,14 @@ async function main() {
   await app.whenReady();
 
   const hiddenWindows: BrowserWindow[] = [];
+  const hiddenUrls: string[] = [];
   const hiddenPages: Array<{ preload: unknown; notifications: unknown }> = [];
   app.on("browser-window-created", (_event, window) => {
     if (!isOpeningSignInWindow()) return;
     hiddenWindows.push(window);
+    window.webContents.once("did-start-navigation", (event) =>
+      hiddenUrls.push(event.url),
+    );
     window.webContents.once("did-finish-load", () => {
       void window.webContents
         .executeJavaScript(
@@ -258,8 +262,11 @@ async function main() {
   open(first, "forward307", `${origins.forward307}/job/42`);
   open(first, "forward308", `${origins.forward308}/job/42`);
   open(first, "refusing", `${origins.refusing}/login`);
+  const rootedPage = open(first, "rootedPage", `${origins.rooted}/`);
+  const rootedId = store.findByOrigin(origins.rooted)?.id ?? "";
+  await until(() => service.isSigningIn(rootedId), "the root site started");
   const rooted = [
-    open(first, "rootedPage", `${origins.rooted}/`),
+    rootedPage,
     open(second, "rootedScript", `${origins.rooted}/script/42`),
   ];
   const inside = open(first, "inside", `${origins.inside}/credentials/new`);
@@ -357,6 +364,7 @@ async function main() {
       rooted: status(origins.rooted),
       inside: status(origins.inside),
     },
+    hiddenUrls,
     hiddenWindowsOpened: hiddenWindows.length,
     hiddenWindowsLeft: hiddenWindows.filter((window) => !window.isDestroyed())
       .length,

@@ -281,7 +281,11 @@ try {
   for (const hidden of result.hiddenPages)
     assert.deepEqual(hidden, { preload: "undefined", notifications: "denied" });
   assert.equal(result.tabPreload, "boolean");
-  assert.equal(result.hiddenWindowsOpened, 9);
+  assert.equal(result.hiddenWindowsOpened, 10);
+  assert.equal(
+    result.hiddenUrls.at(-1),
+    `${rooted.origin}/login?from=${encodeURIComponent("/script/42")}`,
+  );
   assert.equal(result.hiddenWindowsLeft, 0);
 
   const journal = [output, ...result.log].join("\n");
