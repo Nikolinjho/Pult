@@ -276,6 +276,29 @@ describe("раздел «Автовход»", () => {
     },
   );
 
+  it("связывает кнопки остановленного сайта с его именем", async () => {
+    renderSection([
+      stopped("rejected"),
+      {
+        ...stopped("rejected"),
+        id: "wiki",
+        origin: "https://wiki.example.test",
+      },
+    ]);
+    await screen.findByText("ci.example.test");
+    for (const name of ["Update password", "Retry", "Sign in manually"])
+      expect(
+        screen
+          .getAllByRole("button", { name })
+          .map(
+            (button) =>
+              document.getElementById(
+                button.getAttribute("aria-describedby") ?? "",
+              )?.textContent,
+          ),
+      ).toEqual(["ci.example.test", "wiki.example.test"]);
+  });
+
   it("обновляет строку, когда состояние меняет главный процесс", async () => {
     const { patch } = renderSection([login()]);
     await screen.findByText("Not signed in yet");

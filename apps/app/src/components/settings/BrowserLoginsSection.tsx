@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type {
   PultBrowserLogin,
   PultBrowserLoginInput,
@@ -174,6 +174,7 @@ function LoginRow({
   const t = useTranslate();
   const language = useLanguage();
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const nameId = useId();
   const name = siteName(login);
   const status = presentStatus(login, signingIn, now, t, language);
   const reason =
@@ -183,7 +184,9 @@ function LoginRow({
   return (
     <SettingsRow className="items-start">
       <div className="min-w-0 flex-1">
-        <p className="wrap-anywhere font-medium text-foreground">{name}</p>
+        <p id={nameId} className="wrap-anywhere font-medium text-foreground">
+          {name}
+        </p>
         <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle-foreground">
           <span
             role="status"
@@ -212,16 +215,27 @@ function LoginRow({
                 <Button
                   size="sm"
                   variant="outline"
+                  aria-describedby={nameId}
                   onClick={(event) => onEdit(event.currentTarget)}
                 >
                   {t("Update password")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={onCheck}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-describedby={nameId}
+                  onClick={onCheck}
+                >
                   {t("Retry")}
                 </Button>
               </>
             ) : null}
-            <Button size="sm" variant="outline" onClick={onSignInManually}>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-describedby={nameId}
+              onClick={onSignInManually}
+            >
               {t("Sign in manually")}
             </Button>
           </div>
