@@ -1,8 +1,11 @@
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { forwardSignalsAndMirrorExit } from "./child-process-helpers.mjs";
+import { assertElectronCanLaunch } from "./electron-launch-guard.mjs";
 import { createPackagedAppLaunchArguments } from "./packaged-app-launch.mjs";
 import { resolvePackagedAppBinary } from "./packaged-app-paths.mjs";
+
+assertElectronCanLaunch();
 
 const packageRoot = process.cwd();
 const releaseDir = join(packageRoot, "release");

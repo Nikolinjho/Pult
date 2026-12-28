@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertElectronCanLaunch } from "./electron-launch-guard.mjs";
 import { createPackagedAppLaunchArguments } from "./packaged-app-launch.mjs";
 import { resolvePackagedAppBinary } from "./packaged-app-paths.mjs";
 
@@ -273,6 +274,7 @@ async function smokePackagedApp() {
     productName: "Pult",
     releaseDir,
   });
+  assertElectronCanLaunch();
   const smokeRoot = await mkdtemp(join(tmpdir(), "pult-packaged-smoke-"));
   const dataDir = join(smokeRoot, "data");
   const userDataDir = join(smokeRoot, "user-data");

@@ -15,6 +15,7 @@ import { access, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { beforeAll, describe, expect, it } from "vitest";
+import { assertElectronCanLaunch } from "../scripts/electron-launch-guard.mjs";
 import { createPackagedAppLaunchArguments } from "../scripts/packaged-app-launch.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -366,6 +367,7 @@ describe("desktop build", () => {
   it.runIf(ELECTRON_DISPLAY_AVAILABLE)(
     "starts Electron with a working preload bridge",
     async () => {
+      assertElectronCanLaunch();
       const smokeRoot = await mkdtemp(join(tmpdir(), "pult-desktop-smoke-"));
       const smokeServer = await startDesktopSmokeServer({
         dataDir: join(smokeRoot, "data"),

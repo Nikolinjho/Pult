@@ -93,6 +93,7 @@ Apply this section to each feature and each change that users can see. This incl
 - Generated modules are gitignored: `packages/templates/src/generated/`, `packages/plugin-build/src/generated/`, `packages/plugin-sdk/bundled-types/`, and the pult-plugin-authoring skill's `references/*-api-index.md` (the SDK export lists, from `packages/plugin-sdk/scripts/api-index.mjs`). Never commit them or add a `--check` mode. New generated modules need Turbo tasks with explicit inputs, outputs, and consumer dependencies.
 - If a plugin cannot resolve `@pult/plugin-sdk`, run `pnpm exec turbo run build:types --filter=@pult/plugin-sdk`.
 - Test plausible failure modes; avoid trivial getters/setters and framework wiring. Pipe slow test output to a file and inspect it.
+- On macOS, run each command that starts Electron outside the agent sandbox from the first attempt. In the sandbox, Electron stops with `SIGTRAP`, and macOS shows a crash dialog. This rule includes one-off scripts, the smoke scripts, and the `@pult/desktop` tests. Before you start Electron in a new script or test, call `assertElectronCanLaunch()` from `apps/desktop/scripts/electron-launch-guard.mjs`.
 - Build Vitest projects with `sharedWorkerProjects` from `vitest.shared.ts`. Node tests share workers (`isolate: false`); DOM tests and files/helpers that mutate worker-global state receive isolated workers. Restore any global state a test changes.
 
 ## Issues, Pull Requests, And Debugging

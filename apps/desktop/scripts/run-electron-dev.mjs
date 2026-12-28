@@ -7,6 +7,9 @@ import {
   toDevProcessEnv,
 } from "@pult/config/runtime";
 import { forwardSignalsAndMirrorExit } from "./child-process-helpers.mjs";
+import { assertElectronCanLaunch } from "./electron-launch-guard.mjs";
+
+assertElectronCanLaunch();
 
 const require = createRequire(import.meta.url);
 const electronBinary = require("electron");
