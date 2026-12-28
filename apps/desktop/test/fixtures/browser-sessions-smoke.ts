@@ -1,3 +1,4 @@
+import "./electron-smoke-setup.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, session } from "electron";
@@ -78,7 +79,4 @@ async function main() {
   app.quit();
 }
 
-void main().catch((error) => {
-  console.error(error);
-  app.exit(1);
-});
+void main();

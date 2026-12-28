@@ -11,12 +11,21 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import {
   fillLogin,
   inspectLoginPage,
   pageCall,
 } from "../src/browser-logins/login-page.js";
+import { hasCodeField, hasEditedField } from "../src/browser-logins/sign-in.js";
 
 const origin = "https://ci.example.test";
 const username = "robin";
@@ -438,5 +447,83 @@ describe("вызов функций строкой", () => {
     ).toEqual({ outcome: "submitted" });
     expect(input("#j_password").value).toBe(password);
     expect(submissions).toHaveLength(1);
+  });
+});
+
+function useCheckVisibility(): void {
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, "checkVisibility", {
+      configurable: true,
+      value: () => true,
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility");
+  });
+}
+
+describe("поле одноразового кода", () => {
+  useCheckVisibility();
+
+  it.each([
+    `<input name="code" autocomplete="one-time-code">`,
+    `<input name="code" inputmode="numeric">`,
+    `<input name="code" maxlength="6">`,
+    `<input id="code" type="tel" maxlength="4">`,
+    `<input name="otp">`,
+    `<input name="totp_value">`,
+    `<input name="user2fa_2fa">`,
+    `<input name="mfaCode">`,
+  ])("узнаёт %s", (field) => {
+    render(field);
+    expect(hasCodeField()).toBe(true);
+  });
+
+  it.each([
+    `<input name="code">`,
+    `<input name="code" maxlength="3">`,
+    `<input name="code" maxlength="32">`,
+    `<input name="promo_code" maxlength="6">`,
+    `<input name="zipcode" inputmode="numeric">`,
+  ])("не принимает за код %s", (field) => {
+    render(field);
+    expect(hasCodeField()).toBe(false);
+  });
+});
+
+describe("поля, которые изменил пользователь", () => {
+  useCheckVisibility();
+
+  const fields = `
+    <input name="login" value="robin">
+    <input name="secret" type="password">
+    <input name="remember" type="checkbox" checked>
+    <input name="level" type="range">
+    <input name="token" type="hidden" value="a">
+    <textarea name="note">draft</textarea>
+    <select name="realm"><option>main</option><option>guests</option></select>`;
+
+  it("страница без правок не считается изменённой", () => {
+    render(fields);
+    expect(hasEditedField()).toBe(false);
+  });
+
+  it.each([
+    ["текст", () => (input("[name=login]").value = "robin2")],
+    ["стёртый текст", () => (input("[name=login]").value = "")],
+    ["пароль", () => (input("[name=secret]").value = "x")],
+    ["флажок", () => input("[name=remember]").click()],
+    ["заметка", () => (document.querySelector("textarea")!.value = "text")],
+    ["список", () => (document.querySelector("select")!.selectedIndex = 1)],
+  ])("замечает правку: %s", (_name, change) => {
+    render(fields);
+    change();
+    expect(hasEditedField()).toBe(true);
+  });
+
+  it("не смотрит на скрытое поле", () => {
+    render(fields);
+    input("[name=token]").value = "b";
+    expect(hasEditedField()).toBe(false);
   });
 });

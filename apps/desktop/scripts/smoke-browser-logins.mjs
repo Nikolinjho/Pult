@@ -53,7 +53,13 @@ async function startSite(name, options = {}) {
           remember: form.get("remember_me"),
         });
         setTimeout(() => {
-          if (form.get("j_password") !== password) show(loginForm);
+          if (options.forward) {
+            response.writeHead(options.forward.status, {
+              Location: options.forward.target(),
+            });
+            response.end();
+          } else if (options.refuses) show("Access denied", 401);
+          else if (form.get("j_password") !== password) show(loginForm);
           else if (options.asksForCode) redirect("/confirm");
           else redirect("/", { "Set-Cookie": `${cookie}; Path=/; HttpOnly` });
         }, 200);
@@ -80,6 +86,7 @@ async function startSite(name, options = {}) {
       });
       return response.end("smoke");
     }
+    if (options.refuses) return show("<p>public page</p>");
     if (!signedIn)
       return options.loginTarget
         ? show(loginForm)
@@ -137,6 +144,12 @@ try {
     loginTarget: () => `${other.origin}/login`,
   });
   const code = await startSite("code", { asksForCode: true });
+  const forward = (status) => ({
+    forward: { status, target: () => `${other.origin}/session` },
+  });
+  const forward307 = await startSite("forward307", forward(307));
+  const forward308 = await startSite("forward308", forward(308));
+  const refusing = await startSite("refusing", { refuses: true });
   const page = await startSite("page");
   const closed = await startSite("closed");
   await new Promise((resolve) => closed.server.close(resolve));
@@ -158,6 +171,9 @@ try {
       wrong: wrong.origin,
       redirecting: redirecting.origin,
       code: code.origin,
+      forward307: forward307.origin,
+      forward308: forward308.origin,
+      refusing: refusing.origin,
       page: page.origin,
       closed: closed.origin,
     },
@@ -204,7 +220,27 @@ try {
   assert.equal(code.posts.length, 1);
   assert.equal(result.statuses.code.reason, "extra-step");
 
-  const tabIds = ["code", "first", "redirecting", "second", "wrong"];
+  for (const site of [forward307, forward308])
+    assert.deepEqual(site.posts, [sent]);
+  assert.equal(result.statuses.forward307.reason, "extra-step");
+  assert.equal(result.statuses.forward308.reason, "extra-step");
+  assert.deepEqual(refusing.posts, [sent]);
+  assert.equal(result.statuses.refusing.reason, "rejected");
+
+  assert.match(result.typingUrl, /\/login\?from=/);
+  assert.equal(result.typingText, "still typing");
+
+  const tabIds = [
+    "code",
+    "first",
+    "forward307",
+    "forward308",
+    "redirecting",
+    "refusing",
+    "second",
+    "typing",
+    "wrong",
+  ];
   assert.ok(result.liveHiddenWindows > 0);
   assert.deepEqual(result.visibleToAgents.broker, tabIds);
   assert.deepEqual(result.visibleToAgents.listed.sort(), tabIds);
@@ -213,7 +249,7 @@ try {
   for (const hidden of result.hiddenPages)
     assert.deepEqual(hidden, { preload: "undefined", notifications: "denied" });
   assert.equal(result.tabPreload, "boolean");
-  assert.equal(result.hiddenWindowsOpened, 4);
+  assert.equal(result.hiddenWindowsOpened, 7);
   assert.equal(result.hiddenWindowsLeft, 0);
 
   const journal = [output, ...result.log].join("\n");

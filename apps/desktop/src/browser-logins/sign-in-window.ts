@@ -1,11 +1,60 @@
-import { BrowserWindow, type Event, type WebContents } from "electron";
+import {
+  BrowserWindow,
+  type Event,
+  type Session,
+  type WebContents,
+} from "electron";
 import { guardMainFrameNavigation } from "../desktop-browser-view.js";
 import { isAllowedBrowserUrl } from "../desktop-browser-policy.js";
-import { runInPage, type SignInPage } from "./sign-in.js";
+import { runInPage, type BlockedRequests, type SignInPage } from "./sign-in.js";
 
 const ERR_ABORTED = -3;
 const FIRST_SERVER_ERROR_STATUS = 500;
 const DOWNLOAD_WAIT_MS = 1_000;
+
+interface GuardedPage {
+  origin: string;
+  onBlocked: (kind: keyof BlockedRequests) => void;
+}
+
+const guardedSessions = new WeakMap<Session, Map<number, GuardedPage>>();
+
+function guardSubmits(
+  session: Session,
+  webContentsId: number,
+  guarded: GuardedPage,
+): () => void {
+  let pages = guardedSessions.get(session);
+  if (!pages) {
+    pages = new Map();
+    guardedSessions.set(session, pages);
+  }
+  const active = pages;
+  if (active.size === 0)
+    session.webRequest.onBeforeRequest(
+      { urls: ["<all_urls>"], types: ["mainFrame", "subFrame"] },
+      (details, callback) => {
+        const page =
+          details.webContentsId === undefined
+            ? undefined
+            : active.get(details.webContentsId);
+        const cancel =
+          page !== undefined &&
+          !["GET", "HEAD"].includes(details.method.toUpperCase()) &&
+          URL.parse(details.url)?.origin !== page.origin;
+        callback({ cancel });
+        if (cancel)
+          page.onBlocked(
+            details.resourceType === "mainFrame" ? "page" : "frame",
+          );
+      },
+    );
+  active.set(webContentsId, guarded);
+  return () => {
+    active.delete(webContentsId);
+    if (active.size === 0) session.webRequest.onBeforeRequest(null);
+  };
+}
 
 let openingWindow = false;
 
@@ -34,7 +83,10 @@ function createHiddenWindow(partition: string): BrowserWindow {
   }
 }
 
-export function openSignInWindow(options: { partition: string }): SignInPage {
+export function openSignInWindow(options: {
+  partition: string;
+  origin: string;
+}): SignInPage {
   const window = createHiddenWindow(options.partition);
   const { webContents } = window;
   const { session } = webContents;
@@ -43,6 +95,9 @@ export function openSignInWindow(options: { partition: string }): SignInPage {
   let navigationsBeforeRun = 0;
   let downloads = 0;
   let failed = false;
+  let redirected = false;
+  let answerStatus: number | null = null;
+  const blocked: BlockedRequests = { page: 0, frame: 0 };
   let closed = false;
   let reportClosed = () => {};
   const whenClosed = new Promise<void>((resolve) => {
@@ -64,6 +119,7 @@ export function openSignInWindow(options: { partition: string }): SignInPage {
     closed = true;
     session.off("will-download", cancelDownload);
     if (!window.isDestroyed()) window.destroy();
+    releaseGuard();
     reportClosed();
     notify();
   }
@@ -103,6 +159,12 @@ export function openSignInWindow(options: { partition: string }): SignInPage {
 
   const isIdle = () => !webContents.isLoadingMainFrame();
 
+  const releaseGuard = guardSubmits(session, webContents.id, {
+    origin: options.origin,
+    onBlocked(kind) {
+      blocked[kind] += 1;
+    },
+  });
   webContents.setAudioMuted(true);
   webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   guardMainFrameNavigation(webContents, isAllowedBrowserUrl);
@@ -110,9 +172,16 @@ export function openSignInWindow(options: { partition: string }): SignInPage {
   window.once("closed", close);
   webContents.on("will-prevent-unload", (event) => event.preventDefault());
   webContents.on("render-process-gone", close);
-  webContents.on("did-navigate", (_event, _url, httpResponseCode) =>
-    finishNavigation(httpResponseCode >= FIRST_SERVER_ERROR_STATUS),
-  );
+  webContents.on("did-start-navigation", (event) => {
+    if (event.isMainFrame && !event.isSameDocument) redirected = false;
+  });
+  webContents.on("did-redirect-navigation", (event) => {
+    if (event.isMainFrame) redirected = true;
+  });
+  webContents.on("did-navigate", (_event, _url, httpResponseCode) => {
+    answerStatus = redirected ? null : httpResponseCode;
+    finishNavigation(httpResponseCode >= FIRST_SERVER_ERROR_STATUS);
+  });
   webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
     if (isMainFrame) finishNavigation(failed);
   });
@@ -143,15 +212,17 @@ export function openSignInWindow(options: { partition: string }): SignInPage {
       if (!(await waitFor(isIdle, null)))
         throw new Error("The sign-in window is closed");
       navigationsBeforeRun = navigations;
+      answerStatus = null;
       return runInPage(webContents, fn, input);
     },
     async waitForNavigation(timeoutMs) {
-      const navigated = await waitFor(
-        () => navigations > navigationsBeforeRun && isIdle(),
-        timeoutMs,
-      );
-      return navigated ? "navigated" : "idle";
+      const hasNavigated = () => navigations > navigationsBeforeRun && isIdle();
+      if (await waitFor(hasNavigated, timeoutMs)) return "navigated";
+      await waitFor(isIdle, null);
+      return !closed && hasNavigated() ? "navigated" : "idle";
     },
+    answerStatus: () => answerStatus,
+    blockedRequests: () => ({ ...blocked }),
     close,
   };
 }

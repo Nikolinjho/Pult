@@ -13,6 +13,7 @@ import {
 } from "../src/browser-logins/login-store.js";
 import {
   hasCodeField,
+  hasEditedField,
   type PageForm,
   type SignInPage,
 } from "../src/browser-logins/sign-in.js";
@@ -61,6 +62,9 @@ function createSite() {
     password,
     fillOutcome: null as FillOutcome | null,
     navigation: "navigated" as "navigated" | "idle" | "hangs",
+    answerStatus: 200,
+    blocks: null as "page" | "frame" | null,
+    rejection: null as FakeAddress | null,
     afterSubmit: null as (() => void) | null,
     pages: new Map<string, Form>(),
     posts: [] as Array<{ username: string; password: string }>,
@@ -91,9 +95,12 @@ const never = () => new Promise<never>(() => {});
 
 function createHiddenPages(site: Site) {
   const opened: Array<{ loads: string[]; closed: boolean }> = [];
-  function openPage(): SignInPage {
+  const origins: string[] = [];
+  function openPage(pageOrigin: string): SignInPage {
     const record = { loads: [] as string[], closed: false };
+    const blocked = { page: 0, frame: 0 };
     opened.push(record);
+    origins.push(pageOrigin);
     let address: FakeAddress = { url: "about:blank", form: "none" };
     function answer(fn: unknown, input: unknown): unknown {
       if (fn === inspectLoginPage) return answerInspection(address);
@@ -109,11 +116,15 @@ function createHiddenPages(site: Site) {
         username: values.username,
         password: values.password,
       });
+      if (site.blocks) {
+        blocked[site.blocks] += 1;
+        return { outcome: "submitted" };
+      }
       if (site.asksForCode) address = { url: `${origin}/2fa`, form: "code" };
       else if (values.password === site.password) {
         site.session = site.keepsSession;
         address = { url: `${origin}/welcome`, form: "none" };
-      }
+      } else if (site.rejection) address = site.rejection;
       site.afterSubmit?.();
       return { outcome: "submitted" };
     }
@@ -130,14 +141,21 @@ function createHiddenPages(site: Site) {
         fn: (input: TInput) => TResult,
         input: TInput,
       ) => answer(fn, input) as TResult,
-      waitForNavigation: async () =>
-        site.navigation === "hangs" ? never() : site.navigation,
+      async waitForNavigation(timeoutMs) {
+        if (site.navigation === "hangs") return never();
+        if (site.navigation === "navigated" && site.blocks === null)
+          return "navigated";
+        await new Promise((resolve) => setTimeout(resolve, timeoutMs));
+        return "idle";
+      },
+      answerStatus: () => site.answerStatus,
+      blockedRequests: () => ({ ...blocked }),
       close() {
         record.closed = true;
       },
     };
   }
-  return { opened, openPage };
+  return { opened, origins, openPage };
 }
 
 describe("автовход на сохранённые сайты", () => {
@@ -147,12 +165,14 @@ describe("автовход на сохранённые сайты", () => {
   let service: ReturnType<typeof createLoginService>;
   let log: ReturnType<typeof vi.fn<(message: string) => void>>;
   let keychainFails: boolean;
+  let keychainDelay: number;
   let tabs: Map<WebContents, { loads: string[]; open(url: string): void }>;
 
   function createTab() {
     let address: FakeAddress = { url: "about:blank", form: "none" };
     const loads: string[] = [];
     const inspections: string[] = [];
+    let edited = false;
     const webContents = {
       getURL: () => address.url,
       isDestroyed: () => false,
@@ -164,7 +184,11 @@ describe("автовход на сохранённые сайты", () => {
           inspections.push(address.url);
           return answerInspection(address);
         }
-        return address.form === "code";
+        if (script?.code.startsWith(`(${hasEditedField.toString()})`))
+          return edited;
+        if (script?.code.startsWith(`(${hasCodeField.toString()})`))
+          return address.form === "code";
+        throw new Error("unexpected page function");
       },
     } as unknown as WebContents;
     const tab = {
@@ -182,6 +206,9 @@ describe("автовход на сохранённые сайты", () => {
           kind: "settled",
           url: next.url,
         });
+      },
+      type() {
+        edited = true;
       },
       open(url: string) {
         tab.request(url);
@@ -209,6 +236,7 @@ describe("автовход на сохранённые сайты", () => {
     hidden = createHiddenPages(site);
     log = vi.fn<(message: string) => void>();
     keychainFails = false;
+    keychainDelay = 0;
     tabs = new Map();
     const items = new Map<string, string>();
     store = await createLoginStore({
@@ -217,6 +245,8 @@ describe("автовход на сохранённые сайты", () => {
       keychain: {
         async read(_service, account) {
           if (keychainFails) throw new KeychainError("Keychain read failed");
+          if (keychainDelay > 0)
+            await new Promise((resolve) => setTimeout(resolve, keychainDelay));
           return items.get(account) ?? null;
         },
         async write(_service, account, secret) {
@@ -256,8 +286,12 @@ describe("автовход на сохранённые сайты", () => {
       expect(tab.loads).toEqual([`${origin}/job/42`]);
       expect(tab.url()).toBe(`${origin}/job/42`);
       expect(hidden.opened).toEqual([
-        { loads: [loginUrl, `${origin}/job/42`], closed: true },
+        {
+          loads: [`${origin}/`, loginUrl, `${origin}/job/42`],
+          closed: true,
+        },
       ]);
+      expect(hidden.origins).toEqual([origin]);
       expect(status()).toMatchObject({ state: "signed-in" });
     });
 
@@ -461,11 +495,261 @@ describe("автовход на сохранённые сайты", () => {
     );
   });
 
+  describe("ответ на отправку", () => {
+    it.each(["page", "frame"] as const)(
+      "отменённая отправка на чужой адрес – это дополнительный шаг: %s",
+      async (kind) => {
+        await save();
+        site.blocks = kind;
+        const tab = createTab();
+        tab.open(`${origin}/job/42`);
+        await wait(20_000);
+
+        expect(site.posts).toHaveLength(1);
+        expect(status()).toMatchObject({
+          state: "needs-user",
+          reason: "extra-step",
+        });
+        expect(tab.loads).toEqual([]);
+      },
+    );
+
+    it.each([401, 403])(
+      "ответ %s – отказ, даже если формы нет, а корень открыт",
+      async (code) => {
+        await save("wrong");
+        site.pages.set("/", "none");
+        site.rejection = { url: `${origin}/session`, form: "none" };
+        site.answerStatus = code;
+        const result = service.signIn(origin);
+        await wait(20_000);
+
+        await expect(result).resolves.toBe("needs-user");
+        expect(status()).toMatchObject({ reason: "rejected" });
+      },
+    );
+
+    it("форма, которая осталась через 10 секунд после отправки, – отказ", async () => {
+      await save("wrong");
+      site.navigation = "idle";
+      const result = service.signIn(origin);
+      await wait(10_000);
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toEqual({ state: "never" });
+      await wait(1_000);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(status()).toMatchObject({ reason: "rejected" });
+    });
+  });
+
+  describe("сайт с открытым корнем и отказом без формы", () => {
+    beforeEach(() => {
+      site.pages.set("/", "none");
+      site.rejection = { url: `${origin}/session`, form: "none" };
+    });
+
+    async function signInWithoutEvidence() {
+      const result = service.signIn(origin);
+      await wait(20_000);
+      await expect(result).resolves.toBe("signed-in");
+      expect(status()).toMatchObject({ state: "signed-in" });
+      await wait(61_000);
+    }
+
+    it("без доказательств отправляет пароль один раз, а затем зовёт пользователя", async () => {
+      await save("wrong");
+      await signInWithoutEvidence();
+      const result = service.signIn(origin);
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(status()).toMatchObject({ reason: "repeated" });
+      const tab = createTab();
+      tab.open(loginUrl);
+      await wait(20_000);
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([]);
+    });
+
+    it("адрес, который привёл вкладку к форме, показывает отказ", async () => {
+      await save("wrong");
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ reason: "rejected" });
+      expect(tab.loads).toEqual([]);
+    });
+
+    it("вход с доказательством снимает отметку", async () => {
+      await save();
+      await signInWithoutEvidence();
+      site.session = false;
+      createTab().open(`${origin}/job/42`);
+      await wait(70_000);
+      expect(site.posts).toHaveLength(2);
+      expect(status()).toMatchObject({ state: "signed-in" });
+
+      site.session = false;
+      await signInWithoutEvidence();
+      expect(site.posts).toHaveLength(3);
+    });
+
+    it("retry снимает отметку", async () => {
+      const login = await save();
+      await signInWithoutEvidence();
+      site.session = false;
+      const result = service.retry(login.id);
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("signed-in");
+      expect(site.posts).toHaveLength(2);
+    });
+
+    it("новое сохранение снимает отметку", async () => {
+      await save();
+      await signInWithoutEvidence();
+      site.session = false;
+      await save();
+      await signInWithoutEvidence();
+
+      expect(site.posts).toHaveLength(2);
+    });
+  });
+
+  describe("форма внутри сервиса, в который уже вошли", () => {
+    const connection = `${origin}/connections/new`;
+
+    it("не уводит вкладку с формы пароля одностраничного сервиса", async () => {
+      await save();
+      site.session = true;
+      site.pages.set("/login", "none");
+      site.pages.set("/connections/new", "password");
+      const tab = createTab();
+      tab.open(`${origin}/home`);
+      await wait(20_000);
+      tab.settle({ url: connection, form: "password" });
+      await wait(40_000);
+
+      expect(tab.loads).toEqual([]);
+      expect(site.posts).toHaveLength(0);
+      expect(hidden.opened.at(-1)?.loads).toEqual([connection]);
+
+      const checks = hidden.opened.length;
+      tab.settle({ url: connection, form: "password" });
+      await wait(10_000);
+      expect(hidden.opened).toHaveLength(checks);
+    });
+
+    it("не уводит вкладку с такой формы и после отправки пароля", async () => {
+      await save();
+      site.pages.set("/connections/new", "password");
+      const tab = createTab();
+      tab.open(`${origin}/home`);
+      await wait(70_000);
+      expect(site.posts).toHaveLength(1);
+      site.session = false;
+      const loads = tab.loads.length;
+      tab.settle({ url: connection, form: "password" });
+      await wait(30_000);
+
+      expect(site.posts).toHaveLength(2);
+      expect(tab.loads).toHaveLength(loads);
+      expect(status()).toMatchObject({ state: "signed-in" });
+    });
+
+    it("возвращает вкладку со старой формой, если вход уже выполнен", async () => {
+      await save();
+      const tab = createTab();
+      tab.request(`${origin}/job/42`);
+      tab.settle({ url: `${loginUrl}?from=%2Fjob%2F42`, form: "password" });
+      site.session = true;
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(0);
+      expect(tab.loads).toEqual([`${origin}/job/42`]);
+      expect(status()).toMatchObject({ state: "signed-in" });
+    });
+
+    it("не уводит вкладку, в которой пользователь печатает", async () => {
+      await save();
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(1_000);
+      tab.type();
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      expect(tab.loads).toEqual([]);
+    });
+  });
+
+  describe("выход из сервиса", () => {
+    it.each([
+      "logout",
+      "log-out",
+      "signout",
+      "sign-out",
+      "logoff",
+      "log_out",
+      "LogOut",
+    ])("не открывает /%s после входа", async (segment) => {
+      await save();
+      const tab = createTab();
+      tab.open(`${origin}/account/${segment}`);
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      expect(tab.loads).toEqual([`${origin}/`]);
+      expect(hidden.opened.flatMap((page) => page.loads)).not.toContain(
+        `${origin}/account/${segment}`,
+      );
+    });
+
+    it("похожий адрес остаётся запрошенным", async () => {
+      await save();
+      const tab = createTab();
+      tab.open(`${origin}/logout-report`);
+      await wait(20_000);
+
+      expect(tab.loads).toEqual([`${origin}/logout-report`]);
+    });
+
+    it("форму на запрошенном адресе проверяет по корню", async () => {
+      await save();
+      site.pages.set("/leave", "password");
+      const tab = createTab();
+      tab.open(`${origin}/leave`);
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      expect(tab.loads).toEqual([`${origin}/`]);
+    });
+
+    it("без доказательства от корня форма на запрошенном адресе – отказ", async () => {
+      await save();
+      site.pages.set("/", "none");
+      site.pages.set("/leave", "password");
+      const tab = createTab();
+      tab.open(`${origin}/leave`);
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(status()).toMatchObject({ reason: "rejected" });
+      expect(tab.loads).toEqual([]);
+    });
+  });
+
   describe("повтор формы после входа", () => {
     it("через 59 секунд зовёт пользователя", async () => {
       await save();
       const result = service.signIn(origin);
-      await wait(10_250);
+      await wait(4_500);
       await result;
       expect(status()).toMatchObject({ state: "signed-in", at: Date.now() });
       site.session = false;
@@ -483,7 +767,7 @@ describe("автовход на сохранённые сайты", () => {
     it("через 61 секунду входит снова", async () => {
       await save();
       const result = service.signIn(origin);
-      await wait(10_250);
+      await wait(4_500);
       await result;
       site.session = false;
       await wait(61_000);
@@ -750,6 +1034,35 @@ describe("автовход на сохранённые сайты", () => {
       await expect(result).resolves.toBe("needs-user");
       expect(site.posts).toHaveLength(0);
       expect(store.list()).toEqual([]);
+    });
+
+    it("выключение во время чтения Keychain отменяет вход", async () => {
+      const login = await save();
+      keychainDelay = 3_000;
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(1_500);
+      await store.setEnabled(login.id, false);
+      await wait(20_000);
+
+      expect(hidden.opened).toHaveLength(0);
+      expect(site.posts).toHaveLength(0);
+      expect(tab.loads).toEqual([]);
+      expect(status()).toEqual({ state: "never" });
+    });
+
+    it("выключение во время входа закрывает скрытое окно", async () => {
+      const login = await save();
+      const result = service.signIn(origin);
+      await wait(250);
+      expect(hidden.opened).toMatchObject([{ closed: false }]);
+      await store.setEnabled(login.id, false);
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(hidden.opened).toMatchObject([{ closed: true }]);
+      expect(site.posts).toHaveLength(0);
+      expect(status()).toEqual({ state: "never" });
     });
 
     it("поздний успех не снимает остановку, которую поставили во время входа", async () => {

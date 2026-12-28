@@ -9,8 +9,14 @@ import type { BrowserLogin, NeedsUserReason } from "./login-store.js";
 
 const SIGN_IN_WORLD_ID = 1718;
 const FORM_WAIT_MS = 5_000;
+const NO_FORM_QUIET_MS = 2_000;
 const FORM_POLL_MS = 250;
-const NAVIGATION_WAIT_MS = 30_000;
+const NAVIGATION_WAIT_MS = 10_000;
+
+export interface BlockedRequests {
+  page: number;
+  frame: number;
+}
 
 export interface SignInPage {
   load(url: string): Promise<"loaded" | "unreachable">;
@@ -20,11 +26,17 @@ export interface SignInPage {
     input: TInput,
   ): Promise<TResult>;
   waitForNavigation(timeoutMs: number): Promise<"navigated" | "idle">;
+  answerStatus(): number | null;
+  blockedRequests(): BlockedRequests;
   close(): void;
 }
 
 export type SignInOutcome =
-  | { ok: true }
+  | {
+      ok: true;
+      password: "confirmed" | "unconfirmed" | "unused";
+      avoidUrl: string | null;
+    }
   | { ok: false; reason: NeedsUserReason }
   | { ok: false; reason: "unreachable" | "cancelled" | "unexpected-form" };
 
@@ -50,13 +62,48 @@ export function hasCodeField(): boolean {
     return [field.name, field.id].some((name) => {
       const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
       return (
-        words === "code" ||
+        (words === "code" &&
+          (field.getAttribute("inputmode")?.toLowerCase() === "numeric" ||
+            (field.maxLength >= 4 && field.maxLength <= 8))) ||
         /(?:^|[^a-z])(?:otp|totp|mfa|2fa|passcode)(?:[^a-z]|$)/.test(words) ||
         /(?:one[-_ ]?time|verification|security|factor)[-_ ]?(?:pass)?code/.test(
           words,
         )
       );
     });
+  });
+}
+
+export function hasEditedField(): boolean {
+  return [
+    ...document.querySelectorAll<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >("input, textarea, select"),
+  ].some((field) => {
+    if (
+      field.type === "hidden" ||
+      !field.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    )
+      return false;
+    if (field instanceof HTMLSelectElement) {
+      const initial = [...field.options].filter(
+        (option) => option.defaultSelected,
+      );
+      if (initial.length === 0 && !field.multiple)
+        return field.selectedIndex > 0;
+      return [...field.options].some(
+        (option) => option.selected !== option.defaultSelected,
+      );
+    }
+    if (field.type === "checkbox" || field.type === "radio")
+      return (
+        field instanceof HTMLInputElement &&
+        field.checked !== field.defaultChecked
+      );
+    if (field.type === "password") return field.value !== "";
+    if (["range", "color"].includes(field.type) && !field.hasAttribute("value"))
+      return false;
+    return field.value !== field.defaultValue;
   });
 }
 
@@ -153,15 +200,21 @@ export async function waitForPageForm(options: {
   page: Pick<SignInPage, "run" | "url">;
   accepts: (found: PageForm) => boolean;
   signal: AbortSignal;
+  quietMs?: number;
 }): Promise<PageForm | null> {
-  const { page, accepts, signal } = options;
-  const startedAt = Date.now();
+  const { page, accepts, signal, quietMs = FORM_WAIT_MS } = options;
+  let quietSince = Date.now();
+  let url = page.url();
   let previous: PageForm | null = null;
   for (;;) {
     const found = await untilAborted(signal, () => readPageForm(page));
+    if (page.url() !== url) {
+      url = page.url();
+      quietSince = Date.now();
+    }
     const accepted = found !== null && accepts(found);
     if (accepted && previous?.form === found.form) return found;
-    if (!accepted && Date.now() - startedAt >= FORM_WAIT_MS) return found;
+    if (!accepted && Date.now() - quietSince >= quietMs) return found;
     previous = accepted ? found : null;
     await pause(signal);
   }
@@ -172,17 +225,20 @@ export async function checkSignedIn(options: {
   login: BrowserLogin;
   url: string;
   signal: AbortSignal;
-}): Promise<"signed-in" | "form" | "code" | "unreachable"> {
+}): Promise<"signed-in" | "form" | "extra-step" | "unreachable"> {
   const { page, login, url, signal } = options;
+  const blockedBefore = page.blockedRequests().page;
   if ((await untilAborted(signal, () => page.load(url))) === "unreachable")
     return "unreachable";
   const found = await waitForPageForm({
     page,
     signal,
+    quietMs: NO_FORM_QUIET_MS,
     accepts: (form) => form.form === "code" || asksToSignIn(form, login),
   });
+  if (page.blockedRequests().page > blockedBefore) return "extra-step";
   if (!found) return "unreachable";
-  if (found.form === "code") return "code";
+  if (found.form === "code") return "extra-step";
   return asksToSignIn(found, login) ? "form" : "signed-in";
 }
 
@@ -201,12 +257,104 @@ export async function signInWithPassword(options: {
   login: BrowserLogin;
   credentials: { username: string; password: string };
   returnUrl: string;
+  returnUrlAsked: boolean;
+  unconfirmed: boolean;
   signal: AbortSignal;
 }): Promise<SignInOutcome> {
-  const { page, login, credentials, returnUrl, signal } = options;
+  const { page, login, credentials, returnUrl, unconfirmed, signal } = options;
+  const rootUrl = `${login.origin}/`;
   let passwordSent = false;
 
+  const stop = (reason: NeedsUserReason): SignInOutcome => ({
+    ok: false,
+    reason,
+  });
+  const check = (url: string) => checkSignedIn({ page, login, url, signal });
+
+  async function signInWithoutPassword(): Promise<SignInOutcome> {
+    const result = await check(returnUrl);
+    if (result === "signed-in")
+      return { ok: true, password: "unused", avoidUrl: null };
+    return {
+      ok: false,
+      reason: result === "unreachable" ? "unreachable" : "unexpected-form",
+    };
+  }
+
+  async function submit(
+    password: string | null,
+  ): Promise<SignInOutcome | null> {
+    const { outcome } = await untilAborted(signal, () => {
+      passwordSent = password !== null;
+      return page.run(fillLogin, {
+        expectedOrigin: login.origin,
+        username: credentials.username,
+        password,
+      });
+    });
+    return outcome === "submitted" ? null : stop("no-form");
+  }
+
+  async function readAnswer(
+    blockedBefore: BlockedRequests,
+  ): Promise<SignInOutcome | null> {
+    const navigation = await untilAborted(signal, () =>
+      page.waitForNavigation(NAVIGATION_WAIT_MS),
+    );
+    const blocked = page.blockedRequests();
+    if (blocked.page > blockedBefore.page) return stop("extra-step");
+    if (navigation === "idle") {
+      if (blocked.frame > blockedBefore.frame) return stop("extra-step");
+      const found = await untilAborted(signal, () => readPageForm(page));
+      if (found?.form === "code") return stop("extra-step");
+      return stop(found && asksToSignIn(found, login) ? "rejected" : "timeout");
+    }
+    const status = page.answerStatus();
+    if (status === 401 || status === 403) return stop("rejected");
+    const found = await waitForPageForm({
+      page,
+      signal,
+      quietMs: NO_FORM_QUIET_MS,
+      accepts: (form) => form.form === "code" || asksToSignIn(form, login),
+    });
+    if (page.blockedRequests().page > blockedBefore.page)
+      return stop("extra-step");
+    if (!found) return stop("timeout");
+    if (found.form === "code") return stop("extra-step");
+    return asksToSignIn(found, login) ? stop("rejected") : null;
+  }
+
+  async function verify(asked: {
+    returnUrl: boolean;
+    root: boolean;
+  }): Promise<SignInOutcome> {
+    const startsWithRoot = !asked.returnUrl && asked.root;
+    const result = await check(startsWithRoot ? rootUrl : returnUrl);
+    if (result === "extra-step") return stop("extra-step");
+    if (result === "unreachable") return stop("timeout");
+    if (result === "signed-in")
+      return {
+        ok: true,
+        password: asked.returnUrl || asked.root ? "confirmed" : "unconfirmed",
+        avoidUrl: null,
+      };
+    if (startsWithRoot || !asked.root || returnUrl === rootUrl)
+      return stop("rejected");
+    return (await check(rootUrl)) === "signed-in"
+      ? { ok: true, password: "confirmed", avoidUrl: returnUrl }
+      : stop("rejected");
+  }
+
   async function attempt(): Promise<SignInOutcome> {
+    const asked = {
+      returnUrl: options.returnUrlAsked || (await check(returnUrl)) === "form",
+      root: false,
+    };
+    asked.root =
+      returnUrl === rootUrl
+        ? asked.returnUrl
+        : (await check(rootUrl)) === "form";
+
     const loaded = await untilAborted(signal, () => page.load(login.loginUrl));
     if (loaded === "unreachable") return { ok: false, reason: "unreachable" };
     const first = await waitForPageForm({
@@ -215,68 +363,35 @@ export async function signInWithPassword(options: {
       accepts: (found) => found.form !== "none",
     });
     if (!first) return { ok: false, reason: "unreachable" };
-    if (!asksToSignIn(first, login)) {
-      const result = await checkSignedIn({
-        page,
-        login,
-        url: returnUrl,
-        signal,
-      });
-      if (result === "signed-in") return { ok: true };
-      return {
-        ok: false,
-        reason: result === "unreachable" ? "unreachable" : "unexpected-form",
-      };
-    }
-    if (first.origin !== login.origin) return { ok: false, reason: "no-form" };
-    if (first.form === "code") return { ok: false, reason: "extra-step" };
-    if (first.form === "unsupported") return { ok: false, reason: "no-form" };
+    if (!asksToSignIn(first, login)) return signInWithoutPassword();
+    if (first.origin !== login.origin) return stop("no-form");
+    if (first.form === "code") return stop("extra-step");
+    if (first.form === "unsupported") return stop("no-form");
+    if (unconfirmed && !asked.returnUrl && !asked.root) return stop("repeated");
 
+    const blockedBefore = page.blockedRequests();
     if (first.form === "identifier") {
-      const { outcome } = await untilAborted(signal, () =>
-        page.run(fillLogin, {
-          expectedOrigin: login.origin,
-          username: credentials.username,
-          password: null,
-        }),
-      );
-      if (outcome !== "submitted") return { ok: false, reason: "no-form" };
+      const failure = await submit(null);
+      if (failure) return failure;
       const next = await waitForPageForm({
         page,
         signal,
         accepts: (found) => found.form === "password" || found.form === "code",
       });
+      if (page.blockedRequests().page > blockedBefore.page)
+        return stop("extra-step");
       if (!next) return { ok: false, reason: "unreachable" };
-      if (next.form === "code") return { ok: false, reason: "extra-step" };
+      if (next.form === "code") return stop("extra-step");
       if (next.form !== "password" || next.origin !== login.origin)
-        return { ok: false, reason: "no-form" };
+        return stop("no-form");
     }
 
-    const { outcome } = await untilAborted(signal, () => {
-      passwordSent = true;
-      return page.run(fillLogin, {
-        expectedOrigin: login.origin,
-        username: credentials.username,
-        password: credentials.password,
-      });
-    });
-    if (outcome !== "submitted") return { ok: false, reason: "no-form" };
-    const navigation = await untilAborted(signal, () =>
-      page.waitForNavigation(NAVIGATION_WAIT_MS),
+    const beforePassword = page.blockedRequests();
+    return (
+      (await submit(credentials.password)) ??
+      (await readAnswer(beforePassword)) ??
+      (await verify(asked))
     );
-    if (navigation === "idle") return { ok: false, reason: "timeout" };
-    const after = await waitForPageForm({
-      page,
-      signal,
-      accepts: (found) => found.form === "code" || asksToSignIn(found, login),
-    });
-    if (!after) return { ok: false, reason: "timeout" };
-    if (after.form === "code") return { ok: false, reason: "extra-step" };
-    if (asksToSignIn(after, login)) return { ok: false, reason: "rejected" };
-    const result = await checkSignedIn({ page, login, url: returnUrl, signal });
-    if (result === "signed-in") return { ok: true };
-    if (result === "code") return { ok: false, reason: "extra-step" };
-    return { ok: false, reason: result === "form" ? "rejected" : "timeout" };
   }
 
   try {

@@ -1963,9 +1963,12 @@ async function runDesktopApp(): Promise<void> {
     if (loginStore && !stoppingForQuit) {
       loginService = createLoginService({
         store: loginStore,
-        openPage() {
+        openPage(origin) {
           manager.session();
-          return openSignInWindow({ partition: PULT_BROWSER_PARTITION });
+          return openSignInWindow({
+            partition: PULT_BROWSER_PARTITION,
+            origin,
+          });
         },
         loadInTab: manager.loadInTab,
         now: Date.now,

@@ -1,3 +1,4 @@
+import "./electron-smoke-setup.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -35,6 +36,9 @@ const configSchema = z.object({
     wrong: z.string(),
     redirecting: z.string(),
     code: z.string(),
+    forward307: z.string(),
+    forward308: z.string(),
+    refusing: z.string(),
     page: z.string(),
     closed: z.string(),
   }),
@@ -130,7 +134,14 @@ async function main() {
     keychain: memoryKeychain(),
     log: (message) => log.push(message),
   });
-  for (const origin of [origins.good, origins.redirecting, origins.code])
+  for (const origin of [
+    origins.good,
+    origins.redirecting,
+    origins.code,
+    origins.forward307,
+    origins.forward308,
+    origins.refusing,
+  ])
     await store.save({
       loginUrl: `${origin}/login`,
       allowHttp: true,
@@ -155,9 +166,9 @@ async function main() {
     pagePreloadPath: config.preload,
     resolveAppCommand: () => null,
   });
-  const openPage = () => {
+  const openPage = (origin: string) => {
     manager.session();
-    return openSignInWindow({ partition: PULT_BROWSER_PARTITION });
+    return openSignInWindow({ partition: PULT_BROWSER_PARTITION, origin });
   };
   const service = createLoginService({
     store,
@@ -213,7 +224,7 @@ async function main() {
     return tabs.sort();
   }
 
-  const signInPage = await checkSignInPage(config, openPage());
+  const signInPage = await checkSignInPage(config, openPage(origins.page));
   hiddenWindows.length = 0;
 
   const wrong = open(first, "wrong", `${origins.wrong}/job/42`);
@@ -221,13 +232,24 @@ async function main() {
   const typed = await wrong.executeJavaScript(
     'document.querySelector("[name=j_username]").value = "typed by the user"',
   );
+  const typing = open(first, "typing", `${origins.good}/job/44`);
+  await until(
+    () => hiddenWindows.length === 2 && !typing.isLoadingMainFrame(),
+    "the form for typing opened",
+  );
+  await typing.executeJavaScript(
+    'document.querySelector("[name=j_username]").value = "still typing"',
+  );
   const tabs = [
     open(first, "first", `${origins.good}/job/42`),
     open(second, "second", `${origins.good}/job/43`),
   ];
   open(first, "redirecting", `${origins.redirecting}/job/42`);
   open(first, "code", `${origins.code}/job/42`);
-  await until(() => hiddenWindows.length === 4, "every site started once");
+  open(first, "forward307", `${origins.forward307}/job/42`);
+  open(first, "forward308", `${origins.forward308}/job/42`);
+  open(first, "refusing", `${origins.refusing}/login`);
+  await until(() => hiddenWindows.length === 7, "every site started once");
   const hiddenIds = hiddenWindows
     .filter((window) => !window.isDestroyed())
     .map((window) => window.webContents.id);
@@ -254,9 +276,14 @@ async function main() {
   );
   await until(
     () =>
-      [origins.wrong, origins.redirecting, origins.code].every(
-        (origin) => status(origin)?.state === "needs-user",
-      ),
+      [
+        origins.wrong,
+        origins.redirecting,
+        origins.code,
+        origins.forward307,
+        origins.forward308,
+        origins.refusing,
+      ].every((origin) => (status(origin)?.state ?? "never") !== "never"),
     "failed sites stopped",
   );
   await delay(300);
@@ -277,6 +304,10 @@ async function main() {
     typed,
     wrongField,
     wrongRequests,
+    typingUrl: typing.getURL(),
+    typingText: await typing.executeJavaScript(
+      'document.querySelector("[name=j_username]")?.value ?? null',
+    ),
     liveHiddenWindows: hiddenIds.length,
     visibleToAgents,
     hiddenPages,
@@ -288,6 +319,9 @@ async function main() {
       wrong: status(origins.wrong),
       redirecting: status(origins.redirecting),
       code: status(origins.code),
+      forward307: status(origins.forward307),
+      forward308: status(origins.forward308),
+      refusing: status(origins.refusing),
     },
     hiddenWindowsOpened: hiddenWindows.length,
     hiddenWindowsLeft: hiddenWindows.filter((window) => !window.isDestroyed())
@@ -302,10 +336,4 @@ async function main() {
   app.quit();
 }
 
-function fail(error: unknown): void {
-  console.error(error);
-  app.exit(1);
-}
-
-process.on("uncaughtException", fail);
-void main().catch(fail);
+void main();

@@ -8,6 +8,7 @@ import type {
 } from "./login-store.js";
 import {
   checkSignedIn,
+  hasEditedField,
   isCancelled,
   isLoginPath,
   runInPage,
@@ -24,6 +25,8 @@ const REPEAT_WINDOW_MS = 60_000;
 const UNEXPECTED_FORM_PAUSE_MS = 60_000;
 const REQUESTED_URL_MAX_AGE_MS = 15_000;
 const MANUAL_SIGN_IN_WATCH_MS = 10 * 60_000;
+const SIGN_OUT_SEGMENT =
+  /^(?:logout|log-out|log_out|signout|sign-out|logoff)$/i;
 
 export type SignInResult = "signed-in" | "needs-user" | "not-saved";
 
@@ -35,11 +38,17 @@ export interface LoginService {
   dispose(): void;
 }
 
+interface TabTarget {
+  url: string;
+  asked: boolean;
+}
+
 interface TabState {
-  requested: { url: string; at: number } | null;
+  requested: { url: string; at: number; order: number } | null;
   requestOrder: number;
-  returnUrl: string | null;
-  returnOrder: number;
+  landedUrl: string | null;
+  target: TabTarget | null;
+  targetOrder: number;
   waiting: boolean;
   check: AbortController | null;
 }
@@ -57,9 +66,15 @@ interface ManualWatch {
   checkAgain: boolean;
 }
 
+function signsOut(url: string): boolean {
+  return (URL.parse(url)?.pathname ?? "")
+    .split("/")
+    .some((segment) => SIGN_OUT_SEGMENT.test(segment));
+}
+
 export function createLoginService(options: {
   store: LoginStore;
-  openPage: () => SignInPage;
+  openPage: (origin: string) => SignInPage;
   loadInTab: (webContents: WebContents, url: string) => void;
   now: () => number;
   log: (message: string) => void;
@@ -71,14 +86,23 @@ export function createLoginService(options: {
   const watches = new Map<string, ManualWatch>();
   const lastSignIns = new Map<
     string,
-    { revision: number | null; at: number; order: number }
+    {
+      revision: number | null;
+      at: number;
+      order: number;
+      avoidUrl: string | null;
+    }
   >();
+  const unconfirmed = new Map<string, number>();
   const pausedUrls = new Map<string, number>();
   let order = 0;
 
   const unsubscribe = store.subscribe(() => {
     for (const attempt of attempts.values()) {
-      if (store.revision(attempt.id) !== attempt.revision)
+      if (
+        store.revision(attempt.id) !== attempt.revision ||
+        !findById(attempt.id)?.enabled
+      )
         attempt.controller.abort();
     }
   });
@@ -89,8 +113,9 @@ export function createLoginService(options: {
       tab = {
         requested: null,
         requestOrder: 0,
-        returnUrl: null,
-        returnOrder: 0,
+        landedUrl: null,
+        target: null,
+        targetOrder: 0,
         waiting: false,
         check: null,
       };
@@ -119,13 +144,19 @@ export function createLoginService(options: {
     return null;
   }
 
-  function recentSignIn(login: BrowserLogin): { order: number } | null {
+  function recentSignIn(
+    login: BrowserLogin,
+  ): { order: number; avoidUrl: string | null } | null {
     const last = lastSignIns.get(login.id);
     return last &&
       last.revision === store.revision(login.id) &&
       now() - last.at < REPEAT_WINDOW_MS
       ? last
       : null;
+  }
+
+  function pauseUrl(url: string): void {
+    pausedUrls.set(url, now() + UNEXPECTED_FORM_PAUSE_MS);
   }
 
   function isPaused(url: string): boolean {
@@ -152,12 +183,9 @@ export function createLoginService(options: {
     login: BrowserLogin,
     revision: number,
   ): Promise<void> {
-    const at = now();
-    order += 1;
-    lastSignIns.set(login.id, { revision, at, order });
     await writeStatus(
       login,
-      { state: "signed-in", at },
+      { state: "signed-in", at: now() },
       { revision, status: login.status },
     );
   }
@@ -185,11 +213,12 @@ export function createLoginService(options: {
   }
 
   async function withHiddenPage<T>(
+    origin: string,
     signal: AbortSignal,
     work: (page: SignInPage) => Promise<T>,
   ): Promise<T> {
     signal.throwIfAborted();
-    const page = openPage();
+    const page = openPage(origin);
     const close = () => page.close();
     signal.addEventListener("abort", close, { once: true });
     try {
@@ -212,15 +241,23 @@ export function createLoginService(options: {
 
   async function runAttempt(
     login: BrowserLogin,
-    returnUrl: string,
+    target: TabTarget,
     signal: AbortSignal,
   ): Promise<SignInOutcome> {
     try {
       const credentials = await readCredentials(login);
       signal.throwIfAborted();
       if (!credentials) return { ok: false, reason: "keychain" };
-      return await withHiddenPage(signal, (page) =>
-        signInWithPassword({ page, login, credentials, returnUrl, signal }),
+      return await withHiddenPage(login.origin, signal, (page) =>
+        signInWithPassword({
+          page,
+          login,
+          credentials,
+          returnUrl: target.url,
+          returnUrlAsked: target.asked,
+          unconfirmed: unconfirmed.get(login.id) === store.revision(login.id),
+          signal,
+        }),
       );
     } catch {
       return {
@@ -236,6 +273,18 @@ export function createLoginService(options: {
     outcome: SignInOutcome,
   ): Promise<void> {
     if (outcome.ok) {
+      if (outcome.password === "confirmed") unconfirmed.delete(login.id);
+      if (outcome.password === "unconfirmed")
+        unconfirmed.set(login.id, revision);
+      if (outcome.password !== "unused") {
+        order += 1;
+        lastSignIns.set(login.id, {
+          revision,
+          at: now(),
+          order,
+          avoidUrl: outcome.avoidUrl,
+        });
+      }
       await recordSignIn(login, revision);
       return;
     }
@@ -254,7 +303,7 @@ export function createLoginService(options: {
 
   function attemptSignIn(
     login: BrowserLogin,
-    returnUrl: string,
+    target: TabTarget,
   ): Promise<SignInOutcome> {
     const revision = store.revision(login.id);
     const running = attempts.get(login.origin);
@@ -266,7 +315,7 @@ export function createLoginService(options: {
     const controller = new AbortController();
     const run = async (): Promise<SignInOutcome> => {
       const outcome = await withTimeLimit(controller, (signal) =>
-        runAttempt(login, returnUrl, signal),
+        runAttempt(login, target, signal),
       );
       await finishAttempt(login, revision, outcome);
       return outcome;
@@ -284,6 +333,18 @@ export function createLoginService(options: {
     return attempt.outcome;
   }
 
+  async function isSignedInAt(
+    login: BrowserLogin,
+    url: string,
+  ): Promise<boolean> {
+    const result = await withTimeLimit(new AbortController(), (signal) =>
+      withHiddenPage(login.origin, signal, (page) =>
+        checkSignedIn({ page, login, url, signal }),
+      ),
+    ).catch(() => "unreachable");
+    return result === "signed-in";
+  }
+
   async function checkManualSignIn(
     login: BrowserLogin,
     watch: ManualWatch,
@@ -298,12 +359,7 @@ export function createLoginService(options: {
     try {
       do {
         watch.checkAgain = false;
-        const result = await withTimeLimit(new AbortController(), (signal) =>
-          withHiddenPage(signal, (page) =>
-            checkSignedIn({ page, login, url: `${login.origin}/`, signal }),
-          ),
-        ).catch(() => "unreachable");
-        if (result === "signed-in") {
+        if (await isSignedInAt(login, `${login.origin}/`)) {
           watches.delete(login.id);
           await recordSignIn(login, revision);
           return;
@@ -314,16 +370,28 @@ export function createLoginService(options: {
     }
   }
 
-  function rememberReturnUrl(tab: TabState, login: BrowserLogin): void {
-    if (tab.waiting && tab.requestOrder === tab.returnOrder) return;
+  function rootTarget(login: BrowserLogin): TabTarget {
+    return { url: `${login.origin}/`, asked: false };
+  }
+
+  function rememberTarget(
+    tab: TabState,
+    login: BrowserLogin,
+    url: string,
+  ): void {
+    if (tab.waiting && tab.requestOrder === tab.targetOrder) return;
     const requested = tab.requested;
-    tab.returnOrder = tab.requestOrder;
-    tab.returnUrl =
+    tab.targetOrder = tab.requestOrder;
+    tab.target =
       requested &&
       URL.parse(requested.url)?.origin === login.origin &&
       now() - requested.at <= REQUESTED_URL_MAX_AGE_MS
-        ? requested.url
-        : `${login.origin}/`;
+        ? {
+            url: requested.url,
+            asked:
+              requested.order === tab.requestOrder && tab.landedUrl === url,
+          }
+        : rootTarget(login);
   }
 
   function watchTabForm(
@@ -345,15 +413,19 @@ export function createLoginService(options: {
     webContents: WebContents,
     tab: TabState,
     login: BrowserLogin,
+    avoidUrl: string | null,
   ): Promise<void> {
     const found = await watchTabForm(webContents, () => true, lifetime.signal);
-    if (
-      found &&
-      startsSignIn(found, login) &&
-      !lifetime.signal.aborted &&
-      !webContents.isDestroyed()
-    )
-      loadInTab(webContents, tab.returnUrl ?? `${login.origin}/`);
+    if (!found || !startsSignIn(found, login)) return;
+    const edited = await runInPage(webContents, hasEditedField, null).catch(
+      () => true,
+    );
+    if (edited || lifetime.signal.aborted || webContents.isDestroyed()) return;
+    const target = tab.target ?? rootTarget(login);
+    loadInTab(
+      webContents,
+      target.url === avoidUrl ? rootTarget(login).url : target.url,
+    );
   }
 
   async function checkTab(
@@ -391,12 +463,23 @@ export function createLoginService(options: {
     }
     tab.waiting = true;
     try {
+      const target = tab.target ?? rootTarget(login);
       const outcome: SignInOutcome = recent
-        ? { ok: true }
-        : await attemptSignIn(login, tab.returnUrl ?? `${origin}/`);
-      if (outcome.ok) await returnToRequestedPage(webContents, tab, login);
-      else if (outcome.reason === "unexpected-form")
-        pausedUrls.set(url, now() + UNEXPECTED_FORM_PAUSE_MS);
+        ? { ok: true, password: "confirmed", avoidUrl: recent.avoidUrl }
+        : await attemptSignIn(login, target);
+      if (!outcome.ok) {
+        if (outcome.reason === "unexpected-form") pauseUrl(url);
+        return;
+      }
+      const unused = outcome.password === "unused";
+      if (unused) pauseUrl(url);
+      const belongsToSite = !target.asked && !isLoginPath(url, login);
+      if ((unused || belongsToSite) && !(await isSignedInAt(login, url))) {
+        pauseUrl(url);
+        return;
+      }
+      if (!findById(login.id)?.enabled) return;
+      await returnToRequestedPage(webContents, tab, login, outcome.avoidUrl);
     } finally {
       tab.waiting = false;
     }
@@ -408,7 +491,7 @@ export function createLoginService(options: {
       if (!login) return "not-saved";
       if (!mayStart(login)) return "needs-user";
       if (recentSignIn(login)) return "signed-in";
-      const outcome = await attemptSignIn(login, `${login.origin}/`);
+      const outcome = await attemptSignIn(login, rootTarget(login));
       return outcome.ok ? "signed-in" : "needs-user";
     },
     async retry(id) {
@@ -416,6 +499,7 @@ export function createLoginService(options: {
       if (!stopped) return "not-saved";
       if (!stopped.enabled || lifetime.signal.aborted) return "needs-user";
       lastSignIns.delete(id);
+      unconfirmed.delete(id);
       const revision = store.revision(id);
       if (stopped.status.state === "needs-user" && revision !== null)
         await writeStatus(
@@ -426,7 +510,7 @@ export function createLoginService(options: {
       const login = findById(id);
       if (!login) return "not-saved";
       if (!mayStart(login)) return "needs-user";
-      const outcome = await attemptSignIn(login, `${login.origin}/`);
+      const outcome = await attemptSignIn(login, rootTarget(login));
       return outcome.ok ? "signed-in" : "needs-user";
     },
     beginManualSignIn(id) {
@@ -446,12 +530,15 @@ export function createLoginService(options: {
       if (kind === "requested") {
         order += 1;
         tab.requestOrder = order;
-        if (login && !isLoginPath(url, login))
-          tab.requested = { url, at: now() };
+        tab.landedUrl = null;
+        if (login && signsOut(url)) tab.requested = null;
+        else if (login && !isLoginPath(url, login))
+          tab.requested = { url, at: now(), order };
         return;
       }
+      tab.landedUrl ??= url;
       if (!login || (!mayStart(login) && !activeWatch(login))) return;
-      rememberReturnUrl(tab, login);
+      rememberTarget(tab, login, url);
       if (tab.waiting || isPaused(url)) return;
       const check = new AbortController();
       tab.check = check;
