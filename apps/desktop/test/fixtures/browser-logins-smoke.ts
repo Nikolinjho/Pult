@@ -308,7 +308,14 @@ async function main() {
     () => hiddenWindows.every((window) => window.isDestroyed()),
     "every hidden window closed",
   );
-  await delay(300);
+  const ownForm = open(first, "ownForm", `${origins.rooted}/credentials/new`);
+  await until(
+    () =>
+      ownForm.getURL().endsWith("/credentials/new") &&
+      !ownForm.isLoadingMainFrame(),
+    "the page with its own password form opened",
+  );
+  await delay(1_500);
   const wrongField = await wrong.executeJavaScript(
     'document.querySelector("[name=j_username]").value',
   );
@@ -337,6 +344,7 @@ async function main() {
     tabUrls: tabs.map((tab) => tab.getURL()),
     rootedUrls: rooted.map((tab) => tab.getURL()),
     insideUrl: inside.getURL(),
+    ownFormUrl: ownForm.getURL(),
     tabTexts: await Promise.all(tabs.map(readText)),
     statuses: {
       good: status(origins.good),

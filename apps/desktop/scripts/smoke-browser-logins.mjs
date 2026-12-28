@@ -251,6 +251,7 @@ try {
     `${rooted.origin}/`,
     `${rooted.origin}/script/42`,
   ]);
+  assert.equal(result.ownFormUrl, `${rooted.origin}/credentials/new`);
   assert.deepEqual(inside.posts, []);
   assert.deepEqual(result.statuses.inside, { state: "never" });
   assert.equal(result.insideUrl, `${inside.origin}/credentials/new`);

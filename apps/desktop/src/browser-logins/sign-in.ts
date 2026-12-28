@@ -38,6 +38,7 @@ export type SignInOutcome =
       password: "confirmed" | "unconfirmed" | "unused";
       avoidUrl: string | null;
       signInPath: string | null;
+      signInForm: PasswordForm | null;
     }
   | { ok: false; reason: NeedsUserReason }
   | { ok: false; reason: "cancelled"; passwordSent: boolean }
@@ -153,9 +154,9 @@ function asksToSignIn(found: PageForm, login: BrowserLogin): boolean {
   );
 }
 
-function isDifferentForm(
-  first: PasswordForm | undefined,
-  second: PasswordForm | undefined,
+export function isDifferentForm(
+  first: PasswordForm | null | undefined,
+  second: PasswordForm | null | undefined,
 ): boolean {
   if (!first || !second) return false;
   return (
@@ -285,6 +286,7 @@ export async function signInWithPassword(options: {
   const rootUrl = `${login.origin}/`;
   let passwordSent = false;
   let signInPath: string | null = null;
+  let signInForm: PasswordForm | null = null;
 
   const stop = (reason: NeedsUserReason): SignInOutcome => ({
     ok: false,
@@ -295,7 +297,13 @@ export async function signInWithPassword(options: {
   async function signInWithoutPassword(): Promise<SignInOutcome> {
     const result = await check(returnUrl);
     if (result === "signed-in")
-      return { ok: true, password: "unused", avoidUrl: null, signInPath };
+      return {
+        ok: true,
+        password: "unused",
+        avoidUrl: null,
+        signInPath,
+        signInForm,
+      };
     return {
       ok: false,
       reason: result === "unreachable" ? "unreachable" : "unexpected-form",
@@ -359,11 +367,18 @@ export async function signInWithPassword(options: {
         password: asked.returnUrl || asked.root ? "confirmed" : "unconfirmed",
         avoidUrl: null,
         signInPath,
+        signInForm,
       };
     if (startsWithRoot || !asked.root || returnUrl === rootUrl)
       return stop("rejected");
     return (await check(rootUrl)) === "signed-in"
-      ? { ok: true, password: "confirmed", avoidUrl: returnUrl, signInPath }
+      ? {
+          ok: true,
+          password: "confirmed",
+          avoidUrl: returnUrl,
+          signInPath,
+          signInForm,
+        }
       : stop("rejected");
   }
 
@@ -421,6 +436,7 @@ export async function signInWithPassword(options: {
     )
       return { ok: false, reason: "unexpected-form" };
     signInPath = URL.parse(page.url())?.pathname ?? null;
+    signInForm = current.passwordForm ?? null;
     const beforePassword = page.blockedRequests();
     return (
       (await submit(credentials.password)) ??

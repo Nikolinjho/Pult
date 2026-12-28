@@ -1,5 +1,6 @@
 import type { WebContents } from "electron";
 import type { BrowserMainFrameEvent } from "../desktop-browser-view.js";
+import type { PasswordForm } from "./login-page.js";
 import type {
   BrowserLogin,
   ExpectedLogin,
@@ -10,6 +11,7 @@ import {
   checkSignedIn,
   hasEditedField,
   isCancelled,
+  isDifferentForm,
   isLoginPath,
   runInPage,
   signInWithPassword,
@@ -55,6 +57,7 @@ interface RequestedPage {
 interface PasswordSignIn {
   avoidUrl: string | null;
   signInPath: string | null;
+  signInForm: PasswordForm | null;
 }
 
 interface TabState {
@@ -202,7 +205,7 @@ export function createLoginService(options: {
   function startRepeatGuard(
     login: BrowserLogin,
     revision: number,
-    { avoidUrl, signInPath }: PasswordSignIn,
+    { avoidUrl, signInPath, signInForm }: PasswordSignIn,
   ): void {
     order += 1;
     lastSignIns.set(login.id, {
@@ -211,6 +214,7 @@ export function createLoginService(options: {
       order,
       avoidUrl,
       signInPath,
+      signInForm,
     });
   }
 
@@ -407,6 +411,7 @@ export function createLoginService(options: {
           startRepeatGuard(login, revision, {
             avoidUrl: null,
             signInPath: null,
+            signInForm: null,
           });
           await recordSignIn(login, revision);
           return;
@@ -505,6 +510,10 @@ export function createLoginService(options: {
 
     const recent = recentSignIn(login);
     if (recent && tab.requestOrder > recent.order) {
+      if (isDifferentForm(recent.signInForm, found.passwordForm)) {
+        pauseUrl(url);
+        return;
+      }
       await writeStatus(
         login,
         { state: "needs-user", at: now(), reason: "repeated" },
@@ -521,6 +530,7 @@ export function createLoginService(options: {
             password: "confirmed",
             avoidUrl: recent.avoidUrl,
             signInPath: recent.signInPath,
+            signInForm: recent.signInForm,
           }
         : await attemptSignIn(login, target);
       if (!outcome.ok) {

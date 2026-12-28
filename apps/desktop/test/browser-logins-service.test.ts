@@ -1005,6 +1005,56 @@ describe("автовход на сохранённые сайты", () => {
       expect(site.posts).toHaveLength(1);
     });
 
+    describe("форма, которая получила пароль, известна", () => {
+      const signInForm = { field: "j_password", action: "session" };
+
+      beforeEach(async () => {
+        site.passwordForms.set("/login", signInForm);
+        site.pages.set("/credentials/new", "password");
+        await save();
+        const result = service.signIn(origin);
+        await wait(20_000);
+        await expect(result).resolves.toBe("signed-in");
+      });
+
+      it.each<[string, PasswordForm]>([
+        ["поле", { field: "secret", action: "session" }],
+        ["action", { field: "j_password", action: "createCredentials" }],
+      ])(
+        "другая форма пароля не останавливает вход: %s",
+        async (_name, form) => {
+          site.passwordForms.set("/credentials/new", form);
+          const before = status();
+          const checks = hidden.opened.length;
+          const tab = createTab();
+          tab.open(`${origin}/credentials/new`);
+          await wait(20_000);
+
+          expect(status()).toEqual(before);
+          expect(log).not.toHaveBeenCalled();
+          expect(site.posts).toHaveLength(1);
+          expect(tab.loads).toEqual([]);
+
+          tab.open(`${origin}/credentials/new`);
+          await wait(20_000);
+          expect(hidden.opened).toHaveLength(checks);
+          expect(status()).toEqual(before);
+        },
+      );
+
+      it("такая же форма на другом адресе зовёт пользователя", async () => {
+        site.passwordForms.set("/credentials/new", { ...signInForm });
+        createTab().open(`${origin}/credentials/new`);
+        await wait(1_000);
+
+        expect(status()).toMatchObject({
+          state: "needs-user",
+          reason: "repeated",
+        });
+        expect(site.posts).toHaveLength(1);
+      });
+    });
+
     it("через 61 секунду входит снова", async () => {
       await save();
       const result = service.signIn(origin);
