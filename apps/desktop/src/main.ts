@@ -87,6 +87,10 @@ import {
 } from "./server-probe.js";
 import { registerDesktopShutdownSignalHandlers } from "./desktop-shutdown.js";
 import {
+  registerDesktopWindowRequests,
+  type DesktopWindowRequests,
+} from "./desktop-window-requests.js";
+import {
   createDesktopWindowFactory,
   type DesktopBrowserWindow,
   type DesktopBrowserWindowCreator,
@@ -309,6 +313,7 @@ const logViewerCopyRequestSchema = z
   .strict();
 
 let desktopWindowFactory: DesktopWindowFactory | null = null;
+let desktopWindowRequests: DesktopWindowRequests | null = null;
 let desktopBrowserViewManager: DesktopBrowserViewManager | null = null;
 let desktopFindViewManager: DesktopFindViewManager | null = null;
 let desktopBrowserBroker: DesktopBrowserBroker | null = null;
@@ -622,10 +627,7 @@ function refreshApplicationMenu(): void {
     accelerators: currentApplicationMenuAccelerators,
     isMac: process.platform === "darwin",
     createNewWindow() {
-      void createApplicationWindow({
-        initialUrl: currentWindowUrl,
-        stateKey: null,
-      });
+      desktopWindowRequests?.openNewWindow();
     },
     openAbout() {
       void showAboutDialog();
@@ -1581,27 +1583,21 @@ async function runDesktopApp(): Promise<void> {
     return;
   }
 
-  app.on("second-instance", () => {
-    if (desktopWindowFactory?.focusFirstWindow() === true) {
-      return;
-    }
-    void createApplicationWindow({
-      initialUrl: currentWindowUrl,
-      stateKey: null,
-    });
+  desktopWindowRequests = registerDesktopWindowRequests({
+    appEvents: app,
+    createWindow() {
+      void createApplicationWindow({
+        initialUrl: currentWindowUrl,
+        stateKey: null,
+      });
+    },
+    focusFirstWindow: () => desktopWindowFactory?.focusFirstWindow() === true,
+    hasOpenWindows: () => desktopWindowFactory?.hasOpenWindows() !== false,
   });
   app.on("before-quit", handleBeforeQuit);
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
       app.quit();
-    }
-  });
-  app.on("activate", () => {
-    if (desktopWindowFactory?.hasOpenWindows() === false) {
-      void createApplicationWindow({
-        initialUrl: currentWindowUrl,
-        stateKey: null,
-      });
     }
   });
   app.on("browser-window-created", (_event, browserWindow) => {
@@ -1939,6 +1935,7 @@ async function runDesktopApp(): Promise<void> {
   await desktopWindowFactory.restoreSavedWindows({
     initialUrl: currentWindowUrl,
   });
+  desktopWindowRequests.release();
   desktopRuntimeArgs = { bridgePath, serverUrl, userDataPath };
   await initializeRuntime(desktopRuntimeArgs);
 }
@@ -1952,4 +1949,5 @@ void runDesktopApp().catch((error) => {
     actions: [],
     title: "Could not open Pult",
   });
+  desktopWindowRequests?.release();
 });
