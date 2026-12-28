@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { assertElectronCanLaunch } from "./electron-launch-guard.mjs";
 
+assertElectronCanLaunch();
 const require = createRequire(import.meta.url);
 const RUN_TIMEOUT_MS = 60_000;
 const sessionValue = "smoke-session-value";
