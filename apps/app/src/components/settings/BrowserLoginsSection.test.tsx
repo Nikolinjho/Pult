@@ -420,6 +420,56 @@ describe("форма автовхода", () => {
     );
   });
 
+  it.each([
+    ["закрывается после успеха", { ok: true } as const, null],
+    [
+      "показывает ошибку после отказа",
+      { ok: false, reason: "keychain" } as const,
+      "Couldn't save the password to Keychain. Try again.",
+    ],
+  ])(
+    "не закрывается во время сохранения и %s",
+    async (_name, result, error) => {
+      const { api } = renderSection([]);
+      let finish: (() => void) | undefined;
+      api.save.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve(result);
+          }),
+      );
+      await openAddForm();
+      fillForm();
+      fireEvent.click(saveButton());
+
+      const dialog = await screen.findByRole("dialog", { name: "Saving…" });
+      const cancel = within(dialog).getByRole<HTMLButtonElement>("button", {
+        name: "Cancel",
+      });
+      expect(cancel.disabled).toBe(true);
+      expect(
+        within(dialog).queryByRole("button", { name: "Close" }),
+      ).toBeNull();
+      fireEvent.click(cancel);
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      fireEvent.pointerDown(document.body);
+      fireEvent.click(document.body);
+      expect(screen.getByRole("dialog")).toBe(dialog);
+      expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe(
+        password,
+      );
+
+      await act(async () => finish?.());
+      if (error === null) {
+        expect(screen.queryByRole("dialog")).toBeNull();
+        return;
+      }
+      expect(screen.getByRole("alert").textContent).toBe(error);
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    },
+  );
+
   it("стирает пароль при закрытии и просит его заново при изменении", async () => {
     renderSection([stopped("rejected")]);
     const update = await screen.findByRole("button", {

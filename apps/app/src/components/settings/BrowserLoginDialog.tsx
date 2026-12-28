@@ -64,6 +64,8 @@ export function BrowserLoginDialog({
     username !== "" &&
     password !== "";
 
+  const closable = !saving;
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;
@@ -83,20 +85,37 @@ export function BrowserLoginDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && closable) onClose();
       }}
     >
       <DialogContent
         className="sm:max-w-md"
+        hideCloseButton={!closable}
+        onEscapeKeyDown={(event) => {
+          if (!closable) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (!closable) event.preventDefault();
+        }}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
-              {t(login ? "Change username and password" : "Add site")}
+              {t(
+                saving
+                  ? "Saving…"
+                  : login
+                    ? "Change username and password"
+                    : "Add site",
+              )}
             </DialogTitle>
             <DialogDescription>
-              {t("The password is stored in Keychain on this Mac.")}
+              {t(
+                saving
+                  ? "This only takes a moment."
+                  : "The password is stored in Keychain on this Mac.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -158,7 +177,12 @@ export function BrowserLoginDialog({
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!closable}
+              onClick={onClose}
+            >
               {t("Cancel")}
             </Button>
             <Button type="submit" disabled={!canSave}>
