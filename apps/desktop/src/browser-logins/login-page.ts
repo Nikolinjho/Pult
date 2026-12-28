@@ -180,9 +180,12 @@ export function fillLogin(input: {
   const submitButton =
     submitButtons.find((button) => isBefore(lastField, button)) ??
     submitButtons[0];
-  const action =
-    submitButton?.getAttribute("formaction") || form.getAttribute("action");
-  if (action) {
+  const actions = [
+    form.getAttribute("action"),
+    submitButton?.getAttribute("formaction"),
+  ];
+  for (const action of actions) {
+    if (!action) continue;
     const target = URL.canParse(action, document.baseURI)
       ? new URL(action, document.baseURI).origin
       : null;
@@ -222,9 +225,25 @@ export function fillLogin(input: {
   );
   if (remember && !remember.checked) remember.click();
 
-  if (submitButton && !submitButton.disabled) submitButton.click();
-  else form.requestSubmit();
-  return { outcome: "submitted" };
+  const clickedButton =
+    submitButton && !submitButton.disabled ? submitButton : null;
+  const method =
+    clickedButton?.getAttribute("formmethod") ?? form.getAttribute("method");
+  const needsPageHandler = method?.toLowerCase() !== "post";
+  let blocked = false;
+  const blockNativeSubmit = (event: Event): void => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    blocked = true;
+  };
+  if (needsPageHandler) window.addEventListener("submit", blockNativeSubmit);
+  try {
+    if (clickedButton) clickedButton.click();
+    else form.requestSubmit();
+  } finally {
+    window.removeEventListener("submit", blockNativeSubmit);
+  }
+  return { outcome: blocked ? "unsupported" : "submitted" };
 }
 
 export function pageCall<TInput, TResult>(

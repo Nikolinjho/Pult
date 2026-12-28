@@ -219,6 +219,57 @@ describe("распознавание и заполнение формы вход
   });
 });
 
+describe("метод отправки формы", () => {
+  function fillWithoutPageHandler(html: string) {
+    render(html);
+    document.removeEventListener("submit", onSubmit);
+    const events: Event[] = [];
+    const record = (event: Event) => events.push(event);
+    window.addEventListener("submit", record, { capture: true });
+    const { outcome } = fill();
+    window.removeEventListener("submit", record, { capture: true });
+    return { outcome, prevented: events.map((e) => e.defaultPrevented) };
+  }
+
+  it.each([
+    `<form><input type="password"><button>Go</button></form>`,
+    `<form><input type="password"></form>`,
+    `<form method="get"><input name="method"><input type="password"><button>Go</button></form>`,
+    `<form method="post"><input type="password"><button formmethod="get">Go</button></form>`,
+    `<form><input type="password"><button disabled formmethod="post">Go</button></form>`,
+  ])("останавливает GET-форму без обработчика страницы: %s", (html) => {
+    expect(fillWithoutPageHandler(html)).toEqual({
+      outcome: "unsupported",
+      prevented: [true],
+    });
+  });
+
+  it("считает отправленной форму, которую обработал скрипт страницы", () => {
+    render(`<form><input type="password"><button>Go</button></form>`);
+    expect(fill()).toEqual({ outcome: "submitted" });
+    expect(submissions).toHaveLength(1);
+  });
+
+  it.each([
+    `<form method="POST"><input type="password"><button>Go</button></form>`,
+    `<form><input type="password"><button formmethod="post">Go</button></form>`,
+  ])("не мешает отправке POST-формы: %s", (html) => {
+    expect(fillWithoutPageHandler(html)).toEqual({
+      outcome: "submitted",
+      prevented: [false],
+    });
+  });
+
+  it("не оставляет слушатель после заполнения", () => {
+    fillWithoutPageHandler(
+      `<form><input type="password"><button>Go</button></form>`,
+    );
+    const later = new Event("submit", { bubbles: true, cancelable: true });
+    document.querySelector("form")?.dispatchEvent(later);
+    expect(later.defaultPrevented).toBe(false);
+  });
+});
+
 describe("отказ от заполнения", () => {
   it("не вводит пароль на чужом origin", () => {
     render(jenkinsForm);
@@ -237,6 +288,8 @@ describe("отказ от заполнения", () => {
     `<form action="http://ci.example.test/login"><input type="email"><input type="password"><button>Go</button></form>`,
     `<form action="https://evil.example.test/login"><input name="action"><input type="password"><button>Go</button></form>`,
     `<form><input type="email"><input type="password"><button formaction="//evil.example.test/login">Go</button></form>`,
+    `<form action="https://evil.example.test/"><input type="password"><button disabled formaction="/login">Go</button></form>`,
+    `<form action="/login"><input type="password"><button disabled formaction="https://evil.example.test/">Go</button></form>`,
     `<form action="http://["><input type="email"><input type="password"><button>Go</button></form>`,
   ])("не отправляет форму на другой origin: %s", (html) => {
     render(html);
