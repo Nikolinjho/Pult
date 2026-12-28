@@ -281,6 +281,7 @@ export function createLoginService(options: {
   async function runAttempt(
     login: BrowserLogin,
     target: TabTarget,
+    tabForm: PasswordForm | null,
     signal: AbortSignal,
   ): Promise<SignInOutcome> {
     try {
@@ -294,6 +295,7 @@ export function createLoginService(options: {
           credentials,
           returnUrl: target.url,
           returnUrlAsked: target.asked,
+          tabForm,
           unconfirmed: unconfirmed.get(login.id) === store.revision(login.id),
           signal,
         }),
@@ -344,6 +346,7 @@ export function createLoginService(options: {
   function attemptSignIn(
     login: BrowserLogin,
     target: TabTarget,
+    tabForm: PasswordForm | null,
   ): Promise<SignInOutcome> {
     const revision = store.revision(login.id);
     const running = attempts.get(login.origin);
@@ -359,7 +362,7 @@ export function createLoginService(options: {
     const controller = new AbortController();
     const run = async (): Promise<SignInOutcome> => {
       const outcome = await withTimeLimit(controller, (signal) =>
-        runAttempt(login, target, signal),
+        runAttempt(login, target, tabForm, signal),
       );
       await finishAttempt(login, revision, outcome);
       return outcome;
@@ -537,9 +540,13 @@ export function createLoginService(options: {
             signInPath: recent.signInPath,
             signInForm: recent.signInForm,
           }
-        : await attemptSignIn(login, target);
+        : await attemptSignIn(login, target, found.passwordForm ?? null);
       if (!outcome.ok) {
         if (outcome.reason === "unexpected-form") pauseUrl(url);
+        return;
+      }
+      if (isDifferentForm(outcome.signInForm, found.passwordForm)) {
+        pauseUrl(url);
         return;
       }
       const unused = outcome.password === "unused";
@@ -566,7 +573,7 @@ export function createLoginService(options: {
       if (!login) return "not-saved";
       if (!mayStart(login)) return "needs-user";
       if (recentSignIn(login)) return "signed-in";
-      const outcome = await attemptSignIn(login, rootTarget(login));
+      const outcome = await attemptSignIn(login, rootTarget(login), null);
       return outcome.ok ? "signed-in" : "needs-user";
     },
     async retry(id) {
@@ -585,7 +592,7 @@ export function createLoginService(options: {
       const login = findById(id);
       if (!login) return "not-saved";
       if (!mayStart(login)) return "needs-user";
-      const outcome = await attemptSignIn(login, rootTarget(login));
+      const outcome = await attemptSignIn(login, rootTarget(login), null);
       return outcome.ok ? "signed-in" : "needs-user";
     },
     beginManualSignIn(id) {

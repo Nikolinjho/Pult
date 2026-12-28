@@ -934,6 +934,59 @@ describe("автовход на сохранённые сайты", () => {
       },
     );
 
+    const ownForm = { field: "secret", action: "createCredentials" };
+
+    it("не отправляет пароль после перехода внутри страницы", async () => {
+      site.passwordForms.set("/credentials/new", ownForm);
+      const tab = createTab();
+      tab.open(`${origin}/home`);
+      await wait(6_000);
+      for (let visit = 0; visit < 2; visit += 1) {
+        tab.settle({ url: requested, form: "password" });
+        await wait(70_000);
+      }
+
+      expect(site.posts).toHaveLength(0);
+      expect(status()).toEqual({ state: "never" });
+      expect(log).not.toHaveBeenCalled();
+      expect(tab.loads).toEqual([]);
+    });
+
+    it("не отправляет пароль, если форму в диалоге видно только во вкладке", async () => {
+      site.passwordForms.set("/board/7", ownForm);
+      const tab = createTab();
+      tab.request(`${origin}/board/7`);
+      tab.settle({ url: `${origin}/board/7`, form: "password" });
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(0);
+      expect(status()).toEqual({ state: "never" });
+      expect(tab.loads).toEqual([]);
+    });
+
+    it.each([
+      ["во время входа", 1_000],
+      ["после недавнего входа", 15_000],
+    ])(
+      "не перезагружает вторую вкладку с другой формой: %s",
+      async (_name, delay) => {
+        site.session = false;
+        site.passwordForms.set("/board/7", ownForm);
+        const second = createTab();
+        second.request(`${origin}/board/7`);
+        const first = createTab();
+        first.open(`${origin}/job/42`);
+        await wait(delay);
+        second.settle({ url: `${origin}/board/7`, form: "password" });
+        await wait(25_000);
+
+        expect(site.posts).toHaveLength(1);
+        expect(status()).toMatchObject({ state: "signed-in" });
+        expect(first.loads).toEqual([`${origin}/job/42`]);
+        expect(second.loads).toEqual([]);
+      },
+    );
+
     it("не отправляет пароль на втором шаге, если форма другая", async () => {
       site.pages.set("/login", "identifier");
       site.passwordForms.set("/credentials/new", {

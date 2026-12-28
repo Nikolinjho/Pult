@@ -279,6 +279,7 @@ export async function signInWithPassword(options: {
   credentials: { username: string; password: string };
   returnUrl: string;
   returnUrlAsked: boolean;
+  tabForm: PasswordForm | null;
   unconfirmed: boolean;
   signal: AbortSignal;
 }): Promise<SignInOutcome> {
@@ -431,8 +432,9 @@ export async function signInWithPassword(options: {
     }
 
     if (
-      returnForm?.origin === login.origin &&
-      isDifferentForm(returnForm.passwordForm, current.passwordForm)
+      isDifferentForm(options.tabForm, current.passwordForm) ||
+      (returnForm?.origin === login.origin &&
+        isDifferentForm(returnForm.passwordForm, current.passwordForm))
     )
       return { ok: false, reason: "unexpected-form" };
     signInPath = URL.parse(page.url())?.pathname ?? null;
