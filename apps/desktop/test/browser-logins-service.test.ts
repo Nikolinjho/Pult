@@ -848,6 +848,55 @@ describe("автовход на сохранённые сайты", () => {
     });
   });
 
+  describe("страница входа делит путь с другими страницами", () => {
+    const page = (query: string) => `${origin}/index.php?${query}`;
+
+    beforeEach(async () => {
+      site.open = (url) => {
+        if (url === `${origin}/` && !site.session)
+          return { url: page("action=login"), form: "password" };
+        return {
+          url,
+          form:
+            site.session && !url.includes("action=login") ? "none" : "password",
+        };
+      };
+      await save(password, `${origin}/`);
+    });
+
+    it("вкладка возвращается на запрошенную страницу", async () => {
+      const tab = createTab();
+      tab.open(page("topic=5"));
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([page("topic=5")]);
+      expect(status()).toMatchObject({ state: "signed-in" });
+    });
+
+    it("вторая вкладка возвращается на свою страницу после недавнего входа", async () => {
+      const slow = createTab();
+      slow.request(page("topic=6"));
+      createTab().open(page("topic=5"));
+      await wait(15_000);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      slow.settle({ url: page("topic=6"), form: "password" });
+      await wait(15_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(slow.loads).toEqual([page("topic=6")]);
+    });
+
+    it("вкладка со страницы входа открывает корень", async () => {
+      const tab = createTab();
+      tab.open(page("action=login"));
+      await wait(25_000);
+
+      expect(site.posts).toHaveLength(1);
+      expect(tab.loads).toEqual([`${origin}/`]);
+    });
+  });
+
   describe("форма пароля на запрошенном адресе", () => {
     const requested = `${origin}/credentials/new`;
 

@@ -469,6 +469,10 @@ export function createLoginService(options: {
     startedUrl: string,
     { avoidUrl, signInPath }: PasswordSignIn,
   ): Promise<void> {
+    const checkedUrl = tab.target?.url ?? rootTarget(login).url;
+    const opensForm =
+      hasPath(checkedUrl, signInPath) &&
+      (checkedUrl === avoidUrl || !(await isSignedInAt(login, checkedUrl)));
     const found = await watchTabForm(webContents, () => true, lifetime.signal);
     if (!found || !startsSignIn(found, login)) return;
     const edited = await runInPage(webContents, hasEditedField, null).catch(
@@ -478,9 +482,10 @@ export function createLoginService(options: {
     if (webContents.getURL() !== startedUrl) return;
     const rootUrl = rootTarget(login).url;
     const target = tab.target ?? rootTarget(login);
-    const url = hasPath(target.url, signInPath)
-      ? (target.previousUrl ?? rootUrl)
-      : target.url;
+    const isUsable =
+      !hasPath(target.url, signInPath) ||
+      (target.url === checkedUrl && !opensForm);
+    const url = isUsable ? target.url : (target.previousUrl ?? rootUrl);
     loadInTab(webContents, url === avoidUrl ? rootUrl : url);
   }
 
