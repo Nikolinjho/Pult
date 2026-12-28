@@ -671,6 +671,8 @@ export function PersistentResponsiveDrawerShell({
   const backdropRef = React.useRef<HTMLDivElement>(null);
   const backdropPointerDownRef = React.useRef<PointerEvent | null>(null);
   const dragRef = React.useRef<PersistentDrawerDrag | null>(null);
+  const pendingSwipeHeightRef = React.useRef<number | null>(null);
+  const [swipeCloseCount, setSwipeCloseCount] = React.useState(0);
   const settledStateRef = React.useRef<boolean | null>(null);
   const labelId = React.useId();
   const portalScopeProps = usePortalScopeProps();
@@ -754,11 +756,18 @@ export function PersistentResponsiveDrawerShell({
     [backdropTransition, transition],
   );
 
+  React.useLayoutEffect(() => {
+    const height = pendingSwipeHeightRef.current;
+    pendingSwipeHeightRef.current = null;
+    if (height !== null && open) setDragPosition(0, height, true);
+  }, [open, setDragPosition, swipeCloseCount]);
+
   const handleDragStart = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!open || event.button !== 0) {
         return;
       }
+      pendingSwipeHeightRef.current = null;
       event.currentTarget.setPointerCapture(event.pointerId);
       const nowMs = Date.now();
       const height = Math.max(panelRef.current?.clientHeight ?? 0, 1);
@@ -813,7 +822,9 @@ export function PersistentResponsiveDrawerShell({
           drag.velocityY >= PERSISTENT_DRAWER_CLOSE_VELOCITY_PX_PER_SEC);
       if (shouldClose) {
         setDragPosition(drag.height, drag.height, true);
+        pendingSwipeHeightRef.current = drag.height;
         requestClose();
+        setSwipeCloseCount((count) => count + 1);
       } else {
         setDragPosition(0, drag.height, true);
       }

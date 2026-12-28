@@ -989,6 +989,86 @@ describe("PersistentResponsiveDrawerShell", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(readHeight).toHaveBeenCalledTimes(1);
   });
+
+  function renderSwipeableDrawer(onSwipeClose: (close: () => void) => void) {
+    mockPointerCoarse(true);
+    function Owner() {
+      const [open, setOpen] = useState(true);
+      return (
+        <PersistentResponsiveDrawerShell
+          open={open}
+          onOpenChange={() => onSwipeClose(() => setOpen(false))}
+          srLabel="Details"
+        >
+          <button type="button">Panel action</button>
+        </PersistentResponsiveDrawerShell>
+      );
+    }
+    render(<Owner />);
+    const query = (name: string) =>
+      document.querySelector<HTMLElement>(
+        `[data-persistent-drawer-${name}]`,
+      ) as HTMLElement;
+    const panel = query("content");
+    const backdrop = query("backdrop");
+    const handle = query("handle");
+    Object.defineProperty(panel, "clientHeight", { value: 400 });
+    handle.setPointerCapture = vi.fn();
+    const press = (pointerId: number) =>
+      fireEvent.pointerDown(handle, { button: 0, clientY: 200, pointerId });
+    const move = (pointerId: number) =>
+      fireEvent.pointerMove(handle, { clientY: 330, pointerId });
+    const swipe = (pointerId: number) => {
+      press(pointerId);
+      move(pointerId);
+      fireEvent.pointerUp(handle, { clientY: 330, pointerId });
+    };
+    return { panel, backdrop, press, move, swipe };
+  }
+
+  it("возвращает шторку на место, если владелец не закрыл её после смахивания", () => {
+    const onSwipeClose = vi.fn();
+    const { panel, backdrop, press, move, swipe } =
+      renderSwipeableDrawer(onSwipeClose);
+
+    for (const pointerId of [1, 2]) {
+      swipe(pointerId);
+      expect(onSwipeClose).toHaveBeenCalledTimes(pointerId);
+      expect(panel.dataset.state).toBe("open");
+      expect(panel.style.transform).toBe("translate3d(0, 0px, 0)");
+      expect(panel.style.transition).toContain("transform 220ms");
+      expect(backdrop.style.opacity).toBe("1");
+      expect(backdrop.style.transition).toContain("opacity 220ms");
+    }
+
+    press(3);
+    move(3);
+    expect(panel.style.transform).toBe("translate3d(0, 130px, 0)");
+    expect(panel.style.transition).toBe("none");
+  });
+
+  it("не возвращает шторку, если владелец закрыл её после смахивания", () => {
+    const transforms: string[] = [];
+    const { panel, backdrop, press, move } = renderSwipeableDrawer((close) =>
+      close(),
+    );
+    press(1);
+    move(1);
+    Object.defineProperty(panel.style, "transform", {
+      set: (value: string) => transforms.push(value),
+    });
+    fireEvent.pointerUp(
+      document.querySelector("[data-persistent-drawer-handle]") as HTMLElement,
+      { clientY: 330, pointerId: 1 },
+    );
+
+    expect(panel.dataset.state).toBe("closed");
+    expect(transforms).toEqual([
+      "translate3d(0, 400px, 0)",
+      "translate3d(0, 100%, 0)",
+    ]);
+    expect(backdrop.style.opacity).toBe("0");
+  });
 });
 
 describe("measureDrawerKeyboardOverlap", () => {

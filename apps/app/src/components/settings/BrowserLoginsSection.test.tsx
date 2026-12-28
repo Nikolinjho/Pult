@@ -16,6 +16,7 @@ import type {
   PultDesktopBrowserLoginsApi,
 } from "@pult/desktop-contract";
 import type { InterfaceLanguage } from "@pult/domain";
+import { CompactViewportOverrideProvider } from "@pult/shared-ui/hooks/use-compact-viewport";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,7 +132,10 @@ function Path() {
 
 function renderSection(
   initial: PultBrowserLogin[],
-  { language = "en" }: { language?: InterfaceLanguage } = {},
+  {
+    language = "en",
+    compact = false,
+  }: { language?: InterfaceLanguage; compact?: boolean } = {},
 ) {
   const logins = createLogins(initial);
   const store = createStore();
@@ -146,7 +150,9 @@ function renderSection(
         <MemoryRouter initialEntries={["/settings/browser"]}>
           <RouteNavigationProvider>
             <BrowserLoginFormRequests />
-            <BrowserSettingsSectionContent desktopBrowser={desktopBrowser} />
+            <CompactViewportOverrideProvider isCompactViewport={compact}>
+              <BrowserSettingsSectionContent desktopBrowser={desktopBrowser} />
+            </CompactViewportOverrideProvider>
             <Path />
           </RouteNavigationProvider>
         </MemoryRouter>
@@ -469,6 +475,46 @@ describe("форма автовхода", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     },
   );
+
+  it("возвращает форму на узком экране, если её смахнули во время сохранения", async () => {
+    const { api } = renderSection([], { compact: true });
+    let fail: (() => void) | undefined;
+    api.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          fail = () => resolve({ ok: false, reason: "keychain" });
+        }),
+    );
+    await openAddForm();
+    await screen.findByLabelText("Password");
+    fillForm();
+    fireEvent.click(saveButton());
+
+    const drawer = await screen.findByRole("dialog", { name: "Saving…" });
+    const handle = drawer.querySelector(
+      "[data-persistent-drawer-handle]",
+    ) as HTMLElement;
+    handle.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(handle, { button: 0, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientY: 330, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientY: 330, pointerId: 1 });
+
+    const expectVisible = () => {
+      expect(drawer.dataset.state).toBe("open");
+      expect(drawer.style.transform).toBe("translate3d(0, 0px, 0)");
+      expect(
+        document.querySelector<HTMLElement>(
+          "[data-persistent-drawer-backdrop][data-state=open]",
+        )?.style.opacity,
+      ).toBe("1");
+    };
+    expectVisible();
+    await act(async () => fail?.());
+    expect(within(drawer).getByRole("alert").textContent).toBe(
+      "Couldn't save the password to Keychain. Try again.",
+    );
+    expectVisible();
+  });
 
   it("стирает пароль при закрытии и просит его заново при изменении", async () => {
     renderSection([stopped("rejected")]);
