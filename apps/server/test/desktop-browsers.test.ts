@@ -138,6 +138,26 @@ function fixture(harness: TestAppHarness) {
               skippedDomains: [],
             },
           };
+        case "desktop.browser.list_logins":
+          return {
+            ok: true,
+            result: {
+              persistSessions: true,
+              logins: [
+                {
+                  origin: "https://ci.example.test",
+                  enabled: true,
+                  status: { state: "never" },
+                },
+              ],
+            },
+          };
+        case "desktop.browser.sign_in":
+          return { ok: true, result: { result: "needs-user" } };
+        case "desktop.browser.update_login":
+          return { ok: true, result: { updated: false } };
+        case "desktop.browser.open_login_form":
+          return { ok: true, result: { ok: true } };
         case "desktop.browser.capture_tab":
           return {
             ok: true,
@@ -594,6 +614,69 @@ describe("desktop browser public API", () => {
         sourceProfileDirectory: "Profiles/p1",
       });
       expect(rejected.status).toBe(400);
+    });
+  });
+
+  it("передаёт команды автовхода без потока и отклоняет пароль", async () => {
+    await withBrowserTest(async (test) => {
+      const instance = {
+        hostId: test.scope.hostId,
+        instanceId: test.scope.instanceId,
+        generation: test.scope.generation,
+      };
+      const wire = {
+        instanceId: instance.instanceId,
+        generation: instance.generation,
+      };
+      const origin = "https://ci.example.test";
+      const cases = [
+        {
+          route: "logins",
+          body: {},
+          type: "desktop.browser.list_logins",
+          response: {
+            persistSessions: true,
+            logins: [{ origin, enabled: true, status: { state: "never" } }],
+          },
+        },
+        {
+          route: "sign-in",
+          body: { origin },
+          type: "desktop.browser.sign_in",
+          response: { result: "needs-user" },
+        },
+        {
+          route: "update-login",
+          body: { origin, action: "remove" },
+          type: "desktop.browser.update_login",
+          response: { updated: false },
+        },
+        {
+          route: "open-login-form",
+          body: { loginUrl: null },
+          type: "desktop.browser.open_login_form",
+          response: { ok: true, progress: "complete" },
+        },
+      ];
+      for (const { route, body, type, response } of cases) {
+        const accepted = await test.post(route, { ...instance, ...body });
+        expect(accepted.status).toBe(200);
+        expect(await accepted.json()).toEqual(response);
+        expect(test.responder.requests.at(-1)?.command).toEqual({
+          type,
+          ...wire,
+          ...body,
+        });
+        const sent = test.responder.requests.length;
+        const rejected = await test.post(route, {
+          ...instance,
+          ...body,
+          password: "fixture-password",
+        });
+        expect(rejected.status).toBe(400);
+        expect(await rejected.text()).not.toContain("fixture-password");
+        expect(test.responder.requests).toHaveLength(sent);
+      }
     });
   });
 

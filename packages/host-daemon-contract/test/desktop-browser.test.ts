@@ -123,3 +123,81 @@ describe("desktop browser command boundaries", () => {
     ).toBe(true);
   });
 });
+
+describe("команды автовхода", () => {
+  const instance = { instanceId: "window", generation: "generation" };
+  const origin = "https://ci.example.test";
+  const commands = [
+    { type: "desktop.browser.list_logins", ...instance },
+    { type: "desktop.browser.sign_in", ...instance, origin },
+    {
+      type: "desktop.browser.update_login",
+      ...instance,
+      origin,
+      action: "enable",
+    },
+    {
+      type: "desktop.browser.open_login_form",
+      ...instance,
+      loginUrl: `${origin}/login`,
+    },
+    { type: "desktop.browser.open_login_form", ...instance, loginUrl: null },
+  ];
+
+  it.each(commands)("принимает $type без потока", (command) => {
+    expect(desktopBrowserCommandSchema.safeParse(command).success).toBe(true);
+  });
+
+  it.each(commands)("отклоняет логин и пароль в $type", (command) => {
+    for (const extra of [{ password: "x" }, { username: "x" }])
+      expect(
+        desktopBrowserCommandSchema.safeParse({ ...command, ...extra }).success,
+      ).toBe(false);
+  });
+
+  it("принимает только origin без учётных данных и пути", () => {
+    for (const bad of [
+      "https://user:password@ci.example.test",
+      `${origin}/login`,
+      `${origin}/`,
+      "file:///etc/passwd",
+      "ci.example.test",
+    ])
+      expect(
+        desktopBrowserCommandSchema.safeParse({
+          type: "desktop.browser.sign_in",
+          ...instance,
+          origin: bad,
+        }).success,
+      ).toBe(false);
+  });
+
+  it("не принимает учётные данные в адресе формы", () => {
+    expect(
+      desktopBrowserCommandSchema.safeParse({
+        type: "desktop.browser.open_login_form",
+        ...instance,
+        loginUrl: "https://user:password@ci.example.test/login",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("не пропускает лишние поля в списке сайтов", () => {
+    const schema = desktopBrowserResultSchemas["desktop.browser.list_logins"];
+    const login = { origin, enabled: true, status: { state: "never" } };
+    expect(
+      schema.safeParse({ persistSessions: true, logins: [login] }).success,
+    ).toBe(true);
+    for (const extra of [
+      { loginUrl: `${origin}/login` },
+      { username: "x" },
+      { password: "x" },
+    ])
+      expect(
+        schema.safeParse({
+          persistSessions: true,
+          logins: [{ ...login, ...extra }],
+        }).success,
+      ).toBe(false);
+  });
+});

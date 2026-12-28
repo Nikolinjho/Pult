@@ -84,7 +84,7 @@ signatures (see "Looking up the exact API" in distribution.md).
   `experimental_recordTelemetryEvent`; sub-area `uiPreferences` (`list` `set` `reset`)
 - `experimental_desktopBrowsers`: `listInstances` `listTabs` `createTab`
   `acquireControl` `openConnection` `releaseControl` `revealTab` `closeTab`
-  `captureTab` `listImportSources` `importCookies` `subscribe`
+  `captureTab` `listImportSources` `importCookies` `listLogins` `signIn` `updateLogin` `openLoginForm` `subscribe`
 - `experimental_server`: `checkMove` `startMove` `moveStatus` `cancelMove`
   `export`
 - `subscribe` — realtime entity-change subscriptions (below)

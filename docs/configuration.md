@@ -1879,6 +1879,12 @@ desktop process environment replaces `~/.config` for discovery (relative values
 are ignored), and Flatpak and Snap data directories are also searched. See
 `pult guide browser` for the import commands.
 
+## Desktop browser automatic sign-in
+
+The desktop app on macOS signs in to sites that the user saved in the Pult
+window. No configuration file, environment variable, or command sets a username
+or a password. See `pult guide browser` for the `pult browser logins` commands.
+
 ## Startup Flags
 
 Use launcher flags for per-run startup details:

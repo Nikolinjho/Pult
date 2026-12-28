@@ -1762,6 +1762,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Open signed-in tabs that belong to a thread",
           "Give an automation tool private control of a tab",
           "Copy a profile's sign-in from another browser",
+          "Sign in to a saved site without the password",
         ],
         apiSymbols: [
           "ExperimentalDesktopBrowsersArea",
@@ -1771,6 +1772,10 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "ExperimentalDesktopBrowserAcquireInput",
           "ExperimentalDesktopBrowsersArea.listImportSources",
           "ExperimentalDesktopBrowsersArea.importCookies",
+          "ExperimentalDesktopBrowsersArea.listLogins",
+          "ExperimentalDesktopBrowsersArea.signIn",
+          "ExperimentalDesktopBrowsersArea.updateLogin",
+          "ExperimentalDesktopBrowsersArea.openLoginForm",
         ],
         firstParty: ["Browser Automation"],
         experimental: true,

@@ -155,7 +155,10 @@ import {
   createLoginService,
   type LoginService,
 } from "./browser-logins/login-service.js";
-import { createLoginStore } from "./browser-logins/login-store.js";
+import {
+  createLoginStore,
+  type LoginStore,
+} from "./browser-logins/login-store.js";
 import {
   isOpeningSignInWindow,
   openSignInWindow,
@@ -332,6 +335,7 @@ let desktopBrowserBrokerClient: ReturnType<
 > | null = null;
 let sessionCookieStore: SessionCookieStore | null = null;
 let loginService: LoginService | null = null;
+let browserLoginStore: LoginStore | null = null;
 let savingBrowserSessions = false;
 let currentAppKeybindings: AppKeybindings = STARTUP_RELOAD_KEYBINDINGS;
 let currentApplicationMenuAccelerators = DEFAULT_APPLICATION_MENU_ACCELERATORS;
@@ -1808,6 +1812,22 @@ async function runDesktopApp(): Promise<void> {
     manager: desktopBrowserViewManager,
     product: `Chrome/${process.versions.chrome}`,
     browserImport: browserImportService,
+    browserLogins: () =>
+      loginService && browserLoginStore
+        ? {
+            store: browserLoginStore,
+            service: loginService,
+            showWindow(webContentsId) {
+              const browserWindow = BrowserWindow.getAllWindows().find(
+                (candidate) => candidate.webContents.id === webContentsId,
+              );
+              if (browserWindow === undefined) return;
+              if (browserWindow.isMinimized()) browserWindow.restore();
+              browserWindow.show();
+              browserWindow.focus();
+            },
+          }
+        : null,
   });
   ipcMain.handle(
     PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
@@ -1961,6 +1981,7 @@ async function runDesktopApp(): Promise<void> {
       SESSION_RESTORE_TIMEOUT_MS,
     );
     if (loginStore && !stoppingForQuit) {
+      browserLoginStore = loginStore;
       loginService = createLoginService({
         store: loginStore,
         openPage(origin) {

@@ -5,6 +5,10 @@ import {
   desktopBrowserCreateRequestSchema,
   desktopBrowserAcquireRequestSchema,
   desktopBrowserImportCookiesRequestSchema,
+  desktopBrowserInstanceRequestSchema,
+  desktopBrowserSignInRequestSchema,
+  desktopBrowserUpdateLoginRequestSchema,
+  desktopBrowserOpenLoginFormRequestSchema,
   publicApiRoutes,
   typedRoutes,
   type PublicApiSchema,
@@ -19,6 +23,10 @@ import {
   desktopBrowserTabAction,
   importDesktopBrowserCookies,
   listDesktopBrowserImportSources,
+  listDesktopBrowserLogins,
+  signInDesktopBrowser,
+  updateDesktopBrowserLogin,
+  openDesktopBrowserLoginForm,
   listDesktopBrowserInstances,
   listDesktopBrowserTabs,
   openDesktopBrowserConnection,
@@ -104,5 +112,36 @@ export function registerDesktopBrowserRoutes(app: Hono, deps: AppDeps) {
         desktopBrowserImportCookiesRequestSchema.parse(input),
       ),
     );
+  });
+  post(routes.listLogins, async (c, input) =>
+    c.json(
+      await listDesktopBrowserLogins(
+        deps,
+        desktopBrowserInstanceRequestSchema.parse(input),
+      ),
+    ),
+  );
+  post(routes.signIn, async (c, input) =>
+    c.json(
+      await signInDesktopBrowser(
+        deps,
+        desktopBrowserSignInRequestSchema.parse(input),
+      ),
+    ),
+  );
+  post(routes.updateLogin, async (c, input) =>
+    c.json(
+      await updateDesktopBrowserLogin(
+        deps,
+        desktopBrowserUpdateLoginRequestSchema.parse(input),
+      ),
+    ),
+  );
+  post(routes.openLoginForm, async (c, input) => {
+    await openDesktopBrowserLoginForm(
+      deps,
+      desktopBrowserOpenLoginFormRequestSchema.parse(input),
+    );
+    return c.json(operationComplete());
   });
 }

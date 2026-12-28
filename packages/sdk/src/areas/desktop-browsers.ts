@@ -15,6 +15,12 @@ import type {
   ExperimentalDesktopBrowserImportCookiesInput,
   ExperimentalDesktopBrowserImportSources,
   ExperimentalDesktopBrowserImportOutcome,
+  ExperimentalDesktopBrowserSignInRequest,
+  ExperimentalDesktopBrowserUpdateLoginRequest,
+  ExperimentalDesktopBrowserOpenLoginFormRequest,
+  ExperimentalDesktopBrowserLogins,
+  ExperimentalDesktopBrowserSignInOutcome,
+  ExperimentalDesktopBrowserLoginUpdate,
 } from "@pult/server-contract";
 import type { CreateSdkAreaArgs } from "./common.js";
 
@@ -35,6 +41,12 @@ export type {
   ExperimentalDesktopBrowserImportCookiesInput,
   ExperimentalDesktopBrowserImportSources,
   ExperimentalDesktopBrowserImportOutcome,
+  ExperimentalDesktopBrowserSignInRequest,
+  ExperimentalDesktopBrowserUpdateLoginRequest,
+  ExperimentalDesktopBrowserOpenLoginFormRequest,
+  ExperimentalDesktopBrowserLogins,
+  ExperimentalDesktopBrowserSignInOutcome,
+  ExperimentalDesktopBrowserLoginUpdate,
 } from "@pult/server-contract";
 
 export interface ExperimentalDesktopBrowsersArea {
@@ -67,6 +79,18 @@ export interface ExperimentalDesktopBrowsersArea {
   importCookies(
     input: ExperimentalDesktopBrowserImportCookiesInput,
   ): Promise<ExperimentalDesktopBrowserImportOutcome>;
+  listLogins(
+    input: ExperimentalDesktopBrowserInstanceRequest,
+  ): Promise<ExperimentalDesktopBrowserLogins>;
+  signIn(
+    input: ExperimentalDesktopBrowserSignInRequest,
+  ): Promise<ExperimentalDesktopBrowserSignInOutcome>;
+  updateLogin(
+    input: ExperimentalDesktopBrowserUpdateLoginRequest,
+  ): Promise<ExperimentalDesktopBrowserLoginUpdate>;
+  openLoginForm(
+    input: ExperimentalDesktopBrowserOpenLoginFormRequest,
+  ): Promise<{ ok: true }>;
   subscribe(
     input: ExperimentalDesktopBrowserScope & {
       onChange: (result: ExperimentalDesktopBrowserTabs) => void;
@@ -102,6 +126,14 @@ export function createDesktopBrowsersArea({
       transport.readJson(api()["import-sources"].$post({ json: input })),
     importCookies: (input) =>
       transport.readJson(api()["import-cookies"].$post({ json: input })),
+    listLogins: (input) =>
+      transport.readJson(api().logins.$post({ json: input })),
+    signIn: (input) =>
+      transport.readJson(api()["sign-in"].$post({ json: input })),
+    updateLogin: (input) =>
+      transport.readJson(api()["update-login"].$post({ json: input })),
+    openLoginForm: (input) =>
+      transport.readJson(api()["open-login-form"].$post({ json: input })),
     subscribe(input) {
       let disposed = false;
       let timer: ReturnType<typeof setTimeout> | undefined;

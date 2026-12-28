@@ -1,22 +1,29 @@
-export const PULT_DESKTOP_BROWSER_ATTACH_CHANNEL = "pult-desktop:browser:attach";
-export const PULT_DESKTOP_BROWSER_TARGET_CHANNEL = "pult-desktop:browser:target";
-export const PULT_DESKTOP_BROWSER_CONTROL_CHANNEL = "pult-desktop:browser:control";
+export const PULT_DESKTOP_BROWSER_ATTACH_CHANNEL =
+  "pult-desktop:browser:attach";
+export const PULT_DESKTOP_BROWSER_TARGET_CHANNEL =
+  "pult-desktop:browser:target";
+export const PULT_DESKTOP_BROWSER_CONTROL_CHANNEL =
+  "pult-desktop:browser:control";
 export const PULT_DESKTOP_BROWSER_GET_CONTROL_CHANNEL =
   "pult-desktop:browser:get-control";
 export const PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL =
   "pult-desktop:browser:release-control";
-export const PULT_DESKTOP_BROWSER_REVEAL_CHANNEL = "pult-desktop:browser:reveal";
-export const PULT_DESKTOP_BROWSER_DETACH_CHANNEL = "pult-desktop:browser:detach";
+export const PULT_DESKTOP_BROWSER_REVEAL_CHANNEL =
+  "pult-desktop:browser:reveal";
+export const PULT_DESKTOP_BROWSER_DETACH_CHANNEL =
+  "pult-desktop:browser:detach";
 export const PULT_DESKTOP_BROWSER_SET_THREAD_DISCARDED_CHANNEL =
   "pult-desktop:browser:set-thread-discarded";
 export const PULT_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL =
   "pult-desktop:browser:list-threads-with-tabs";
 export const PULT_DESKTOP_BROWSER_NAVIGATE_CHANNEL =
   "pult-desktop:browser:navigate";
-export const PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL = "pult-desktop:browser:go-back";
+export const PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL =
+  "pult-desktop:browser:go-back";
 export const PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL =
   "pult-desktop:browser:go-forward";
-export const PULT_DESKTOP_BROWSER_RELOAD_CHANNEL = "pult-desktop:browser:reload";
+export const PULT_DESKTOP_BROWSER_RELOAD_CHANNEL =
+  "pult-desktop:browser:reload";
 export const PULT_DESKTOP_BROWSER_CHROME_FOCUS_CHANNEL =
   "pult-desktop:browser:chrome-focus";
 export const PULT_DESKTOP_BROWSER_STOP_CHANNEL = "pult-desktop:browser:stop";
@@ -28,7 +35,8 @@ export const PULT_DESKTOP_BROWSER_SET_VISIBLE_CHANNEL =
 export const PULT_DESKTOP_BROWSER_SET_VISIBLE_WITHOUT_FOCUS_CHANNEL =
   "pult-desktop:browser:set-visible-without-focus";
 export const PULT_DESKTOP_BROWSER_STATE_CHANNEL = "pult-desktop:browser:state";
-export const PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL = "pult-desktop:browser:focused";
+export const PULT_DESKTOP_BROWSER_FOCUSED_CHANNEL =
+  "pult-desktop:browser:focused";
 export const PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL =
   "pult-desktop:browser:open-tab";
 export const PULT_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL =
@@ -45,6 +53,8 @@ export const PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL =
   "pult-desktop:browser:list-import-sources";
 export const PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL =
   "pult-desktop:browser:import-cookies";
+export const PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL =
+  "pult-desktop:browser:open-login-form";
 export const PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL =
   "pult-desktop:browser:open-full-disk-access-settings";
 export const PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL =

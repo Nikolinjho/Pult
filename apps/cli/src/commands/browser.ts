@@ -3,7 +3,9 @@ import { Command } from "commander";
 import type {
   ExperimentalDesktopBrowserImportOutcome,
   ExperimentalDesktopBrowserImportSources,
+  ExperimentalDesktopBrowserLogins,
   ExperimentalDesktopBrowserScope,
+  ExperimentalDesktopBrowserSignInOutcome,
 } from "@pult/sdk";
 import {
   DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
@@ -76,6 +78,50 @@ export function formatImportOutcome(
         }`
       : "";
   return `Imported ${outcome.imported} cookies${skipped}`;
+}
+function formatLogins(result: ExperimentalDesktopBrowserLogins): string {
+  const lines = result.logins.map((login) => {
+    const state =
+      login.status.state === "needs-user"
+        ? `needs-user (${login.status.reason})`
+        : login.status.state;
+    return `${login.origin}  ${login.enabled ? "enabled" : "disabled"}  ${state}`;
+  });
+  return lines.join("\n") || "No saved sign-ins";
+}
+function webAddress(value: string): URL {
+  const url = URL.parse(value);
+  if (
+    !url ||
+    (url.protocol !== "https:" && url.protocol !== "http:") ||
+    url.username ||
+    url.password
+  )
+    throw new Error(
+      "Expected a full http(s) address without a username or password",
+    );
+  return url;
+}
+function signInFailure(
+  result: ExperimentalDesktopBrowserSignInOutcome["result"],
+  origin: string,
+) {
+  switch (result) {
+    case "signed-in":
+      return null;
+    case "needs-user":
+      return {
+        message: `Sign-in to ${origin} needs the user. Ask the user to sign in from the Pult window.`,
+        code: "browser_sign_in_needs_user",
+        hint: null,
+      };
+    case "not-saved":
+      return {
+        message: `No saved sign-in for ${origin}`,
+        code: "browser_login_not_saved",
+        hint: `Run \`pult browser logins add ${origin}\` and ask the user to fill in the form.`,
+      };
+  }
 }
 function scoped(command: Command) {
   return command
@@ -342,6 +388,81 @@ export function registerBrowserCommands(
         },
       ),
     );
+  const logins = browser
+    .command("logins")
+    .description("Sites the desktop browser signs in to automatically");
+  const instanceInput = (options: InstanceOptions) => ({
+    hostId: options.host,
+    instanceId: options.instance,
+    generation: options.generation,
+  });
+  instanceScoped(
+    logins.command("list").description("List saved sites and their state"),
+  ).action(
+    action(async (options: InstanceOptions) => {
+      const result = await api().listLogins(instanceInput(options));
+      print(result, options, formatLogins(result));
+    }),
+  );
+  instanceScoped(
+    logins
+      .command("sign-in <url>")
+      .description("Sign in to a saved site and wait for the result"),
+  ).action(
+    action(async (url: string, options: InstanceOptions) => {
+      const { origin } = webAddress(url);
+      const outcome = await api().signIn({
+        ...instanceInput(options),
+        origin,
+      });
+      const failure = signInFailure(outcome.result, origin);
+      reportCommandResult(options, outcome, {
+        text: failure ? [] : [`Signed in to ${origin}`],
+        failure,
+      });
+    }),
+  );
+  for (const [name, description, done] of [
+    ["enable", "Turn automatic sign-in on for a saved site", "Enabled"],
+    ["disable", "Turn automatic sign-in off for a saved site", "Disabled"],
+    ["remove", "Delete a saved site and its password", "Removed"],
+  ] as const) {
+    instanceScoped(
+      logins.command(`${name} <url>`).description(description),
+    ).action(
+      action(async (url: string, options: InstanceOptions) => {
+        const { origin } = webAddress(url);
+        const outcome = await api().updateLogin({
+          ...instanceInput(options),
+          origin,
+          action: name,
+        });
+        reportCommandResult(options, outcome, {
+          text: outcome.updated ? [`${done} ${origin}`] : [],
+          failure: outcome.updated
+            ? null
+            : {
+                message: `No saved sign-in for ${origin}`,
+                code: "browser_login_not_saved",
+                hint: null,
+              },
+        });
+      }),
+    );
+  }
+  instanceScoped(
+    logins
+      .command("add [url]")
+      .description("Open the sign-in form in the Pult window"),
+  ).action(
+    action(async (url: string | undefined, options: InstanceOptions) => {
+      const result = await api().openLoginForm({
+        ...instanceInput(options),
+        loginUrl: url === undefined ? null : webAddress(url).href,
+      });
+      print(result, options, "Opened the sign-in form in the Pult window");
+    }),
+  );
   scoped(
     browser
       .command("watch")

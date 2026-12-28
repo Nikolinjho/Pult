@@ -239,7 +239,8 @@ export type DesktopBrowserHostWebContentsPayload =
   | PultDesktopBrowserSnapshot
   | PultDesktopBrowserTabRef
   | PultDesktopBrowserFindResult
-  | PultDesktopBrowserPageMessage;
+  | PultDesktopBrowserPageMessage
+  | { loginUrl: string | null };
 
 export interface DesktopBrowserHostContentBounds {
   height: number;

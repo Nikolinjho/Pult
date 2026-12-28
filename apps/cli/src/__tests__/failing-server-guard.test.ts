@@ -16,7 +16,9 @@ vi.mock("@pult/process-utils", async (importOriginal) => ({
   }),
 }));
 vi.mock("@pult/process-utils/host-process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@pult/process-utils/host-process")>()),
+  ...(await importOriginal<
+    typeof import("@pult/process-utils/host-process")
+  >()),
   execHostFileCallback: vi.fn(() => {
     throw new Error("The guard does not start processes");
   }),
@@ -94,6 +96,50 @@ const ARGUMENTS_BY_COMMAND: Record<string, readonly string[]> = {
     "chrome",
     "--profile",
     "Default",
+  ],
+  "browser logins add": [
+    "--host",
+    IDS.host,
+    "--instance",
+    "x",
+    "--generation",
+    "x",
+  ],
+  "browser logins sign-in": [
+    "--host",
+    IDS.host,
+    "--instance",
+    "x",
+    "--generation",
+    "x",
+    "https://ci.example.test",
+  ],
+  "browser logins enable": [
+    "--host",
+    IDS.host,
+    "--instance",
+    "x",
+    "--generation",
+    "x",
+    "https://ci.example.test",
+  ],
+  "browser logins disable": [
+    "--host",
+    IDS.host,
+    "--instance",
+    "x",
+    "--generation",
+    "x",
+    "https://ci.example.test",
+  ],
+  "browser logins remove": [
+    "--host",
+    IDS.host,
+    "--instance",
+    "x",
+    "--generation",
+    "x",
+    "https://ci.example.test",
   ],
   "environment update": [IDS.environment, "--name", "x"],
   "plugin install": ["path:/tmp/x", "--yes"],
@@ -255,6 +301,14 @@ const FAILURE_BODIES: readonly FailureBody[] = [
     body: { ok: false, reason: "browserRunning" },
   },
   {
+    route: "POST /api/v1/desktop-browsers/sign-in",
+    body: { result: "needs-user" },
+  },
+  {
+    route: "POST /api/v1/desktop-browsers/update-login",
+    body: { updated: false },
+  },
+  {
     route: "GET /api/v1/hosts/:id/provider-clis/install-jobs/:id",
     body: {
       job: {
@@ -333,7 +387,10 @@ const SUCCESS_BODIES: Record<string, unknown> = {
     projectId: IDS.project,
     hostId: IDS.host,
   }),
-  "GET /api/v1/system/config": { dataDir: "/tmp/pult", primaryHostId: IDS.host },
+  "GET /api/v1/system/config": {
+    dataDir: "/tmp/pult",
+    primaryHostId: IDS.host,
+  },
   "GET /api/v1/plugins": { plugins: [installedPlugin] },
   "POST /api/v1/plugins/updates/check": {
     results: [

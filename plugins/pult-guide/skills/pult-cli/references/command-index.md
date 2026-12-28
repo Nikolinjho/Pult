@@ -353,3 +353,10 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult browser watch`
 - `pult browser import-sources`
 - `pult browser import-cookies`
+- `pult browser logins`
+- `pult browser logins list`
+- `pult browser logins sign-in`
+- `pult browser logins enable`
+- `pult browser logins disable`
+- `pult browser logins remove`
+- `pult browser logins add`

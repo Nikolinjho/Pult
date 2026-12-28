@@ -166,6 +166,19 @@ const ONLINE_RPC_RESPONSE_RESULT_FIXTURES: OnlineRpcResponseResultFixtures = {
     skipped: 1,
     skippedDomains: ["example.com"],
   },
+  "desktop.browser.list_logins": {
+    persistSessions: true,
+    logins: [
+      {
+        origin: "https://ci.example.test",
+        enabled: true,
+        status: { state: "needs-user", at: 1, reason: "rejected" },
+      },
+    ],
+  },
+  "desktop.browser.sign_in": { result: "signed-in" },
+  "desktop.browser.update_login": { updated: true },
+  "desktop.browser.open_login_form": { ok: true },
   "plugin.host.call": { output: { ok: true } },
   "plugin.host.cancel": { cancelled: true },
   "plugin.host.dispose": { disposed: true },
@@ -1108,7 +1121,7 @@ describe("host-daemon command schemas", () => {
   });
 
   it("использует текущую версию протокола daemon", () => {
-    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(284);
+    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(285);
     expect(HOST_ARTIFACT_MAX_BYTES).toBe(256 * 1024 * 1024);
   });
 
@@ -1152,7 +1165,8 @@ describe("host-daemon command schemas", () => {
     expect(contract.isCompatibleHostDaemonProtocolVersion(281)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(282)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(283)).toBe(false);
-    expect(contract.isCompatibleHostDaemonProtocolVersion(284)).toBe(true);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(284)).toBe(false);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(285)).toBe(true);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(247)).toBe(false);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(248)).toBe(true);
   });

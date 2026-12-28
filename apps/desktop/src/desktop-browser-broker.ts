@@ -19,6 +19,7 @@ import {
 import { createDesktopBrowserCdpAdapter } from "./desktop-browser-cdp-adapter.js";
 import {
   PULT_DESKTOP_BROWSER_CONTROL_CHANNEL,
+  PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
   PULT_DESKTOP_BROWSER_REVEAL_CHANNEL,
 } from "./desktop-browser-ipc.js";
 import type {
@@ -27,6 +28,17 @@ import type {
   DesktopBrowserViewManager,
 } from "./desktop-browser-view.js";
 import type { BrowserImportService } from "./browser-import/browser-import.js";
+import type { LoginService } from "./browser-logins/login-service.js";
+import type { LoginStore } from "./browser-logins/login-store.js";
+
+export interface DesktopBrowserLogins {
+  store: Pick<
+    LoginStore,
+    "list" | "findByOrigin" | "setEnabled" | "remove" | "persistSessions"
+  >;
+  service: Pick<LoginService, "signIn">;
+  showWindow(webContentsId: number): void;
+}
 
 interface InstanceEntry {
   webContentsId: number;
@@ -49,6 +61,7 @@ export function createDesktopBrowserBroker(args: {
   manager: DesktopBrowserViewManager;
   product: string;
   browserImport?: BrowserImportService;
+  browserLogins?: () => DesktopBrowserLogins | null;
 }) {
   const instances = new Map<string, InstanceEntry>();
   const leases = new Map<string, ControlLease>();
@@ -213,6 +226,13 @@ export function createDesktopBrowserBroker(args: {
         generation: instance.descriptor.generation,
       },
     });
+  }
+
+  function requireLogins(): DesktopBrowserLogins {
+    const logins = args.browserLogins?.();
+    if (!logins)
+      throw new Error("Automatic sign-in is unavailable on this machine");
+    return logins;
   }
 
   async function openConnection(lease: ControlLease) {
@@ -407,6 +427,37 @@ export function createDesktopBrowserBroker(args: {
           },
           args.manager.session(),
         );
+      }
+      if (command.type === "desktop.browser.list_logins") {
+        const { store } = requireLogins();
+        return {
+          persistSessions: store.persistSessions(),
+          logins: store.list().map(({ origin, enabled, status }) => ({
+            origin,
+            enabled,
+            status,
+          })),
+        };
+      }
+      if (command.type === "desktop.browser.sign_in")
+        return {
+          result: await requireLogins().service.signIn(command.origin),
+        };
+      if (command.type === "desktop.browser.update_login") {
+        const { store } = requireLogins();
+        const login = store.findByOrigin(command.origin);
+        if (!login) return { updated: false };
+        if (command.action === "remove") await store.remove(login.id);
+        else await store.setEnabled(login.id, command.action === "enable");
+        return { updated: true };
+      }
+      if (command.type === "desktop.browser.open_login_form") {
+        requireLogins().showWindow(instance.webContentsId);
+        instance.window.webContents.send(
+          PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+          { loginUrl: command.loginUrl },
+        );
+        return { ok: true };
       }
       const scope = {
         hostWebContentsId: instance.webContentsId,

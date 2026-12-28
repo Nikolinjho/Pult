@@ -21,7 +21,10 @@ import {
   type ProviderCliInstallEvent,
   type ThreadStopAim,
 } from "@pult/host-daemon-contract";
-import type { AgentRuntime, AgentRuntimeBridgeLaunch } from "@pult/agent-runtime";
+import type {
+  AgentRuntime,
+  AgentRuntimeBridgeLaunch,
+} from "@pult/agent-runtime";
 import semver from "semver";
 import {
   ExpectedCommandDispatchError,
@@ -606,6 +609,10 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
   "desktop.browser.release_control": forwardDesktopBrowserCommand,
   "desktop.browser.list_import_sources": forwardDesktopBrowserCommand,
   "desktop.browser.import_cookies": forwardDesktopBrowserCommand,
+  "desktop.browser.list_logins": forwardDesktopBrowserCommand,
+  "desktop.browser.sign_in": forwardDesktopBrowserCommand,
+  "desktop.browser.update_login": forwardDesktopBrowserCommand,
+  "desktop.browser.open_login_form": forwardDesktopBrowserCommand,
   "connect-tunnel.ensure-identity": async (_command, options) => {
     if (!options.ensureConnectTunnelIdentity) {
       throw new Error("Cloud relay tunnel identity is unavailable");

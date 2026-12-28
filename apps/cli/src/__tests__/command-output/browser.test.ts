@@ -165,3 +165,125 @@ describe("browser cookie import output", () => {
     },
   );
 });
+
+describe("pult browser logins", () => {
+  setupCommandOutputTestEnvironment();
+  const instanceFlags = [
+    "--host",
+    "host",
+    "--instance",
+    "instance",
+    "--generation",
+    "generation",
+  ];
+  const instance = {
+    hostId: "host",
+    instanceId: "instance",
+    generation: "generation",
+  };
+  const origin = "https://ci.example.test";
+  const run = (args: string[]) =>
+    runCommand(["browser", "logins", ...args, ...instanceFlags], (program) =>
+      registerBrowserCommands(program, () => "http://server"),
+    );
+  const printed = () => collectLogLines(vi.mocked(console.log)).join("\n");
+
+  it("показывает сайты и состояние", async () => {
+    const result = {
+      persistSessions: true,
+      logins: [
+        { origin, enabled: true, status: { state: "never" } },
+        {
+          origin: "https://wiki.example.test",
+          enabled: false,
+          status: { state: "needs-user", at: 1, reason: "rejected" },
+        },
+      ],
+    };
+    stubServerApi({
+      "v1.desktop-browsers.logins.$post": vi.fn(async () => result),
+    });
+    await run(["list"]);
+    expect(printed()).toBe(
+      "https://ci.example.test  enabled  never\nhttps://wiki.example.test  disabled  needs-user (rejected)",
+    );
+    vi.mocked(console.log).mockClear();
+    await run(["list", "--json"]);
+    expect(JSON.parse(printed())).toEqual(result);
+  });
+
+  it("приводит адрес к origin и сообщает об успешном входе", async () => {
+    const signIn = vi.fn(async () => ({ result: "signed-in" }));
+    stubServerApi({ "v1.desktop-browsers.sign-in.$post": signIn });
+    await run(["sign-in", `${origin}/login?next=%2F`]);
+    expect(signIn).toHaveBeenCalledWith({ json: { ...instance, origin } });
+    expect(printed()).toBe(`Signed in to ${origin}`);
+    expect(process.exit).not.toHaveBeenCalled();
+  });
+
+  it.each(["needs-user", "not-saved"])(
+    "завершается с кодом 1 при %s и печатает result в JSON",
+    async (result) => {
+      stubServerApi({
+        "v1.desktop-browsers.sign-in.$post": vi.fn(async () => ({ result })),
+      });
+      await run(["sign-in", origin, "--json"]).catch((error: unknown) => error);
+      expect(JSON.parse(printed())).toEqual({ result });
+      expect(process.exit).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it.each(["enable", "disable", "remove"])(
+    "%s меняет запись и отличает неизвестный сайт",
+    async (action) => {
+      const update = vi
+        .fn()
+        .mockResolvedValueOnce({ updated: true })
+        .mockResolvedValueOnce({ updated: false });
+      stubServerApi({ "v1.desktop-browsers.update-login.$post": update });
+      await run([action, `${origin}/x`]);
+      expect(update).toHaveBeenCalledWith({
+        json: { ...instance, origin, action },
+      });
+      expect(process.exit).not.toHaveBeenCalled();
+      await run([action, origin]).catch((error: unknown) => error);
+      expect(console.error).toHaveBeenCalledWith(
+        `Error: No saved sign-in for ${origin}`,
+      );
+      expect(process.exit).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it("add открывает форму с адресом и без него", async () => {
+    const open = vi.fn(async () => ({ ok: true, progress: "complete" }));
+    stubServerApi({ "v1.desktop-browsers.open-login-form.$post": open });
+    await run(["add", `${origin}/login`]);
+    await run(["add"]);
+    expect(open.mock.calls).toEqual([
+      [{ json: { ...instance, loginUrl: `${origin}/login` } }],
+      [{ json: { ...instance, loginUrl: null } }],
+    ]);
+  });
+
+  it.each([
+    ["add", "https://user:fixture-password@ci.example.test"],
+    ["sign-in", "https://user:fixture-password@ci.example.test"],
+    ["add", origin, "fixture-password"],
+    ["add", origin, "--password", "fixture-password"],
+  ])("%s не принимает пароль: %s", async (...args) => {
+    const request = vi.fn();
+    stubServerApi({
+      "v1.desktop-browsers.open-login-form.$post": request,
+      "v1.desktop-browsers.sign-in.$post": request,
+    });
+    await run(args).catch(() => undefined);
+    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(request).not.toHaveBeenCalled();
+    expect(
+      JSON.stringify([
+        collectLogPayloads(vi.mocked(console.log)),
+        collectLogPayloads(vi.mocked(console.error)),
+      ]),
+    ).not.toContain("fixture-password");
+  });
+});

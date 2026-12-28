@@ -25,6 +25,24 @@ Cookie import copies signed-in sessions from a browser installed on the desktop 
 
 Discovery finds known browsers plus other Chromium and Firefox cookie stores in standard per-user locations, including Flatpak and Snap; it reads no encryption secrets and excludes Pult's own desktop profile. Arbitrary custom locations, other cookie formats, and custom encryption are not supported. Refresh rescans.
 
+## Automatic sign-in
+
+The desktop app on macOS can sign in to saved sites in the Pult browser. The user saves each site in the Pult window. No command reads or accepts a username or a password.
+
+When a page shows a sign-in form, do these steps:
+
+1. Run `pult browser logins sign-in <url>`.
+2. If the result is `signed-in`, open the page again.
+3. If the result is `needs-user`, ask the user to sign in from the Pult window.
+4. If the result is `not-saved`, run `pult browser logins add <url>`. Then ask the user to fill in the form.
+
+These commands take `--host`, `--instance`, and `--generation` but no `--thread`:
+
+- `logins list`: show each saved origin, whether it is enabled, and its status. The status is `never`, `signed-in`, or `needs-user` with a reason.
+- `logins sign-in <url>`: wait for sign-in to the origin of the address. The command exits with code 1 for `needs-user` and `not-saved`.
+- `logins enable <url>`, `logins disable <url>`, `logins remove <url>`: change the saved site. `remove` also deletes its password. `enable` does not clear a `needs-user` stop. Only the user can clear a stop or allow HTTP, in the Pult window.
+- `logins add [url]`: open the sign-in form in the Pult window. The command does not submit the form.
+
 All commands support JSON output. In plugin code use `pult.sdk.experimental_desktopBrowsers`; the Plugin Guide documents the typed surface. Stop/Take over revokes native control; stopping the owning thread also releases its server control leases. Old connection generations cannot control replacement windows.
 
 Cloud browsers are not supported. Headless Chrome on an enrolled host belongs to the Browser Automation plugin.

@@ -2,6 +2,9 @@ import {
   desktopBrowserBrokerChallengeSchema,
   desktopBrowserBrokerProofSchema,
   desktopBrowserImportSelectionSchema,
+  desktopBrowserLoginActionSchema,
+  desktopBrowserLoginAddressSchema,
+  desktopBrowserLoginOriginSchema,
   desktopBrowserNavigationUrlSchema,
 } from "@pult/host-daemon-contract";
 import { z } from "zod";
@@ -62,6 +65,22 @@ export const desktopBrowserInstanceRequestSchema =
 export const desktopBrowserImportCookiesRequestSchema =
   desktopBrowserInstanceRequestSchema
     .extend(desktopBrowserImportSelectionSchema.shape)
+    .strict();
+
+export const desktopBrowserSignInRequestSchema =
+  desktopBrowserInstanceRequestSchema
+    .extend({ origin: desktopBrowserLoginOriginSchema })
+    .strict();
+export const desktopBrowserUpdateLoginRequestSchema =
+  desktopBrowserInstanceRequestSchema
+    .extend({
+      origin: desktopBrowserLoginOriginSchema,
+      action: desktopBrowserLoginActionSchema,
+    })
+    .strict();
+export const desktopBrowserOpenLoginFormRequestSchema =
+  desktopBrowserInstanceRequestSchema
+    .extend({ loginUrl: desktopBrowserLoginAddressSchema.nullable() })
     .strict();
 
 export type ExperimentalDesktopBrowserHostRequest = z.infer<
@@ -125,3 +144,18 @@ export type ExperimentalDesktopBrowserImportSources =
   import("@pult/host-daemon-contract").DesktopBrowserResult<"desktop.browser.list_import_sources">;
 export type ExperimentalDesktopBrowserImportOutcome =
   import("@pult/host-daemon-contract").DesktopBrowserResult<"desktop.browser.import_cookies">;
+export type ExperimentalDesktopBrowserSignInRequest = z.infer<
+  typeof desktopBrowserSignInRequestSchema
+>;
+export type ExperimentalDesktopBrowserUpdateLoginRequest = z.infer<
+  typeof desktopBrowserUpdateLoginRequestSchema
+>;
+export type ExperimentalDesktopBrowserOpenLoginFormRequest = z.infer<
+  typeof desktopBrowserOpenLoginFormRequestSchema
+>;
+export type ExperimentalDesktopBrowserLogins =
+  import("@pult/host-daemon-contract").DesktopBrowserResult<"desktop.browser.list_logins">;
+export type ExperimentalDesktopBrowserSignInOutcome =
+  import("@pult/host-daemon-contract").DesktopBrowserResult<"desktop.browser.sign_in">;
+export type ExperimentalDesktopBrowserLoginUpdate =
+  import("@pult/host-daemon-contract").DesktopBrowserResult<"desktop.browser.update_login">;

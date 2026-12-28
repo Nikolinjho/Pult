@@ -4655,10 +4655,16 @@ browser profile, and expiring control leases with scoped CDP connections. It
 also provides capture, reveal, close and release, plus `subscribe`, which
 polls tab state every two seconds and is not a lossless event log. Cookie
 import from an installed browser uses `listImportSources` and `importCookies`.
+Automatic sign-in to saved sites (macOS desktop) uses `listLogins`, `signIn`,
+`updateLogin` and `openLoginForm`. No input or result carries a username or a
+password. `updateLogin` never clears a stop and never allows HTTP, and
+`openLoginForm` only opens the form in the desktop window.
 Connection credentials stay private to workers on the browser host. The core
 CLI is `pult browser`.
 
-Before stabilization, audit control and cookie import authorization. Any
+Before stabilization, audit control, cookie import and sign-in authorization.
+Any caller with server access can also start a sign-in, disable a saved site
+and delete its saved password. Any
 caller with server access can control tabs carrying the user's logins and copy
 the desktop user's browser sessions into the Pult profile. OS consent applies
 only where the platform demands it: macOS Keychain for Chromium, Full Disk

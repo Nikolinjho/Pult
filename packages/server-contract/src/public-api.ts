@@ -71,8 +71,17 @@ import {
   type ExperimentalDesktopBrowserCapture,
   desktopBrowserInstanceRequestSchema,
   desktopBrowserImportCookiesRequestSchema,
+  desktopBrowserSignInRequestSchema,
+  desktopBrowserUpdateLoginRequestSchema,
+  desktopBrowserOpenLoginFormRequestSchema,
   type ExperimentalDesktopBrowserInstanceRequest,
   type ExperimentalDesktopBrowserImportCookiesInput,
+  type ExperimentalDesktopBrowserSignInRequest,
+  type ExperimentalDesktopBrowserUpdateLoginRequest,
+  type ExperimentalDesktopBrowserOpenLoginFormRequest,
+  type ExperimentalDesktopBrowserLogins,
+  type ExperimentalDesktopBrowserSignInOutcome,
+  type ExperimentalDesktopBrowserLoginUpdate,
   type ExperimentalDesktopBrowserImportSources,
   type ExperimentalDesktopBrowserImportOutcome,
 } from "./api/desktop-browsers.js";
@@ -957,6 +966,41 @@ export const publicApiRoutes = {
         ExperimentalDesktopBrowserImportCookiesInput
       >(desktopBrowserImportCookiesRequestSchema),
       response: jsonResponse<ExperimentalDesktopBrowserImportOutcome>(),
+    }),
+    listLogins: defineRoute({
+      path: "/desktop-browsers/logins",
+      method: "post",
+      request: jsonRequest<
+        EmptyInput,
+        ExperimentalDesktopBrowserInstanceRequest
+      >(desktopBrowserInstanceRequestSchema),
+      response: jsonResponse<ExperimentalDesktopBrowserLogins>(),
+    }),
+    signIn: defineRoute({
+      path: "/desktop-browsers/sign-in",
+      method: "post",
+      request: jsonRequest<EmptyInput, ExperimentalDesktopBrowserSignInRequest>(
+        desktopBrowserSignInRequestSchema,
+      ),
+      response: jsonResponse<ExperimentalDesktopBrowserSignInOutcome>(),
+    }),
+    updateLogin: defineRoute({
+      path: "/desktop-browsers/update-login",
+      method: "post",
+      request: jsonRequest<
+        EmptyInput,
+        ExperimentalDesktopBrowserUpdateLoginRequest
+      >(desktopBrowserUpdateLoginRequestSchema),
+      response: jsonResponse<ExperimentalDesktopBrowserLoginUpdate>(),
+    }),
+    openLoginForm: defineRoute({
+      path: "/desktop-browsers/open-login-form",
+      method: "post",
+      request: jsonRequest<
+        EmptyInput,
+        ExperimentalDesktopBrowserOpenLoginFormRequest
+      >(desktopBrowserOpenLoginFormRequestSchema),
+      response: jsonResponse<OperationResponse>(),
     }),
   },
 

@@ -20,6 +20,9 @@ import {
   type ExperimentalDesktopBrowserLease,
   type ExperimentalDesktopBrowserInstanceRequest,
   type ExperimentalDesktopBrowserImportCookiesRequest,
+  type ExperimentalDesktopBrowserSignInRequest,
+  type ExperimentalDesktopBrowserUpdateLoginRequest,
+  type ExperimentalDesktopBrowserOpenLoginFormRequest,
 } from "@pult/server-contract";
 import type { WorkSessionDeps } from "../types.js";
 import { ApiError } from "../errors.js";
@@ -517,6 +520,74 @@ export async function importDesktopBrowserCookies(
       generation: input.generation,
       sourceId: input.sourceId,
       sourceProfileDirectory: input.sourceProfileDirectory,
+    },
+  });
+}
+
+export async function listDesktopBrowserLogins(
+  deps: WorkSessionDeps,
+  input: ExperimentalDesktopBrowserInstanceRequest,
+) {
+  requireNonDestroyedHostWithStatus(deps, input.hostId);
+  return callHostOnlineRpc(deps, {
+    hostId: input.hostId,
+    timeoutMs: 10000,
+    command: {
+      type: "desktop.browser.list_logins",
+      instanceId: input.instanceId,
+      generation: input.generation,
+    },
+  });
+}
+
+export async function signInDesktopBrowser(
+  deps: WorkSessionDeps,
+  input: ExperimentalDesktopBrowserSignInRequest,
+) {
+  requireNonDestroyedHostWithStatus(deps, input.hostId);
+  return callHostOnlineRpc(deps, {
+    hostId: input.hostId,
+    timeoutMs: 45000,
+    command: {
+      type: "desktop.browser.sign_in",
+      instanceId: input.instanceId,
+      generation: input.generation,
+      origin: input.origin,
+    },
+  });
+}
+
+export async function updateDesktopBrowserLogin(
+  deps: WorkSessionDeps,
+  input: ExperimentalDesktopBrowserUpdateLoginRequest,
+) {
+  requireNonDestroyedHostWithStatus(deps, input.hostId);
+  return callHostOnlineRpc(deps, {
+    hostId: input.hostId,
+    timeoutMs: 10000,
+    command: {
+      type: "desktop.browser.update_login",
+      instanceId: input.instanceId,
+      generation: input.generation,
+      origin: input.origin,
+      action: input.action,
+    },
+  });
+}
+
+export async function openDesktopBrowserLoginForm(
+  deps: WorkSessionDeps,
+  input: ExperimentalDesktopBrowserOpenLoginFormRequest,
+) {
+  requireNonDestroyedHostWithStatus(deps, input.hostId);
+  return callHostOnlineRpc(deps, {
+    hostId: input.hostId,
+    timeoutMs: 10000,
+    command: {
+      type: "desktop.browser.open_login_form",
+      instanceId: input.instanceId,
+      generation: input.generation,
+      loginUrl: input.loginUrl,
     },
   });
 }

@@ -58,6 +58,50 @@ export const desktopBrowserNavigationUrlSchema = z
       return false;
     }
   }, "Expected an HTTP(S) URL or about:blank");
+function isWebUrl(value: string, accepts: (url: URL) => boolean): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === "https:" || url.protocol === "http:") && accepts(url)
+  );
+}
+export const desktopBrowserLoginOriginSchema = z
+  .string()
+  .max(2048)
+  .refine(
+    (value) => isWebUrl(value, (url) => url.origin === value),
+    "Expected an HTTP(S) origin",
+  );
+export const desktopBrowserLoginAddressSchema = z
+  .string()
+  .max(4096)
+  .refine(
+    (value) => isWebUrl(value, (url) => !url.username && !url.password),
+    "Expected an HTTP(S) address without a username or password",
+  );
+export const desktopBrowserLoginActionSchema = z.enum([
+  "enable",
+  "disable",
+  "remove",
+]);
+export const desktopBrowserLoginStatusSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("never") }).strict(),
+  z.object({ state: z.literal("signed-in"), at: z.number() }).strict(),
+  z
+    .object({
+      state: z.literal("needs-user"),
+      at: z.number(),
+      reason: z.enum([
+        "rejected",
+        "no-form",
+        "extra-step",
+        "timeout",
+        "repeated",
+        "keychain",
+      ]),
+    })
+    .strict(),
+]);
 export const desktopBrowserCommandSchemas = {
   "desktop.browser.list_instances": z
     .object({ type: z.literal("desktop.browser.list_instances") })
@@ -117,6 +161,34 @@ export const desktopBrowserCommandSchemas = {
       ...desktopBrowserImportSelectionSchema.shape,
     })
     .strict(),
+  "desktop.browser.list_logins": z
+    .object({
+      type: z.literal("desktop.browser.list_logins"),
+      ...instanceTarget,
+    })
+    .strict(),
+  "desktop.browser.sign_in": z
+    .object({
+      type: z.literal("desktop.browser.sign_in"),
+      ...instanceTarget,
+      origin: desktopBrowserLoginOriginSchema,
+    })
+    .strict(),
+  "desktop.browser.update_login": z
+    .object({
+      type: z.literal("desktop.browser.update_login"),
+      ...instanceTarget,
+      origin: desktopBrowserLoginOriginSchema,
+      action: desktopBrowserLoginActionSchema,
+    })
+    .strict(),
+  "desktop.browser.open_login_form": z
+    .object({
+      type: z.literal("desktop.browser.open_login_form"),
+      ...instanceTarget,
+      loginUrl: desktopBrowserLoginAddressSchema.nullable(),
+    })
+    .strict(),
 };
 export const desktopBrowserCommandSchema = z.discriminatedUnion("type", [
   desktopBrowserCommandSchemas["desktop.browser.list_instances"],
@@ -130,6 +202,10 @@ export const desktopBrowserCommandSchema = z.discriminatedUnion("type", [
   desktopBrowserCommandSchemas["desktop.browser.release_control"],
   desktopBrowserCommandSchemas["desktop.browser.list_import_sources"],
   desktopBrowserCommandSchemas["desktop.browser.import_cookies"],
+  desktopBrowserCommandSchemas["desktop.browser.list_logins"],
+  desktopBrowserCommandSchemas["desktop.browser.sign_in"],
+  desktopBrowserCommandSchemas["desktop.browser.update_login"],
+  desktopBrowserCommandSchemas["desktop.browser.open_login_form"],
 ]);
 const ok = z.object({ ok: z.literal(true) });
 export const desktopBrowserResultSchemas = {
@@ -171,6 +247,27 @@ export const desktopBrowserResultSchemas = {
     sources: z.array(desktopBrowserImportSourceSchema).max(20),
   }),
   "desktop.browser.import_cookies": desktopBrowserImportOutcomeSchema,
+  "desktop.browser.list_logins": z
+    .object({
+      persistSessions: z.boolean(),
+      logins: z
+        .array(
+          z
+            .object({
+              origin: desktopBrowserLoginOriginSchema,
+              enabled: z.boolean(),
+              status: desktopBrowserLoginStatusSchema,
+            })
+            .strict(),
+        )
+        .max(1000),
+    })
+    .strict(),
+  "desktop.browser.sign_in": z
+    .object({ result: z.enum(["signed-in", "needs-user", "not-saved"]) })
+    .strict(),
+  "desktop.browser.update_login": z.object({ updated: z.boolean() }).strict(),
+  "desktop.browser.open_login_form": ok,
 };
 export type DesktopBrowserCommand = z.infer<typeof desktopBrowserCommandSchema>;
 export type DesktopBrowserCommandType = DesktopBrowserCommand["type"];
