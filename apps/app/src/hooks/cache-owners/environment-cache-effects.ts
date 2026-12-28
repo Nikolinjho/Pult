@@ -5,6 +5,7 @@ import {
 import {
   environmentFilePreviewQueryKeyPrefix,
   environmentPathsQueryKeyPrefix,
+  personalWorkspaceFilesQueryKey,
   systemExecutionOptionsEnvironmentQueryKeyPrefix,
 } from "../queries/query-keys";
 import type {
@@ -26,6 +27,9 @@ export function removeEnvironmentScopedQueries({
   });
   queryClient.removeQueries({
     queryKey: environmentPathsQueryKeyPrefix(environmentId),
+  });
+  queryClient.removeQueries({
+    queryKey: personalWorkspaceFilesQueryKey(environmentId),
   });
   queryClient.removeQueries({
     queryKey: systemExecutionOptionsEnvironmentQueryKeyPrefix(environmentId),

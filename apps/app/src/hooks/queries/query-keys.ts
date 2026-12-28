@@ -49,6 +49,7 @@ const HOST_FILE_PREVIEW_QUERY_KEY = "hostFilePreview";
 const ENVIRONMENT_QUERY_KEY = "environment";
 const ENVIRONMENT_FILE_PREVIEW_QUERY_KEY = "environmentFilePreview";
 const ENVIRONMENT_PATHS_QUERY_KEY = "environmentPaths";
+const PERSONAL_WORKSPACE_FILES_QUERY_KEY = "personalWorkspaceFiles";
 export const THREAD_TIMELINE_QUERY_KEY = "threadTimeline";
 const THREAD_CONVERSATION_OUTLINE_QUERY_KEY = "threadConversationOutline";
 const THREAD_TIMELINE_TURN_SUMMARY_DETAILS_QUERY_KEY =
@@ -403,6 +404,10 @@ type EnvironmentPathsQueryKeyPrefix = readonly [
   typeof ENVIRONMENT_PATHS_QUERY_KEY,
   string,
 ];
+type PersonalWorkspaceFilesQueryKey = readonly [
+  typeof PERSONAL_WORKSPACE_FILES_QUERY_KEY,
+  string | undefined,
+];
 type SystemProvidersQueryKey = readonly [
   typeof SYSTEM_PROVIDERS_QUERY_KEY,
   string | null,
@@ -609,6 +614,12 @@ export function environmentPathsQueryKeyPrefix(
   environmentId: string,
 ): EnvironmentPathsQueryKeyPrefix {
   return [ENVIRONMENT_PATHS_QUERY_KEY, environmentId];
+}
+
+export function personalWorkspaceFilesQueryKey(
+  environmentId: string | undefined,
+): PersonalWorkspaceFilesQueryKey {
+  return [PERSONAL_WORKSPACE_FILES_QUERY_KEY, environmentId];
 }
 
 export function projectPromptHistoryQueryKey(

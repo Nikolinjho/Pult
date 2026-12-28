@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react";
-import type { WorkspaceFile } from "@pult/server-contract";
+import {
+  withThreadStorageSource,
+  type ThreadStorageFile,
+  type ThreadStorageFileRef,
+} from "./info/thread-storage-tree";
 import { DetailCard } from "@/components/ui/detail-card.js";
 import { ThreadStorageSection } from "./info/ThreadStorageSection";
 import { useThreadStorageBrowser } from "./useThreadStorageBrowser";
@@ -19,33 +23,59 @@ function PanelStage({ children }: { children: ReactNode }) {
   );
 }
 
-function makeFile(path: string): WorkspaceFile {
-  const segments = path.split("/");
-  return { path, name: segments[segments.length - 1] ?? path };
+function makeFiles(...paths: string[]) {
+  return paths.map((path) => ({
+    path,
+    name: path.slice(path.lastIndexOf("/") + 1),
+  }));
 }
 
-const FILES: WorkspaceFile[] = [
-  makeFile("notes/current-work.md"),
-  makeFile("notes/archive/2026-09.md"),
-  makeFile("plans/kickoff.md"),
-  makeFile("qa/screenshots/after/info-panel.png"),
-  makeFile("qa/screenshots/after/info-panel-dark.png"),
-  makeFile("reports/status.md"),
-  makeFile("handoff.md"),
+const FILES = withThreadStorageSource(
+  makeFiles(
+    "notes/current-work.md",
+    "notes/archive/2026-09.md",
+    "plans/kickoff.md",
+    "qa/screenshots/after/info-panel.png",
+    "qa/screenshots/after/info-panel-dark.png",
+    "reports/status.md",
+    "handoff.md",
+  ),
+  "storage",
+);
+
+const PERSONAL_WORKSPACE_FILES: ThreadStorageFile[] = [
+  ...withThreadStorageSource(
+    makeFiles("Attachments/sample-a.png", "Attachments/sample-b.png"),
+    "storage",
+  ),
+  ...withThreadStorageSource(
+    makeFiles(
+      "comparison.html",
+      "comparison.jpg",
+      "details.jpg",
+      "gallery.html",
+      "option-1.jpg",
+      "option-2.jpg",
+      "option-3.jpg",
+    ),
+    "workspace",
+  ),
 ];
 
 function InteractiveRow({
   files,
   filesError,
 }: {
-  files?: readonly WorkspaceFile[];
+  files: readonly ThreadStorageFile[];
   filesError?: Error | null;
 }) {
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<ThreadStorageFileRef | null>(
+    null,
+  );
   const controller = useThreadStorageBrowser({
     files,
-    onSelectPath: setSelectedPath,
-    selectedPath,
+    onSelectFile: setSelectedFile,
+    selectedFile,
     threadId: "thr_story",
   });
   return (
@@ -67,9 +97,31 @@ export function Overview() {
           <InteractiveRow files={FILES} />
         </PanelStage>
       </StoryRow>
+      <StoryRow
+        label="personal workspace"
+        hint="Prompt attachments start open and files saved by the agent follow them"
+      >
+        <PanelStage>
+          <InteractiveRow files={PERSONAL_WORKSPACE_FILES} />
+        </PanelStage>
+      </StoryRow>
+      <StoryRow
+        label="partial error"
+        hint="One of the two file lists failed; the loaded files stay"
+      >
+        <PanelStage>
+          <InteractiveRow
+            files={PERSONAL_WORKSPACE_FILES.slice(0, 2)}
+            filesError={new Error("Failed to load file list.")}
+          />
+        </PanelStage>
+      </StoryRow>
       <StoryRow label="error" hint="File-list request failed">
         <PanelStage>
-          <InteractiveRow filesError={new Error("Failed to load file list.")} />
+          <InteractiveRow
+            files={[]}
+            filesError={new Error("Failed to load file list.")}
+          />
         </PanelStage>
       </StoryRow>
       <StoryRow label="empty" hint="Thread has no storage files yet">

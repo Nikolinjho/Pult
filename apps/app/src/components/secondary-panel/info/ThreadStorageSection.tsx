@@ -22,6 +22,7 @@ import { InfoListRow } from "@pult/shared-ui/info-list-row";
 import {
   buildThreadStorageTree,
   flattenThreadStorageNode,
+  threadStorageNodeKey,
   type ThreadStorageFlattenOptions,
   type ThreadStorageTreeRow,
 } from "./thread-storage-tree";
@@ -36,7 +37,9 @@ const SEARCH_FLATTEN_OPTIONS: ThreadStorageFlattenOptions = {
 };
 
 function threadStorageRowKey(row: ThreadStorageTreeRow): string {
-  return row.kind === "more" ? `${row.folderPath}/:more` : row.node.path;
+  return row.kind === "more"
+    ? `${row.folderPath}/:more`
+    : threadStorageNodeKey(row.node);
 }
 
 export interface ThreadStorageSectionProps {
@@ -76,8 +79,8 @@ export function ThreadStorageSection({
     filteredFiles,
     loadedFiles,
     searchQuery,
-    selectedPath,
-    selectPath,
+    selectedFile,
+    selectFile,
     setSearchQuery,
     showAllInFolder,
     toggleFolder,
@@ -130,7 +133,7 @@ export function ThreadStorageSection({
       const expanded = isFolderExpanded(node.path);
       return (
         <InfoListRow
-          key={node.path}
+          key={threadStorageRowKey(row)}
           depth={depth}
           leading={
             <Icon
@@ -157,9 +160,10 @@ export function ThreadStorageSection({
         />
       );
     }
+    const openFile = () => selectFile({ path: node.path, source: node.source });
     return (
       <InfoListRow
-        key={node.path}
+        key={threadStorageRowKey(row)}
         depth={depth}
         leading={
           <Icon
@@ -170,13 +174,16 @@ export function ThreadStorageSection({
         }
         name={node.name}
         title={fillTemplate(t("Open {path}"), { path: node.path })}
-        selected={selectedPath === node.path}
-        target={{ kind: "button", onSelect: () => selectPath(node.path) }}
+        selected={
+          selectedFile?.path === node.path &&
+          selectedFile.source === node.source
+        }
+        target={{ kind: "button", onSelect: openFile }}
         actions={[
           {
             icon: "ExternalLink",
             label: t("Open file in tab"),
-            onSelect: () => selectPath(node.path),
+            onSelect: openFile,
           },
         ]}
       />
@@ -240,7 +247,8 @@ export function ThreadStorageSection({
           message={describeStorageError(filesError)}
           messageClassName="text-destructive-text"
         />
-      ) : filteredFiles.length === 0 ? (
+      ) : null}
+      {loadedFiles.length === 0 ? null : filteredFiles.length === 0 ? (
         <EmptyState message={t("No files match search.")} />
       ) : isSearching ? (
         <InfoList
@@ -251,7 +259,7 @@ export function ThreadStorageSection({
       ) : (
         <InfoList
           items={tree}
-          getKey={(node) => node.path}
+          getKey={threadStorageNodeKey}
           revealIndex={revealIndex === -1 ? null : revealIndex}
           renderItem={(node) =>
             flattenThreadStorageNode(node, flattenOptions).map(renderRow)

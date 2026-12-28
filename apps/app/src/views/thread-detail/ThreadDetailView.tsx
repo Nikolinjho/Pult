@@ -1,4 +1,8 @@
 import { ThreadStorageSection } from "@/components/secondary-panel/info/ThreadStorageSection";
+import {
+  withThreadStorageSource,
+  type ThreadStorageFileRef,
+} from "@/components/secondary-panel/info/thread-storage-tree";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import {
   useAppPanelController,
@@ -49,7 +53,10 @@ import {
 } from "@/components/plugin/plugin-detail-navigation";
 import { useForkThreadFromMessage } from "@/hooks/useForkThreadFromMessage";
 import { useUpdateThread } from "../../hooks/mutations/thread-state-mutations";
-import { useEnvironment } from "../../hooks/queries/environment-queries";
+import {
+  useEnvironment,
+  usePersonalWorkspaceFiles,
+} from "../../hooks/queries/environment-queries";
 import {
   useProjectThreadSubset,
   useThread,
@@ -165,7 +172,7 @@ import {
 import { getFileBasename } from "@/lib/live-file-navigation";
 import {
   useThreadStorageBrowser,
-  type ThreadStoragePathSelectHandler,
+  type ThreadStorageFileSelectHandler,
 } from "@/components/secondary-panel/useThreadStorageBrowser";
 import {
   useThreadFileTabs,
@@ -441,6 +448,8 @@ function ThreadDetailViewInternal(
       fileListEnabled: shouldLoadThreadStorageFiles,
       threadId,
     });
+  const { data: personalWorkspaceFiles, error: personalWorkspaceFilesError } =
+    usePersonalWorkspaceFiles(environment, { enabled: isSecondaryPanelOpen });
   const terminalsListQuery = useThreadTerminals(threadId, {
     enabled: isSecondaryPanelOpen,
   });
@@ -836,20 +845,52 @@ function ThreadDetailViewInternal(
     browserTabs,
     activateTab: handleActivateFileTab,
   });
-  const handleSelectStorageBrowserPath =
-    useCallback<ThreadStoragePathSelectHandler>(
-      (path) => {
-        openStorageFile({
+  const handleSelectStorageBrowserFile =
+    useCallback<ThreadStorageFileSelectHandler>(
+      ({ path, source }) => {
+        if (source === "storage") {
+          openStorageFile({ lineRange: null, path });
+          return;
+        }
+        openWorkspaceFile({
           lineRange: null,
           path,
+          source: { kind: "working-tree" },
+          statusLabel: null,
         });
       },
-      [openStorageFile],
+      [openStorageFile, openWorkspaceFile],
     );
+  const storedFiles = useMemo(
+    () => withThreadStorageSource(threadStorageFiles?.files, "storage"),
+    [threadStorageFiles?.files],
+  );
+  const threadFiles = useMemo(
+    () => [
+      ...storedFiles,
+      ...withThreadStorageSource(personalWorkspaceFiles?.files, "workspace"),
+    ],
+    [personalWorkspaceFiles?.files, storedFiles],
+  );
+  const selectedStorageFile: ThreadStorageFileRef | null =
+    activeStorageFilePath === null
+      ? null
+      : { path: activeStorageFilePath, source: "storage" };
+  const selectedThreadFile: ThreadStorageFileRef | null =
+    selectedStorageFile ??
+    (activeWorkspaceFilePath === null
+      ? null
+      : { path: activeWorkspaceFilePath, source: "workspace" });
   const storageBrowserController = useThreadStorageBrowser({
-    files: threadStorageFiles?.files,
-    onSelectPath: handleSelectStorageBrowserPath,
-    selectedPath: activeStorageFilePath,
+    files: storedFiles,
+    onSelectFile: handleSelectStorageBrowserFile,
+    selectedFile: selectedStorageFile,
+    threadId,
+  });
+  const threadFilesBrowserController = useThreadStorageBrowser({
+    files: threadFiles,
+    onSelectFile: handleSelectStorageBrowserFile,
+    selectedFile: selectedThreadFile,
     threadId,
   });
   const [storedConversationCollapsed, setStoredConversationCollapsed] = useAtom(
@@ -1156,13 +1197,19 @@ function ThreadDetailViewInternal(
     () =>
       resolvedThreadEnvironmentHost?.status === "connected"
         ? {
-            controller: storageBrowserController,
-            filesError: threadStorageFilesError,
+            controller: threadFilesBrowserController,
+            filesError:
+              threadStorageFilesError ??
+              (personalWorkspaceFiles === undefined
+                ? personalWorkspaceFilesError
+                : null),
           }
         : undefined,
     [
+      personalWorkspaceFiles,
+      personalWorkspaceFilesError,
       resolvedThreadEnvironmentHost?.status,
-      storageBrowserController,
+      threadFilesBrowserController,
       threadStorageFilesError,
     ],
   );
@@ -1817,7 +1864,10 @@ function ThreadDetailViewInternal(
                     }),
                 },
                 storageTree: metadataStorage ? (
-                  <ThreadStorageSection {...metadataStorage} />
+                  <ThreadStorageSection
+                    controller={storageBrowserController}
+                    filesError={threadStorageFilesError}
+                  />
                 ) : null,
                 tabs: panelTabs,
                 fixedTabs: secondaryPanelFixedTabs,

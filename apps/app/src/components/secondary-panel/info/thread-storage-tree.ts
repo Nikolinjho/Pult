@@ -1,5 +1,15 @@
 import type { WorkspaceFile } from "@pult/server-contract";
 
+export type ThreadStorageFileSource = "storage" | "workspace";
+
+export interface ThreadStorageFileRef {
+  path: string;
+  source: ThreadStorageFileSource;
+}
+
+export interface ThreadStorageFile
+  extends WorkspaceFile, ThreadStorageFileRef {}
+
 export interface ThreadStorageFolderNode {
   kind: "folder";
   path: string;
@@ -8,9 +18,8 @@ export interface ThreadStorageFolderNode {
   children: readonly ThreadStorageTreeNode[];
 }
 
-export interface ThreadStorageFileNode {
+export interface ThreadStorageFileNode extends ThreadStorageFileRef {
   kind: "file";
-  path: string;
   name: string;
 }
 
@@ -77,7 +86,7 @@ function finalizeFolder(folder: MutableFolder): ThreadStorageFolderNode {
 }
 
 export function buildThreadStorageTree(
-  files: readonly WorkspaceFile[],
+  files: readonly ThreadStorageFile[],
 ): ThreadStorageTreeNode[] {
   const root: MutableFolder = {
     path: "",
@@ -103,9 +112,27 @@ export function buildThreadStorageTree(
       }
       folder = child;
     }
-    folder.files.push({ kind: "file", path: file.path, name: fileName });
+    folder.files.push({
+      kind: "file",
+      path: file.path,
+      name: fileName,
+      source: file.source,
+    });
   }
   return finalizeChildren(root);
+}
+
+export function withThreadStorageSource(
+  files: readonly WorkspaceFile[] | undefined,
+  source: ThreadStorageFileSource,
+): ThreadStorageFile[] {
+  return (files ?? []).map(({ name, path }) => ({ name, path, source }));
+}
+
+export function threadStorageNodeKey(node: ThreadStorageTreeNode): string {
+  return node.kind === "folder"
+    ? `folder:${node.path}`
+    : `${node.source}:${node.path}`;
 }
 
 export function threadStorageAncestorPaths(path: string): string[] {

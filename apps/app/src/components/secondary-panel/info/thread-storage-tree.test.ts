@@ -1,14 +1,18 @@
-import type { WorkspaceFile } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
 import {
   buildThreadStorageTree,
   flattenThreadStorageNode,
   threadStorageAncestorPaths,
+  type ThreadStorageFile,
   type ThreadStorageTreeNode,
 } from "./thread-storage-tree";
 
-function files(...paths: string[]): WorkspaceFile[] {
-  return paths.map((path) => ({ path, name: path.split("/").at(-1) ?? path }));
+function files(...paths: string[]): ThreadStorageFile[] {
+  return paths.map((path) => ({
+    path,
+    name: path.split("/").at(-1) ?? path,
+    source: "storage",
+  }));
 }
 
 function visiblePaths(
@@ -62,6 +66,23 @@ describe("buildThreadStorageTree", () => {
       "    a.png",
       "    b.png",
       "  c.png",
+    ]);
+  });
+
+  it("keeps same-named files from thread storage and the workspace apart", () => {
+    const [stored] = files("notes/a.md");
+    if (!stored) throw new Error("missing file");
+    expect(
+      buildThreadStorageTree([stored, { ...stored, source: "workspace" }]),
+    ).toMatchObject([
+      {
+        kind: "folder",
+        path: "notes",
+        children: [
+          { path: "notes/a.md", source: "storage" },
+          { path: "notes/a.md", source: "workspace" },
+        ],
+      },
     ]);
   });
 

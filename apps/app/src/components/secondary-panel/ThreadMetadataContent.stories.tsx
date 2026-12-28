@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { WorkspaceFile } from "@pult/server-contract";
+import {
+  withThreadStorageSource,
+  type ThreadStorageFileRef,
+} from "./info/thread-storage-tree";
 import {
   ThreadMetadataContent,
   type ThreadMetadataContentProps,
@@ -24,19 +27,24 @@ function render(overrides: Partial<ThreadMetadataContentProps>) {
   );
 }
 
-const STORAGE_FILES: WorkspaceFile[] = [
-  "Attachments/screenshot-before.png",
-  "Attachments/screenshot-after.png",
-  "notes/plan.md",
-  "qa-log.txt",
-].map((path) => ({ path, name: path.slice(path.lastIndexOf("/") + 1) }));
+const STORAGE_FILES = withThreadStorageSource(
+  [
+    "Attachments/screenshot-before.png",
+    "Attachments/screenshot-after.png",
+    "notes/plan.md",
+    "qa-log.txt",
+  ].map((path) => ({ path, name: path.slice(path.lastIndexOf("/") + 1) })),
+  "storage",
+);
 
 function WorkInProgressPanel() {
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<ThreadStorageFileRef | null>(
+    null,
+  );
   const controller = useThreadStorageBrowser({
     files: STORAGE_FILES,
-    onSelectPath: setSelectedPath,
-    selectedPath,
+    onSelectFile: setSelectedFile,
+    selectedFile,
     threadId: "thr_story",
   });
   return render({

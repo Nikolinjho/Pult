@@ -1,5 +1,5 @@
-import type { WorkspaceFile } from "@pult/server-contract";
 import { describe, expect, it } from "vitest";
+import type { ThreadStorageFile } from "./info/thread-storage-tree";
 import {
   filterThreadStorageFiles,
   initialThreadStorageFolderState,
@@ -7,9 +7,13 @@ import {
   toggleThreadStorageFolderChain,
 } from "./useThreadStorageBrowser";
 
-const FILES: WorkspaceFile[] = [
-  { name: "notes.md", path: "docs/notes.md" },
-  { name: "Screenshot.png", path: "Attachments/Screenshot.png" },
+const FILES: ThreadStorageFile[] = [
+  { name: "notes.md", path: "docs/notes.md", source: "storage" },
+  {
+    name: "Screenshot.png",
+    path: "Attachments/Screenshot.png",
+    source: "storage",
+  },
 ];
 
 describe("filterThreadStorageFiles", () => {
@@ -24,13 +28,13 @@ describe("filterThreadStorageFiles", () => {
 describe("thread storage folder state", () => {
   it("opens the folders above a newly selected file", () => {
     const empty = initialThreadStorageFolderState("thr_a", null);
-    expect(empty.expandedFolders.size).toBe(0);
+    expect([...empty.expandedFolders]).toEqual(["Attachments"]);
 
     const selected = syncThreadStorageFolderState(empty, {
       selectedPath: "docs/notes.md",
       threadId: "thr_a",
     });
-    expect([...selected.expandedFolders]).toEqual(["docs"]);
+    expect([...selected.expandedFolders]).toEqual(["Attachments", "docs"]);
     expect([...selected.foldersShowingAll]).toEqual(["docs"]);
 
     const deselected = syncThreadStorageFolderState(selected, {
@@ -57,7 +61,7 @@ describe("thread storage folder state", () => {
     ).toBe(0);
   });
 
-  it("starts each thread with only the selected file's folders open", () => {
+  it("starts each thread with only attachments and the selected file's folders open", () => {
     const threadA = {
       ...initialThreadStorageFolderState("thr_a", null),
       expandedFolders: new Set(["docs"]),
@@ -68,7 +72,7 @@ describe("thread storage folder state", () => {
       selectedPath: null,
       threadId: "thr_b",
     });
-    expect(threadB.expandedFolders.size).toBe(0);
+    expect([...threadB.expandedFolders]).toEqual(["Attachments"]);
     expect(threadB.foldersShowingAll.size).toBe(0);
   });
 });

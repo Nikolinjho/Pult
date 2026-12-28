@@ -49,6 +49,7 @@ import {
   allSystemThemesQueryKeyPrefix,
   allTerminalsQueryKeyPrefix,
   environmentFilePreviewQueryKeyPrefix,
+  personalWorkspaceFilesQueryKey,
   hostsQueryKey,
   pluginInstallJobsQueryKey,
   sidebarNavigationQueryKey,
@@ -1077,6 +1078,9 @@ function dirtyEnvironmentLiveWorkspaceStateQueries({
 }: EnvironmentRealtimeDirtyContext): void {
   void queryClient.invalidateQueries({
     queryKey: environmentFilePreviewQueryKeyPrefix(environmentId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: personalWorkspaceFilesQueryKey(environmentId),
   });
 }
 

@@ -19,6 +19,7 @@ import type {
 import {
   ARCHIVED_THREADS_LIST_KIND,
   environmentFilePreviewQueryKeyPrefix,
+  personalWorkspaceFilesQueryKey,
   environmentQueryKey,
   SIDEBAR_NAVIGATION_QUERY_KEY,
   sidebarNavigationQueryKey,
@@ -311,7 +312,10 @@ export function getEnvironmentRecordInvalidationQueryKeys({
 export function getEnvironmentWorkspaceStateInvalidationQueryKeys({
   environmentId,
 }: EnvironmentInvalidationParams): QueryKey[] {
-  return [environmentFilePreviewQueryKeyPrefix(environmentId)];
+  return [
+    environmentFilePreviewQueryKeyPrefix(environmentId),
+    personalWorkspaceFilesQueryKey(environmentId),
+  ];
 }
 
 export function getEnvironmentActionInvalidationQueryKeys({

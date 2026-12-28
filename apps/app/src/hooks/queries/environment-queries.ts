@@ -14,13 +14,17 @@ import {
   environmentFilePreviewQueryKey,
   environmentPathsQueryKey,
   environmentQueryKey,
+  personalWorkspaceFilesQueryKey,
 } from "./query-keys";
 import { requireEnabledQueryArg, type QueryOptions } from "./query-helpers";
 import {
   EXPENSIVE_MANUAL_QUERY_POLICY,
   HEAVY_PAYLOAD_QUERY_POLICY,
+  REALTIME_OWNED_MOUNT_BASELINE_QUERY_POLICY,
   TYPEAHEAD_QUERY_POLICY,
 } from "./query-policies";
+
+const PERSONAL_WORKSPACE_FILE_LIST_LIMIT = 1000;
 
 interface EnvironmentQueryOptions extends QueryOptions {
   staleTime?: number;
@@ -169,5 +173,42 @@ export function useEnvironmentPathSuggestions(
     enabled,
     ...TYPEAHEAD_QUERY_POLICY,
     placeholderData: match ? undefined : (previousData) => previousData,
+  });
+}
+
+export function usePersonalWorkspaceFiles(
+  environment:
+    | Pick<
+        Environment,
+        "hostId" | "id" | "path" | "status" | "workspaceProvisionType"
+      >
+    | null
+    | undefined,
+  options: { enabled: boolean },
+) {
+  const path =
+    environment?.workspaceProvisionType === "personal" &&
+    environment.status === "ready"
+      ? environment.path
+      : null;
+  const enabled = options.enabled && path !== null;
+  useEnvironmentDetailRealtimeSubscription(environment?.id, { enabled });
+
+  return useQuery({
+    queryKey: personalWorkspaceFilesQueryKey(environment?.id),
+    queryFn: ({ signal }) =>
+      sdk.files.list({
+        hostId: environment?.hostId,
+        path: requireEnabledQueryArg({
+          value: path,
+          hookName: "usePersonalWorkspaceFiles",
+          argName: "path",
+        }),
+        includeHidden: false,
+        limit: PERSONAL_WORKSPACE_FILE_LIST_LIMIT,
+        signal,
+      }),
+    enabled,
+    ...REALTIME_OWNED_MOUNT_BASELINE_QUERY_POLICY,
   });
 }

@@ -24,7 +24,6 @@ import {
   serializeSidebarSplitState,
   sidebarSplitStorageKey,
 } from "./sidebarSplitLayout";
-import type { WorkspaceFile } from "@pult/server-contract";
 import { StoryCard, StoryRow } from "../../../.ladle/story-card";
 import {
   ThreadMetadataContent,
@@ -32,6 +31,10 @@ import {
 } from "./ThreadMetadataContent";
 import { baseProps as baseMetadataProps } from "./ThreadMetadataContent.fixtures";
 import { resolveRightPanelFileIconName } from "./rightPanelFileVisuals";
+import {
+  withThreadStorageSource,
+  type ThreadStorageFileRef,
+} from "./info/thread-storage-tree";
 import { useThreadStorageBrowser } from "./useThreadStorageBrowser";
 import { FilePreview } from "./FilePreview";
 import { threadListQueryKey } from "@/hooks/queries/query-keys";
@@ -134,20 +137,25 @@ function PanelHarness({ initialPanel, children }: PanelHarnessProps) {
   return children(panel, setPanel);
 }
 
-const INFO_STORAGE_FILES: readonly WorkspaceFile[] = [
-  { path: "plans/sidebar-surface-qa.md", name: "sidebar-surface-qa.md" },
-  { path: "reports/visual-regression.md", name: "visual-regression.md" },
-  { path: "screenshots/right-panel-light.png", name: "right-panel-light.png" },
-];
+const INFO_STORAGE_FILES = withThreadStorageSource(
+  [
+    { path: "plans/sidebar-surface-qa.md", name: "sidebar-surface-qa.md" },
+    { path: "reports/visual-regression.md", name: "visual-regression.md" },
+    {
+      path: "screenshots/right-panel-light.png",
+      name: "right-panel-light.png",
+    },
+  ],
+  "storage",
+);
 
 function RepresentativeInfoContent() {
-  const [selectedStoragePath, setSelectedStoragePath] = useState<string | null>(
-    null,
-  );
+  const [selectedStorageFile, setSelectedStorageFile] =
+    useState<ThreadStorageFileRef | null>(null);
   const storageController = useThreadStorageBrowser({
     files: INFO_STORAGE_FILES,
-    onSelectPath: setSelectedStoragePath,
-    selectedPath: selectedStoragePath,
+    onSelectFile: setSelectedStorageFile,
+    selectedFile: selectedStorageFile,
     threadId: "thr_story",
   });
   const props: ThreadMetadataContentProps = {

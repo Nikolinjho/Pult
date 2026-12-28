@@ -8,6 +8,7 @@ import {
   archivedThreadsListQueryKey,
   environmentQueryKey,
   environmentFilePreviewQueryKey,
+  personalWorkspaceFilesQueryKey,
   hostPathExistenceQueryKey,
   hostsQueryKey,
   hostProviderCliStatusQueryKey,
@@ -3101,6 +3102,29 @@ describe("createRealtimeCacheEffects", () => {
         effects.dispose();
       },
     );
+
+    it("refreshes the personal workspace file list when its files change", async () => {
+      vi.useFakeTimers();
+      const { effects, queryClient } = createRealtimeEffectsTestContext(
+        createFakeVisibility(),
+      );
+      const changedKey = personalWorkspaceFilesQueryKey("env-1");
+      const otherKey = personalWorkspaceFilesQueryKey("env-2");
+      queryClient.setQueryData(changedKey, { files: [], truncated: false });
+      queryClient.setQueryData(otherKey, { files: [], truncated: false });
+
+      effects.handleChanged({
+        type: "changed",
+        entity: "environment",
+        id: "env-1",
+        changes: ["work-status-changed"],
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(queryClient.getQueryState(changedKey)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(otherKey)?.isInvalidated).toBe(false);
+      effects.dispose();
+    });
 
     it("holds a debounce that elapses hidden and non-thread changes until visible", async () => {
       vi.useFakeTimers();

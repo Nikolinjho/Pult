@@ -1,15 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
-import type { WorkspaceFile } from "@pult/server-contract";
-import { threadStorageAncestorPaths } from "./info/thread-storage-tree";
+import {
+  threadStorageAncestorPaths,
+  type ThreadStorageFile,
+  type ThreadStorageFileRef,
+} from "./info/thread-storage-tree";
 
-const EMPTY_STORAGE_FILES: readonly WorkspaceFile[] = [];
+const PROMPT_ATTACHMENTS_FOLDER = "Attachments";
 
-export type ThreadStoragePathSelectHandler = (path: string) => void;
+export type ThreadStorageFileSelectHandler = (
+  file: ThreadStorageFileRef,
+) => void;
 
 interface UseThreadStorageBrowserArgs {
-  files: readonly WorkspaceFile[] | undefined;
-  onSelectPath: ThreadStoragePathSelectHandler;
-  selectedPath: string | null;
+  files: readonly ThreadStorageFile[];
+  onSelectFile: ThreadStorageFileSelectHandler;
+  selectedFile: ThreadStorageFileRef | null;
   threadId: string;
 }
 
@@ -19,11 +24,11 @@ export interface ThreadStorageBrowserController {
   foldersShowingAll: ReadonlySet<string>;
   showAllInFolder: (folderPath: string) => void;
   lastSelectedPath: string | null;
-  filteredFiles: readonly WorkspaceFile[];
-  loadedFiles: readonly WorkspaceFile[];
+  filteredFiles: readonly ThreadStorageFile[];
+  loadedFiles: readonly ThreadStorageFile[];
   searchQuery: string;
-  selectedPath: string | null;
-  selectPath: ThreadStoragePathSelectHandler;
+  selectedFile: ThreadStorageFileRef | null;
+  selectFile: ThreadStorageFileSelectHandler;
   setSearchQuery: (query: string) => void;
 }
 
@@ -53,7 +58,10 @@ export function initialThreadStorageFolderState(
   selectedPath: string | null,
 ): ThreadStorageFolderState {
   return {
-    expandedFolders: ancestorsOf(selectedPath),
+    expandedFolders: new Set([
+      PROMPT_ATTACHMENTS_FOLDER,
+      ...ancestorsOf(selectedPath),
+    ]),
     foldersShowingAll: ancestorsOf(selectedPath),
     lastSelectedPath: selectedPath,
     revealedPath: selectedPath,
@@ -97,9 +105,9 @@ export function toggleThreadStorageFolderChain(
 }
 
 export function filterThreadStorageFiles(
-  files: readonly WorkspaceFile[],
+  files: readonly ThreadStorageFile[],
   searchQuery: string,
-): readonly WorkspaceFile[] {
+): readonly ThreadStorageFile[] {
   const normalized = searchQuery.trim().toLowerCase();
   if (normalized.length === 0) {
     return files;
@@ -109,10 +117,11 @@ export function filterThreadStorageFiles(
 
 export function useThreadStorageBrowser({
   files,
-  onSelectPath,
-  selectedPath,
+  onSelectFile,
+  selectedFile,
   threadId,
 }: UseThreadStorageBrowserArgs): ThreadStorageBrowserController {
+  const selectedPath = selectedFile?.path ?? null;
   const [searchQuery, setSearchQuery] = useState("");
   const [folderState, setFolderState] = useState(() =>
     initialThreadStorageFolderState(threadId, selectedPath),
@@ -143,10 +152,9 @@ export function useThreadStorageBrowser({
     }));
   }, []);
 
-  const loadedFiles = files ?? EMPTY_STORAGE_FILES;
   const filteredFiles = useMemo(
-    () => filterThreadStorageFiles(loadedFiles, searchQuery),
-    [loadedFiles, searchQuery],
+    () => filterThreadStorageFiles(files, searchQuery),
+    [files, searchQuery],
   );
 
   return {
@@ -156,10 +164,10 @@ export function useThreadStorageBrowser({
     showAllInFolder,
     lastSelectedPath: syncedFolderState.lastSelectedPath,
     filteredFiles,
-    loadedFiles,
+    loadedFiles: files,
     searchQuery,
-    selectedPath,
-    selectPath: onSelectPath,
+    selectedFile,
+    selectFile: onSelectFile,
     setSearchQuery,
   };
 }
