@@ -145,6 +145,12 @@ import {
   createDesktopFindViewManager,
   type DesktopFindViewManager,
 } from "./desktop-find-view.js";
+import { createKeychainStore } from "./browser-logins/keychain.js";
+import {
+  createSessionCookieStore,
+  settleWithin,
+  type SessionCookieStore,
+} from "./browser-logins/session-cookies.js";
 import { createBrowserImportService } from "./browser-import/browser-import.js";
 import { readMacAppIcon } from "./browser-import/mac-app-icon.js";
 import {
@@ -211,6 +217,8 @@ Object.assign(process.env, pultDesktopEnvironment.env);
 
 const OWNED_RUNTIME_STOP_TIMEOUT_MS = 6_000;
 const OWNED_RUNTIME_KILL_TIMEOUT_MS = 1_000;
+const SESSION_RESTORE_TIMEOUT_MS = 10_000;
+const SESSION_FLUSH_TIMEOUT_MS = 3_000;
 interface DesktopRuntime {
   pultProcess: PultAppProcess | null;
   ownership: RuntimeOwnership;
@@ -307,6 +315,8 @@ let desktopBrowserBroker: DesktopBrowserBroker | null = null;
 let desktopBrowserBrokerClient: ReturnType<
   typeof createDesktopBrowserBrokerClient
 > | null = null;
+let sessionCookieStore: SessionCookieStore | null = null;
+let savingBrowserSessions = false;
 let currentAppKeybindings: AppKeybindings = STARTUP_RELOAD_KEYBINDINGS;
 let currentApplicationMenuAccelerators = DEFAULT_APPLICATION_MENU_ACCELERATORS;
 let currentRuntime: DesktopRuntime | null = null;
@@ -1158,6 +1168,7 @@ async function stopOwnedRuntime(): Promise<void> {
 function handleBeforeQuit(event: Event): void {
   quitting = true;
   if (stoppingForQuit) {
+    if (savingBrowserSessions) event.preventDefault();
     return;
   }
 
@@ -1166,7 +1177,19 @@ function handleBeforeQuit(event: Event): void {
   void finishQuit().finally(() => app.quit());
 }
 
+async function saveBrowserSessions(): Promise<void> {
+  if (sessionCookieStore === null) return;
+  savingBrowserSessions = true;
+  try {
+    await settleWithin(sessionCookieStore.flush(), SESSION_FLUSH_TIMEOUT_MS);
+  } finally {
+    savingBrowserSessions = false;
+    sessionCookieStore.dispose();
+  }
+}
+
 async function finishQuit(): Promise<void> {
+  await saveBrowserSessions();
   desktopBrowserBrokerClient?.stop();
   desktopBrowserBroker?.dispose();
   stopSystemConfigSync();
@@ -1898,6 +1921,21 @@ async function runDesktopApp(): Promise<void> {
 
   refreshApplicationMenu();
   await loadLoadingView();
+  if (process.platform === "darwin") {
+    const store = createSessionCookieStore({
+      cookies: desktopBrowserViewManager.session().cookies,
+      file: join(userDataPath, "browser-sessions.json"),
+      keychain: createKeychainStore(),
+      enabled: true,
+      now: Date.now,
+      log: (message) => desktopLogger.warn(`[desktop] ${message}`),
+    });
+    sessionCookieStore = store;
+    await settleWithin(
+      store.restore().then(() => store.start()),
+      SESSION_RESTORE_TIMEOUT_MS,
+    );
+  }
   await desktopWindowFactory.restoreSavedWindows({
     initialUrl: currentWindowUrl,
   });
