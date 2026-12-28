@@ -31,7 +31,7 @@ const origin = "https://ci.example.test";
 const username = "robin";
 const password = `па"роль '🔑'`;
 
-const jenkinsForm = `
+const ciForm = `
   <form method="post" name="login" action="j_spring_security_check">
     <input type="text" name="j_username" id="j_username" autocorrect="off">
     <input type="password" name="j_password" id="j_password">
@@ -93,8 +93,8 @@ afterEach(() => {
 });
 
 describe("распознавание и заполнение формы входа", () => {
-  it("заполняет форму Jenkins и отправляет её один раз", () => {
-    render(jenkinsForm);
+  it("заполняет форму CI и отправляет её один раз", () => {
+    render(ciForm);
     expect(inspectLoginPage()).toEqual({
       origin,
       form: "password",
@@ -168,14 +168,14 @@ describe("распознавание и заполнение формы вход
     render(identifierForm);
     expect(fill()).toEqual({ outcome: "no-form" });
     expectUntouched();
-    render(jenkinsForm);
+    render(ciForm);
     expect(fill(null)).toEqual({ outcome: "no-form" });
     expectUntouched();
   });
 
   it("заполняет форму входа рядом с формой регистрации", () => {
     render(
-      `<form id="signup"><input type="email" name="email"><input type="password" autocomplete="new-password"></form>${jenkinsForm}`,
+      `<form id="signup"><input type="email" name="email"><input type="password" autocomplete="new-password"></form>${ciForm}`,
     );
     expect(inspectLoginPage().form).toBe("password");
     expect(fill()).toEqual({ outcome: "submitted" });
@@ -183,7 +183,7 @@ describe("распознавание и заполнение формы вход
   });
 
   it("отправляет input и change при вводе каждого поля", () => {
-    render(jenkinsForm);
+    render(ciForm);
     const events: string[] = [];
     for (const type of ["input", "change"]) {
       document.body.addEventListener(type, (event) => {
@@ -202,7 +202,7 @@ describe("распознавание и заполнение формы вход
   });
 
   it("обходит собственный setter поля", () => {
-    render(jenkinsForm);
+    render(ciForm);
     Object.defineProperty(input("#j_password"), "value", {
       configurable: true,
       get: () => "",
@@ -308,7 +308,7 @@ describe("метод отправки формы", () => {
 
 describe("отказ от заполнения", () => {
   it("не вводит пароль на чужом origin", () => {
-    render(jenkinsForm);
+    render(ciForm);
     expect(
       fillLogin({
         expectedOrigin: "https://evil.example.test",
@@ -335,7 +335,7 @@ describe("отказ от заполнения", () => {
 
   it("учитывает base при разборе относительного action", () => {
     document.head.innerHTML = `<base href="https://evil.example.test/">`;
-    render(jenkinsForm);
+    render(ciForm);
     expect(fill()).toEqual({ outcome: "foreign-action" });
     expectUntouched();
   });
@@ -354,7 +354,7 @@ describe("отказ от заполнения", () => {
     `<form><input type="email"><input type="password" autocomplete="new-password"></form>`,
     `<form><input type="password" autocomplete="one-time-code"></form>`,
     `<input type="email"><input type="password">`,
-    `${jenkinsForm}<form><input type="password"></form>`,
+    `${ciForm}<form><input type="password"></form>`,
   ])("не поддерживает форму: %s", (html) => {
     render(html);
     expect(inspectLoginPage().form).toBe("unsupported");
@@ -372,10 +372,10 @@ describe("отказ от заполнения", () => {
   });
 
   it.each([
-    `<div hidden>${jenkinsForm}</div>`,
-    `<div style="display:none">${jenkinsForm}</div>`,
-    `<div style="visibility:hidden">${jenkinsForm}</div>`,
-    `<div style="opacity:0">${jenkinsForm}</div>`,
+    `<div hidden>${ciForm}</div>`,
+    `<div style="display:none">${ciForm}</div>`,
+    `<div style="visibility:hidden">${ciForm}</div>`,
+    `<div style="opacity:0">${ciForm}</div>`,
     `<form><input name="query"><button>Search</button></form>`,
     `<p>Welcome</p>`,
   ])("не находит видимой формы: %s", (html) => {
@@ -400,7 +400,7 @@ describe("отказ от заполнения", () => {
     render(`<iframe></iframe>`);
     const inner = document.querySelector("iframe")?.contentDocument;
     if (!inner) throw new Error("iframe");
-    inner.body.innerHTML = jenkinsForm;
+    inner.body.innerHTML = ciForm;
     expect(inspectLoginPage().form).toBe("none");
     expect(fill()).toEqual({ outcome: "no-form" });
     const values = [...inner.querySelectorAll("input")].map((el) => el.value);
@@ -448,7 +448,7 @@ describe("вызов функций строкой", () => {
   });
 
   it("работает из исходника и сохраняет пароль без изменений", () => {
-    render(jenkinsForm);
+    render(ciForm);
     const script = pageCall(fillLogin, {
       expectedOrigin: origin,
       username,
@@ -459,7 +459,7 @@ describe("вызов функций строкой", () => {
   });
 
   it("работает из сборки настольного приложения без внешних имён", () => {
-    render(jenkinsForm);
+    render(ciForm);
     expect(
       (0, eval)(built.pageCall(built.inspectLoginPage, undefined)),
     ).toEqual({
