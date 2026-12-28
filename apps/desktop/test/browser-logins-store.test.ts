@@ -33,7 +33,7 @@ const otherInput: SaveLoginInput = {
 
 function fakeKeychain() {
   const items = new Map<string, string>();
-  const failing = new Set<"write" | "remove">();
+  const failing = new Set<"write" | "read-back" | "remove">();
   const keychain: KeychainStore = {
     async read(service, account) {
       return items.get(`${service}/${account}`) ?? null;
@@ -41,6 +41,7 @@ function fakeKeychain() {
     async write(service, account, secret) {
       if (failing.has("write")) throw new KeychainError("write failed");
       items.set(`${service}/${account}`, secret);
+      if (failing.has("read-back")) throw new KeychainError("read-back failed");
     },
     async remove(service, account) {
       if (failing.has("remove")) throw new KeychainError("removal failed");
@@ -241,6 +242,105 @@ describe("список сохранённых сайтов", () => {
     expect(store.list()).toEqual(listed);
     expect(await readFile(file, "utf8")).toBe(before);
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it.each(["rejected", "keychain"] as const)(
+    "держит остановку в памяти, даже если файл не записался: %s",
+    async (reason) => {
+      const store = await open();
+      const { id } = await store.save(input);
+      const listener = vi.fn();
+      store.subscribe(listener);
+      await rm(file);
+      await mkdir(file);
+
+      await expect(
+        store.setStatus(id, { state: "needs-user", at: 1, reason }),
+      ).rejects.toThrow();
+
+      expect(store.list()[0]?.status).toEqual({
+        state: "needs-user",
+        at: 1,
+        reason,
+      });
+      expect(listener).toHaveBeenCalledOnce();
+
+      await rm(file, { recursive: true });
+      await store.setPersistSessions(false);
+      expect((await open()).list()[0]?.status.state).toBe("needs-user");
+    },
+  );
+
+  it("записывает остановку в файл, даже если подписчик бросил исключение", async () => {
+    const store = await open();
+    const { id } = await store.save(input);
+    store.subscribe(() => {
+      throw new Error("listener failed");
+    });
+
+    await expect(
+      store.setStatus(id, { state: "needs-user", at: 1, reason: "rejected" }),
+    ).rejects.toThrow("listener failed");
+
+    expect((await open()).list()[0]?.status.state).toBe("needs-user");
+  });
+
+  it("не снимает остановку, если файл не записался", async () => {
+    const store = await open();
+    const { id } = await store.save(input);
+    await store.setStatus(id, {
+      state: "needs-user",
+      at: 1,
+      reason: "rejected",
+    });
+    await rm(file);
+    await mkdir(file);
+
+    await expect(
+      store.setStatus(id, { state: "signed-in", at: 2 }),
+    ).rejects.toThrow();
+    await expect(store.save(input)).rejects.toThrow();
+
+    expect(store.list()[0]?.status.state).toBe("needs-user");
+    expect([...fake.items.keys()]).toEqual([`Pult Browser Login/${id}`]);
+  });
+
+  it.each(["read-back", "file"] as const)(
+    "не оставляет в Keychain пароль нового сайта при сбое: %s",
+    async (failure) => {
+      const store = await open();
+      if (failure === "file") await mkdir(file);
+      else fake.failing.add(failure);
+
+      await expect(store.save(input)).rejects.toThrow(
+        failure === "file" ? /EISDIR|ENOTDIR|ENOTEMPTY/ : "read-back failed",
+      );
+
+      expect(fake.items.size).toBe(0);
+      expect(store.list()).toEqual([]);
+    },
+  );
+
+  it("отдаёт исходную ошибку, если лишнюю запись Keychain не удалить", async () => {
+    const store = await open();
+    fake.failing.add("read-back").add("remove");
+
+    await expect(store.save(input)).rejects.toThrow("read-back failed");
+
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]?.[0]).not.toMatch(/robin|s3cret|example/);
+  });
+
+  it("не удаляет пароль сохранённого сайта из-за ошибки подписчика", async () => {
+    const store = await open();
+    store.subscribe(() => {
+      throw new Error("listener failed");
+    });
+
+    await expect(store.save(input)).rejects.toThrow("listener failed");
+
+    expect(store.list()).toHaveLength(1);
+    expect(fake.items.size).toBe(1);
   });
 
   it("не меняет список, если файл не записался, и принимает следующие изменения", async () => {

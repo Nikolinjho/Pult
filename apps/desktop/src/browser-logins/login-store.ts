@@ -140,10 +140,22 @@ export async function createLoginStore(options: {
     return result;
   }
 
-  async function commit(next: LoginFile): Promise<void> {
-    await writeLoginFile(file, next);
+  function publish(next: LoginFile): void {
     state = next;
     for (const listener of listeners) listener();
+  }
+
+  async function commit(next: LoginFile): Promise<void> {
+    await writeLoginFile(file, next);
+    publish(next);
+  }
+
+  async function commitStop(next: LoginFile): Promise<void> {
+    try {
+      publish(next);
+    } finally {
+      await writeLoginFile(file, next);
+    }
   }
 
   function update(
@@ -152,12 +164,14 @@ export async function createLoginStore(options: {
   ): Promise<void> {
     return enqueue(async () => {
       if (!state.logins.some((login) => login.id === id)) return;
-      await commit({
+      const next = {
         ...state,
         logins: state.logins.map((login) =>
           login.id === id ? { ...login, ...change } : login,
         ),
-      });
+      };
+      if (change.status?.state === "needs-user") await commitStop(next);
+      else await commit(next);
     });
   }
 
@@ -185,13 +199,23 @@ export async function createLoginStore(options: {
           enabled: existing?.enabled ?? true,
           status: { state: "never" },
         };
-        await keychain.write(KEYCHAIN_SERVICE, login.id, secret);
-        await commit({
+        const next = {
           ...state,
           logins: existing
             ? state.logins.map((entry) => (entry === existing ? login : entry))
             : [...state.logins, login],
-        });
+        };
+        try {
+          await keychain.write(KEYCHAIN_SERVICE, login.id, secret);
+          await writeLoginFile(file, next);
+        } catch (error) {
+          if (!existing)
+            await keychain
+              .remove(KEYCHAIN_SERVICE, login.id)
+              .catch(() => log("Could not remove an unused Keychain item"));
+          throw error;
+        }
+        publish(next);
         return structuredClone(login);
       });
     },
