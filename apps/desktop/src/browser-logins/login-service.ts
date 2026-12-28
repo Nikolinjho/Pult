@@ -179,6 +179,15 @@ export function createLoginService(options: {
     }
   }
 
+  function startRepeatGuard(
+    login: BrowserLogin,
+    revision: number,
+    avoidUrl: string | null,
+  ): void {
+    order += 1;
+    lastSignIns.set(login.id, { revision, at: now(), order, avoidUrl });
+  }
+
   async function recordSignIn(
     login: BrowserLogin,
     revision: number,
@@ -277,13 +286,7 @@ export function createLoginService(options: {
       if (outcome.password === "unconfirmed")
         unconfirmed.set(login.id, revision);
       if (outcome.password !== "unused") {
-        order += 1;
-        lastSignIns.set(login.id, {
-          revision,
-          at: now(),
-          order,
-          avoidUrl: outcome.avoidUrl,
-        });
+        startRepeatGuard(login, revision, outcome.avoidUrl);
       }
       await recordSignIn(login, revision);
       return;
@@ -361,6 +364,8 @@ export function createLoginService(options: {
         watch.checkAgain = false;
         if (await isSignedInAt(login, `${login.origin}/`)) {
           watches.delete(login.id);
+          unconfirmed.set(login.id, revision);
+          startRepeatGuard(login, revision, null);
           await recordSignIn(login, revision);
           return;
         }
@@ -413,6 +418,7 @@ export function createLoginService(options: {
     webContents: WebContents,
     tab: TabState,
     login: BrowserLogin,
+    startedUrl: string,
     avoidUrl: string | null,
   ): Promise<void> {
     const found = await watchTabForm(webContents, () => true, lifetime.signal);
@@ -421,6 +427,7 @@ export function createLoginService(options: {
       () => true,
     );
     if (edited || lifetime.signal.aborted || webContents.isDestroyed()) return;
+    if (webContents.getURL() !== startedUrl) return;
     const target = tab.target ?? rootTarget(login);
     loadInTab(
       webContents,
@@ -479,7 +486,13 @@ export function createLoginService(options: {
         return;
       }
       if (!findById(login.id)?.enabled) return;
-      await returnToRequestedPage(webContents, tab, login, outcome.avoidUrl);
+      await returnToRequestedPage(
+        webContents,
+        tab,
+        login,
+        url,
+        outcome.avoidUrl,
+      );
     } finally {
       tab.waiting = false;
     }

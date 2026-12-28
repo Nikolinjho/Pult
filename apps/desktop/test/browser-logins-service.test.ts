@@ -673,6 +673,22 @@ describe("автовход на сохранённые сайты", () => {
       expect(status()).toMatchObject({ state: "signed-in" });
     });
 
+    it("не уводит вкладку, которая во время проверки перешла на другую форму", async () => {
+      await save();
+      site.pages.set("/connections/new", "password");
+      const tab = createTab();
+      tab.request(`${origin}/job/42`);
+      tab.settle({ url: `${loginUrl}?from=%2Fjob%2F42`, form: "password" });
+      site.session = true;
+      await wait(2_000);
+      tab.settle({ url: connection, form: "password" });
+      await wait(20_000);
+
+      expect(site.posts).toHaveLength(0);
+      expect(tab.loads).toEqual([]);
+      expect(tab.url()).toBe(connection);
+    });
+
     it("не уводит вкладку, в которой пользователь печатает", async () => {
       await save();
       const tab = createTab();
@@ -959,6 +975,34 @@ describe("автовход на сохранённые сайты", () => {
       await wait(20_000);
       expect(status()).toMatchObject({ state: "signed-in" });
     });
+
+    it.each([
+      ["сразу", 0],
+      ["через 61 секунду", 61_000],
+    ])(
+      "после ручного входа отклонённый пароль не уходит снова: %s",
+      async (_name, delay) => {
+        site.pages.set("/", "none");
+        site.pages.set("/reset", "none");
+        const login = await stopSite();
+        service.beginManualSignIn(login.id);
+        const tab = createTab();
+        tab.open(`${origin}/reset`);
+        await wait(8_000);
+        expect(status()).toMatchObject({ state: "signed-in" });
+
+        await wait(delay);
+        tab.open(loginUrl);
+        await wait(20_000);
+
+        expect(site.posts).toHaveLength(1);
+        expect(status()).toMatchObject({
+          state: "needs-user",
+          reason: "repeated",
+        });
+        expect(tab.loads).toEqual([]);
+      },
+    );
 
     it("страница с кодом остановку не снимает", async () => {
       const login = await stopSite();
