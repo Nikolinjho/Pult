@@ -31,11 +31,15 @@ const configSchema = z.object({
   username: z.string(),
   password: z.string(),
   wrongPassword: z.string(),
+  oneTimeCode: z.string(),
+  wrongCode: z.string(),
   origins: z.object({
     good: z.string(),
     wrong: z.string(),
     redirecting: z.string(),
     code: z.string(),
+    autoCode: z.string(),
+    cancelledCode: z.string(),
     forward307: z.string(),
     forward308: z.string(),
     refusing: z.string(),
@@ -145,6 +149,8 @@ async function main() {
     origins.good,
     origins.redirecting,
     origins.code,
+    origins.autoCode,
+    origins.cancelledCode,
     origins.forward307,
     origins.forward308,
     origins.refusing,
@@ -192,6 +198,25 @@ async function main() {
     onSignInForm: ({ loginUrl }) => offered.push(loginUrl),
     now: Date.now,
     log: (message) => log.push(message),
+  });
+  const answeredCodes = new Set<string>();
+  service.subscribe(() => {
+    for (const request of service.codeRequests()) {
+      const step = `${request.id} ${request.state}`;
+      if (request.state === "checking" || answeredCodes.has(step)) continue;
+      answeredCodes.add(step);
+      setTimeout(() => {
+        if (new URL(request.loginUrl).origin === origins.cancelledCode)
+          void service.cancelCode(request.id);
+        else
+          service.enterCode(
+            request.id,
+            request.state === "rejected"
+              ? config.oneTimeCode
+              : config.wrongCode,
+          );
+      });
+    }
   });
   const broker = createDesktopBrowserBroker({ manager, product: "Pult smoke" });
   const hosts = [0, 1].map(() => {
@@ -261,7 +286,11 @@ async function main() {
     open(second, "second", `${origins.good}/job/43`),
   ];
   open(first, "redirecting", `${origins.redirecting}/job/42`);
-  open(first, "code", `${origins.code}/job/42`);
+  const codeTabs = [
+    open(first, "code", `${origins.code}/job/42`),
+    open(first, "autoCode", `${origins.autoCode}/job/42`),
+  ];
+  open(first, "cancelledCode", `${origins.cancelledCode}/job/42`);
   open(first, "forward307", `${origins.forward307}/job/42`);
   open(first, "forward308", `${origins.forward308}/job/42`);
   open(first, "refusing", `${origins.refusing}/login`);
@@ -273,7 +302,7 @@ async function main() {
     open(second, "rootedScript", `${origins.rooted}/script/42`),
   ];
   const inside = open(first, "inside", `${origins.inside}/credentials/new`);
-  await until(() => hiddenWindows.length === 9, "every site started once");
+  await until(() => hiddenWindows.length === 11, "every site started once");
   const hiddenIds = hiddenWindows
     .filter((window) => !window.isDestroyed())
     .map((window) => window.webContents.id);
@@ -304,11 +333,17 @@ async function main() {
         origins.wrong,
         origins.redirecting,
         origins.code,
+        origins.autoCode,
+        origins.cancelledCode,
         origins.forward307,
         origins.forward308,
         origins.refusing,
       ].every((origin) => (status(origin)?.state ?? "never") !== "never"),
     "failed sites stopped",
+  );
+  await until(
+    () => codeTabs.every((tab) => tab.getURL().includes("/job/")),
+    "tabs of the sites with a code returned to the requested page",
   );
   await until(
     () => rooted.every((tab) => !tab.getURL().includes("/login")),
@@ -354,6 +389,7 @@ async function main() {
     tabUrls: tabs.map((tab) => tab.getURL()),
     rootedUrls: rooted.map((tab) => tab.getURL()),
     insideUrl: inside.getURL(),
+    codeUrls: codeTabs.map((tab) => tab.getURL()),
     ownFormUrl: ownForm.getURL(),
     tabTexts: await Promise.all(tabs.map(readText)),
     statuses: {
@@ -361,6 +397,8 @@ async function main() {
       wrong: status(origins.wrong),
       redirecting: status(origins.redirecting),
       code: status(origins.code),
+      autoCode: status(origins.autoCode),
+      cancelledCode: status(origins.cancelledCode),
       forward307: status(origins.forward307),
       forward308: status(origins.forward308),
       refusing: status(origins.refusing),

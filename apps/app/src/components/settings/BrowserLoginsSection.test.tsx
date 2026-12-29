@@ -10,6 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import type {
+  PultBrowserCodeRequest,
   PultBrowserLogin,
   PultBrowserLoginInput,
   PultBrowserLoginsState,
@@ -112,6 +113,8 @@ function createLogins(initial: PultBrowserLogin[]) {
       return "signed-in";
     }),
     signInManually: vi.fn(async () => undefined),
+    enterCode: vi.fn(async () => undefined),
+    cancelCode: vi.fn(async () => push({ codeRequests: [] })),
     setPersistSessions: vi.fn(async (persistSessions: boolean) =>
       push({ persistSessions }),
     ),
@@ -459,6 +462,147 @@ describe("предложение войти со страницы сайта", (
     await act(async () => findForm(page));
     expect(api.get.mock.calls.length).toBeGreaterThan(reads);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("одноразовый код", () => {
+  const request: PultBrowserCodeRequest = {
+    id: "request",
+    loginId: "ci",
+    loginUrl: "https://ci.example.test/login",
+    username: "robin",
+    state: "waiting",
+  };
+  const codeField = () =>
+    screen.getByLabelText<HTMLInputElement>("One-time code");
+  const signInButton = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Sign in" });
+
+  async function renderRequest(change: Partial<PultBrowserCodeRequest> = {}) {
+    const section = renderSection([login({ signingIn: true })]);
+    await screen.findByText("ci.example.test");
+    const ask = (next: Partial<PultBrowserCodeRequest> = {}) =>
+      act(() => section.push({ codeRequests: [{ ...request, ...next }] }));
+    ask(change);
+    await screen.findByRole("dialog", { name: "Code for ci.example.test" });
+    return { ...section, ask };
+  }
+
+  it("отправляет код и закрывается после входа", async () => {
+    const { api, ask, push } = await renderRequest();
+    await waitFor(() => expect(document.activeElement).toBe(codeField()));
+    expect(signInButton().disabled).toBe(true);
+    fill("One-time code", "246802");
+    fireEvent.click(signInButton());
+    expect(api.enterCode).toHaveBeenCalledWith("request", "246802");
+
+    ask({ state: "checking" });
+    expect(codeField().disabled).toBe(true);
+    for (const name of ["Signing in…", "Cancel", "Sign in manually"])
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name }).disabled,
+      ).toBe(true);
+    fireEvent.keyDown(codeField(), { key: "Escape" });
+    expect(api.cancelCode).not.toHaveBeenCalled();
+    act(() => push({ codeRequests: [] }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("после неверного кода стирает его и просит новый", async () => {
+    const { ask } = await renderRequest();
+    fill("One-time code", "111111");
+    ask({ state: "checking" });
+    ask({ state: "rejected" });
+    expect(screen.getByRole("alert").textContent).toBe(
+      "The code didn't work. Enter a new one.",
+    );
+    expect(codeField().value).toBe("");
+    expect(document.activeElement).toBe(codeField());
+  });
+
+  it("не перехватывает текст, который печатают в другом поле", async () => {
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    try {
+      const { push } = renderSection([login()]);
+      await screen.findByText("ci.example.test");
+      field.focus();
+      act(() => push({ codeRequests: [request] }));
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => expect(document.activeElement).toBe(dialog));
+      act(() => push({ codeRequests: [] }));
+      await waitFor(() => expect(document.activeElement).toBe(field));
+    } finally {
+      field.remove();
+    }
+  });
+
+  it("отменяет вход кнопкой и клавишей Escape", async () => {
+    const { api, ask } = await renderRequest();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    ask();
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.cancelCode.mock.calls).toEqual([["request"], ["request"]]);
+  });
+
+  it("сначала отменяет автовход, затем открывает страницу для ручного", async () => {
+    const { api, store } = await renderRequest();
+    expect(
+      screen.getByText(
+        "If you sign in manually, Pult remembers the sign-in but not the password.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in manually" }));
+    await waitFor(() =>
+      expect(store.get(pendingComposeBrowserUrlAtom)).toBe(request.loginUrl),
+    );
+    expect(api.signInManually).toHaveBeenCalledWith("ci");
+    expect(api.cancelCode.mock.invocationCallOrder[0]).toBeLessThan(
+      api.signInManually.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("не предлагает ручной вход для сайта без записи", async () => {
+    await renderRequest({ loginId: null });
+    expect(
+      screen.queryByRole("button", { name: "Sign in manually" }),
+    ).toBeNull();
+  });
+
+  it("сообщает, если код не дошёл до приложения", async () => {
+    const { api } = await renderRequest();
+    api.enterCode.mockRejectedValueOnce(new Error("offline"));
+    fill("One-time code", "246802");
+    fireEvent.click(signInButton());
+    await waitFor(() =>
+      expect(appToast.error).toHaveBeenCalledWith(
+        "Couldn't finish signing in. Try again.",
+      ),
+    );
+  });
+
+  it("переведено на русский", async () => {
+    const { push } = renderSection([login()], { language: "ru" });
+    await screen.findByText("ci.example.test");
+    act(() => push({ codeRequests: [{ ...request, state: "rejected" }] }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Код для ci.example.test",
+    });
+    expect(dialog.textContent).toContain(
+      "Сайт просит одноразовый код для robin. Он в приложении, SMS или письме.",
+    );
+    expect(dialog.textContent).toContain("Код не подошёл. Введи новый.");
+    expect(dialog.textContent).toContain(
+      "При ручном входе Pult запомнит вход, но не пароль.",
+    );
+  });
+
+  it("из списка сайтов начинает вход заново", async () => {
+    const { api } = renderSection([stopped("extra-step")]);
+    fireEvent.click(await screen.findByRole("button", { name: "Enter code" }));
+    await waitFor(() => expect(api.retry).toHaveBeenCalledWith("ci"));
   });
 });
 

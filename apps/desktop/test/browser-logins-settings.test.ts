@@ -2,7 +2,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PultBrowserLoginsState } from "@pult/desktop-contract";
+import type {
+  PultBrowserCodeRequest,
+  PultBrowserLoginsState,
+} from "@pult/desktop-contract";
 import {
   KeychainError,
   type KeychainStore,
@@ -38,6 +41,7 @@ describe("управление автовходом из настроек", () =
   let states: PultBrowserLoginsState[];
   let stops: LoginStop[];
   let settled: string[];
+  let codeRequests: PultBrowserCodeRequest[];
   const found: KeychainItem = {
     kind: "generic",
     service: "ci.example.test",
@@ -51,6 +55,10 @@ describe("управление автовходом из настроек", () =
   const retry = vi.fn(async (): Promise<SignInResult> => "signed-in");
   const signInOnce = vi.fn(async () => ({ ok: true as const }));
   const beginManualSignIn = vi.fn();
+  const enterCode = vi.fn();
+  const cancelCode = vi.fn(async (_requestId: string) => undefined);
+  const onCodeRequest = vi.fn();
+  const onCodeSettled = vi.fn();
   const setSessionsEnabled = vi.fn(async () => undefined);
 
   function start(): LoginSettings {
@@ -61,6 +69,9 @@ describe("управление автовходом из настроек", () =
         retry,
         signInOnce,
         beginManualSignIn,
+        codeRequests: () => codeRequests,
+        enterCode,
+        cancelCode,
         isSigningIn: (id) => running.has(id),
         subscribe(listener) {
           notifyRunning = listener;
@@ -71,6 +82,8 @@ describe("управление автовходом из настроек", () =
       onChanged: (state) => states.push(state),
       onStopped: (stop) => stops.push(stop),
       onSettled: (id) => settled.push(id),
+      onCodeRequest,
+      onCodeSettled,
     });
   }
 
@@ -82,6 +95,7 @@ describe("управление автовходом из настроек", () =
     states = [];
     stops = [];
     settled = [];
+    codeRequests = [];
     keychain = {
       read: vi.fn(
         async (_service: string, account: string) => items.get(account) ?? null,
@@ -128,6 +142,7 @@ describe("управление автовходом из настроек", () =
           signingIn: false,
         },
       ],
+      codeRequests: [],
     });
     expect(JSON.stringify([settings.get(), states])).not.toContain(password);
   });
@@ -308,6 +323,56 @@ describe("управление автовходом из настроек", () =
     settings.signInManually(login.id);
     expect(retry).toHaveBeenCalledWith(login.id);
     expect(beginManualSignIn).toHaveBeenCalledWith(login.id);
+  });
+
+  it("показывает запрос кода в окнах и один раз сообщает о нём", async () => {
+    const login = await store.save(input);
+    const request: PultBrowserCodeRequest = {
+      id: "request",
+      loginId: login.id,
+      loginUrl: input.loginUrl,
+      username: "robin",
+      state: "waiting",
+    };
+    codeRequests = [request];
+    notifyRunning();
+    codeRequests = [{ ...request, state: "rejected" }];
+    notifyRunning();
+    expect(states.at(-1)?.codeRequests).toEqual(codeRequests);
+    expect(onCodeRequest.mock.calls).toEqual([[request]]);
+    settings.enterCode("request", "246802");
+    expect(enterCode).toHaveBeenCalledWith("request", "246802");
+    expect(onCodeSettled).not.toHaveBeenCalled();
+    codeRequests = [];
+    notifyRunning();
+    expect(onCodeSettled.mock.calls).toEqual([["request"]]);
+  });
+
+  it("не присылает уведомление, если пользователь сам отменил ввод кода", async () => {
+    const login = await store.save(input);
+    const needsCode = {
+      state: "needs-user",
+      at: 1,
+      reason: "extra-step",
+    } as const;
+    codeRequests = [
+      {
+        id: "request",
+        loginId: login.id,
+        loginUrl: input.loginUrl,
+        username: "robin",
+        state: "waiting",
+      },
+    ];
+    cancelCode.mockImplementationOnce(() =>
+      store.setStatus(login.id, needsCode).then(() => undefined),
+    );
+    await settings.cancelCode("request");
+    expect(cancelCode).toHaveBeenCalledWith("request");
+    expect(stops).toEqual([]);
+    await store.setStatus(login.id, { state: "never" });
+    await store.setStatus(login.id, needsCode);
+    expect(stops).toHaveLength(1);
   });
 
   it("выключает и список, и снимок сессий", async () => {

@@ -31,9 +31,11 @@ The desktop app on macOS can sign in to saved sites in the Pult browser. The use
 
 When a browser tab shows the sign-in form of a site that is not saved, Pult opens the same form in its window. The user can save the site, sign in one time, or turn off this offer for the site. If the user signs in, the tab returns to the requested page.
 
+If the site asks for a one-time code, Pult shows a window for the code and waits for the user for up to five minutes. The user enters the code there, and Pult finishes the sign-in. Pult does not save the code. No command reads or accepts a code. Do not ask the user to send the code to you. Pult cannot complete a passkey step or an approval in a phone app. For these, the user signs in manually.
+
 When a page shows a sign-in form, do these steps:
 
-1. Run `pult browser logins sign-in <url>`.
+1. Run `pult browser logins sign-in <url>`. Allow seven minutes for the command, because it waits for the one-time code.
 2. If the result is `signed-in`, open the page again.
 3. If the result is `needs-user`, run `pult browser logins list` and find the site:
    - If its status is `needs-user`, ask the user to sign in from the Pult window.
@@ -44,7 +46,7 @@ When a page shows a sign-in form, do these steps:
 These commands take `--host`, `--instance`, and `--generation` but no `--thread`:
 
 - `logins list`: show each saved origin, whether it is enabled, and its status. The status is `never`, `signed-in`, or `needs-user` with a reason.
-- `logins sign-in <url>`: wait for sign-in to the origin of the address. The command exits with code 1 for `needs-user` and `not-saved`. For `not-saved`, it opens the sign-in form with that address, and the JSON output has `formOpened`.
+- `logins sign-in <url>`: wait for sign-in to the origin of the address. The wait includes the time in which the user enters a one-time code. The command exits with code 1 for `needs-user` and `not-saved`. For `not-saved`, it opens the sign-in form with that address, and the JSON output has `formOpened`.
 - `logins enable <url>`, `logins disable <url>`, `logins remove <url>`: change the saved site. `remove` also deletes its password. `enable` does not clear a `needs-user` stop. Only the user can clear a stop or allow HTTP, in the Pult window.
 - `logins add [url]`: open the sign-in form in the Pult window. The command does not submit the form.
 

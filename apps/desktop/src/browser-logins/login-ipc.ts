@@ -1,7 +1,12 @@
-import { pultBrowserLoginInputSchema } from "@pult/desktop-contract";
+import {
+  pultBrowserCodeAnswerSchema,
+  pultBrowserLoginInputSchema,
+} from "@pult/desktop-contract";
 import { ipcMain } from "electron";
 import { z } from "zod";
 import {
+  PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
@@ -83,6 +88,16 @@ export function registerBrowserLoginsIpc(
     PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
     loginRefSchema,
     (logins, { id }) => logins.signInManually(id),
+  );
+  handle(
+    PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
+    pultBrowserCodeAnswerSchema,
+    (logins, { requestId, code }) => logins.enterCode(requestId, code),
+  );
+  handle(
+    PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL,
+    pultBrowserCodeAnswerSchema.pick({ requestId: true }),
+    (logins, { requestId }) => logins.cancelCode(requestId),
   );
   handle(
     PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,

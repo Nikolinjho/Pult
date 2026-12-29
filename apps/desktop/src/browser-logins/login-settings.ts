@@ -1,4 +1,5 @@
 import type {
+  PultBrowserCodeRequest,
   PultBrowserLoginInput,
   PultBrowserLoginKeychainItem,
   PultBrowserLoginSaveResult,
@@ -34,6 +35,8 @@ export interface LoginSettings {
   remove(id: string): Promise<void>;
   retry(id: string): Promise<SignInResult>;
   signInManually(id: string): void;
+  enterCode(requestId: string, code: string): void;
+  cancelCode(requestId: string): Promise<void>;
   setPersistSessions(enabled: boolean): Promise<void>;
   dispose(): void;
 }
@@ -53,12 +56,21 @@ export function createLoginSettings(options: {
   keychainItems: KeychainItems;
   service: Pick<
     LoginService,
-    "retry" | "signInOnce" | "beginManualSignIn" | "isSigningIn" | "subscribe"
+    | "retry"
+    | "signInOnce"
+    | "beginManualSignIn"
+    | "codeRequests"
+    | "enterCode"
+    | "cancelCode"
+    | "isSigningIn"
+    | "subscribe"
   >;
   setSessionsEnabled: (enabled: boolean) => Promise<void>;
   onChanged: (state: PultBrowserLoginsState) => void;
   onStopped: (stop: LoginStop) => void;
   onSettled: (id: string) => void;
+  onCodeRequest: (request: PultBrowserCodeRequest) => void;
+  onCodeSettled: (requestId: string) => void;
 }): LoginSettings {
   const { store, service, keychainItems } = options;
   const usernames = new Map<
@@ -66,6 +78,8 @@ export function createLoginSettings(options: {
     { revision: number; username: string | null }
   >();
   let usernamesNeeded = false;
+  const cancelledLoginIds = new Set<string>();
+  let codeRequestIds = new Set<string>();
   let disposed = false;
 
   function stoppedIds(): Set<string> {
@@ -87,6 +101,7 @@ export function createLoginSettings(options: {
         username: usernames.get(login.id)?.username ?? null,
         signingIn: service.isSigningIn(login.id),
       })),
+      codeRequests: service.codeRequests(),
     };
   }
 
@@ -123,12 +138,26 @@ export function createLoginSettings(options: {
     stopped = stoppedIds();
     for (const id of previous) if (!stopped.has(id)) options.onSettled(id);
     for (const login of store.list())
-      if (login.status.state === "needs-user" && !previous.has(login.id))
+      if (
+        login.status.state === "needs-user" &&
+        !previous.has(login.id) &&
+        !cancelledLoginIds.has(login.id)
+      )
         options.onStopped({
           id: login.id,
           origin: login.origin,
           reason: login.status.reason,
         });
+  }
+
+  function reportCodeRequests(): void {
+    const previous = codeRequestIds;
+    const requests = service.codeRequests();
+    codeRequestIds = new Set(requests.map((request) => request.id));
+    for (const id of previous)
+      if (!codeRequestIds.has(id)) options.onCodeSettled(id);
+    for (const request of requests)
+      if (!previous.has(request.id)) options.onCodeRequest(request);
   }
 
   async function passwordFromKeychain(
@@ -166,7 +195,10 @@ export function createLoginSettings(options: {
     reportStops();
     publish();
   });
-  const unsubscribeService = service.subscribe(publish);
+  const unsubscribeService = service.subscribe(() => {
+    reportCodeRequests();
+    publish();
+  });
 
   return {
     get() {
@@ -203,6 +235,18 @@ export function createLoginSettings(options: {
     remove: (id) => store.remove(id),
     retry: (id) => service.retry(id),
     signInManually: (id) => service.beginManualSignIn(id),
+    enterCode: (requestId, code) => service.enterCode(requestId, code),
+    async cancelCode(requestId) {
+      const loginId = service
+        .codeRequests()
+        .find((request) => request.id === requestId)?.loginId;
+      if (loginId) cancelledLoginIds.add(loginId);
+      try {
+        await service.cancelCode(requestId);
+      } finally {
+        if (loginId) cancelledLoginIds.delete(loginId);
+      }
+    },
     async setPersistSessions(enabled) {
       await store.setPersistSessions(enabled);
       await options.setSessionsEnabled(enabled);

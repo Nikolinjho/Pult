@@ -25,7 +25,8 @@ import {
   inspectLoginPage,
   pageCall,
 } from "../src/browser-logins/login-page.js";
-import { hasCodeField, hasEditedField } from "../src/browser-logins/sign-in.js";
+import { runCodeStep } from "../src/browser-logins/code-page.js";
+import { hasEditedField } from "../src/browser-logins/sign-in.js";
 
 const origin = "https://ci.example.test";
 const username = "robin";
@@ -507,7 +508,7 @@ describe("поле одноразового кода", () => {
     `<input name="mfaCode">`,
   ])("узнаёт %s", (field) => {
     render(field);
-    expect(hasCodeField()).toBe(true);
+    expect(runCodeStep({ step: "find" })).toBe("found");
   });
 
   it.each([
@@ -518,7 +519,105 @@ describe("поле одноразового кода", () => {
     `<input name="zipcode" inputmode="numeric">`,
   ])("не принимает за код %s", (field) => {
     render(field);
-    expect(hasCodeField()).toBe(false);
+    expect(runCodeStep({ step: "find" })).toBe("none");
+  });
+
+  const codeForm = `
+    <form method="post" action="/two-factor">
+      <input name="app_otp" autocomplete="one-time-code">
+      <button type="button">Other ways</button>
+      <button>Verify</button>
+    </form>
+    <form method="post" action="/resend"><button>Resend</button></form>`;
+  const fillCode = (code = "246802") =>
+    runCodeStep({ step: "fill", expectedOrigin: origin, code });
+  const submitCode = () =>
+    runCodeStep({ step: "submit", expectedOrigin: origin });
+
+  it("вводит код и отправляет только его форму", () => {
+    render(codeForm);
+    expect(fillCode()).toBe("filled");
+    expect(input("[name=app_otp]").value).toBe("246802");
+    expect(submissions).toEqual([]);
+    expect(submitCode()).toBe("submitted");
+    expect(submissions).toEqual([
+      {
+        form: document.querySelector("form"),
+        submitter: expect.objectContaining({ textContent: "Verify" }),
+      },
+    ]);
+  });
+
+  it("замечает, что страница отправила форму сама", () => {
+    render(codeForm);
+    input("[name=app_otp]").addEventListener("input", () =>
+      document.querySelector("form")?.requestSubmit(),
+    );
+    expect(fillCode()).toBe("submitted");
+    expect(submissions).toHaveLength(1);
+  });
+
+  it("раскладывает код по отдельным клеткам", () => {
+    render(
+      `<form method="post">
+        <input name="first" autocomplete="one-time-code" maxlength="1">
+        ${`<input name="next" maxlength="1">`.repeat(5)}
+        <input name="comment">
+      </form>`,
+    );
+    expect(fillCode()).toBe("filled");
+    expect(textValues()).toEqual(["2", "4", "6", "8", "0", "2", ""]);
+    render(
+      `<form method="post"><input autocomplete="one-time-code" maxlength="1"></form>`,
+    );
+    expect(fillCode()).toBe("unsupported");
+    expectUntouched();
+  });
+
+  it.each([
+    [
+      "другой сайт в action",
+      codeForm.replace("/two-factor", "https://evil.example.test/"),
+      "foreign-action",
+    ],
+    [
+      "другой сайт в formaction",
+      codeForm.replace(
+        "<button>Verify",
+        '<button formaction="https://evil.example.test/">Verify',
+      ),
+      "foreign-action",
+    ],
+    ["поля нет", ciForm, "none"],
+  ])("не вводит код: %s", (_name, html, outcome) => {
+    render(html);
+    expect(fillCode()).toBe(outcome);
+    expect(submitCode()).toBe(outcome);
+    expectUntouched();
+  });
+
+  it("не вводит код на другом адресе", () => {
+    render(codeForm);
+    expect(
+      runCodeStep({
+        step: "fill",
+        expectedOrigin: "https://wiki.example.test",
+        code: "246802",
+      }),
+    ).toBe("wrong-origin");
+    expectUntouched();
+  });
+
+  it("не отправляет код в адресе страницы", () => {
+    render(codeForm.replace('method="post"', 'method="get"'));
+    document.removeEventListener("submit", onSubmit);
+    expect(fillCode()).toBe("filled");
+    expect(submitCode()).toBe("unsupported");
+  });
+
+  it("работает после передачи на страницу", () => {
+    render(codeForm);
+    expect((0, eval)(pageCall(runCodeStep, { step: "find" }))).toBe("found");
   });
 });
 

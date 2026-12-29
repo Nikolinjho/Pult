@@ -13,13 +13,19 @@ import {
   type FollowUpBehavior,
   type TerminalRenderer,
 } from "@pult/domain";
-import type { PultDesktopBrowserLoginsApi } from "@pult/desktop-contract";
+import type {
+  PultBrowserCodeRequest,
+  PultBrowserLogin,
+  PultBrowserLoginsState,
+  PultDesktopBrowserLoginsApi,
+} from "@pult/desktop-contract";
 import type {
   WorkspaceOpenTarget,
   WorkspaceOpenTargetId,
 } from "@pult/host-daemon-contract";
 import { VoiceInputSettingsSectionContent } from "@/components/settings/VoiceInputSettingsSection";
 import { AiServicesSettingsSection } from "@/components/settings/AiServicesSettingsSection";
+import { BrowserLoginCodes } from "@/components/settings/BrowserLoginCodeDialog";
 import { BrowserLoginForms } from "@/components/settings/BrowserLoginFormHost";
 import { BrowserLoginsSection } from "@/components/settings/BrowserLoginsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
@@ -330,22 +336,51 @@ function ProvidersSettingsStory() {
   );
 }
 
+const STORY_CODE = "246802";
+const STORY_CODE_CHECK_MS = 1_200;
+const browserLoginListeners = new Set<
+  (state: PultBrowserLoginsState) => void
+>();
+let browserLoginsState: PultBrowserLoginsState = {
+  persistSessions: true,
+  codeRequests: [],
+  logins: [
+    {
+      id: "wiki",
+      origin: "https://wiki.example.test",
+      loginUrl: "https://wiki.example.test/login",
+      allowHttp: false,
+      enabled: true,
+      status: { state: "needs-user", at: 1, reason: "extra-step" },
+      username: "robin",
+      signingIn: false,
+    },
+  ],
+};
+
+function updateBrowserLogins(
+  codeState: PultBrowserCodeRequest["state"] | null,
+  status: PultBrowserLogin["status"],
+) {
+  browserLoginsState = {
+    ...browserLoginsState,
+    logins: browserLoginsState.logins.map((login) => ({
+      ...login,
+      status,
+      signingIn: codeState !== null,
+    })),
+    codeRequests: browserLoginsState.logins.flatMap(
+      ({ id, loginUrl, username }) =>
+        codeState === null || username === null
+          ? []
+          : [{ id, loginId: id, loginUrl, username, state: codeState }],
+    ),
+  };
+  for (const listener of browserLoginListeners) listener(browserLoginsState);
+}
+
 const browserLogins: PultDesktopBrowserLoginsApi = {
-  get: async () => ({
-    persistSessions: true,
-    logins: [
-      {
-        id: "wiki",
-        origin: "https://wiki.example.test",
-        loginUrl: "https://wiki.example.test/login",
-        allowHttp: false,
-        enabled: true,
-        status: { state: "needs-user", at: 1, reason: "rejected" },
-        username: "robin",
-        signingIn: false,
-      },
-    ],
-  }),
+  get: async () => browserLoginsState,
   findInKeychain: async (loginUrl) => {
     const { host } = new URL(loginUrl);
     return host.startsWith("ci.") ? { name: host, username: "robin" } : null;
@@ -355,10 +390,40 @@ const browserLogins: PultDesktopBrowserLoginsApi = {
   stopOffering: async () => {},
   setEnabled: async () => {},
   remove: async () => {},
-  retry: async () => "needs-user",
+  retry: () =>
+    new Promise((resolve) => {
+      const settle = ({ logins }: PultBrowserLoginsState) => {
+        if (logins.some((login) => login.signingIn)) return;
+        browserLoginListeners.delete(settle);
+        resolve(
+          logins.some((login) => login.status.state === "signed-in")
+            ? "signed-in"
+            : "needs-user",
+        );
+      };
+      browserLoginListeners.add(settle);
+      updateBrowserLogins("waiting", { state: "never" });
+    }),
   signInManually: async () => {},
+  enterCode: async (_requestId, code) => {
+    updateBrowserLogins("checking", { state: "never" });
+    window.setTimeout(() => {
+      if (code === STORY_CODE)
+        updateBrowserLogins(null, { state: "signed-in", at: Date.now() });
+      else updateBrowserLogins("rejected", { state: "never" });
+    }, STORY_CODE_CHECK_MS);
+  },
+  cancelCode: async () =>
+    updateBrowserLogins(null, {
+      state: "needs-user",
+      at: Date.now(),
+      reason: "extra-step",
+    }),
   setPersistSessions: async () => {},
-  onChanged: () => () => {},
+  onChanged: (listener) => {
+    browserLoginListeners.add(listener);
+    return () => browserLoginListeners.delete(listener);
+  },
   onOpenForm: () => () => {},
   onSignInForm: (listener) => {
     const offer = (event: Event) => {
@@ -411,6 +476,7 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
         <>
           <BrowserLoginsSection logins={browserLogins} />
           <BrowserLoginForms logins={browserLogins} />
+          <BrowserLoginCodes logins={browserLogins} />
         </>
       );
     case "files":

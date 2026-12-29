@@ -1,4 +1,8 @@
-import type { PultBrowserSignInOnceResult } from "@pult/desktop-contract";
+import { randomUUID } from "node:crypto";
+import type {
+  PultBrowserCodeRequest,
+  PultBrowserSignInOnceResult,
+} from "@pult/desktop-contract";
 import type { WebContents } from "electron";
 import type { BrowserMainFrameEvent } from "../desktop-browser-view.js";
 import type { PasswordForm } from "./login-page.js";
@@ -25,6 +29,7 @@ import {
 } from "./sign-in.js";
 
 const SIGN_IN_LIMIT_MS = 30_000;
+const CODE_WAIT_MS = 5 * 60_000;
 const REPEAT_WINDOW_MS = 60_000;
 const UNEXPECTED_FORM_PAUSE_MS = 60_000;
 const REQUESTED_URL_MAX_AGE_MS = 15_000;
@@ -46,6 +51,9 @@ export interface LoginService {
   retry(id: string): Promise<SignInResult>;
   signInOnce(input: SaveLoginInput): Promise<PultBrowserSignInOnceResult>;
   beginManualSignIn(id: string): void;
+  codeRequests(): PultBrowserCodeRequest[];
+  enterCode(requestId: string, code: string): void;
+  cancelCode(requestId: string): Promise<void>;
   isSigningIn(id: string): boolean;
   subscribe(listener: () => void): () => void;
   handleMainFrame(event: BrowserMainFrameEvent): void;
@@ -95,6 +103,15 @@ interface RunningAttempt {
   outcome: Promise<SignInOutcome>;
 }
 
+interface TimeLimit {
+  pauseWhile<T>(work: () => Promise<T>): Promise<T>;
+}
+
+interface PendingCode {
+  request: PultBrowserCodeRequest;
+  answer: ((code: string | null) => void) | null;
+}
+
 interface ManualWatch {
   until: number;
   checking: boolean;
@@ -127,6 +144,11 @@ function unsavedLogin(loginUrl: string): BrowserLogin {
   };
 }
 
+function cleanCode(code: string): string {
+  const compact = code.replace(/\s+/g, "");
+  return /^[\d-]+$/.test(compact) ? compact.replaceAll("-", "") : compact;
+}
+
 function hasPath(url: string, path: string | null): boolean {
   return path !== null && URL.parse(url)?.pathname === path;
 }
@@ -152,6 +174,7 @@ export function createLoginService(options: {
   const unconfirmed = new Map<string, number>();
   const pausedUrls = new Map<string, number>();
   const listeners = new Set<() => void>();
+  const pendingCodes = new Map<string, PendingCode>();
   let order = 0;
 
   const unsubscribe = store.subscribe(() => {
@@ -272,20 +295,32 @@ export function createLoginService(options: {
 
   async function withTimeLimit<T>(
     controller: AbortController,
-    work: (signal: AbortSignal) => Promise<T>,
+    work: (signal: AbortSignal, limit: TimeLimit) => Promise<T>,
   ): Promise<T> {
-    const timer = setTimeout(
-      () =>
-        controller.abort(
-          new DOMException("Sign-in took too long", "TimeoutError"),
-        ),
-      SIGN_IN_LIMIT_MS,
-    );
+    const startTimer = () =>
+      setTimeout(
+        () =>
+          controller.abort(
+            new DOMException("Sign-in took too long", "TimeoutError"),
+          ),
+        SIGN_IN_LIMIT_MS,
+      );
+    let timer = startTimer();
+    const limit: TimeLimit = {
+      async pauseWhile(pausedWork) {
+        clearTimeout(timer);
+        try {
+          return await pausedWork();
+        } finally {
+          timer = startTimer();
+        }
+      },
+    };
     const cancel = () => controller.abort();
     lifetime.signal.addEventListener("abort", cancel, { once: true });
     if (lifetime.signal.aborted) cancel();
     try {
-      return await work(controller.signal);
+      return await work(controller.signal, limit);
     } finally {
       clearTimeout(timer);
       lifetime.signal.removeEventListener("abort", cancel);
@@ -309,6 +344,69 @@ export function createLoginService(options: {
     }
   }
 
+  function waitForCode(
+    pending: PendingCode,
+    timeoutMs: number,
+    signal: AbortSignal,
+  ): Promise<string | null> {
+    return new Promise((resolve) => {
+      const settle = (code: string | null) => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", cancel);
+        pending.answer = null;
+        resolve(code);
+      };
+      const cancel = () => settle(null);
+      const timer = setTimeout(cancel, timeoutMs);
+      signal.addEventListener("abort", cancel, { once: true });
+      pending.answer = settle;
+      if (signal.aborted) cancel();
+    });
+  }
+
+  async function withCodeRequests<T>(
+    login: BrowserLogin,
+    username: string,
+    limit: TimeLimit,
+    signal: AbortSignal,
+    work: (
+      askCode: (rejected: boolean) => Promise<string | null>,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const requestId = randomUUID();
+    let deadline: number | null = null;
+    const askCode = async (rejected: boolean) => {
+      deadline ??= now() + CODE_WAIT_MS;
+      const timeoutMs = deadline - now();
+      if (timeoutMs <= 0 || signal.aborted) return null;
+      const pending: PendingCode = {
+        request: {
+          id: requestId,
+          loginId: store.findByOrigin(login.origin)?.id ?? null,
+          loginUrl: login.loginUrl,
+          username,
+          state: rejected ? "rejected" : "waiting",
+        },
+        answer: null,
+      };
+      pendingCodes.set(requestId, pending);
+      const answered = limit.pauseWhile(() =>
+        waitForCode(pending, timeoutMs, signal),
+      );
+      notifyListeners();
+      const code = await answered;
+      if (code === null) pendingCodes.delete(requestId);
+      else pending.request = { ...pending.request, state: "checking" };
+      notifyListeners();
+      return code;
+    };
+    try {
+      return await work(askCode);
+    } finally {
+      if (pendingCodes.delete(requestId)) notifyListeners();
+    }
+  }
+
   async function readCredentials(
     login: BrowserLogin,
   ): Promise<{ username: string; password: string } | null> {
@@ -323,6 +421,7 @@ export function createLoginService(options: {
     login: BrowserLogin,
     target: TabTarget,
     tabForm: PasswordForm | null,
+    limit: TimeLimit,
     signal: AbortSignal,
   ): Promise<SignInOutcome> {
     try {
@@ -330,16 +429,25 @@ export function createLoginService(options: {
       signal.throwIfAborted();
       if (!credentials) return { ok: false, reason: "keychain" };
       return await withHiddenPage(login.origin, signal, (page) =>
-        signInWithPassword({
-          page,
+        withCodeRequests(
           login,
-          credentials,
-          returnUrl: target.url,
-          returnUrlAsked: target.asked,
-          tabForm,
-          unconfirmed: unconfirmed.get(login.id) === store.revision(login.id),
+          credentials.username,
+          limit,
           signal,
-        }),
+          (askCode) =>
+            signInWithPassword({
+              page,
+              login,
+              credentials,
+              returnUrl: target.url,
+              returnUrlAsked: target.asked,
+              tabForm,
+              unconfirmed:
+                unconfirmed.get(login.id) === store.revision(login.id),
+              askCode,
+              signal,
+            }),
+        ),
       );
     } catch {
       return isCancelled(signal)
@@ -402,8 +510,8 @@ export function createLoginService(options: {
     running?.controller.abort();
     const controller = new AbortController();
     const run = async (): Promise<SignInOutcome> => {
-      const outcome = await withTimeLimit(controller, (signal) =>
-        runAttempt(login, target, tabForm, signal),
+      const outcome = await withTimeLimit(controller, (signal, limit) =>
+        runAttempt(login, target, tabForm, limit, signal),
       );
       await finishAttempt(login, revision, outcome);
       if (outcome.ok) returnWaitingTabs(login, outcome);
@@ -696,19 +804,24 @@ export function createLoginService(options: {
     },
     async signInOnce(input) {
       const login = unsavedLogin(input.loginUrl);
-      const outcome = await withTimeLimit(new AbortController(), (signal) =>
-        withHiddenPage(login.origin, signal, (page) =>
-          signInWithPassword({
-            page,
-            login,
-            credentials: input,
-            returnUrl: rootTarget(login).url,
-            returnUrlAsked: false,
-            tabForm: null,
-            unconfirmed: false,
-            signal,
-          }),
-        ),
+      const outcome = await withTimeLimit(
+        new AbortController(),
+        (signal, limit) =>
+          withHiddenPage(login.origin, signal, (page) =>
+            withCodeRequests(login, input.username, limit, signal, (askCode) =>
+              signInWithPassword({
+                page,
+                login,
+                credentials: input,
+                returnUrl: rootTarget(login).url,
+                returnUrlAsked: false,
+                tabForm: null,
+                unconfirmed: false,
+                askCode,
+                signal,
+              }),
+            ),
+          ),
       ).catch(() => null);
       if (outcome?.ok) {
         returnWaitingTabs(login, outcome);
@@ -729,6 +842,19 @@ export function createLoginService(options: {
         checking: false,
         checkAgain: false,
       });
+    },
+    codeRequests: () =>
+      [...pendingCodes.values()].map(({ request }) => request),
+    enterCode(requestId, code) {
+      const compact = cleanCode(code);
+      if (compact !== "") pendingCodes.get(requestId)?.answer?.(compact);
+    },
+    async cancelCode(requestId) {
+      const pending = pendingCodes.get(requestId);
+      if (!pending?.answer) return;
+      pending.answer(null);
+      const { origin } = new URL(pending.request.loginUrl);
+      await attempts.get(origin)?.outcome;
     },
     isSigningIn: (id) =>
       [...attempts.values()].some((attempt) => attempt.id === id),

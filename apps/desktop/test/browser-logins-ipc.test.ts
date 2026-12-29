@@ -41,6 +41,8 @@ import { registerBrowserLoginsIpc } from "../src/browser-logins/login-ipc.js";
 import { createLoginNotifications } from "../src/browser-logins/login-notifications.js";
 import type { LoginSettings } from "../src/browser-logins/login-settings.js";
 import {
+  PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
@@ -72,6 +74,8 @@ describe("IPC автовхода", () => {
     remove: vi.fn(async () => undefined),
     retry: vi.fn(async () => "signed-in" as const),
     signInManually: vi.fn(),
+    enterCode: vi.fn(),
+    cancelCode: vi.fn(async () => undefined),
     setPersistSessions: vi.fn(async () => undefined),
     dispose: vi.fn(),
   } satisfies LoginSettings;
@@ -106,6 +110,16 @@ describe("IPC автовхода", () => {
       PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
       { id: "a" },
       settings.signInManually,
+    ],
+    [
+      PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
+      { requestId: "r", code: "123456" },
+      settings.enterCode,
+    ],
+    [
+      PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL,
+      { requestId: "r" },
+      settings.cancelCode,
     ],
     [
       PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
@@ -155,6 +169,17 @@ describe("IPC автовхода", () => {
     expect(settings.save).not.toHaveBeenCalled();
   });
 
+  it("не повторяет код в ошибке о неверном запросе", async () => {
+    const error = await invoke(
+      PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
+      eventFrom(7),
+      { requestId: "r", code: "246802".repeat(20) },
+    ).catch((reason: unknown) => String(reason));
+    expect(error).toContain("Error");
+    expect(error).not.toContain("246802");
+    expect(settings.enterCode).not.toHaveBeenCalled();
+  });
+
   it("отклоняет вызов, когда список сайтов недоступен", async () => {
     available = false;
     await expect(
@@ -179,6 +204,7 @@ describe("уведомление об остановке автовхода", ()
     const notifications = createLoginNotifications({
       language: async () => "ru",
       openSection,
+      openWindow: () => undefined,
     });
     await notifications.show(stop);
     expect(electron.shown.map(({ options }) => options)).toEqual([
@@ -191,12 +217,36 @@ describe("уведомление об остановке автовхода", ()
     expect(openSection).toHaveBeenCalledOnce();
   });
 
+  it("зовёт ввести код и по нажатию открывает окно Pult", async () => {
+    const openSection = vi.fn();
+    const openWindow = vi.fn();
+    const notifications = createLoginNotifications({
+      language: async () => "ru",
+      openSection,
+      openWindow,
+    });
+    await notifications.showCodeRequest({
+      id: "request",
+      loginUrl: "https://wiki.example.test/login",
+    });
+    expect(electron.shown.map(({ options }) => options)).toEqual([
+      {
+        title: "wiki.example.test: нужен код",
+        body: "Введи код в окне Pult, и вход продолжится.",
+      },
+    ]);
+    electron.shown[0].click();
+    expect(openWindow).toHaveBeenCalledOnce();
+    expect(openSection).not.toHaveBeenCalled();
+  });
+
   it("берёт язык системы, если язык интерфейса неизвестен", async () => {
     const notifications = createLoginNotifications({
       language: async () => {
         throw new Error("offline");
       },
       openSection: () => undefined,
+      openWindow: () => undefined,
     });
     await notifications.show(stop);
     expect(electron.shown[0].options.title).toBe("wiki.example.test needs you");
@@ -206,6 +256,7 @@ describe("уведомление об остановке автовхода", ()
     const notifications = createLoginNotifications({
       language: async () => "en",
       openSection: () => undefined,
+      openWindow: () => undefined,
     });
     const pending = notifications.show(stop);
     notifications.close(stop.id);

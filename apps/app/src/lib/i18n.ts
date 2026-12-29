@@ -1661,6 +1661,16 @@ const russian: Readonly<Record<string, string>> = {
   "Couldn't confirm the sign-in. Try again.":
     "Не удалось подтвердить вход. Попробуй ещё раз.",
   "Sign in to {name}": "Вход на {name}",
+  "Enter code": "Ввести код",
+  "Code for {name}": "Код для {name}",
+  "One-time code": "Одноразовый код",
+  "The site asks for a one-time code for {username}. Look for it in your authenticator app, SMS or email.":
+    "Сайт просит одноразовый код для {username}. Он в приложении, SMS или письме.",
+  "The code didn't work. Enter a new one.": "Код не подошёл. Введи новый.",
+  "If you sign in manually, Pult remembers the sign-in but not the password.":
+    "При ручном входе Pult запомнит вход, но не пароль.",
+  "Couldn't finish signing in. Try again.":
+    "Не удалось завершить вход. Попробуй ещё раз.",
   "This can take up to half a minute.": "Это займёт до полуминуты.",
   "Pult signs in once and doesn't keep the password.":
     "Pult войдёт один раз и не сохранит пароль.",

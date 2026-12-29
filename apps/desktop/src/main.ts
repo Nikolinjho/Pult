@@ -743,6 +743,18 @@ const desktopQuitConfirmation = createDesktopQuitConfirmation({
   readLanguage: async () => readInterfaceLanguage(requireRuntimeServerUrl()),
 });
 
+function openApplicationWindow(): void {
+  const browserWindow = getFocusedApplicationWindow();
+  if (browserWindow !== null) {
+    showWindow(browserWindow);
+    return;
+  }
+  void createApplicationWindow({
+    initialUrl: currentWindowUrl,
+    stateKey: null,
+  });
+}
+
 function openBrowserLoginSettings(): void {
   const browserWindow = getFocusedApplicationWindow();
   if (browserWindow !== null) {
@@ -2132,6 +2144,7 @@ async function runDesktopApp(): Promise<void> {
         language: () =>
           readInterfaceLanguage(currentRuntime?.serverUrl ?? serverUrl),
         openSection: openBrowserLoginSettings,
+        openWindow: openApplicationWindow,
       });
       browserLoginSettings = createLoginSettings({
         store: loginStore,
@@ -2141,6 +2154,11 @@ async function runDesktopApp(): Promise<void> {
         onChanged: sendBrowserLoginsChanged,
         onStopped: (stop) => void notifications.show(stop),
         onSettled: (id) => notifications.close(id),
+        onCodeRequest(request) {
+          if (BrowserWindow.getFocusedWindow() === null)
+            void notifications.showCodeRequest(request);
+        },
+        onCodeSettled: (requestId) => notifications.close(requestId),
       });
     }
   }

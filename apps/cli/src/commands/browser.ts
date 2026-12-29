@@ -13,6 +13,7 @@ import {
 } from "@pult/host-daemon-contract";
 import { action } from "../action.js";
 import { createCliPultSdk } from "../client.js";
+import { getPluginCliDispatcher } from "../plugin-cli-proxy.js";
 import {
   printJsonLine,
   reportCommandResult,
@@ -411,12 +412,16 @@ export function registerBrowserCommands(
     logins
       .command("sign-in <url>")
       .description(
-        "Sign in to a saved site and wait for the result; open the sign-in form if the site is not saved",
+        "Sign in to a saved site and wait for the result, up to 6 minutes if the user enters a one-time code; open the sign-in form if the site is not saved",
       ),
   ).action(
     action(async (url: string, options: InstanceOptions) => {
       const { origin, href } = webAddress(url);
-      const outcome = await api().signIn({
+      const outcome = await createCliPultSdk(
+        getUrl(),
+        undefined,
+        getPluginCliDispatcher(),
+      ).experimental_desktopBrowsers.signIn({
         ...instanceInput(options),
         origin,
       });

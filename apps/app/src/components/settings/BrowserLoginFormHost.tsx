@@ -14,6 +14,7 @@ import {
   useCheckBrowserLogin,
   type BrowserLoginForm,
 } from "./browser-login-form";
+import { BrowserLoginCodes } from "./BrowserLoginCodeDialog";
 import { BrowserLoginDialog } from "./BrowserLoginDialog";
 
 function originOf(loginUrl: string): string | undefined {
@@ -30,7 +31,12 @@ function isWaiting(
 
 export function BrowserLoginFormHost() {
   const logins = getDesktopBrowserApi()?.logins;
-  return logins ? <BrowserLoginForms logins={logins} /> : null;
+  return logins ? (
+    <>
+      <BrowserLoginForms logins={logins} />
+      <BrowserLoginCodes logins={logins} />
+    </>
+  ) : null;
 }
 
 export function BrowserLoginForms({

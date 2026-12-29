@@ -1,4 +1,5 @@
 import type { WebContents } from "electron";
+import { runCodeStep, type CodeStep } from "./code-page.js";
 import {
   fillLogin,
   inspectLoginPage,
@@ -13,6 +14,8 @@ const FORM_WAIT_MS = 5_000;
 const NO_FORM_QUIET_MS = 2_000;
 const FORM_POLL_MS = 250;
 const NAVIGATION_WAIT_MS = 10_000;
+const CODE_AUTO_SUBMIT_WAIT_MS = 500;
+const CODE_ANSWER_POLL_MS = 1_000;
 
 export interface BlockedRequests {
   page: number;
@@ -49,34 +52,6 @@ export interface PageForm {
   path: string;
   form: LoginPageInspection["form"] | "code";
   passwordForm?: PasswordForm;
-}
-
-export function hasCodeField(): boolean {
-  return [...document.querySelectorAll("input")].some((field) => {
-    if (!["text", "tel", "number", "password"].includes(field.type))
-      return false;
-    if (
-      field.disabled ||
-      !field.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
-    )
-      return false;
-    const autocomplete = (field.getAttribute("autocomplete") ?? "")
-      .toLowerCase()
-      .split(/\s+/);
-    if (autocomplete.includes("one-time-code")) return true;
-    return [field.name, field.id].some((name) => {
-      const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
-      return (
-        (words === "code" &&
-          (field.getAttribute("inputmode")?.toLowerCase() === "numeric" ||
-            (field.maxLength >= 4 && field.maxLength <= 8))) ||
-        /(?:^|[^a-z])(?:otp|totp|mfa|2fa|passcode)(?:[^a-z]|$)/.test(words) ||
-        /(?:one[-_ ]?time|verification|security|factor)[-_ ]?(?:pass)?code/.test(
-          words,
-        )
-      );
-    });
-  });
 }
 
 export function hasEditedField(): boolean {
@@ -209,7 +184,10 @@ async function readPageForm(
     );
     const path = URL.parse(page.url())?.pathname;
     if (origin === "null" || path === undefined) return null;
-    if (form !== "password" && (await page.run(hasCodeField, null)))
+    if (
+      form !== "password" &&
+      (await page.run(runCodeStep, { step: "find" })) === "found"
+    )
       return { origin, path, form: "code" };
     return { origin, path, form, passwordForm };
   } catch {
@@ -281,9 +259,11 @@ export async function signInWithPassword(options: {
   returnUrlAsked: boolean;
   tabForm: PasswordForm | null;
   unconfirmed: boolean;
+  askCode: (rejected: boolean) => Promise<string | null>;
   signal: AbortSignal;
 }): Promise<SignInOutcome> {
-  const { page, login, credentials, returnUrl, unconfirmed, signal } = options;
+  const { page, login, credentials, returnUrl, unconfirmed, askCode, signal } =
+    options;
   const rootUrl = `${login.origin}/`;
   let passwordSent = false;
   let signInPath: string | null = null;
@@ -325,6 +305,62 @@ export async function signInWithPassword(options: {
     return outcome === "submitted" ? null : stop("no-form");
   }
 
+  async function sendCode(code: string): Promise<boolean> {
+    const run = (step: CodeStep) =>
+      untilAborted(signal, () => page.run(runCodeStep, step));
+    const expectedOrigin = login.origin;
+    const filled = await run({ step: "fill", expectedOrigin, code });
+    if (filled === "submitted") return true;
+    if (filled !== "filled") return false;
+    const navigation = await untilAborted(signal, () =>
+      page.waitForNavigation(CODE_AUTO_SUBMIT_WAIT_MS),
+    );
+    if (navigation === "navigated") return true;
+    const submitted = await run({ step: "submit", expectedOrigin });
+    return submitted === "submitted" || submitted === "none";
+  }
+
+  async function waitForCodeAnswer(): Promise<PageForm | null> {
+    const deadline = Date.now() + NAVIGATION_WAIT_MS;
+    while (Date.now() < deadline) {
+      const navigation = await untilAborted(signal, () =>
+        page.waitForNavigation(CODE_ANSWER_POLL_MS),
+      );
+      if (navigation === "navigated") break;
+      const found = await untilAborted(signal, () => readPageForm(page));
+      if (found && found.form !== "code") break;
+    }
+    return waitForPageForm({
+      page,
+      signal,
+      quietMs: NO_FORM_QUIET_MS,
+      accepts: (form) => form.form === "code" || asksToSignIn(form, login),
+    });
+  }
+
+  async function passCode(): Promise<SignInOutcome | null> {
+    for (let rejected = false; ; rejected = true) {
+      const code = await untilAborted(signal, () => askCode(rejected));
+      if (code === null) return stop("extra-step");
+      const blockedBefore = page.blockedRequests().page;
+      if (!(await sendCode(code))) return stop("extra-step");
+      const found = await waitForCodeAnswer();
+      if (page.blockedRequests().page > blockedBefore)
+        return stop("extra-step");
+      if (!found) return stop("timeout");
+      if (found.origin === login.origin && found.form === "code") continue;
+      return found.form === "code" || asksToSignIn(found, login)
+        ? stop("extra-step")
+        : null;
+    }
+  }
+
+  function answerCodeForm(found: PageForm): Promise<SignInOutcome | null> {
+    return found.origin === login.origin
+      ? passCode()
+      : Promise.resolve(stop("extra-step"));
+  }
+
   async function readAnswer(
     blockedBefore: BlockedRequests,
   ): Promise<SignInOutcome | null> {
@@ -336,7 +372,7 @@ export async function signInWithPassword(options: {
     if (navigation === "idle") {
       if (blocked.frame > blockedBefore.frame) return stop("extra-step");
       const found = await untilAborted(signal, () => readPageForm(page));
-      if (found?.form === "code") return stop("extra-step");
+      if (found?.form === "code") return answerCodeForm(found);
       return stop(found && asksToSignIn(found, login) ? "rejected" : "timeout");
     }
     const status = page.answerStatus();
@@ -350,7 +386,7 @@ export async function signInWithPassword(options: {
     if (page.blockedRequests().page > blockedBefore.page)
       return stop("extra-step");
     if (!found) return stop("timeout");
-    if (found.form === "code") return stop("extra-step");
+    if (found.form === "code") return answerCodeForm(found);
     return asksToSignIn(found, login) ? stop("rejected") : null;
   }
 
@@ -359,7 +395,15 @@ export async function signInWithPassword(options: {
     root: boolean;
   }): Promise<SignInOutcome> {
     const startsWithRoot = !asked.returnUrl && asked.root;
-    const result = await check(startsWithRoot ? rootUrl : returnUrl);
+    const checkedUrl = startsWithRoot ? rootUrl : returnUrl;
+    let result = await check(checkedUrl);
+    if (result === "extra-step") {
+      const found = await untilAborted(signal, () => readPageForm(page));
+      if (found?.form !== "code") return stop("extra-step");
+      const failure = await answerCodeForm(found);
+      if (failure) return failure;
+      result = await check(checkedUrl);
+    }
     if (result === "extra-step") return stop("extra-step");
     if (result === "unreachable") return stop("timeout");
     if (result === "signed-in")
@@ -406,9 +450,10 @@ export async function signInWithPassword(options: {
       accepts: (found) => found.form !== "none",
     });
     if (!first) return { ok: false, reason: "unreachable" };
+    if (first.form === "code")
+      return (await answerCodeForm(first)) ?? (await verify(asked));
     if (!asksToSignIn(first, login)) return signInWithoutPassword();
     if (first.origin !== login.origin) return stop("no-form");
-    if (first.form === "code") return stop("extra-step");
     if (first.form === "unsupported") return stop("no-form");
     if (unconfirmed && !asked.returnUrl && !asked.root) return stop("repeated");
 
@@ -425,7 +470,8 @@ export async function signInWithPassword(options: {
       if (page.blockedRequests().page > blockedBefore.page)
         return stop("extra-step");
       if (!next) return { ok: false, reason: "unreachable" };
-      if (next.form === "code") return stop("extra-step");
+      if (next.form === "code")
+        return (await answerCodeForm(next)) ?? (await verify(asked));
       if (next.form !== "password" || next.origin !== login.origin)
         return stop("no-form");
       current = next;

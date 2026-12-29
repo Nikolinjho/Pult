@@ -75,6 +75,10 @@ export const PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL =
   "pult-desktop:browser:logins:retry";
 export const PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL =
   "pult-desktop:browser:logins:sign-in-manually";
+export const PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL =
+  "pult-desktop:browser:logins:enter-code";
+export const PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL =
+  "pult-desktop:browser:logins:cancel-code";
 export const PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL =
   "pult-desktop:browser:logins:set-persist-sessions";
 export const PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL =

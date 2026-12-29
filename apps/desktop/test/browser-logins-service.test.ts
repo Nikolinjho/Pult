@@ -1,5 +1,6 @@
 import type { WebContents } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runCodeStep, type CodeStep } from "../src/browser-logins/code-page.js";
 import { KeychainError } from "../src/browser-logins/keychain.js";
 import {
   fillLogin,
@@ -16,7 +17,6 @@ import {
   type LoginStore,
 } from "../src/browser-logins/login-store.js";
 import {
-  hasCodeField,
   hasEditedField,
   type PageForm,
   type SignInPage,
@@ -63,6 +63,10 @@ function createSite() {
     hangs: false,
     twoSteps: false,
     asksForCode: false,
+    code: "246802",
+    codes: [] as string[],
+    codeOutcome: null as "unsupported" | "foreign-action" | null,
+    submitsCodeItself: false,
     password,
     fillOutcome: null as FillOutcome | null,
     navigation: "navigated" as "navigated" | "idle" | "hangs",
@@ -116,9 +120,29 @@ function createHiddenPages(site: Site) {
     opened.push(record);
     origins.push(pageOrigin);
     let address: FakeAddress = { url: "about:blank", form: "none" };
+    let typedCode = "";
+    let navigated = false;
+    function sendCode(): "submitted" {
+      site.codes.push(typedCode);
+      navigated = true;
+      if (typedCode === site.code) {
+        site.session = true;
+        address = { url: `${origin}/welcome`, form: "none" };
+      }
+      return "submitted";
+    }
+    function answerCodeStep(input: CodeStep) {
+      navigated = false;
+      if (input.step === "find")
+        return address.form === "code" ? "found" : "none";
+      if (site.codeOutcome) return site.codeOutcome;
+      if (input.step === "submit") return sendCode();
+      typedCode = input.code;
+      return site.submitsCodeItself ? sendCode() : "filled";
+    }
     function answer(fn: unknown, input: unknown): unknown {
       if (fn === inspectLoginPage) return answerInspection(address, site);
-      if (fn === hasCodeField) return address.form === "code";
+      if (fn === runCodeStep) return answerCodeStep(input as CodeStep);
       if (fn !== fillLogin) throw new Error("unexpected page function");
       const values = input as Parameters<typeof fillLogin>[0];
       if (site.fillOutcome) return { outcome: site.fillOutcome };
@@ -157,6 +181,10 @@ function createHiddenPages(site: Site) {
       ) => answer(fn, input) as TResult,
       async waitForNavigation(timeoutMs) {
         if (site.navigation === "hangs") return never();
+        if (typedCode !== "" && !navigated) {
+          await new Promise((resolve) => setTimeout(resolve, timeoutMs));
+          return "idle";
+        }
         if (site.navigation === "navigated" && site.blocks === null)
           return "navigated";
         await new Promise((resolve) => setTimeout(resolve, timeoutMs));
@@ -201,8 +229,8 @@ describe("автовход на сохранённые сайты", () => {
         }
         if (script?.code.startsWith(`(${hasEditedField.toString()})`))
           return edited;
-        if (script?.code.startsWith(`(${hasCodeField.toString()})`))
-          return address.form === "code";
+        if (script?.code.startsWith(`(${runCodeStep.toString()})`))
+          return address.form === "code" ? "found" : "none";
         throw new Error("unexpected page function");
       },
     } as unknown as WebContents;
@@ -430,7 +458,7 @@ describe("автовход на сохранённые сайты", () => {
       });
       site.asksForCode = true;
       const code = once();
-      await wait(20_000);
+      await wait(6 * 60_000);
       await expect(code).resolves.toEqual({ ok: false, reason: "extra-step" });
       site.hangs = true;
       const hanging = once();
@@ -607,11 +635,11 @@ describe("автовход на сохранённые сайты", () => {
       expect(status()).toMatchObject({ reason: "rejected" });
     });
 
-    it("зовёт пользователя, когда сайт просит код", async () => {
+    it("зовёт пользователя, если код не ввели за 5 минут", async () => {
       await save();
       site.asksForCode = true;
       createTab().open(`${origin}/job/42`);
-      await wait(20_000);
+      await wait(6 * 60_000);
 
       expect(status()).toMatchObject({ reason: "extra-step" });
     });
@@ -682,6 +710,175 @@ describe("автовход на сохранённые сайты", () => {
         expect(tab.loads).toEqual([]);
       },
     );
+  });
+
+  describe("одноразовый код", () => {
+    beforeEach(() => {
+      site.asksForCode = true;
+    });
+
+    const request = () => service.codeRequests()[0];
+
+    it("ждёт код дольше обычного предела, входит и возвращает вкладку", async () => {
+      const login = await save();
+      const changes = vi.fn();
+      service.subscribe(changes);
+      const tab = createTab();
+      tab.open(`${origin}/job/42`);
+      await wait(4 * 60_000);
+
+      expect(service.codeRequests()).toEqual([
+        {
+          id: expect.any(String),
+          loginId: login.id,
+          loginUrl,
+          username: "robin",
+          state: "waiting",
+        },
+      ]);
+      expect(status()).toEqual({ state: "never" });
+      expect(service.isSigningIn(login.id)).toBe(true);
+      changes.mockClear();
+      service.enterCode(request()?.id ?? "", " 246 802 ");
+      await wait(0);
+      expect(request()?.state).toBe("checking");
+      expect(changes).toHaveBeenCalled();
+      await wait(20_000);
+
+      expect(site.codes).toEqual(["246802"]);
+      expect(site.posts).toHaveLength(1);
+      expect(service.codeRequests()).toEqual([]);
+      expect(status()).toMatchObject({ state: "signed-in" });
+      expect(tab.loads).toEqual([`${origin}/job/42`]);
+      expect(hidden.opened.every((page) => page.closed)).toBe(true);
+    });
+
+    it("после неверного кода просит новый в том же запросе", async () => {
+      await save();
+      const result = service.signIn(origin);
+      await wait(20_000);
+      const id = request()?.id ?? "";
+      service.enterCode(id, "111111");
+      await wait(20_000);
+      expect(request()).toMatchObject({ id, state: "rejected" });
+      service.enterCode(id, "246-802");
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("signed-in");
+      expect(site.codes).toEqual(["111111", "246802"]);
+      expect(site.posts).toHaveLength(1);
+    });
+
+    it("не отправляет код второй раз, если страница отправила его сама", async () => {
+      await save();
+      site.submitsCodeItself = true;
+      const result = service.signIn(origin);
+      await wait(20_000);
+      service.enterCode(request()?.id ?? "", site.code);
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("signed-in");
+      expect(site.codes).toEqual([site.code]);
+    });
+
+    it("отмена останавливает вход и освобождает ручной", async () => {
+      const login = await save();
+      const result = service.signIn(origin);
+      await wait(20_000);
+      await service.cancelCode(request()?.id ?? "");
+      expect(status()).toMatchObject({ reason: "extra-step" });
+      await expect(result).resolves.toBe("needs-user");
+      expect(service.codeRequests()).toEqual([]);
+      expect(hidden.opened[0]?.closed).toBe(true);
+
+      service.beginManualSignIn(login.id);
+      createTab().open(loginUrl);
+      await wait(20_000);
+      expect(site.posts).toHaveLength(1);
+      expect(service.codeRequests()).toEqual([]);
+    });
+
+    it("считает 5 минут от первого вопроса", async () => {
+      await save();
+      const result = service.signIn(origin);
+      await wait(4 * 60_000);
+      service.enterCode(request()?.id ?? "", "111111");
+      await wait(20_000);
+      expect(request()?.state).toBe("rejected");
+      await wait(60_000);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(service.codeRequests()).toEqual([]);
+    });
+
+    it.each(["unsupported", "foreign-action"] as const)(
+      "останавливает вход, если код некуда ввести: %s",
+      async (outcome) => {
+        await save();
+        site.codeOutcome = outcome;
+        const result = service.signIn(origin);
+        await wait(20_000);
+        service.enterCode(request()?.id ?? "", site.code);
+        await wait(20_000);
+
+        await expect(result).resolves.toBe("needs-user");
+        expect(status()).toMatchObject({ reason: "extra-step" });
+        expect(site.codes).toEqual([]);
+      },
+    );
+
+    it("не спрашивает код для страницы на другом адресе", async () => {
+      await save();
+      site.asksForCode = false;
+      site.rejection = { url: "https://sso.example.test/2fa", form: "code" };
+      site.password = "other";
+      const result = service.signIn(origin);
+      await wait(20_000);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(service.codeRequests()).toEqual([]);
+      expect(status()).toMatchObject({ reason: "extra-step" });
+    });
+
+    it("просит код и при разовом входе", async () => {
+      const result = service.signInOnce({
+        loginUrl,
+        allowHttp: false,
+        username: "robin",
+        password,
+      });
+      await wait(20_000);
+      expect(request()).toMatchObject({ loginId: null, username: "robin" });
+      service.enterCode(request()?.id ?? "", site.code);
+      await wait(20_000);
+
+      await expect(result).resolves.toEqual({ ok: true });
+      expect(store.list()).toEqual([]);
+    });
+
+    it("выключение сайта закрывает запрос", async () => {
+      const login = await save();
+      const result = service.signIn(origin);
+      await wait(20_000);
+      await store.setEnabled(login.id, false);
+      await wait(0);
+
+      await expect(result).resolves.toBe("needs-user");
+      expect(service.codeRequests()).toEqual([]);
+      expect(hidden.opened[0]?.closed).toBe(true);
+    });
+
+    it("не пишет код в журнал", async () => {
+      await save();
+      void service.signIn(origin);
+      await wait(20_000);
+      service.enterCode(request()?.id ?? "", "111111");
+      await wait(20_000);
+      await service.cancelCode(request()?.id ?? "");
+      expect(log).toHaveBeenCalled();
+      expect(JSON.stringify(log.mock.calls)).not.toContain("111111");
+      expect([...files.values()].join()).not.toContain("111111");
+    });
   });
 
   describe("ответ на отправку", () => {

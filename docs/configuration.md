@@ -1912,6 +1912,19 @@ only after the user submits the form. It copies the password to its own
 item only when the user saves the site. macOS can ask for permission. Pult does
 not see iCloud Keychain passwords.
 
+When the site asks for a one-time code, Pult shows a window for the code and
+waits up to five minutes. If no Pult window is in focus, it also sends a system
+notification. Pult enters the code on the page, does not save it, and does not
+give it to agents. If the user cancels or the time ends, the site gets the
+status `needs-user`. The **Enter code** button in the site list starts the
+sign-in again. Pult cannot complete a passkey step or an approval in a phone
+app. For these, use **Sign in manually**.
+
+`pult browser logins sign-in` waits for the code. The Node SDK stops a request
+after 75 seconds by default. To wait for the code in
+`experimental_desktopBrowsers.signIn`, create the SDK with a `timeoutMs` of at
+least seven minutes.
+
 Pult keeps the password in the macOS Keychain and does not give it to agents,
 but an agent with terminal access can read it from there. Do not save passwords
 for email, banks, or Google. See `pult guide browser` for the

@@ -15,6 +15,8 @@ const RUN_TIMEOUT_MS = 50_000;
 const username = "robin";
 const password = `smoke "pass'word" пароль 🔑`;
 const wrongPassword = "smoke-outdated-password";
+const oneTimeCode = "246802";
+const wrongCode = "135791";
 const directory = await mkdtemp(join(tmpdir(), "pult-browser-logins-smoke-"));
 const servers = [];
 
@@ -35,6 +37,7 @@ const credentialForm = `<title>New credential</title>
 
 async function startSite(name, options = {}) {
   const posts = [];
+  const codes = [];
   const cookie = `sid-${name}=yes`;
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, "http://site.example.test");
@@ -56,6 +59,12 @@ async function startSite(name, options = {}) {
       });
       request.on("end", () => {
         const form = new URLSearchParams(body);
+        if (pathname === "/confirm") {
+          codes.push(form.get("otpAttempt"));
+          return form.get("otpAttempt") === oneTimeCode
+            ? redirect("/", { "Set-Cookie": `${cookie}; Path=/; HttpOnly` })
+            : redirect("/confirm");
+        }
         posts.push({
           path: pathname,
           username: form.get("j_username"),
@@ -81,7 +90,11 @@ async function startSite(name, options = {}) {
         ? redirect(options.loginTarget())
         : show(loginForm);
     if (pathname === "/confirm")
-      return show('<form method="post"><input name="otpAttempt"></form>');
+      return show(
+        options.submitsCodeItself
+          ? `<form method="post"><input name="otpAttempt" oninput="this.value.length === 6 && this.form.submit()"><button>Verify</button></form>`
+          : '<form method="post"><input name="otpAttempt"></form>',
+      );
     if (pathname === "/script-redirect")
       return show('<script>location.replace("/login")</script>');
     if (pathname === "/broken") return show("Bad gateway", 502);
@@ -111,7 +124,12 @@ async function startSite(name, options = {}) {
   });
   servers.push(server);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return { origin: `http://127.0.0.1:${server.address().port}`, posts, server };
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    posts,
+    codes,
+    server,
+  };
 }
 
 async function runElectron(config) {
@@ -160,6 +178,11 @@ try {
     loginTarget: () => `${other.origin}/login`,
   });
   const code = await startSite("code", { asksForCode: true });
+  const autoCode = await startSite("autoCode", {
+    asksForCode: true,
+    submitsCodeItself: true,
+  });
+  const cancelledCode = await startSite("cancelledCode", { asksForCode: true });
   const forward = (status) => ({
     forward: { status, target: () => `${other.origin}/session` },
   });
@@ -185,11 +208,15 @@ try {
     username,
     password,
     wrongPassword,
+    oneTimeCode,
+    wrongCode,
     origins: {
       good: good.origin,
       wrong: wrong.origin,
       redirecting: redirecting.origin,
       code: code.origin,
+      autoCode: autoCode.origin,
+      cancelledCode: cancelledCode.origin,
       forward307: forward307.origin,
       forward308: forward308.origin,
       refusing: refusing.origin,
@@ -239,8 +266,18 @@ try {
   assert.deepEqual(redirecting.posts, []);
   assert.equal(result.statuses.redirecting.reason, "no-form");
 
-  assert.equal(code.posts.length, 1);
-  assert.equal(result.statuses.code.reason, "extra-step");
+  for (const site of [code, autoCode, cancelledCode])
+    assert.equal(site.posts.length, 1);
+  assert.deepEqual(code.codes, [wrongCode, oneTimeCode]);
+  assert.deepEqual(autoCode.codes, [wrongCode, oneTimeCode]);
+  assert.deepEqual(cancelledCode.codes, []);
+  assert.equal(result.statuses.code.state, "signed-in");
+  assert.equal(result.statuses.autoCode.state, "signed-in");
+  assert.equal(result.statuses.cancelledCode.reason, "extra-step");
+  assert.deepEqual(result.codeUrls, [
+    `${code.origin}/job/42`,
+    `${autoCode.origin}/job/42`,
+  ]);
 
   for (const site of [forward307, forward308])
     assert.deepEqual(site.posts, [sent]);
@@ -275,6 +312,8 @@ try {
   assert.equal(result.typingText, "still typing");
 
   const tabIds = [
+    "autoCode",
+    "cancelledCode",
     "code",
     "first",
     "forward307",
@@ -296,7 +335,7 @@ try {
   for (const hidden of result.hiddenPages)
     assert.deepEqual(hidden, { preload: "undefined", notifications: "denied" });
   assert.equal(result.tabPreload, "boolean");
-  assert.equal(result.hiddenWindowsOpened, 10);
+  assert.equal(result.hiddenWindowsOpened, 12);
   assert.equal(
     result.hiddenUrls.at(-1),
     `${rooted.origin}/login?from=${encodeURIComponent("/script/42")}`,
@@ -305,7 +344,15 @@ try {
 
   const journal = [output, ...result.log].join("\n");
   assert.ok(result.log.length > 0);
-  for (const secret of [password, wrongPassword, username, "/job/", "/login"])
+  for (const secret of [
+    password,
+    wrongPassword,
+    oneTimeCode,
+    wrongCode,
+    username,
+    "/job/",
+    "/login",
+  ])
     assert.ok(!journal.includes(secret), "The journal holds private data");
   console.log("browser logins smoke ok");
 } finally {

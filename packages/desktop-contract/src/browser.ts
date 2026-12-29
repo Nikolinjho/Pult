@@ -369,10 +369,28 @@ export const pultBrowserLoginSchema = z
   .strict();
 export type PultBrowserLogin = z.infer<typeof pultBrowserLoginSchema>;
 
+export const pultBrowserCodeRequestSchema = z
+  .object({
+    id: z.string().min(1),
+    loginId: z.string().min(1).nullable(),
+    loginUrl: z.string().min(1),
+    username: z.string().min(1),
+    state: z.enum(["waiting", "rejected", "checking"]),
+  })
+  .strict();
+export type PultBrowserCodeRequest = z.infer<
+  typeof pultBrowserCodeRequestSchema
+>;
+
+export const pultBrowserCodeAnswerSchema = z
+  .object({ requestId: z.string().min(1), code: z.string().min(1).max(64) })
+  .strict();
+
 export const pultBrowserLoginsStateSchema = z
   .object({
     persistSessions: z.boolean(),
     logins: z.array(pultBrowserLoginSchema),
+    codeRequests: z.array(pultBrowserCodeRequestSchema).optional(),
   })
   .strict();
 export type PultBrowserLoginsState = z.infer<
@@ -458,6 +476,8 @@ export interface PultDesktopBrowserLoginsApi {
   remove(id: string): Promise<void>;
   retry(id: string): Promise<PultBrowserLoginCheckResult>;
   signInManually(id: string): Promise<void>;
+  enterCode?(requestId: string, code: string): Promise<void>;
+  cancelCode?(requestId: string): Promise<void>;
   setPersistSessions(enabled: boolean): Promise<void>;
   onChanged(
     listener: (state: PultBrowserLoginsState) => void,

@@ -47,7 +47,10 @@ type NeedsUserReason = Extract<
   { state: "needs-user" }
 >["reason"];
 
-const REASONS: Record<NeedsUserReason, { text: string; canRetry: boolean }> = {
+const REASONS: Record<
+  NeedsUserReason,
+  { text: string; canRetry: boolean; needsCode?: true }
+> = {
   rejected: { text: "Needs you: the password was rejected", canRetry: true },
   "no-form": {
     text: "Needs you: the page has no sign-in form",
@@ -56,6 +59,7 @@ const REASONS: Record<NeedsUserReason, { text: string; canRetry: boolean }> = {
   "extra-step": {
     text: "Needs you: the site asks for a code",
     canRetry: false,
+    needsCode: true,
   },
   timeout: {
     text: "Needs you: couldn't confirm the sign-in",
@@ -139,6 +143,7 @@ interface LoginRowProps {
   login: PultBrowserLogin;
   signingIn: boolean;
   now: number;
+  canEnterCode: boolean;
   onCheck: () => void;
   onEdit: (trigger: HTMLElement | null) => void;
   onRemove: () => void;
@@ -150,6 +155,7 @@ function LoginRow({
   login,
   signingIn,
   now,
+  canEnterCode,
   onCheck,
   onEdit,
   onRemove,
@@ -214,6 +220,16 @@ function LoginRow({
                   {t("Retry")}
                 </Button>
               </>
+            ) : null}
+            {reason.needsCode && canEnterCode ? (
+              <Button
+                size="sm"
+                variant="outline"
+                aria-describedby={nameId}
+                onClick={onCheck}
+              >
+                {t("Enter code")}
+              </Button>
             ) : null}
             <Button
               size="sm"
@@ -391,6 +407,7 @@ export function BrowserLoginsSection({
               login={login}
               signingIn={login.signingIn || checkingIds.has(login.id)}
               now={now}
+              canEnterCode={logins.enterCode !== undefined}
               onCheck={() => void check(login)}
               onEdit={(trigger) => openForm(login, trigger)}
               onRemove={() =>

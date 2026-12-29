@@ -23,7 +23,7 @@ import {
   type DesktopBrowserResult,
 } from "@pult/host-daemon-contract";
 
-const SIGN_IN_TIMEOUT_MS = 40_000;
+const SIGN_IN_TIMEOUT_MS = 6.5 * 60_000;
 
 interface Peer {
   socket: WebSocket;

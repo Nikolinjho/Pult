@@ -547,7 +547,7 @@ export async function signInDesktopBrowser(
   requireNonDestroyedHostWithStatus(deps, input.hostId);
   return callHostOnlineRpc(deps, {
     hostId: input.hostId,
-    timeoutMs: 45000,
+    timeoutMs: 7 * 60_000,
     command: {
       type: "desktop.browser.sign_in",
       instanceId: input.instanceId,

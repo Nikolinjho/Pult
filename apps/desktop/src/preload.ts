@@ -105,7 +105,9 @@ import {
   PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
   PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
@@ -403,6 +405,17 @@ const pultBrowserLoginsApi: PultDesktopBrowserLoginsApi = {
       PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
       { id },
     );
+  },
+  async enterCode(requestId, code) {
+    await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_ENTER_CODE_CHANNEL, {
+      requestId,
+      code,
+    });
+  },
+  async cancelCode(requestId) {
+    await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_CANCEL_CODE_CHANNEL, {
+      requestId,
+    });
   },
   async setPersistSessions(enabled) {
     await ipcRenderer.invoke(
