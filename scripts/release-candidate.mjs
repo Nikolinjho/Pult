@@ -100,6 +100,14 @@ export function unexpectedFailures(logs, known) {
     .sort();
 }
 
+export function annotation(level, message) {
+  const escaped = message
+    .replaceAll("%", "%25")
+    .replaceAll("\r", "%0D")
+    .replaceAll("\n", "%0A");
+  return `::${level} title=Release candidate tests::${escaped}`;
+}
+
 function git(...args) {
   return execFileSync("git", args, {
     cwd: repoRoot,
@@ -147,7 +155,10 @@ function checkTests(paths) {
     console.log("No new test failures.");
     return;
   }
-  console.error(`New test failures:\n${unexpected.join("\n")}`);
+  const report = `New test failures:\n${unexpected.join("\n")}`;
+  console.error(report);
+  if (process.env.GITHUB_ACTIONS)
+    console.log(annotation(paths.length > 1 ? "error" : "warning", report));
   process.exitCode = 1;
 }
 

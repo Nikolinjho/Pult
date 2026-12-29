@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  annotation,
   candidateNotes,
   isShippedPath,
   planCandidate,
@@ -127,5 +128,13 @@ describe("новые падения тестов", () => {
       "@sample/app failed without a named test",
       "@sample/db#build failed without a named test",
     ]);
+  });
+});
+
+describe("аннотация на GitHub", () => {
+  it("сохраняет переносы строк и проценты в одной команде", () => {
+    expect(annotation("error", "Новые:\nсжатие 50%")).toBe(
+      "::error title=Release candidate tests::Новые:%0Aсжатие 50%25",
+    );
   });
 });
