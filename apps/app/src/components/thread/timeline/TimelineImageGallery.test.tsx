@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -23,6 +24,7 @@ import { stubResizeObserverDeliveries } from "@/test/resize-observer-deliveries"
 const clients: QueryClient[] = [];
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   for (const client of clients) client.clear();
   clients.length = 0;
@@ -424,8 +426,11 @@ function openComparison() {
   return { slider, layer };
 }
 
-it("изгибает край снимка вместе с разделителем в обе стороны и выпрямляет его после остановки", async () => {
+it("изгибает край снимка вместе с разделителем в обе стороны и выпрямляет его после остановки", () => {
   const { slider, layer } = openComparison();
+  vi.useFakeTimers({
+    toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+  });
   for (const value of [80, 20]) {
     fireEvent.input(slider, { target: { value: String(value) } });
     const clip = slider.parentElement!.querySelector("clipPath")!;
@@ -442,7 +447,10 @@ it("изгибает край снимка вместе с разделител�
     expect((top! + control!) / 2).toBeCloseTo(value);
     expect(Math.sign(value - top!)).toBe(Math.sign(value - 50));
   }
-  await waitFor(() => expect(layer.style.clipPath).toBe("inset(0 0 0 20%)"));
+  act(() => vi.advanceTimersByTime(200));
+  expect(layer.style.clipPath).toContain("url(");
+  act(() => vi.advanceTimersByTime(200));
+  expect(layer.style.clipPath).toBe("inset(0 0 0 20%)");
   expect(slider.parentElement!.querySelector("clipPath")).toBeNull();
 });
 
