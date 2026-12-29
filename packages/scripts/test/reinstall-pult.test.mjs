@@ -14,7 +14,7 @@ import {
 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
 import {
   assertOutsidePultThread,
@@ -55,16 +55,6 @@ async function fixture({
   const system = {
     inspect: (bundle) => readFile(bundleStamp(bundle), "utf8"),
     async verifyStorage() {},
-    async signingIdentity() {
-      return null;
-    },
-    async sign(bundle, identity) {
-      actions.push("sign");
-      await writeFile(
-        bundleStamp(bundle),
-        `${await system.inspect(bundle)} by ${identity}`,
-      );
-    },
     async copy(sourceBundle, targetBundle) {
       actions.push("stage");
       await cp(sourceBundle, targetBundle, { recursive: true });
@@ -113,46 +103,6 @@ test("устанавливает сборку, сохраняет предыду
   assert.equal(second.status, "already-installed");
   assert.equal(await args.system.pid(), first.pid);
   assert.deepEqual(actions, ["stage", "quit 1", "open next"]);
-});
-
-test("подписывает подготовленную копию до выхода из Pult и не меняет исходную сборку", async () => {
-  const { actions, args, readBundle } = await fixture();
-  args.system.signingIdentity = async () => "local";
-  const first = await reinstallPult(args);
-  assert.equal(first.status, "installed");
-  assert.equal(await readBundle(args.source), "next");
-  assert.equal(await readBundle(args.destination), "next by local");
-  assert.deepEqual(actions, ["stage", "sign", "quit 1", "open next by local"]);
-  const second = await reinstallPult(args);
-  assert.equal(second.status, "already-installed");
-  assert.equal(await args.system.pid(), first.pid);
-  assert.deepEqual(actions.slice(4), ["stage", "sign"]);
-  assert.deepEqual(await readdir(dirname(args.destination)), [
-    basename(dirname(first.backup)),
-    "Pult.app",
-  ]);
-});
-
-test("переподписывает уже установленную сборку, когда появился сертификат", async () => {
-  const { args, readBundle } = await fixture({
-    installed: "same",
-    staged: "same",
-  });
-  args.system.signingIdentity = async () => "local";
-  assert.equal((await reinstallPult(args)).status, "installed");
-  assert.equal(await readBundle(args.destination), "same by local");
-});
-
-test("при сбое подписи оставляет Pult работать в прежней сборке", async () => {
-  const { actions, args, readBundle } = await fixture();
-  args.system.signingIdentity = async () => "local";
-  args.system.sign = async () => {
-    throw new Error("keychain is locked");
-  };
-  await assert.rejects(reinstallPult(args), /keychain is locked/);
-  assert.equal(await readBundle(args.destination), "previous");
-  assert.equal(await args.system.pid(), 1);
-  assert.deepEqual(actions, ["stage"]);
 });
 
 test("готовит данные между выходом из Pult и заменой, а при сбое возвращает прежнюю сборку", async () => {

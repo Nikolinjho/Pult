@@ -142,6 +142,22 @@ jobs:
           cache-prefix: rc-build
       - name: Set the candidate version
         run: node scripts/bump-version.mjs "$VERSION"
+      - name: Import the signing certificate
+        env:
+          SIGNING_P12: ${{ secrets.PULT_SIGNING_P12 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.PULT_SIGNING_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          container="$RUNNER_TEMP/signing.p12"
+          keychain_password="$(uuidgen)"
+          trap 'rm -f "$container"' EXIT
+          base64 --decode <<< "$SIGNING_P12" > "$container"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$container" -k "$keychain" -P "$SIGNING_P12_PASSWORD" -x -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
       - name: Build the disk image
         run: pnpm exec turbo run desktop:build --filter=@pult/desktop --output-logs=errors-only
       - name: Verify the disk image
@@ -150,6 +166,7 @@ jobs:
           image="Pult-$VERSION-arm64.dmg"
           hdiutil verify "$image"
           codesign --verify --deep --strict mac-arm64/Pult.app
+          codesign --verify -R='identifier "dev.pult.desktop" and certificate leaf = H"7A4F48EE382D15B704082671A5163EE02342FF7C"' mac-arm64/Pult.app
           test "$(plutil -extract CFBundleShortVersionString raw mac-arm64/Pult.app/Contents/Info.plist)" = "$VERSION"
           shasum -a 256 "$image" | tee SHA256SUMS.txt
       - name: Start the packaged app

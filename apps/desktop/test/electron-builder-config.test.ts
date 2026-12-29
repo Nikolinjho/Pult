@@ -12,7 +12,7 @@ import {
 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 const desktopPackageRoot = process.cwd();
@@ -493,35 +493,6 @@ describe("electron-builder signing config", () => {
     );
   });
 
-  it("кладёт в приложение все файлы, которые импортирует установщик обновлений", async () => {
-    const config = z
-      .object({
-        extraResources: z.array(
-          z.object({
-            to: z.string(),
-            filter: z.array(z.string()).default([]),
-          }),
-        ),
-      })
-      .parse(await readStaticConfig());
-    const packaged =
-      config.extraResources.find(({ to }) => to === "updater")?.filter ?? [];
-    const scripts = resolve(desktopPackageRoot, "../../scripts");
-    const imported = new Set<string>();
-    const pending = ["update-pult.mjs"];
-    for (let file = pending.pop(); file; file = pending.pop()) {
-      if (imported.has(file)) continue;
-      imported.add(file);
-      const path = resolve(scripts, file);
-      const source = await readFile(path, "utf8");
-      for (const [, specifier] of source.matchAll(/from "(\.[^"]+)"/gu)) {
-        pending.push(relative(scripts, resolve(dirname(path), specifier!)));
-      }
-    }
-
-    expect([...imported].sort()).toEqual([...packaged].sort());
-  });
-
   it("пакует Pult без рабочих каналов распространения Pult", async () => {
     const config = await readStaticConfig();
     expect(config.appId).toBe("dev.pult.desktop");
@@ -529,7 +500,7 @@ describe("electron-builder signing config", () => {
     expect(config.dmg.title).toBe(config.productName);
     expect(config.dmg.icon).toBe("pult-icon.icns");
     expect(config.mac.icon).toBe("assets/AppIcon.icon");
-    // Ad-hoc, без сертификата Pult. Без подписи остаётся подпись линковщика
+    // Ad-hoc до afterSign, где sign-app.mjs ставит сертификат Pult. Без подписи остаётся подпись линковщика
     // Electron, и macOS отклоняет уведомления как чужие для dev.pult.desktop.
     expect(config.mac.identity).toBe("-");
     expect(config.mac.notarize).toBe(false);
