@@ -296,11 +296,12 @@ thread.
   `Fix pipeline · !12 <title>` or `Fix conflicts · !12 <title>`. The prompt
   tells the agent to choose a fix itself and report the choice. If the pipeline
   requires an automated code review of the current commits, the agent runs it
-  and publishes the result in the merge request. The agent asks you only when
-  both sides of a conflict changed the same logic and the code does not show
-  which is right, or when it did not find the cause after two attempts. The
-  prompt also tells the agent to archive the thread with `pult thread archive --self` after a fix that
-  needed no question. You archive a thread that had a question. When the
+  and publishes the result in the merge request if it has no blockers and no
+  critical findings. The agent asks you only when both sides of a conflict
+  changed the same logic and the code does not show which is right, when it did
+  not find the cause after two attempts, or when a second review still has such
+  findings. The prompt also tells the agent to archive the thread with
+  `pult thread archive --self` after a fix that needed no question. You archive a thread that had a question. When the
   linked thread is archived or deleted, also one you linked yourself, the next
   failed pipeline or conflicts go to a live thread on the source branch, or
   start a new thread when there is none. From the third thread in a row for
