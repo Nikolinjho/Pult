@@ -987,14 +987,16 @@ describe("наблюдение за merge request", () => {
     ]);
   });
 
-  it("просит агента спросить пользователя в неясном случае и заархивировать тред после починки без вопросов", async () => {
+  it("просит агента решать самому, спрашивать только в двух случаях и заархивировать тред после починки без вопросов", async () => {
     const env = await setup();
     await env.startThreads("shop/storefront");
     failPipeline(482);
     await env.sync();
     const prompt = env.spawned[0]!.prompt;
+    expect(prompt).toContain("choose the fix that you recommend");
+    expect(prompt).toContain("publish its result in the merge request");
     expect(prompt).toContain(
-      "Ask the user in this thread before you change code if the fix is not clear.",
+      "Ask the user in this thread only in these cases:",
     );
     expect(prompt).toContain("The user archives a thread that had a question.");
     expect(prompt).toContain("pult thread archive --self");

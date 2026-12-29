@@ -294,8 +294,12 @@ thread.
   its prompt. The agent pushes with `git push origin HEAD:<source branch>`.
   Later updates go to that thread. Its title starts with the reason, such as
   `Fix pipeline · !12 <title>` or `Fix conflicts · !12 <title>`. The prompt
-  tells the agent to ask you before it changes code when the fix is not clear,
-  and to archive the thread with `pult thread archive --self` after a fix that
+  tells the agent to choose a fix itself and report the choice. If the pipeline
+  requires an automated code review of the current commits, the agent runs it
+  and publishes the result in the merge request. The agent asks you only when
+  both sides of a conflict changed the same logic and the code does not show
+  which is right, or when it did not find the cause after two attempts. The
+  prompt also tells the agent to archive the thread with `pult thread archive --self` after a fix that
   needed no question. You archive a thread that had a question. When the
   linked thread is archived or deleted, also one you linked yourself, the next
   failed pipeline or conflicts go to a live thread on the source branch, or

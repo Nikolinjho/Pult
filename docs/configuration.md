@@ -1649,9 +1649,13 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   `--watch-start-thread on|off` sets Start thread (default off): a watched
   merge request you authored that has no thread gets one in a new worktree
   when its pipeline fails or it gets conflicts, also after its earlier thread
-  was archived or deleted. The agent asks you when the fix is not clear and
-  archives the thread itself after a fix that needed no question. Pult
-  archives a thread it started when the merge request is merged or closed. It
+  was archived or deleted. The agent chooses a fix itself, and publishes an
+  automated code review in the merge request if the pipeline requires one. It
+  asks you only when both sides of a conflict changed the same logic and the
+  code does not show which is right, or when it did not find the cause after two
+  attempts. The agent archives the thread itself after a fix that needed no
+  question. Pult archives a thread it started when the merge request is merged
+  or closed. It
   needs Watch by default and an application that is a Pult project. Turning
   Watch on for one merge request you authored, in the panel or with
   `pult mr watch <ref>`, does the same for that merge request without Start
