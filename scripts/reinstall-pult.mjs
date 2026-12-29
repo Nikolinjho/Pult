@@ -16,6 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { findSigningIdentity, signBundle } from "./lib/signing-identity.mjs";
 
 const run = promisify(execFile);
 const BUNDLE_ID = "dev.pult.desktop";
@@ -220,6 +221,8 @@ export function createMacInstallSystem(healthUrl = HEALTH_URL) {
       return hash;
     },
     copy: (source, target) => run("/usr/bin/ditto", [source, target]),
+    signingIdentity: () => findSigningIdentity(),
+    sign: (bundle, identity) => signBundle(bundle, identity),
     async pid(bundle) {
       const pids = JSON.parse(await queryApplication(bundle));
       if (pids.length <= 1) return pids[0] ?? null;
@@ -405,7 +408,9 @@ export async function reinstallPult({
   });
   if (current && !current.isDirectory())
     throw new Error(`Expected an application directory at ${destination}.`);
-  if (current && (await system.inspect(destination)) === candidate)
+  const installed = current ? await system.inspect(destination) : null;
+  const identity = await system.signingIdentity();
+  if (!identity && installed === candidate)
     return { status: "already-installed" };
 
   const workDir = await mkdtemp(join(dirname(destination), ".Pult-install-"));
@@ -421,6 +426,11 @@ export async function reinstallPult({
     await system.copy(source, staged);
     if ((await system.inspect(staged)) !== candidate)
       throw new Error("Staged Pult signature differs from the source.");
+    if (identity) {
+      await system.sign(staged, identity);
+      if ((await system.inspect(staged)) === installed)
+        return { status: "already-installed" };
+    }
     await system.verifyStorage(staged);
     signal?.throwIfAborted();
     originalPid = await currentPid(system, destination, signal);

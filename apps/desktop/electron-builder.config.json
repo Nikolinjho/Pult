@@ -86,7 +86,8 @@
         "update-pult.mjs",
         "reinstall-pult.mjs",
         "lib/semver.mjs",
-        "lib/database-backup.mjs"
+        "lib/database-backup.mjs",
+        "lib/signing-identity.mjs"
       ]
     },
     {
