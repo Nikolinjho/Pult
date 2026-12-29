@@ -29,6 +29,7 @@ import {
   PULT_DESKTOP_BROWSER_GO_BACK_CHANNEL,
   PULT_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
@@ -241,6 +242,15 @@ describe("desktop preload browser API", () => {
     await expect(logins.get()).resolves.toEqual(state);
     await expect(logins.save(input)).resolves.toEqual({ ok: true });
     await expect(logins.retry("a")).resolves.toBe("needs-user");
+    const item = { name: "ci.example.test", username: "robin" };
+    const find = PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL;
+    invokeResults.set(find, item);
+    await expect(logins.findInKeychain?.(input.loginUrl)).resolves.toEqual(
+      item,
+    );
+    expect(invokePayloads.get(find)).toEqual({ loginUrl: input.loginUrl });
+    invokeResults.set(find, { ...item, password: "s3cret" });
+    await expect(logins.findInKeychain?.(input.loginUrl)).rejects.toThrow();
     await logins.setEnabled("a", false);
     await logins.remove("a");
     await logins.signInManually("a");

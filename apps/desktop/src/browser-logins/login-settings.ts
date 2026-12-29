@@ -1,9 +1,11 @@
 import type {
   PultBrowserLoginInput,
+  PultBrowserLoginKeychainItem,
   PultBrowserLoginSaveResult,
   PultBrowserLoginsState,
 } from "@pult/desktop-contract";
 import { KeychainError } from "./keychain.js";
+import type { KeychainItems } from "./keychain-items.js";
 import type { LoginService, SignInResult } from "./login-service.js";
 import type { LoginStore, NeedsUserReason } from "./login-store.js";
 
@@ -15,6 +17,9 @@ export interface LoginStop {
 
 export interface LoginSettings {
   get(): PultBrowserLoginsState;
+  findInKeychain(
+    loginUrl: string,
+  ): Promise<PultBrowserLoginKeychainItem | null>;
   save(input: PultBrowserLoginInput): Promise<PultBrowserLoginSaveResult>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
   remove(id: string): Promise<void>;
@@ -24,8 +29,19 @@ export interface LoginSettings {
   dispose(): void;
 }
 
+function parseSiteUrl(loginUrl: string): URL | null {
+  const url = URL.parse(loginUrl);
+  return url &&
+    !url.username &&
+    !url.password &&
+    ["http:", "https:"].includes(url.protocol)
+    ? url
+    : null;
+}
+
 export function createLoginSettings(options: {
   store: LoginStore;
+  keychainItems: KeychainItems;
   service: Pick<
     LoginService,
     "retry" | "beginManualSignIn" | "isSigningIn" | "subscribe"
@@ -35,7 +51,7 @@ export function createLoginSettings(options: {
   onStopped: (stop: LoginStop) => void;
   onSettled: (id: string) => void;
 }): LoginSettings {
-  const { store, service } = options;
+  const { store, service, keychainItems } = options;
   const usernames = new Map<
     string,
     { revision: number; username: string | null }
@@ -106,6 +122,19 @@ export function createLoginSettings(options: {
         });
   }
 
+  async function passwordFromKeychain(
+    url: URL,
+    username: string,
+  ): Promise<string | null> {
+    const item = await keychainItems.find(url);
+    if (!item || (item.username !== "" && item.username !== username))
+      return null;
+    return keychainItems.readPassword(item).catch((error: unknown) => {
+      if (error instanceof KeychainError) return null;
+      throw new Error("Could not save the sign-in");
+    });
+  }
+
   const unsubscribeStore = store.subscribe(() => {
     reportStops();
     publish();
@@ -118,19 +147,21 @@ export function createLoginSettings(options: {
       loadUsernames();
       return snapshot();
     },
+    async findInKeychain(loginUrl) {
+      const url = parseSiteUrl(loginUrl);
+      const item = url && (await keychainItems.find(url));
+      return item && { name: item.name, username: item.username };
+    },
     async save(input) {
-      const url = URL.parse(input.loginUrl);
-      if (
-        !url ||
-        url.username ||
-        url.password ||
-        !["http:", "https:"].includes(url.protocol)
-      )
-        return { ok: false, reason: "invalid-url" };
+      const url = parseSiteUrl(input.loginUrl);
+      if (!url) return { ok: false, reason: "invalid-url" };
       if (url.protocol === "http:" && !input.allowHttp)
         return { ok: false, reason: "http-not-allowed" };
+      const password =
+        input.password ?? (await passwordFromKeychain(url, input.username));
+      if (password === null) return { ok: false, reason: "keychain-item" };
       try {
-        await store.save(input);
+        await store.save({ ...input, password });
         return { ok: true };
       } catch (error) {
         if (error instanceof KeychainError)

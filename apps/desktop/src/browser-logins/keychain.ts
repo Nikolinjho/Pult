@@ -9,6 +9,7 @@ const NAME_PATTERN = /^[A-Za-z0-9 ._-]+$/;
 export type KeychainCommandRunner = (
   args: readonly string[],
   stdin: string | null,
+  timeoutMs?: number,
 ) => Promise<{ exitCode: number | null; stdout: string; stderr: string }>;
 
 export class KeychainError extends Error {}
@@ -19,12 +20,16 @@ export interface KeychainStore {
   remove(service: string, account: string): Promise<void>;
 }
 
-const runSecurity: KeychainCommandRunner = (args, stdin) =>
+export const runSecurity: KeychainCommandRunner = (
+  args,
+  stdin,
+  timeoutMs = COMMAND_TIMEOUT_MS,
+) =>
   new Promise((resolve) => {
     const child = execHostFileCallback(
       SECURITY_PATH,
       args,
-      { encoding: "utf8", timeout: COMMAND_TIMEOUT_MS },
+      { encoding: "utf8", timeout: timeoutMs },
       (error, stdout, stderr) => {
         const exitCode = !error
           ? 0

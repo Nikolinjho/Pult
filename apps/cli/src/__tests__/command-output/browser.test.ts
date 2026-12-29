@@ -221,15 +221,57 @@ describe("pult browser logins", () => {
     expect(process.exit).not.toHaveBeenCalled();
   });
 
-  it.each(["needs-user", "not-saved"])(
-    "завершается с кодом 1 при %s и печатает result в JSON",
-    async (result) => {
+  it("при needs-user завершается с кодом 1, печатает result и не открывает форму", async () => {
+    const open = vi.fn();
+    stubServerApi({
+      "v1.desktop-browsers.sign-in.$post": vi.fn(async () => ({
+        result: "needs-user",
+      })),
+      "v1.desktop-browsers.open-login-form.$post": open,
+    });
+    await run(["sign-in", origin, "--json"]).catch((error: unknown) => error);
+    expect(JSON.parse(printed())).toEqual({ result: "needs-user" });
+    expect(open).not.toHaveBeenCalled();
+    expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
+  it.each([
+    [
+      true,
+      async () => ({ ok: true, progress: "complete" }),
+      "The sign-in form is open in the Pult window",
+    ],
+    [
+      false,
+      async () => {
+        throw new Error("unavailable");
+      },
+      `pult browser logins add ${origin}`,
+    ],
+  ])(
+    "для несохранённого сайта открывает форму (%s) и завершается с кодом 1",
+    async (formOpened, respond, hint) => {
+      const open = vi.fn(respond);
       stubServerApi({
-        "v1.desktop-browsers.sign-in.$post": vi.fn(async () => ({ result })),
+        "v1.desktop-browsers.sign-in.$post": vi.fn(async () => ({
+          result: "not-saved",
+        })),
+        "v1.desktop-browsers.open-login-form.$post": open,
       });
-      await run(["sign-in", origin, "--json"]).catch((error: unknown) => error);
-      expect(JSON.parse(printed())).toEqual({ result });
+      const args = ["sign-in", `${origin}/login`];
+      await run([...args, "--json"]).catch((error: unknown) => error);
+      expect(JSON.parse(printed())).toEqual({
+        result: "not-saved",
+        formOpened,
+      });
+      expect(open).toHaveBeenCalledWith({
+        json: { ...instance, loginUrl: `${origin}/login` },
+      });
       expect(process.exit).toHaveBeenCalledWith(1);
+      await run(args).catch((error: unknown) => error);
+      expect(collectLogLines(vi.mocked(console.error)).join("\n")).toContain(
+        hint,
+      );
     },
   );
 

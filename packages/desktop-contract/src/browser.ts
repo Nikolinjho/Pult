@@ -384,17 +384,29 @@ export const pultBrowserLoginInputSchema = z
     loginUrl: z.string().max(PULT_DESKTOP_BROWSER_MAX_URL_LENGTH),
     allowHttp: z.boolean(),
     username: z.string().min(1),
-    password: z.string().min(1),
+    password: z.string().min(1).nullable(),
   })
   .strict();
 export type PultBrowserLoginInput = z.infer<typeof pultBrowserLoginInputSchema>;
+
+export const pultBrowserLoginKeychainItemSchema = z
+  .object({ name: z.string().min(1), username: z.string() })
+  .strict();
+export type PultBrowserLoginKeychainItem = z.infer<
+  typeof pultBrowserLoginKeychainItemSchema
+>;
 
 export const pultBrowserLoginSaveResultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }).strict(),
   z
     .object({
       ok: z.literal(false),
-      reason: z.enum(["invalid-url", "http-not-allowed", "keychain"]),
+      reason: z.enum([
+        "invalid-url",
+        "http-not-allowed",
+        "keychain",
+        "keychain-item",
+      ]),
     })
     .strict(),
 ]);
@@ -413,6 +425,9 @@ export type PultBrowserLoginCheckResult = z.infer<
 
 export interface PultDesktopBrowserLoginsApi {
   get(): Promise<PultBrowserLoginsState>;
+  findInKeychain?(
+    loginUrl: string,
+  ): Promise<PultBrowserLoginKeychainItem | null>;
   save(input: PultBrowserLoginInput): Promise<PultBrowserLoginSaveResult>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
   remove(id: string): Promise<void>;

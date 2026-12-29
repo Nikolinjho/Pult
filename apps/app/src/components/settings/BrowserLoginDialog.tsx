@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type {
   PultBrowserLogin,
   PultBrowserLoginInput,
+  PultBrowserLoginKeychainItem,
   PultBrowserLoginSaveResult,
+  PultDesktopBrowserLoginsApi,
 } from "@pult/desktop-contract";
 import { Button } from "@pult/shared-ui/button";
 import { Checkbox } from "@pult/shared-ui/checkbox";
@@ -16,19 +18,25 @@ import {
 } from "@pult/shared-ui/dialog";
 import { Input } from "@pult/shared-ui/input";
 import { Label } from "@pult/shared-ui/label";
-import { useTranslate } from "@/lib/i18n";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
+
+const KEYCHAIN_LOOKUP_DELAY_MS = 300;
 
 const SAVE_ERRORS = {
   "invalid-url":
     "Check the address: it needs https:// or http:// and no username or password.",
   "http-not-allowed": "Allow HTTP to save this site.",
   keychain: "Couldn't save the password to Keychain. Try again.",
+  "keychain-item":
+    "Couldn't read the password from Keychain. Allow access or enter the password.",
   unknown: "Couldn't save the site. Try again.",
 } as const;
 
 interface BrowserLoginDialogProps {
   login: PultBrowserLogin | null;
   loginUrl: string;
+  findInKeychain: PultDesktopBrowserLoginsApi["findInKeychain"];
   onSave: (input: PultBrowserLoginInput) => Promise<PultBrowserLoginSaveResult>;
   onClose: () => void;
 }
@@ -36,6 +44,7 @@ interface BrowserLoginDialogProps {
 export function BrowserLoginDialog({
   login,
   loginUrl: initialLoginUrl,
+  findInKeychain,
   onSave,
   onClose,
 }: BrowserLoginDialogProps) {
@@ -43,11 +52,14 @@ export function BrowserLoginDialog({
   const fieldId = useId();
   const [loginUrl, setLoginUrl] = useState(initialLoginUrl);
   const [editedUsername, setEditedUsername] = useState<string | null>(null);
-  const username = editedUsername ?? login?.username ?? "";
   const [password, setPassword] = useState("");
   const [allowedOrigin, setAllowedOrigin] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<keyof typeof SAVE_ERRORS | null>(null);
+  const [lookup, setLookup] = useState<{
+    origin: string;
+    item: PultBrowserLoginKeychainItem | null;
+  } | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -59,11 +71,31 @@ export function BrowserLoginDialog({
   const url = URL.parse(loginUrl.trim());
   const usesHttp = url?.protocol === "http:";
   const allowHttp = usesHttp && allowedOrigin === url.origin;
+  const siteOrigin = usesHttp || url?.protocol === "https:" ? url.origin : null;
+  const lookupOrigin = useDebouncedValue(siteOrigin, KEYCHAIN_LOOKUP_DELAY_MS);
+  useEffect(() => {
+    if (lookupOrigin === null || !findInKeychain) return;
+    let active = true;
+    findInKeychain(lookupOrigin)
+      .catch(() => null)
+      .then((item) => {
+        if (active) setLookup({ origin: lookupOrigin, item });
+      });
+    return () => {
+      active = false;
+    };
+  }, [findInKeychain, lookupOrigin]);
+  const foundItem = lookup?.origin === siteOrigin ? lookup.item : null;
+  const username =
+    editedUsername ?? login?.username ?? foundItem?.username ?? "";
+  const keychainItem =
+    foundItem && ["", username].includes(foundItem.username) ? foundItem : null;
+  const usesKeychain = password === "" && keychainItem !== null;
   const canSave =
     !saving &&
     (allowHttp || url?.protocol === "https:") &&
     username !== "" &&
-    password !== "";
+    (password !== "" || usesKeychain);
 
   const closable = !saving;
 
@@ -72,7 +104,12 @@ export function BrowserLoginDialog({
     if (!canSave) return;
     setSaving(true);
     setError(null);
-    onSave({ loginUrl: loginUrl.trim(), allowHttp, username, password })
+    onSave({
+      loginUrl: loginUrl.trim(),
+      allowHttp,
+      username,
+      password: usesKeychain ? null : password,
+    })
       .then((result) => (result.ok ? null : result.reason))
       .catch(() => "unknown" as const)
       .then((reason) => {
@@ -114,7 +151,9 @@ export function BrowserLoginDialog({
             <DialogDescription>
               {t(
                 saving
-                  ? "This only takes a moment."
+                  ? usesKeychain
+                    ? "If macOS asks, allow access to Keychain."
+                    : "This only takes a moment."
                   : "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.",
               )}
             </DialogDescription>
@@ -149,9 +188,26 @@ export function BrowserLoginDialog({
               id={`${fieldId}-password`}
               type="password"
               autoComplete="new-password"
+              aria-describedby={
+                keychainItem ? `${fieldId}-keychain` : undefined
+              }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
+            <p
+              id={`${fieldId}-keychain`}
+              role="status"
+              className="wrap-anywhere text-xs text-subtle-foreground empty:hidden"
+            >
+              {keychainItem
+                ? fillTemplate(
+                    t(
+                      "Found in Keychain: “{name}”. Leave the password empty, and Pult will copy it from there. macOS may ask for permission.",
+                    ),
+                    { name: keychainItem.name },
+                  )
+                : null}
+            </p>
           </div>
           {usesHttp ? (
             <div className="flex items-start gap-2">

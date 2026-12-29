@@ -41,6 +41,7 @@ import { registerBrowserLoginsIpc } from "../src/browser-logins/login-ipc.js";
 import { createLoginNotifications } from "../src/browser-logins/login-notifications.js";
 import type { LoginSettings } from "../src/browser-logins/login-settings.js";
 import {
+  PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
@@ -61,6 +62,7 @@ describe("IPC автовхода", () => {
   const state = { persistSessions: true, logins: [] };
   const settings = {
     get: vi.fn(() => state),
+    findInKeychain: vi.fn(async () => null),
     save: vi.fn(async () => ({ ok: true as const })),
     setEnabled: vi.fn(async () => undefined),
     remove: vi.fn(async () => undefined),
@@ -73,6 +75,11 @@ describe("IPC автовхода", () => {
 
   const calls = [
     [PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL, undefined, settings.get],
+    [
+      PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
+      { loginUrl: input.loginUrl },
+      settings.findInKeychain,
+    ],
     [PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL, input, settings.save],
     [
       PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,

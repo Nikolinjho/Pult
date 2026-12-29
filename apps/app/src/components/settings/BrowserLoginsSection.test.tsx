@@ -76,6 +76,9 @@ function createLogins(initial: PultBrowserLogin[]) {
     });
   const api = {
     get: vi.fn(async () => state),
+    findInKeychain: vi.fn<
+      NonNullable<PultDesktopBrowserLoginsApi["findInKeychain"]>
+    >(async () => null),
     save: vi.fn<PultDesktopBrowserLoginsApi["save"]>(async (input) => {
       const { origin } = new URL(input.loginUrl);
       const existing = state.logins.find((entry) => entry.origin === origin);
@@ -419,6 +422,10 @@ describe("форма автовхода", () => {
       "Check the address: it needs https:// or http:// and no username or password.",
     ],
     ["http-not-allowed", "Allow HTTP to save this site."],
+    [
+      "keychain-item",
+      "Couldn't read the password from Keychain. Allow access or enter the password.",
+    ],
   ] as const)(
     "после отказа %s оставляет введённые данные",
     async (reason, text) => {
@@ -628,6 +635,91 @@ describe("форма автовхода", () => {
       expect(field.value).toBe(typed);
     },
   );
+
+  it("берёт пароль из записи Keychain только после подтверждения", async () => {
+    const { api, openForm } = renderSection([]);
+    api.findInKeychain.mockResolvedValue({
+      name: "ci.example.test",
+      username: "robin",
+    });
+    await screen.findByText(/No sites yet/);
+    act(() => openForm("https://ci.example.test/login?next=%2F"));
+    await screen.findByText(/Found in Keychain: “ci\.example\.test”/);
+    expect(api.findInKeychain).toHaveBeenCalledWith("https://ci.example.test");
+    expect(screen.getByLabelText<HTMLInputElement>("Username").value).toBe(
+      "robin",
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe("");
+    expect(api.save).not.toHaveBeenCalled();
+
+    let finish: (() => void) | undefined;
+    api.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true });
+        }),
+    );
+    fireEvent.click(saveButton());
+    expect(
+      await screen.findByText("If macOS asks, allow access to Keychain."),
+    ).toBeTruthy();
+    expect(api.save).toHaveBeenCalledWith({
+      loginUrl: "https://ci.example.test/login?next=%2F",
+      allowHttp: false,
+      username: "robin",
+      password: null,
+    });
+    await act(async () => finish?.());
+  });
+
+  it("предпочитает введённый пароль записи Keychain", async () => {
+    const { api, openForm } = renderSection([]);
+    api.findInKeychain.mockResolvedValue({ name: "ci", username: "robin" });
+    await screen.findByText(/No sites yet/);
+    act(() => openForm("https://ci.example.test/login"));
+    await screen.findByText(/Found in Keychain/);
+    fill("Password", password);
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        expect.objectContaining({ password }),
+      ),
+    );
+  });
+
+  it("не предлагает запись Keychain для другого логина и другого сайта", async () => {
+    const { api, openForm } = renderSection([]);
+    api.findInKeychain.mockImplementation(async (loginUrl) =>
+      loginUrl === "https://ci.example.test"
+        ? { name: "ci.example.test", username: "robin" }
+        : null,
+    );
+    await screen.findByText(/No sites yet/);
+    act(() => openForm("https://ci.example.test/login"));
+    await screen.findByText(/Found in Keychain/);
+    fill("Username", "wren");
+    expect(screen.queryByText(/Found in Keychain/)).toBeNull();
+    expect(saveButton().disabled).toBe(true);
+    fill("Username", "robin");
+    expect(screen.getByText(/Found in Keychain/)).toBeTruthy();
+    fill("Sign-in page address", "https://wiki.example.test/login");
+    expect(screen.queryByText(/Found in Keychain/)).toBeNull();
+    expect(saveButton().disabled).toBe(true);
+    await waitFor(() =>
+      expect(api.findInKeychain).toHaveBeenCalledWith(
+        "https://wiki.example.test",
+      ),
+    );
+  });
+
+  it("оставляет ручной ввод, если поиск в Keychain не удался", async () => {
+    const { api } = renderSection([]);
+    api.findInKeychain.mockRejectedValue(new Error("unavailable"));
+    await openAddForm();
+    fillForm();
+    await waitFor(() => expect(api.findInKeychain).toHaveBeenCalled());
+    expect(saveButton().disabled).toBe(false);
+  });
 
   it("открывается по запросу из CLI с адресом и не теряет начатый ввод", async () => {
     const { openForm } = renderSection([login()]);

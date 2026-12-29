@@ -2,6 +2,7 @@ import { pultBrowserLoginInputSchema } from "@pult/desktop-contract";
 import { ipcMain } from "electron";
 import { z } from "zod";
 import {
+  PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
@@ -39,6 +40,11 @@ export function registerBrowserLoginsIpc(
 
   handle(PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL, z.undefined(), (logins) =>
     logins.get(),
+  );
+  handle(
+    PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
+    pultBrowserLoginInputSchema.pick({ loginUrl: true }),
+    (logins, { loginUrl }) => logins.findInKeychain(loginUrl),
   );
   handle(
     PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL,

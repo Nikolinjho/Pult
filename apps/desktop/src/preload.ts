@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import {
   pultBrowserLoginCheckResultSchema,
+  pultBrowserLoginKeychainItemSchema,
   pultBrowserLoginSaveResultSchema,
   pultBrowserLoginsStateSchema,
   pultDesktopBrowserEvaluateResultSchema,
@@ -104,6 +105,7 @@ import {
   PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_REMOVE_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_RETRY_CHANNEL,
@@ -341,6 +343,16 @@ const pultBrowserLoginsApi: PultDesktopBrowserLoginsApi = {
     return pultBrowserLoginsStateSchema.parse(
       await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL),
     );
+  },
+  async findInKeychain(loginUrl) {
+    return pultBrowserLoginKeychainItemSchema
+      .nullable()
+      .parse(
+        await ipcRenderer.invoke(
+          PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
+          { loginUrl },
+        ),
+      );
   },
   async save(input) {
     return pultBrowserLoginSaveResultSchema.parse(

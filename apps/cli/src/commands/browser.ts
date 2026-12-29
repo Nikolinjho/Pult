@@ -105,6 +105,7 @@ function webAddress(value: string): URL {
 function signInFailure(
   result: ExperimentalDesktopBrowserSignInOutcome["result"],
   origin: string,
+  formOpened: boolean,
 ) {
   switch (result) {
     case "signed-in":
@@ -119,7 +120,9 @@ function signInFailure(
       return {
         message: `No saved sign-in for ${origin}`,
         code: "browser_login_not_saved",
-        hint: `Run \`pult browser logins add ${origin}\` and ask the user to fill in the form.`,
+        hint: formOpened
+          ? "The sign-in form is open in the Pult window. Ask the user to confirm it, then run the command again."
+          : `Run \`pult browser logins add ${origin}\` and ask the user to fill in the form.`,
       };
   }
 }
@@ -407,16 +410,28 @@ export function registerBrowserCommands(
   instanceScoped(
     logins
       .command("sign-in <url>")
-      .description("Sign in to a saved site and wait for the result"),
+      .description(
+        "Sign in to a saved site and wait for the result; open the sign-in form if the site is not saved",
+      ),
   ).action(
     action(async (url: string, options: InstanceOptions) => {
-      const { origin } = webAddress(url);
+      const { origin, href } = webAddress(url);
       const outcome = await api().signIn({
         ...instanceInput(options),
         origin,
       });
-      const failure = signInFailure(outcome.result, origin);
-      reportCommandResult(options, outcome, {
+      const formOpened =
+        outcome.result === "not-saved" &&
+        (await api()
+          .openLoginForm({ ...instanceInput(options), loginUrl: href })
+          .then(
+            () => true,
+            () => false,
+          ));
+      const failure = signInFailure(outcome.result, origin, formOpened);
+      const result =
+        outcome.result === "not-saved" ? { ...outcome, formOpened } : outcome;
+      reportCommandResult(options, result, {
         text: failure ? [] : [`Signed in to ${origin}`],
         failure,
       });

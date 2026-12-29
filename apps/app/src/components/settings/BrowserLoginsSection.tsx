@@ -502,6 +502,7 @@ export function BrowserLoginsSection({
         <BrowserLoginDialog
           login={formLogin}
           loginUrl={form.loginUrl}
+          findInKeychain={logins.findInKeychain}
           onSave={(input) => save(form, input)}
           onClose={() => setForm(null)}
         />

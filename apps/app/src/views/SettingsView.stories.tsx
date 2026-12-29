@@ -345,6 +345,10 @@ const browserLogins: PultDesktopBrowserLoginsApi = {
       },
     ],
   }),
+  findInKeychain: async (loginUrl) => {
+    const { host } = new URL(loginUrl);
+    return host.startsWith("ci.") ? { name: host, username: "robin" } : null;
+  },
   save: async () => ({ ok: true }),
   setEnabled: async () => {},
   remove: async () => {},

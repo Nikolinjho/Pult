@@ -151,6 +151,7 @@ import {
   createDesktopFindViewManager,
   type DesktopFindViewManager,
 } from "./desktop-find-view.js";
+import { createKeychainItems } from "./browser-logins/keychain-items.js";
 import { createKeychainStore } from "./browser-logins/keychain.js";
 import {
   createLoginService,
@@ -2069,6 +2070,7 @@ async function runDesktopApp(): Promise<void> {
       });
       browserLoginSettings = createLoginSettings({
         store: loginStore,
+        keychainItems: createKeychainItems(),
         service: loginService,
         setSessionsEnabled: (enabled) => store.setEnabled(enabled),
         onChanged: sendBrowserLoginsChanged,

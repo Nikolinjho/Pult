@@ -1650,6 +1650,12 @@ const russian: Readonly<Record<string, string>> = {
   "Allow HTTP to save this site.": "Чтобы сохранить сайт, разреши HTTP.",
   "Couldn't save the password to Keychain. Try again.":
     "Не удалось сохранить пароль в Keychain. Попробуй ещё раз.",
+  "Couldn't read the password from Keychain. Allow access or enter the password.":
+    "Не удалось прочитать пароль из Keychain. Разреши доступ или введи пароль.",
+  "If macOS asks, allow access to Keychain.":
+    "Если macOS спросит, разреши доступ к Keychain.",
+  "Found in Keychain: “{name}”. Leave the password empty, and Pult will copy it from there. macOS may ask for permission.":
+    "Пароль есть в Keychain, запись «{name}». Оставь поле пустым, и Pult скопирует его оттуда. macOS может спросить разрешение.",
   "Couldn't save the site. Try again.":
     "Не удалось сохранить сайт. Попробуй ещё раз.",
   "Couldn't save the change. Try again.":

@@ -7,6 +7,7 @@ import {
   KeychainError,
   type KeychainStore,
 } from "../src/browser-logins/keychain.js";
+import type { KeychainItem } from "../src/browser-logins/keychain-items.js";
 import type { SignInResult } from "../src/browser-logins/login-service.js";
 import {
   createLoginSettings,
@@ -37,6 +38,16 @@ describe("управление автовходом из настроек", () =
   let states: PultBrowserLoginsState[];
   let stops: LoginStop[];
   let settled: string[];
+  const found: KeychainItem = {
+    kind: "generic",
+    service: "ci.example.test",
+    name: "ci.example.test",
+    username: "robin",
+  };
+  const keychainItems = {
+    find: vi.fn(async (): Promise<KeychainItem | null> => found),
+    readPassword: vi.fn(async () => password),
+  };
   const retry = vi.fn(async (): Promise<SignInResult> => "signed-in");
   const beginManualSignIn = vi.fn();
   const setSessionsEnabled = vi.fn(async () => undefined);
@@ -44,6 +55,7 @@ describe("управление автовходом из настроек", () =
   function start(): LoginSettings {
     return createLoginSettings({
       store,
+      keychainItems,
       service: {
         retry,
         beginManualSignIn,
@@ -181,6 +193,74 @@ describe("управление автовходом из настроек", () =
     await expect(settings.save(input)).rejects.toThrow(
       /^Could not save the sign-in$/,
     );
+  });
+
+  it("находит запись Keychain по адресу и не читает её пароль", async () => {
+    await expect(settings.findInKeychain(input.loginUrl)).resolves.toEqual({
+      name: "ci.example.test",
+      username: "robin",
+    });
+    keychainItems.find.mockResolvedValueOnce(null);
+    await expect(settings.findInKeychain(input.loginUrl)).resolves.toBeNull();
+    await expect(settings.findInKeychain("ci.example")).resolves.toBeNull();
+    expect(keychainItems.find).toHaveBeenCalledTimes(2);
+    expect(keychainItems.readPassword).not.toHaveBeenCalled();
+  });
+
+  it.each(["robin", ""])(
+    "берёт пароль из найденной записи с логином «%s»",
+    async (username) => {
+      keychainItems.find.mockResolvedValueOnce({ ...found, username });
+      await expect(
+        settings.save({ ...input, password: null }),
+      ).resolves.toEqual({ ok: true });
+      await expect(store.credentials(store.list()[0].id)).resolves.toEqual({
+        username: "robin",
+        password,
+      });
+      expect(JSON.stringify([settings.get(), states])).not.toContain(password);
+    },
+  );
+
+  it("не ищет запись, когда пароль ввели", async () => {
+    await settings.save(input);
+    expect(keychainItems.find).not.toHaveBeenCalled();
+  });
+
+  it("не читает пароль для запрещённого http", async () => {
+    await settings.save({
+      ...input,
+      loginUrl: "http://ci.example.test/login",
+      password: null,
+    });
+    expect(keychainItems.readPassword).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["записи нет", () => keychainItems.find.mockResolvedValueOnce(null)],
+    [
+      "у записи другой логин",
+      () =>
+        keychainItems.find.mockResolvedValueOnce({
+          ...found,
+          username: "wren",
+        }),
+    ],
+    [
+      "доступ запрещён",
+      () =>
+        keychainItems.readPassword.mockRejectedValueOnce(
+          new KeychainError("denied"),
+        ),
+    ],
+  ])("ничего не сохраняет, если %s", async (_name, prepare) => {
+    prepare();
+    await expect(settings.save({ ...input, password: null })).resolves.toEqual({
+      ok: false,
+      reason: "keychain-item",
+    });
+    expect(keychain.write).not.toHaveBeenCalled();
+    expect(store.list()).toEqual([]);
   });
 
   it("сообщает о начале и конце входа", async () => {
