@@ -84,7 +84,11 @@ async function createFakeCliPackage(
 
   if (options.writeRuntime) {
     await fs.mkdir(path.dirname(cliRuntimePath), { recursive: true });
-    await fs.writeFile(cliRuntimePath, "process.stdout.write('pult')\n", "utf8");
+    await fs.writeFile(
+      cliRuntimePath,
+      "process.stdout.write('pult')\n",
+      "utf8",
+    );
   }
 
   return {
@@ -209,6 +213,7 @@ describe("prepareRuntimeShellEnv", () => {
 
     const env = prepareRuntimeShellEnv({
       pultExecutableDirectory: "/tmp/pult-bin",
+      cliRuntimePath: "/opt/pult/runtime",
       inheritedPath: "/usr/bin",
       serverUrl: "http://127.0.0.1:43123",
     });
@@ -221,6 +226,7 @@ describe("prepareRuntimeShellEnv", () => {
     expect(
       prepareRuntimeShellEnv({
         pultExecutableDirectory: "/tmp/pult-bin",
+        cliRuntimePath: "/opt/pult/runtime",
         hostDaemonPort: 3002,
         inheritedPath: "/usr/bin",
         serverUrl: "http://127.0.0.1:3334",
@@ -228,6 +234,7 @@ describe("prepareRuntimeShellEnv", () => {
     ).toEqual({
       PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
       PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+      PULT_CLI_RUNTIME: "/opt/pult/runtime",
       PULT_SERVER_URL: "http://127.0.0.1:3334",
       PULT_HOST_DAEMON_PORT: "3002",
     });
@@ -236,6 +243,7 @@ describe("prepareRuntimeShellEnv", () => {
   it("sets the PowerShell execution policy it is given and none otherwise", () => {
     const options = {
       pultExecutableDirectory: "C:\\pult",
+      cliRuntimePath: "/opt/pult/runtime",
       inheritedPath: "C:\\Windows",
       serverUrl: "http://127.0.0.1:43123",
     };
@@ -258,6 +266,7 @@ describe("prepareRuntimeShellEnv", () => {
     expect(
       prepareRuntimeShellEnv({
         pultExecutableDirectory: "/tmp/pult-bin",
+        cliRuntimePath: "/opt/pult/runtime",
         pultExecutablePath: "/opt/custom/pult",
         inheritedPath: "/usr/bin",
         serverUrl: "http://127.0.0.1:3334",
@@ -274,12 +283,14 @@ describe("prepareRuntimeShellEnv", () => {
     expect(
       prepareRuntimeShellEnv({
         pultExecutableDirectory: "/tmp/pult-bin",
+        cliRuntimePath: "/opt/pult/runtime",
         hostDaemonPort: 3002,
         serverUrl: "http://127.0.0.1:3334",
       }),
     ).toEqual({
       PATH: `/tmp/pult-bin${delimiter}/usr/local/bin:/usr/bin`,
       PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+      PULT_CLI_RUNTIME: "/opt/pult/runtime",
       PULT_SERVER_URL: "http://127.0.0.1:3334",
       PULT_HOST_DAEMON_PORT: "3002",
     });
@@ -289,12 +300,14 @@ describe("prepareRuntimeShellEnv", () => {
     expect(
       prepareRuntimeShellEnv({
         pultExecutableDirectory: "/tmp/pult-bin",
+        cliRuntimePath: "/opt/pult/runtime",
         inheritedPath: "/usr/bin",
         serverUrl: "http://127.0.0.1:3334",
       }),
     ).toEqual({
       PATH: `/tmp/pult-bin${delimiter}/usr/bin`,
       PULT_CLI: path.resolve("/tmp/pult-bin", "pult"),
+      PULT_CLI_RUNTIME: "/opt/pult/runtime",
       PULT_SERVER_URL: "http://127.0.0.1:3334",
     });
   });

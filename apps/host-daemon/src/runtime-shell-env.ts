@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import { delimiter, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentRuntimeOptions } from "@pult/agent-runtime";
+import { CLI_RUNTIME_ENV_NAME } from "@pult/config/cli-command";
 import { assignIfDefined } from "@pult/config/objects";
 
 interface ResolveLocalPultExecutablePathOptions {
@@ -14,6 +15,7 @@ interface ResolveLocalPultExecutablePathOptions {
 interface PrepareRuntimeShellEnvOptions {
   pultExecutableDirectory: string;
   pultExecutablePath?: string;
+  cliRuntimePath: string;
   hostDaemonPort?: number;
   serverUrl: string;
   inheritedPath?: string;
@@ -399,6 +401,7 @@ export function prepareRuntimeShellEnv(
       options.inheritedPath ?? process.env.PATH,
     ),
     PULT_CLI: pultExecutablePath,
+    [CLI_RUNTIME_ENV_NAME]: options.cliRuntimePath,
     PULT_SERVER_URL: options.serverUrl,
   };
   assignIfDefined({

@@ -8,6 +8,7 @@ import {
 } from "./command-groups.js";
 import { resolvePultCliVersion } from "./version.js";
 import type { CliRuntimeContext } from "./context-env.js";
+import { runOnSupportedNode } from "./node-runtime.js";
 
 if (process.env.FORCE_COLOR !== undefined) {
   delete process.env.NO_COLOR;
@@ -201,7 +202,23 @@ async function addJsonShapeHelp(): Promise<void> {
   }
 }
 
+async function handOverToSupportedNode(): Promise<boolean> {
+  const [, entryPath, ...args] = process.argv;
+  if (entryPath === undefined) return false;
+  const exit = await runOnSupportedNode({
+    args,
+    entryPath,
+    env: process.env,
+    nodeVersion: process.versions.node,
+  });
+  if (exit === null) return false;
+  if (exit.signal !== null) process.kill(process.pid, exit.signal);
+  process.exitCode = exit.exitCode ?? 1;
+  return true;
+}
+
 async function main(): Promise<void> {
+  if (await handOverToSupportedNode()) return;
   const firstArg = process.argv[2];
   const groups = selectCommandGroups(firstArg);
   if (groups.length === 0) {

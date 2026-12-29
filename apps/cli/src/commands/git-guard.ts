@@ -343,7 +343,11 @@ export function registerGitGuardCommand(
     .helpOption(false)
     .action(async (args: string[] = []) => {
       const realGit = realGitPath(process.env);
-      const childEnv = { ...process.env, PULT_GIT_GUARD_ACTIVE: "1" };
+      const childEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: undefined,
+        PULT_GIT_GUARD_ACTIVE: "1",
+      };
       const code = await runGitGuard({
         argv: args,
         cwd: process.cwd(),

@@ -80,6 +80,9 @@ exit 127 can happen after an installation has already changed files. An
 unavailable running Node path is re-resolved before launching a worker, and
 replacement runtimes must match its native-module ABI and Electron/Node family.
 Scripts with a `#!/usr/bin/env node` line run with the `node` found on PATH.
+The `pult` command in agent shells and terminals starts the same way. When that
+`node` is older than 22.19, the command restarts on the runtime that the daemon
+names in `PULT_CLI_RUNTIME`.
 `npm` and `npx` run as found on PATH. Daemon self-update instead runs npm's
 JavaScript entry point with the Node installation that owns it, which avoids
 version-manager wrapper post-hooks; inside the Electron desktop runtime, Pult

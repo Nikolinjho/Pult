@@ -165,6 +165,7 @@ export async function startHostDaemon(
       return prepareRuntimeShellEnv({
         pultExecutableDirectory,
         pultExecutablePath,
+        cliRuntimePath: process.execPath,
         gitGuardDirectory,
         hostDaemonPort: localApiConfig.port,
         inheritedPath: hostToolchain.environment().PATH,
