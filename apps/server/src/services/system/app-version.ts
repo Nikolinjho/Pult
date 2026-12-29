@@ -20,6 +20,12 @@ const githubReleaseResponseSchema = z
   })
   .passthrough();
 
+const githubReleaseListSchema = z.array(
+  githubReleaseResponseSchema.extend({ draft: z.boolean() }),
+);
+
+const CHANNEL_TAG_PATTERN = /^v?\d+\.\d+\.\d+(?:-rc\.\d+)?$/u;
+
 export interface AppVersionService {
   getSystemVersion(
     args?: AppVersionGetSystemVersionArgs,
@@ -41,6 +47,7 @@ interface CreateAppVersionServiceArgs {
   cacheTtlMs?: number;
   now?: () => number;
   repository: GithubRepository | null;
+  includeCandidates?: () => boolean;
 }
 
 interface LatestRelease {
@@ -50,6 +57,23 @@ interface LatestRelease {
 
 interface LatestReleaseCacheEntry extends LatestRelease {
   cachedAt: number;
+  candidates: boolean;
+}
+
+function newestChannelRelease(
+  releases: z.infer<typeof githubReleaseListSchema>,
+): z.infer<typeof githubReleaseResponseSchema> | null {
+  return releases
+    .filter(
+      ({ draft, tag_name }) => !draft && CHANNEL_TAG_PATTERN.test(tag_name),
+    )
+    .reduce<z.infer<typeof githubReleaseResponseSchema> | null>(
+      (newest, release) =>
+        newest === null || semver.gt(release.tag_name, newest.tag_name)
+          ? release
+          : newest,
+      null,
+    );
 }
 
 function rateLimitReset(response: Response, now: number): number | null {
@@ -92,7 +116,10 @@ export function createAppVersionService(
     previous && installed && semver.lt(previous, installed) ? previous : null;
 
   let cache: LatestReleaseCacheEntry | null = null;
-  let inflight: Promise<LatestRelease | null> | null = null;
+  let inflight: {
+    candidates: boolean;
+    request: Promise<LatestRelease | null>;
+  } | null = null;
   let apiLimitedUntil = 0;
   let changesCache: { data: PublishedChanges; cachedAt: number } | null = null;
   let changesRequest: Promise<PublishedChanges> | null = null;
@@ -159,8 +186,12 @@ export function createAppVersionService(
 
   async function fetchLatestRelease(
     target: GithubRepository,
+    candidates: boolean,
   ): Promise<LatestRelease | null> {
-    const releaseUrl = `https://api.github.com/repos/${target.owner}/${target.name}/releases/latest`;
+    const releases = `https://api.github.com/repos/${target.owner}/${target.name}/releases`;
+    const releaseUrl = candidates
+      ? `${releases}?per_page=100`
+      : `${releases}/latest`;
     const controller = new AbortController();
     const timeoutHandle = setTimeout(
       () => controller.abort(),
@@ -186,14 +217,21 @@ export function createAppVersionService(
         );
         return null;
       }
-      const parsed = githubReleaseResponseSchema.safeParse(
-        await response.json(),
-      );
+      const body: unknown = await response.json();
+      const parsed = candidates
+        ? githubReleaseListSchema
+            .transform(newestChannelRelease)
+            .safeParse(body)
+        : githubReleaseResponseSchema.safeParse(body);
       if (!parsed.success) {
         logger.warn(
           { url: releaseUrl, issue: parsed.error.message },
           "GitHub release response did not match expected shape",
         );
+        return null;
+      }
+      if (parsed.data === null) {
+        logger.warn({ url: releaseUrl }, "GitHub has no published releases");
         return null;
       }
       const version = parsed.data.tag_name.replace(/^v/u, "");
@@ -222,28 +260,30 @@ export function createAppVersionService(
     options?: { forceRefresh?: boolean },
   ): Promise<LatestRelease | null> {
     const currentTime = now();
+    const candidates = args.includeCandidates?.() ?? false;
     if (
       options?.forceRefresh !== true &&
       cache !== null &&
+      cache.candidates === candidates &&
       currentTime - cache.cachedAt < cacheTtlMs
     ) {
       return cache;
     }
-    if (inflight !== null) {
-      return inflight;
+    if (inflight?.candidates === candidates) {
+      return inflight.request;
     }
-    const requestPromise = (async () => {
-      const result = await fetchLatestRelease(target);
+    const request = (async () => {
+      const result = await fetchLatestRelease(target, candidates);
       if (result !== null) {
-        cache = { ...result, cachedAt: now() };
+        cache = { ...result, candidates, cachedAt: now() };
       }
       return result;
     })();
-    inflight = requestPromise;
+    inflight = { candidates, request };
     try {
-      return await requestPromise;
+      return await request;
     } finally {
-      if (inflight === requestPromise) {
+      if (inflight?.request === request) {
         inflight = null;
       }
     }

@@ -9,6 +9,24 @@ import { seedHostSession, seedPrimaryHost } from "../helpers/seed.js";
 import { createMockHubSocket } from "../helpers/mock-hub-socket.js";
 
 describe("general settings", () => {
+  it("включает RC и сохраняет выбор при записи старым клиентом", async () => {
+    await withTestHarness(async (harness) => {
+      const put = (settings: object) =>
+        harness.app.request("/api/v1/settings/general", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(settings),
+        });
+      const { releaseCandidates, ...legacy } = defaultAppSettings;
+      expect(releaseCandidates).toBe(false);
+      expect((await put({ ...legacy, releaseCandidates: true })).status).toBe(
+        200,
+      );
+      expect((await put(legacy)).status).toBe(200);
+      expect(getAppSettings(harness.db).releaseCandidates).toBe(true);
+    });
+  });
+
   it("сохраняет Ghostty при записи старым клиентом и позволяет вернуть xterm", async () => {
     await withTestHarness(async (harness) => {
       const put = (settings: object) =>

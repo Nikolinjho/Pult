@@ -78,6 +78,9 @@ const russian: Readonly<Record<string, string>> = {
   "Copy command": "Скопировать команду",
   "Command copied": "Команда скопирована",
   "Skip version": "Пропустить версию",
+  "Get release candidates": "Получать RC",
+  "Test builds that come out before a regular release.":
+    "Сборки для проверки, которые выходят до обычного релиза.",
   "Open release": "Открыть релиз",
   "Download the DMG from the release. Wait for threads to finish, quit Pult, then replace the app.":
     "Скачай DMG на странице релиза. Дождись завершения тредов, закрой Pult и замени приложение.",

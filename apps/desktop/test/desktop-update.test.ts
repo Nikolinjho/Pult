@@ -164,3 +164,27 @@ it("сообщает, на каком шаге остановился устан
     version: "1.1.0",
   });
 });
+
+it("предупреждает о копии базы перед установкой RC и не принимает другие предварительные версии", async () => {
+  const offer = (latestVersion: string) =>
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        currentCommit: null,
+        currentVersion: "1.0.0",
+        latestVersion,
+        updateAvailable: true,
+        releaseUrl: null,
+        source: "github",
+        upgradeCommand: "",
+        installKind: "desktop",
+        isDevelopment: false,
+      }),
+    );
+  await expect(install(event, "1.1.0-beta.1")).rejects.toThrow();
+  expect(fetch).not.toHaveBeenCalled();
+  installer();
+  offer("1.1.0-rc.1");
+  await expect(install(event, "1.1.0-rc.1")).resolves.toBe("started");
+  expect(mocks.confirm.mock.calls[0]?.[1].detail).toContain("копию базы");
+  expect(mocks.spawn.mock.calls[0]?.[1]).toContain("1.1.0-rc.1");
+});

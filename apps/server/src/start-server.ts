@@ -278,6 +278,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const appVersion: AppVersionService = createAppVersionService({
     db,
     config: runtimeConfig,
+    includeCandidates: () => getAppSettings(db).releaseCandidates,
     installKind: serverConfig.PULT_APP_INSTALL_KIND ?? null,
     logger,
     repository: resolveAppRepository(),

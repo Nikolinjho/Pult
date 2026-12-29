@@ -365,6 +365,8 @@ export function registerSystemRoutes(
       confirmThreadArchive:
         settings.confirmThreadArchive ?? current.confirmThreadArchive,
       earlyAdopter: settings.earlyAdopter ?? current.earlyAdopter,
+      releaseCandidates:
+        settings.releaseCandidates ?? current.releaseCandidates,
       onboardingCompletedAt:
         settings.onboardingCompletedAt === undefined
           ? current.onboardingCompletedAt

@@ -75,8 +75,8 @@ every window and device. Each Settings row has a reset button; from the CLI use
 appearance.darkPalette Palette id used while the app is dark; null (default)
 uses the main palette in light and dark
 appearance.language Interface language, en (English, default) or ru (Russian).
-  Run `pult settings ui set appearance.language ru` or
-  `pult settings ui reset appearance.language`. Agent replies are unchanged.
+Run `pult settings ui set appearance.language ru` or
+`pult settings ui reset appearance.language`. Agent replies are unchanged.
 appearance.chatWidth narrow (760px, default), medium (1000px), or full
 appearance.contrast Fill, border, and surface contrast, 50-200 in steps of 5
 (default 100)
@@ -131,8 +131,8 @@ GitHub release check (`sdk.system.version({ force: true })`). On macOS,
 The icon then shows the download percentage, the number of threads the installer
 waits for, or a failure; the card lists the steps and those threads.
 From a terminal outside Pult, the bundled CLI's `pult settings update <version>`
-installs the latest stable release matching the exact version (without v) on
-Apple Silicon. It prints the download percentage and the threads it waits for,
+installs the latest stable release or a release candidate that matches the
+exact version (without v) on Apple Silicon. It prints the download percentage and the threads it waits for,
 then restarts once they are idle. The CLI command itself confirms installation. Provider CLI updates are separate.
 
 After an update, open What's new in Pult updates or run
@@ -232,6 +232,13 @@ General. Machine-related keys (`machineServerUrl`, `defaultMachineAccess`,
   are still clamped to 48 columns. Generated and regenerated titles use them,
   as does `pult settings ai-services test thread-title`. An empty value keeps the
   default style.
+- `releaseCandidates` (default false; the switch in the Pult updates card):
+  true makes update checks offer release candidates such as `0.70.0-rc.1` and
+  stable releases, whichever version is higher. Set it with
+  `pult settings general releaseCandidates on`, then run
+  `pult settings version --force`. Before a release candidate replaces the app,
+  the installer copies the database to `~/.local/share/pult/backups`. False
+  offers only stable releases and never downgrades an installed candidate.
 - `providerOrder` (default `[]`) is a JSON array of provider ids, and
   `defaultProviderId` (default `null`) names the default provider; `null`
   clears it.

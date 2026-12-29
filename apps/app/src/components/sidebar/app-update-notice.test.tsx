@@ -32,14 +32,31 @@ const mocks = vi.hoisted(() => ({
   dismiss: vi.fn(),
   copy: vi.fn(),
   openExternal: vi.fn(),
+  config: vi.fn(),
+  updateSettings: vi.fn(),
 }));
 
-vi.mock("@/lib/sdk", () => ({ sdk: { system: { version: mocks.check } } }));
+vi.mock("@/lib/sdk", () => ({
+  sdk: {
+    system: {
+      version: mocks.check,
+      updateGeneralSettings: mocks.updateSettings,
+    },
+  },
+}));
+vi.mock("@/hooks/mutations/settings-mutations", async () => {
+  const { useMutation } = await import("@tanstack/react-query");
+  return {
+    useUpdateGeneralSettings: () =>
+      useMutation({ mutationFn: mocks.updateSettings }),
+  };
+});
 vi.mock("@/lib/pult-desktop", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pult-desktop")>()),
   getPultDesktopInfo: mocks.desktop,
 }));
 vi.mock("@/hooks/queries/system-queries", () => ({
+  useSystemConfig: mocks.config,
   useSystemVersion: mocks.version,
   useUiPreferences: mocks.preferences,
 }));
@@ -117,10 +134,52 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.desktop.mockReturnValue(null);
   mocks.preferences.mockReturnValue({ data: { preferences: {} } });
+  mocks.config.mockReturnValue({
+    data: { generalSettings: { releaseCandidates: false } },
+  });
 });
 
 afterEach(() => {
   cleanup();
+});
+
+describe("переключатель RC", () => {
+  const toggle = () => screen.getByRole("switch", { name: "Получать RC" });
+
+  it("сохраняет выбор и сразу проверяет обновления заново", async () => {
+    setVersion(versionResponse());
+    mocks.updateSettings.mockResolvedValue({});
+    mocks.check.mockResolvedValue(
+      versionResponse({ latestVersion: "0.53.0-rc.1" }),
+    );
+    renderNotice();
+    fireEvent.click(updateButton());
+    expect(toggle().getAttribute("aria-checked")).toBe("false");
+    await act(async () => fireEvent.click(toggle()));
+    await vi.waitFor(() =>
+      expect(mocks.check).toHaveBeenCalledWith({ force: true }),
+    );
+    expect(mocks.updateSettings.mock.calls[0]?.[0]).toEqual({
+      releaseCandidates: true,
+    });
+  });
+
+  it("не проверяет обновления, если выбор не сохранился, и ждёт загрузки настроек", async () => {
+    setVersion(versionResponse());
+    mocks.updateSettings.mockRejectedValue(new Error("offline"));
+    const { view } = renderNotice();
+    fireEvent.click(updateButton());
+    await act(async () => fireEvent.click(toggle()));
+    await vi.waitFor(() =>
+      expect(toggle().hasAttribute("disabled")).toBe(false),
+    );
+    expect(mocks.check).not.toHaveBeenCalled();
+    view.unmount();
+    mocks.config.mockReturnValue({ data: undefined });
+    renderNotice();
+    fireEvent.click(updateButton());
+    expect(toggle().hasAttribute("disabled")).toBe(true);
+  });
 });
 
 describe("история установленного обновления", () => {

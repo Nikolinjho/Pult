@@ -82,7 +82,12 @@
     {
       "from": "../../scripts",
       "to": "updater",
-      "filter": ["update-pult.mjs", "reinstall-pult.mjs", "lib/semver.mjs"]
+      "filter": [
+        "update-pult.mjs",
+        "reinstall-pult.mjs",
+        "lib/semver.mjs",
+        "lib/database-backup.mjs"
+      ]
     },
     {
       "from": "../../LICENSE",

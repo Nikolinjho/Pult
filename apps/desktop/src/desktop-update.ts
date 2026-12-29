@@ -10,6 +10,7 @@ import {
 } from "electron";
 import {
   pultDesktopUpdateProgressSchema,
+  pultDesktopUpdateVersionSchema,
   type PultDesktopInfo,
   type PultDesktopUpdateProgress,
 } from "@pult/desktop-contract";
@@ -105,8 +106,9 @@ export function registerDesktopUpdateIpc(
   let pending = false;
   ipcMain.handle(
     PULT_DESKTOP_INSTALL_UPDATE_CHANNEL,
-    async (event, version: unknown, language: unknown) => {
+    async (event, requested: unknown, language: unknown) => {
       const server = localServer(event);
+      const parsed = pultDesktopUpdateVersionSchema.safeParse(requested);
       const parent = BrowserWindow.fromWebContents(event.sender);
       if (
         !parent ||
@@ -114,28 +116,38 @@ export function registerDesktopUpdateIpc(
         process.platform !== "darwin" ||
         process.arch !== "arm64" ||
         !/^https?:\/\/(127\.0\.0\.1|localhost):38986\/?$/.test(server) ||
-        typeof version !== "string" ||
-        !/^\d+\.\d+\.\d+$/.test(version) ||
+        !parsed.success ||
         (language !== "ru" && language !== "en") ||
         pending ||
         (progress !== null && progress.phase !== "failed")
       )
         throw new Error("Desktop update unavailable.");
+      const version = parsed.data;
       pending = true;
       try {
         const latest = await check(server);
         if (!latest.updateAvailable || latest.latestVersion !== version)
           throw new Error("Release changed.");
         const ru = language === "ru";
+        const candidate = version.includes("-rc.");
         const choice = await dialog.showMessageBox(parent, {
           type: "question",
           title: "Pult",
           message: ru
             ? `Обновить Pult до ${version}?`
             : `Update Pult to ${version}?`,
-          detail: ru
-            ? "Pult скачает релиз с GitHub, дождётся завершения активных тредов и перезапустится."
-            : "Pult will download the release from GitHub, wait for active threads to finish, then restart.",
+          detail: [
+            ru
+              ? "Pult скачает релиз с GitHub, дождётся завершения активных тредов и перезапустится."
+              : "Pult will download the release from GitHub, wait for active threads to finish, then restart.",
+            ...(candidate
+              ? [
+                  ru
+                    ? "Это RC – сборка для проверки. Перед установкой Pult сохранит копию базы."
+                    : "This is a release candidate for testing. Pult will back up its database before it installs the build.",
+                ]
+              : []),
+          ].join("\n\n"),
           buttons: ru ? ["Обновить", "Отмена"] : ["Update", "Cancel"],
           cancelId: 1,
           defaultId: 0,

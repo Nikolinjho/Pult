@@ -394,6 +394,7 @@ export async function reinstallPult({
   onWaitForThreads,
   onThreadCheckFailed,
   onRestart,
+  beforeSwap,
 }) {
   signal?.throwIfAborted();
   const candidate = await system.inspect(source);
@@ -444,6 +445,8 @@ export async function reinstallPult({
       quitRequested = true;
       await stopPult(system, destination, originalPid);
     }
+    signal?.throwIfAborted();
+    await beforeSwap?.();
     signal?.throwIfAborted();
     if (current) {
       await rename(destination, backup);

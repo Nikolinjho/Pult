@@ -921,7 +921,7 @@ export function registerSettingsCommands(
   settings
     .command("update <version>")
     .description(
-      "Install the latest stable macOS release from the bundled CLI and restart once threads are idle",
+      "Install the latest stable release or a release candidate on macOS from the bundled CLI and restart once threads are idle",
     )
     .action(
       action(async (version: string) => {

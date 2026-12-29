@@ -13,11 +13,14 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import {
+  systemConfigQueryKey,
   systemVersionQueryKey,
   uiPreferencesQueryKey,
 } from "@/hooks/queries/query-keys";
 import { PluginSidebarFooterItems } from "@/components/plugin/PluginSidebarFooterItems";
 import { LanguageContext } from "@/lib/i18n";
+import { makeSystemConfig } from "@/test/fixtures/system-config";
+import { defaultAppSettings } from "@pult/domain";
 import { appUpdateToastShownVersionAtom } from "./app-update-notice-preferences";
 import { createStoryDesktopApi } from "../../../.ladle/story-desktop";
 import { AppUpdateToastHost } from "./AppUpdateToastHost";
@@ -50,13 +53,17 @@ function makeVersion(
 function UpdateNoticeStage({
   withToast,
   installKind = "source",
+  version = "0.52.0",
+  releaseCandidates = false,
 }: {
   withToast: boolean;
   installKind?: InstallKind;
+  version?: string;
+  releaseCandidates?: boolean;
 }) {
   const queryClient = useQueryClient();
   const setShown = useSetAtom(appUpdateToastShownVersionAtom);
-  const [latest, setLatest] = useState("0.52.0");
+  const [latest, setLatest] = useState(version);
   const [seededVersion, setSeededVersion] = useState<string | null>(null);
   const ready = seededVersion === latest;
 
@@ -64,11 +71,17 @@ function UpdateNoticeStage({
     setShown(null);
     queryClient.setQueryData(uiPreferencesQueryKey(), { preferences: {} });
     queryClient.setQueryData(
+      systemConfigQueryKey(),
+      makeSystemConfig({
+        generalSettings: { ...defaultAppSettings, releaseCandidates },
+      }),
+    );
+    queryClient.setQueryData(
       systemVersionQueryKey(),
       makeVersion(latest, installKind),
     );
     queueMicrotask(() => setSeededVersion(latest));
-  }, [installKind, latest, queryClient, setShown]);
+  }, [installKind, latest, queryClient, releaseCandidates, setShown]);
 
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -105,6 +118,19 @@ function UpdateNoticeStage({
 export const Badge = () => <UpdateNoticeStage withToast={false} />;
 
 export const BadgeAndToast = () => <UpdateNoticeStage withToast />;
+
+export const Candidate = () => (
+  <LanguageContext.Provider value="ru">
+    <div className="flex min-h-120 flex-col justify-end">
+      <UpdateNoticeStage
+        withToast={false}
+        installKind="desktop"
+        version="0.52.0-rc.2"
+        releaseCandidates
+      />
+    </div>
+  </LanguageContext.Provider>
+);
 
 const VERSION = "0.52.0";
 const TOTAL_BYTES = 165_000_000;

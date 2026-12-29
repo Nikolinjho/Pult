@@ -72,6 +72,97 @@ function createStubFetch(
   }) as unknown as typeof fetch;
 }
 
+describe("канал RC", () => {
+  const list = [
+    { ...release("nightly"), draft: false, prerelease: true },
+    { ...release("v0.9.0-rc.9"), draft: true, prerelease: true },
+    { ...release("v0.8.0-beta.1"), draft: false, prerelease: true },
+    { ...release("v0.7.0-rc.2"), draft: false, prerelease: true },
+    { ...release("v0.7.0-rc.10"), draft: false, prerelease: true },
+    { ...release("v0.6.1"), draft: false, prerelease: false },
+  ];
+  function setup(
+    appVersion: string,
+    responses: StubFetchOptions[],
+    channel = { candidates: true },
+  ) {
+    const calls: FetchCall[] = [];
+    const service = createAppVersionService({
+      sourceCommit: null,
+      installKind: "desktop",
+      config: { appVersion, isDevelopment: false },
+      fetchImpl: createStubFetch(responses, calls),
+      logger: testLogger,
+      repository: REPOSITORY,
+      includeCandidates: () => channel.candidates,
+    });
+    return { calls, channel, service };
+  }
+
+  it("предлагает старший RC и пропускает черновики и другие предварительные версии", async () => {
+    const { service } = setup("0.6.1", [{ body: list }]);
+    expect(await service.getSystemVersion()).toMatchObject({
+      latestVersion: "0.7.0-rc.10",
+      releaseUrl: release("v0.7.0-rc.10").html_url,
+      updateAvailable: true,
+    });
+  });
+
+  it("предлагает обычный релиз вместо RC той же версии", async () => {
+    const { service } = setup("0.7.0-rc.10", [
+      {
+        body: [
+          ...list,
+          { ...release("v0.7.0"), draft: false, prerelease: false },
+        ],
+      },
+    ]);
+    expect(await service.getSystemVersion()).toMatchObject({
+      latestVersion: "0.7.0",
+      updateAvailable: true,
+    });
+  });
+
+  it("после смены канала не берёт ответ прошлого канала из кеша", async () => {
+    const { calls, channel, service } = setup(
+      "0.6.1",
+      [{ body: release("v0.6.1") }, { body: list }],
+      { candidates: false },
+    );
+    expect((await service.getSystemVersion()).latestVersion).toBe("0.6.1");
+    channel.candidates = true;
+    expect((await service.getSystemVersion()).latestVersion).toBe(
+      "0.7.0-rc.10",
+    );
+    expect(calls.map(({ url }) => url)).toEqual([
+      RELEASES_URL,
+      "https://api.github.com/repos/example-owner/example-app/releases?per_page=100",
+    ]);
+  });
+
+  it("не предлагает понизить RC до обычного релиза, когда канал выключен или исчерпан лимит", async () => {
+    const stable = setup("0.7.0-rc.2", [{ body: release("v0.6.1") }], {
+      candidates: false,
+    });
+    expect((await stable.service.getSystemVersion()).updateAvailable).toBe(
+      false,
+    );
+    const limited = setup("0.7.0-rc.2", [
+      { status: 403, headers: { "x-ratelimit-remaining": "0" } },
+      { status: 302, headers: { location: release("v0.6.1").html_url } },
+    ]);
+    expect(await limited.service.getSystemVersion()).toMatchObject({
+      latestVersion: "0.6.1",
+      updateAvailable: false,
+    });
+  });
+
+  it("сообщает о неудачной проверке, если в списке нет подходящих релизов", async () => {
+    const { service } = setup("0.6.1", [{ body: list.slice(0, 3) }]);
+    expect((await service.getSystemVersion()).latestVersion).toBeNull();
+  });
+});
+
 describe("createAppVersionService", () => {
   it.each(["source", "desktop", "npm", null] as const)(
     "сообщает вид установки %s независимо от сбоя запроса релизов",

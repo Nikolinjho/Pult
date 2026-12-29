@@ -105,6 +105,24 @@ test("устанавливает сборку, сохраняет предыду
   assert.deepEqual(actions, ["stage", "quit 1", "open next"]);
 });
 
+test("готовит данные между выходом из Pult и заменой, а при сбое возвращает прежнюю сборку", async () => {
+  const { actions, args, readBundle } = await fixture();
+  await assert.rejects(
+    reinstallPult({
+      ...args,
+      beforeSwap: async () => {
+        assert.equal(await args.system.pid(), null);
+        assert.equal(await readBundle(args.destination), "previous");
+        actions.push("prepare");
+        throw new Error("no space");
+      },
+    }),
+    /no space/,
+  );
+  assert.equal(await readBundle(args.destination), "previous");
+  assert.deepEqual(actions, ["stage", "quit 1", "prepare", "open previous"]);
+});
+
 test("отклоняет невалидную подготовленную копию до выхода из Pult", async () => {
   const { actions, args, readBundle } = await fixture();
   const copy = args.system.copy;

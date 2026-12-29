@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { backupDatabase } from "./lib/database-backup.mjs";
 import { compareSemver } from "./lib/semver.mjs";
 import {
   assertOutsidePultThread,
@@ -19,17 +20,29 @@ const run = promisify(execFile);
 const REPO = "Nikolinjho/Pult";
 const self = fileURLToPath(import.meta.url);
 const MAX_BYTES = 1024 * 1024 * 1024;
+const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/;
+
+function isCandidate(version) {
+  return version.includes("-rc.");
+}
+
+export function releaseEndpoint(version) {
+  const releases = `https://api.github.com/repos/${REPO}/releases`;
+  return isCandidate(version)
+    ? `${releases}/tags/v${version}`
+    : `${releases}/latest`;
+}
 
 export function selectReleaseAsset(release, current, expected) {
   if (
-    !/^\d+\.\d+\.\d+$/.test(expected) ||
+    !RELEASE_VERSION.test(expected) ||
     compareSemver(expected, current) <= 0 ||
     release?.tag_name !== `v${expected}` ||
     release.draft !== false ||
-    release.prerelease !== false ||
+    release.prerelease !== isCandidate(expected) ||
     !Array.isArray(release.assets)
   ) {
-    throw new Error("Requested update is not the latest stable upgrade.");
+    throw new Error("Requested update is not an available upgrade.");
   }
   const name = `Pult-${expected}-arm64.dmg`;
   const asset = release.assets.find((entry) => entry?.name === name);
@@ -121,14 +134,11 @@ export async function withReleaseBundle(
   install,
   onProgress,
 ) {
-  const response = await fetch(
-    `https://api.github.com/repos/${REPO}/releases/latest`,
-    {
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    },
-  );
-  if (!response.ok) throw new Error("Could not check the latest release.");
+  const response = await fetch(releaseEndpoint(expected), {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Could not check the release.");
   const asset = selectReleaseAsset(await response.json(), current, expected);
   const dir = await mkdtemp(join(tmpdir(), "pult-update-"));
   const image = join(dir, "update.dmg");
@@ -202,6 +212,13 @@ async function update(expected) {
             threads: busy.map(({ id, title }) => ({ id, title })),
           }),
         onRestart: () => report({ phase: "restarting", version: expected }),
+        beforeSwap: isCandidate(expected)
+          ? () =>
+              backupDatabase({
+                dataDir: join(homedir(), ".local", "share", "pult"),
+                version: current,
+              })
+          : undefined,
       });
       if (result.status !== "installed")
         throw new Error("Update was not applied.");

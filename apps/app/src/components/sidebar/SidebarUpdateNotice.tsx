@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { Button } from "@pult/shared-ui/button";
@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@pult/shared-ui/popover";
+import { Switch } from "@pult/shared-ui/switch";
 import {
   SIDEBAR_FOOTER_ACTION_CLASS,
   SIDEBAR_SUCCESS_STATUS_DOT_CLASS,
@@ -16,6 +17,8 @@ import {
 import { CopyButton } from "@/components/ui/copy-button";
 import { EventCodeBlock } from "@/components/ui/event-code-block";
 import { SidebarMenuButton } from "@/components/ui/sidebar.js";
+import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useLanguage, useTranslate } from "@/lib/i18n";
 import { getPultDesktopInfo } from "@/lib/pult-desktop";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
@@ -39,6 +42,9 @@ export function SidebarUpdateNotice() {
   const setChangesOpen = useSetAtom(installedChangesOpenAtom);
   const [open, setOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const candidatesId = useId();
+  const generalSettings = useSystemConfig().data?.generalSettings;
+  const updateSettings = useUpdateGeneralSettings();
   const t = useTranslate();
   const language = useLanguage();
   const desktop = getPultDesktopInfo();
@@ -58,7 +64,7 @@ export function SidebarUpdateNotice() {
     : notice
       ? t("Update {version}").replace("{version}", notice.version)
       : t("Updates");
-  const busy = checking || check.isPending;
+  const busy = checking || check.isPending || updateSettings.isPending;
   const checkFailed =
     failed ||
     check.isError ||
@@ -244,6 +250,32 @@ export function SidebarUpdateNotice() {
             >
               {t("Skip version")}
             </Button>
+          )}
+          {!systemVersion?.isDevelopment && !updating && (
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="min-w-0">
+                <span id={candidatesId}>{t("Get release candidates")}</span>
+                <p
+                  id={`${candidatesId}-hint`}
+                  className="text-muted-foreground"
+                >
+                  {t("Test builds that come out before a regular release.")}
+                </p>
+              </div>
+              <Switch
+                aria-labelledby={candidatesId}
+                aria-describedby={`${candidatesId}-hint`}
+                checked={generalSettings?.releaseCandidates ?? false}
+                disabled={generalSettings === undefined || busy || installing}
+                onCheckedChange={(releaseCandidates) => {
+                  install.reset();
+                  updateSettings.mutate(
+                    { releaseCandidates },
+                    { onSuccess: () => check.mutate() },
+                  );
+                }}
+              />
+            </div>
           )}
         </div>
       </PopoverContent>

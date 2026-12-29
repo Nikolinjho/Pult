@@ -30,7 +30,9 @@ export const pultDesktopInfoSchema = z.object({
 });
 export type PultDesktopInfo = z.infer<typeof pultDesktopInfoSchema>;
 
-const updateVersionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
+export const pultDesktopUpdateVersionSchema = z
+  .string()
+  .regex(/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
 
 export const pultDesktopUpdateStepSchema = z.enum([
   "preparing",
@@ -42,23 +44,32 @@ export const pultDesktopUpdateStepSchema = z.enum([
 export type PultDesktopUpdateStep = z.infer<typeof pultDesktopUpdateStepSchema>;
 
 export const pultDesktopUpdateProgressSchema = z.discriminatedUnion("phase", [
-  z.object({ phase: z.literal("preparing"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("preparing"),
+    version: pultDesktopUpdateVersionSchema,
+  }),
   z.object({
     phase: z.literal("downloading"),
-    version: updateVersionSchema,
+    version: pultDesktopUpdateVersionSchema,
     receivedBytes: z.number().int().nonnegative(),
     totalBytes: z.number().int().positive(),
   }),
-  z.object({ phase: z.literal("verifying"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("verifying"),
+    version: pultDesktopUpdateVersionSchema,
+  }),
   z.object({
     phase: z.literal("waiting"),
-    version: updateVersionSchema,
+    version: pultDesktopUpdateVersionSchema,
     threads: z.array(z.object({ id: z.string().min(1), title: z.string() })),
   }),
-  z.object({ phase: z.literal("restarting"), version: updateVersionSchema }),
+  z.object({
+    phase: z.literal("restarting"),
+    version: pultDesktopUpdateVersionSchema,
+  }),
   z.object({
     phase: z.literal("failed"),
-    version: updateVersionSchema,
+    version: pultDesktopUpdateVersionSchema,
     step: pultDesktopUpdateStepSchema,
   }),
 ]);

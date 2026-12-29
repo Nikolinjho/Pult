@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import { expect, it, onTestFinished } from "vitest";
 import {
   describeProgress,
+  releaseEndpoint,
   selectReleaseAsset,
   saveVerifiedImage,
 } from "../../../scripts/update-pult.mjs";
@@ -79,6 +80,32 @@ it("выбирает образ из официального релиза и п
       ),
     ).rejects.toThrow();
   }
+});
+it("ставит RC только из релиза с пометкой Pre-release", () => {
+  const candidate = {
+    ...release,
+    prerelease: true,
+    tag_name: "v1.1.0-rc.2",
+    assets: [{ ...asset, name: "Pult-1.1.0-rc.2-arm64.dmg" }],
+  };
+  const select = (overrides, current = "1.0.0", version = "1.1.0-rc.2") =>
+    selectReleaseAsset({ ...candidate, ...overrides }, current, version);
+  expect(select({}).url).toMatch(
+    /v1\.1\.0-rc\.2\/Pult-1\.1\.0-rc\.2-arm64\.dmg$/,
+  );
+  expect(select({}, "1.1.0-rc.1").size).toBe(asset.size);
+  expect(() => select({ prerelease: false })).toThrow();
+  expect(() => select({}, "1.1.0")).toThrow();
+  expect(() =>
+    select({ tag_name: "v1.1.0-beta.1" }, "1.0.0", "1.1.0-beta.1"),
+  ).toThrow();
+  expect(selectReleaseAsset(release, "1.1.0-rc.2", "1.1.0").size).toBe(
+    asset.size,
+  );
+  expect(releaseEndpoint("1.1.0")).toMatch(/\/releases\/latest$/);
+  expect(releaseEndpoint("1.1.0-rc.2")).toMatch(
+    /\/releases\/tags\/v1\.1\.0-rc\.2$/,
+  );
 });
 it("в терминале печатает загрузку через каждые 10% и называет треды, которых ждёт", () => {
   const downloading = (receivedBytes) =>
