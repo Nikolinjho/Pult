@@ -37,6 +37,7 @@ function menuArgs(
     openLocalLogs: () => {},
     openSettings: () => {},
     reopenClosedTab: () => {},
+    requestQuit: () => {},
     reloadWindow,
     zoomFocusedPage: () => {},
     ...overrides,
@@ -60,6 +61,20 @@ describe("application menu", () => {
       expect(openLocalLogs).toHaveBeenCalledOnce();
     },
   );
+
+  it("спрашивает подтверждение по Cmd+Q вместо немедленного выхода", () => {
+    const requestQuit = vi.fn();
+    const template = buildApplicationMenuTemplate(
+      menuArgs(() => {}, { requestQuit }),
+    );
+    const appMenu = template[0]?.submenu as MenuItemConstructorOptions[];
+    const quit = appMenu.find((item) => item.accelerator === "Command+Q");
+
+    expect(quit?.label).toBe("Quit Pult");
+    expect(appMenu.some((item) => item.role === "quit")).toBe(false);
+    quit?.click?.({} as never, undefined, {} as never);
+    expect(requestQuit).toHaveBeenCalledOnce();
+  });
 
   it("reopens the last closed tab from the File menu", () => {
     const reopenClosedTab = vi.fn();

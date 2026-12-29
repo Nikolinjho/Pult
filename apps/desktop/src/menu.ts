@@ -19,6 +19,7 @@ const OPEN_SETTINGS_MENU_LABEL = "Settings…";
 const VIEW_LICENSE_MENU_LABEL = "View License";
 const TOGGLE_DEVELOPER_TOOLS_MENU_LABEL = "Toggle Developer Tools";
 const TOGGLE_DEVELOPER_TOOLS_ACCELERATOR = "Command+Option+I";
+const QUIT_ACCELERATOR = "Command+Q";
 export interface InstallApplicationMenuArgs {
   accelerators: ApplicationMenuAccelerators;
   isMac: boolean;
@@ -35,6 +36,7 @@ export interface InstallApplicationMenuArgs {
   closeWindowOrSideTab(browserWindow: BaseWindow | undefined): void;
   createNewWindow(): void;
   openLocalLogs(): void;
+  requestQuit(): void;
 }
 
 function createLocalLogsMenuItems(
@@ -83,7 +85,15 @@ export function buildApplicationMenuTemplate(
               { type: "separator" as const },
             ]
           : []),
-        { role: "quit" },
+        args.isMac
+          ? {
+              accelerator: QUIT_ACCELERATOR,
+              click() {
+                args.requestQuit();
+              },
+              label: `Quit ${app.name}`,
+            }
+          : { role: "quit" },
       ],
     },
     {

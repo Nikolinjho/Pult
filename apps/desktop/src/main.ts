@@ -50,6 +50,10 @@ import { z } from "zod";
 import { registerDesktopClipboardIpc } from "./desktop-clipboard.js";
 import { registerDesktopNotificationIpc } from "./desktop-notifications.js";
 import { registerDesktopAttentionIpc } from "./desktop-attention.js";
+import {
+  createDesktopQuitConfirmation,
+  QUIT_DETAILS_TIMEOUT_MS,
+} from "./desktop-quit-confirmation.js";
 import { createDesktopWindowClose } from "./desktop-window-close.js";
 import { registerDesktopWindowFocusIpc } from "./desktop-window-focus.js";
 import {
@@ -339,6 +343,7 @@ const logViewerCopyRequestSchema = z
 
 const BROWSER_SETTINGS_PATH = "/settings/browser";
 const INTERFACE_LANGUAGE_TIMEOUT_MS = 2_000;
+const runningThreadsResponseSchema = z.array(z.object({ id: z.string() }));
 const interfaceLanguageResponseSchema = z.object({
   preferences: z.object({
     "appearance.language": z.object({ value: z.enum(["en", "ru"]) }),
@@ -703,6 +708,41 @@ async function readInterfaceLanguage(serverUrl: string): Promise<"en" | "ru"> {
   return preferences["appearance.language"].value;
 }
 
+async function countRunningThreads(serverUrl: string): Promise<number> {
+  const response = await fetch(new URL("/api/v1/threads/running", serverUrl), {
+    signal: AbortSignal.timeout(QUIT_DETAILS_TIMEOUT_MS),
+  });
+  return runningThreadsResponseSchema.parse(await response.json()).length;
+}
+
+function requireRuntimeServerUrl(): string {
+  if (currentRuntime === null)
+    throw new Error("The Pult server is not running");
+  return currentRuntime.serverUrl;
+}
+
+const desktopQuitConfirmation = createDesktopQuitConfirmation({
+  countRunningThreads: async () =>
+    countRunningThreads(requireRuntimeServerUrl()),
+  async openParentWindow() {
+    if (getFocusedApplicationWindow() === null) {
+      await createApplicationWindow({
+        initialUrl: currentWindowUrl,
+        stateKey: null,
+      });
+    }
+    const browserWindow = getFocusedApplicationWindow();
+    if (browserWindow !== null) showWindow(browserWindow);
+    return browserWindow;
+  },
+  getRuntime: () =>
+    currentRuntime?.ownership === "attached" ? "attached" : "owned",
+  quit() {
+    app.quit();
+  },
+  readLanguage: async () => readInterfaceLanguage(requireRuntimeServerUrl()),
+});
+
 function openBrowserLoginSettings(): void {
   const browserWindow = getFocusedApplicationWindow();
   if (browserWindow !== null) {
@@ -803,6 +843,9 @@ function refreshApplicationMenu(): void {
     },
     openLocalLogs() {
       void openLocalLogs();
+    },
+    requestQuit() {
+      desktopQuitConfirmation.request();
     },
   });
 }
@@ -1270,6 +1313,7 @@ async function stopOwnedRuntime(): Promise<void> {
 
 function handleBeforeQuit(event: Event): void {
   quitting = true;
+  desktopQuitConfirmation.dispose();
   if (stoppingForQuit) {
     if (savingBrowserSessions) event.preventDefault();
     return;
