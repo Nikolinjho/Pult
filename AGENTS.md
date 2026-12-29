@@ -82,6 +82,15 @@ Apply this section to each feature and each change that users can see. This incl
 - Never use CSS `@scope`; it causes severe WebKit style-recalculation costs. Confine styles with zero-specificity `:where(<roots>)` descendant and compound selector arms, as implemented in `packages/plugin-build/src/scope-plugin-utilities.ts`.
 - Use the shared persistent responsive drawer for compact slide-out menus, pickers, popovers, and dialogs. Avoid modal primitives that add `inert` or `aria-hidden` to the app root. Start the transform before heavy content; realize content after two animation frames with a timeout fallback, then retain it. Verify representative drawers in iOS Simulator Safari and test app-root and deferred-realization behavior.
 
+## Releases
+
+GitHub builds and publishes a release candidate after each quiet period on `main`. See [docs/pult.md](docs/pult.md#автоматический-выпуск-rc).
+
+- Push finished features to `main`. Do not create a release candidate by hand.
+- Publish a stable release only when the owner asks for it. Build it from the commit of the tested release candidate.
+- Build an urgent fix from the tag of the last stable release.
+- If the `Release Candidate` workflow reports a new test failure, fix the cause. Add a test to `scripts/known-test-failures.json` only if it also fails on the last stable tag.
+
 ## Build And Test
 
 - Wait for all active threads before you restart Pult. Use `--ignore-active-threads` only if the owner explicitly requests this override.
