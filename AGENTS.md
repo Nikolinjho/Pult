@@ -9,7 +9,7 @@
   3. Push the commits to `main` on `origin` without a force push.
   4. Check that the remote `main` branch contains each commit.
 - Match verification to the change. Once relevant checks pass, broaden or repeat them only for new changes, failures, or unresolved concerns.
-- For every Pult bug fix or feature, show the user a mockup of the changed behavior before marking the work complete. Use an interactive preview when the change affects interaction.
+- For every Pult bug fix or feature, show a rendered mockup of the changed behavior in the design proposal. Show the final mockup before you mark the work complete. If the change affects interaction, make the mockup interactive.
 - Read the linked guidance when its topic applies to the task.
 
 ## Interface References
