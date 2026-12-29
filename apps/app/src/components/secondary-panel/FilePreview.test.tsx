@@ -808,6 +808,47 @@ describe("FilePreview", () => {
     ).toBe("true");
   });
 
+  it.each([
+    { isCompactViewport: false, language: "en", label: "Show in Finder" },
+    { isCompactViewport: true, language: "ru", label: "Показать в Finder" },
+  ] as const)(
+    "показывает файл в файловом менеджере кнопкой в заголовке: $label",
+    ({ isCompactViewport, language, label }) => {
+      const showFile = vi.fn();
+      render(
+        <LanguageContext.Provider value={language}>
+          <CompactViewportOverrideProvider
+            isCompactViewport={isCompactViewport}
+          >
+            <FilePreview
+              path="/work/reports/gallery.html"
+              fileManager={{ name: "Finder", showFile }}
+              state={{ kind: "empty" }}
+            />
+          </CompactViewportOverrideProvider>
+        </LanguageContext.Provider>,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: label }));
+
+      expect(showFile).toHaveBeenCalledExactlyOnceWith(
+        "/work/reports/gallery.html",
+      );
+    },
+  );
+
+  it("не показывает кнопку файлового менеджера, когда он недоступен", () => {
+    render(
+      <FilePreview
+        path="/work/reports/gallery.html"
+        fileManager={null}
+        state={{ kind: "empty" }}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /^Show in/ })).toBeNull();
+  });
+
   it("на узком экране показывает имя файла и ищет по нему из меню", async () => {
     render(
       <CompactViewportOverrideProvider isCompactViewport>

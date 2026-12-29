@@ -1231,12 +1231,16 @@ function ThreadDetailViewInternal(
       environmentHostId ? { kind: "host", hostId: environmentHostId } : null,
     [environmentHostId],
   );
-  const canOpenWorkspaceFile =
-    useLiveFileOpenTargets(workspaceFileRoot).canOpenExternally;
-  const canOpenStorageFile =
-    useLiveFileOpenTargets(storageFileRoot).canOpenExternally;
-  const canOpenHostFile =
-    useLiveFileOpenTargets(hostFileRoot).canOpenExternally;
+  const {
+    canOpenExternally: canOpenWorkspaceFile,
+    fileManager: workspaceFileManager,
+  } = useLiveFileOpenTargets(workspaceFileRoot);
+  const {
+    canOpenExternally: canOpenStorageFile,
+    fileManager: storageFileManager,
+  } = useLiveFileOpenTargets(storageFileRoot);
+  const { canOpenExternally: canOpenHostFile, fileManager: hostFileManager } =
+    useLiveFileOpenTargets(hostFileRoot);
   const { openFileExternally } = useAppNavigationHost();
   const handleOpenFileInEditor = useMemo(
     () =>
@@ -1688,6 +1692,7 @@ function ThreadDetailViewInternal(
             environmentId={tab.environmentId}
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
+            fileManager={workspaceFileManager}
             onOpenInEditor={handleOpenFileInEditor}
             onSelectionAddToChat={handleSelectionAddToChat}
             source={tab.source}
@@ -1703,6 +1708,7 @@ function ThreadDetailViewInternal(
             environmentId={tab.environmentId}
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
+            fileManager={hostFileManager}
             onOpenInEditor={handleOpenHostFileInEditor}
             onSelectionAddToChat={handleSelectionAddToChat}
             threadId={thread.id}
@@ -1730,6 +1736,7 @@ function ThreadDetailViewInternal(
             copyPath={copyPath}
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
+            fileManager={storageFileManager}
             onOpenInEditor={handleOpenStorageFileInEditor}
             onSelectionAddToChat={handleSelectionAddToChat}
             threadId={thread.id}

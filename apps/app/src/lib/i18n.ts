@@ -2500,6 +2500,7 @@ const russian: Readonly<Record<string, string>> = {
   "Refresh file": "Обновить файл",
   "Refreshing file": "Файл обновляется",
   "Open in editor": "Открыть в редакторе",
+  "Show in {name}": "Показать в {name}",
   "Thread info": "Сведения о треде",
   "Browse workspace and thread files": "Файлы workspace и треда",
   "↑ Above": "↑ Выше",

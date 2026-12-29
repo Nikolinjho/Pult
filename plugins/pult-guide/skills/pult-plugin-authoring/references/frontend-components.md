@@ -123,8 +123,8 @@ routing?, allowProviderChange?, align?, disabled?, className? }`, where `routing
   and `highlightedLines` is a 1-based inclusive `{ start, end }` (default
   null). Pult owns syntax highlighting, gutters, and the live code theme.
 - `experimental_FilePreview` — Pult's side-panel preview of one live file:
-  its header (path, Preview/Raw, open in browser, Open in editor, download,
-  file menu with refresh) and its loading, empty, missing and error states.
+  its header (path, Preview/Raw, open in browser, show in the file manager,
+  Open in editor, download, file menu with refresh) and its loading, empty, missing and error states.
   Props (`ExperimentalFilePreviewProps`): `{ target, renderPreview }` — `target` is an
   `ExperimentalLiveFileTarget`; `renderPreview({ content, url })` (an
   `ExperimentalFilePreviewFile`) draws the

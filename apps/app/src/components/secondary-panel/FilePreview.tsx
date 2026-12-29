@@ -1,4 +1,4 @@
-import { useTranslate } from "@/lib/i18n";
+import { fillTemplate, useTranslate } from "@/lib/i18n";
 import { useCodeOverflowDefault } from "@/lib/appearance/appearance-preferences";
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
 import {
@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
 } from "@pult/shared-ui/dropdown-menu";
 import { useIsCompactViewport } from "@pult/shared-ui/hooks/use-compact-viewport";
+import type { LiveFileManager } from "@/hooks/useLiveFileOpenTargets";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { useCompilerSafeVirtualizer } from "@/hooks/useCompilerSafeVirtualizer";
 import { SourceCodeHost } from "@/components/code/SourceCodeHost";
@@ -129,6 +130,7 @@ interface FilePreviewProps {
   copyPath?: string | null;
   headerMode?: FilePreviewHeaderMode;
   onSelectionAddToChat?: (text: string) => void;
+  fileManager?: LiveFileManager | null;
   onOpenInEditor?: (path: string) => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
@@ -164,6 +166,7 @@ interface FilePreviewHeaderProps {
   copyPath: string | null;
   rawContents: string | null;
   externalUrl: string | null;
+  fileManager: LiveFileManager | null;
   onOpenInEditor?: (path: string) => void;
   onRefresh?: () => void;
   isRefreshing: boolean;
@@ -451,6 +454,7 @@ export function FilePreview({
   copyPath = null,
   headerMode = "file",
   onSelectionAddToChat,
+  fileManager = null,
   onOpenInEditor,
   onRefresh,
   isRefreshing = false,
@@ -679,6 +683,7 @@ export function FilePreview({
           copyPath={copyPath}
           rawContents={rawContents}
           externalUrl={externalUrl}
+          fileManager={fileManager}
           onOpenInEditor={onOpenInEditor}
           onRefresh={onRefresh}
           isRefreshing={isRefreshing}
@@ -828,6 +833,7 @@ function FilePreviewHeader({
   copyPath,
   rawContents,
   externalUrl,
+  fileManager,
   onOpenInEditor,
   onRefresh,
   isRefreshing,
@@ -848,6 +854,10 @@ function FilePreviewHeader({
     toggleKind !== null && width > 0 && width < TOGGLE_WITH_PATH_MIN_WIDTH_PX;
   const showHeaderControls = showLineOverflowToggle || toggleKind !== null;
   const copyFileContentsLabel = t(getFileContentsCopyLabel(toggleKind));
+  const showInFileManagerLabel =
+    fileManager === null
+      ? null
+      : fillTemplate(t("Show in {name}"), { name: fileManager.name });
 
   return (
     <FilePreviewHeaderFrame headerRef={headerRef}>
@@ -954,6 +964,28 @@ function FilePreviewHeader({
               </TooltipTrigger>
               <TooltipContent side="bottom">
                 Open in external browser
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {fileManager === null || showInFileManagerLabel === null ? null : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS,
+                    "shrink-0 text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                  )}
+                  onClick={() => fileManager.showFile(path)}
+                  aria-label={showInFileManagerLabel}
+                >
+                  <Icon name="Folder" aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {showInFileManagerLabel}
               </TooltipContent>
             </Tooltip>
           )}

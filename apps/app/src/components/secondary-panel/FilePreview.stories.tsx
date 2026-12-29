@@ -197,9 +197,43 @@ function noopOpenInEditor(path: string) {
   console.log("open in editor:", path);
 }
 
+const STORY_FILE_MANAGER = {
+  name: "Finder",
+  showFile: (path: string) => {
+    console.log("show in file manager:", path);
+  },
+};
+
 export function Overview() {
   return (
     <StoryCard>
+      {[640, 420, 340].map((width) => (
+        <StoryRow
+          key={width}
+          label={`HTML file, ${width}px panel`}
+          hint="The browser and file manager buttons stay in the header; the other actions move into the menu below 560px"
+        >
+          <div style={{ width }}>
+            <PreviewStage>
+              <FilePreview
+                path="/work/reports/2030-01-01-gallery.html"
+                fileManager={STORY_FILE_MANAGER}
+                onOpenInEditor={noopOpenInEditor}
+                state={{
+                  kind: "html",
+                  lineRange: null,
+                  file: { name: "gallery.html", contents: "<h1>Gallery</h1>" },
+                  iframe: {
+                    sandbox: "allow-scripts",
+                    title: "Gallery",
+                    url: "data:text/html,<h1>Gallery</h1>",
+                  },
+                }}
+              />
+            </PreviewStage>
+          </div>
+        </StoryRow>
+      ))}
       <StoryRow
         label="markdown file"
         hint="Header shows a copyable path, direct markdown-copy icon, open-in-editor icon, and Preview/Raw toggle"
@@ -208,6 +242,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -226,6 +261,7 @@ export function Overview() {
           <FilePreview
             path={DIAGRAM_PATH}
             copyPath={copyPathFor(DIAGRAM_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -244,6 +280,7 @@ export function Overview() {
           <FilePreview
             path={METRICS_PATH}
             copyPath={copyPathFor(METRICS_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -262,6 +299,7 @@ export function Overview() {
           <FilePreview
             path={BUTTON_PATH}
             copyPath={copyPathFor(BUTTON_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -283,6 +321,7 @@ export function Overview() {
           <FilePreview
             path="src/generated/large.ts"
             copyPath={copyPathFor("src/generated/large.ts")}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -305,6 +344,7 @@ export function Overview() {
           <FilePreview
             path="src/generated/large.ts"
             copyPath={copyPathFor("src/generated/large.ts")}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "ready",
@@ -355,6 +395,7 @@ export function Overview() {
           <FilePreview
             path={DELETED_BUTTON_PATH}
             copyPath={copyPathFor(DELETED_BUTTON_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             statusLabel="deleted"
             state={{
@@ -377,6 +418,7 @@ export function Overview() {
           <FilePreview
             path={SCREENSHOT_PATH}
             copyPath={copyPathFor(SCREENSHOT_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "image", url: SAMPLE_IMAGE_URL }}
           />
@@ -390,6 +432,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "empty" }}
           />
@@ -403,6 +446,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "not-found" }}
           />
@@ -416,6 +460,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "error" }}
           />
@@ -429,6 +474,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "error", message: "Host is not connected" }}
           />
@@ -442,6 +488,7 @@ export function Overview() {
           <FilePreview
             path={ARCHIVE_PATH}
             copyPath={copyPathFor(ARCHIVE_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{
               kind: "unsupported",
@@ -464,6 +511,7 @@ export function Overview() {
           <FilePreview
             path={README_PATH}
             copyPath={copyPathFor(README_PATH)}
+            fileManager={STORY_FILE_MANAGER}
             onOpenInEditor={noopOpenInEditor}
             state={{ kind: "loading" }}
           />

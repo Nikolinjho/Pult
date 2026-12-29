@@ -4,6 +4,7 @@ import {
   type FilePreviewState,
   type TextFilePreviewKind,
 } from "./FilePreview";
+import type { LiveFileManager } from "@/hooks/useLiveFileOpenTargets";
 import { useEffect, useMemo } from "react";
 import { PultSourceCodeSplit } from "@/components/code/PultSourceCodeSplit";
 import { hashSourceContents } from "@/components/code/source-code-budget";
@@ -36,6 +37,7 @@ interface SecondaryPanelFilePreviewProps {
   lineRange?: FilePreviewLineRange | null;
   markdownLinkRouting?: MarkdownLinkRouting;
   onSelectionAddToChat?: (text: string) => void;
+  fileManager?: LiveFileManager | null;
   onOpenInEditor?: (path: string) => void;
   onRefresh?: () => void;
   statusLabel?: string | null;
@@ -184,6 +186,7 @@ export function SecondaryPanelFilePreview({
   lineRange = null,
   markdownLinkRouting,
   onSelectionAddToChat,
+  fileManager = null,
   onOpenInEditor,
   onRefresh,
   statusLabel = null,
@@ -223,6 +226,7 @@ export function SecondaryPanelFilePreview({
       }
       copyPath={copyPath}
       onSelectionAddToChat={onSelectionAddToChat}
+      fileManager={fileManager}
       onOpenInEditor={onOpenInEditor}
       onRefresh={onRefresh}
       isRefreshing={isRefreshing}

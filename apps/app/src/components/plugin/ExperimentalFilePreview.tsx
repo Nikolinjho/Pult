@@ -63,6 +63,7 @@ export function ExperimentalFilePreview({
           environmentId={normalized.environmentId}
           isPanelOpen={shown}
           lineRange={null}
+          fileManager={openTargets.fileManager}
           onOpenInEditor={onOpenInEditor}
           onSelectionAddToChat={onSelectionAddToChat}
           source={getEnvironmentFilePreviewSourceAtRef(
@@ -75,6 +76,7 @@ export function ExperimentalFilePreview({
           copyPath={copyPath}
           isPanelOpen={shown}
           lineRange={null}
+          fileManager={openTargets.fileManager}
           onOpenInEditor={onOpenInEditor}
           onSelectionAddToChat={onSelectionAddToChat}
           threadId={normalized.threadId}
@@ -85,6 +87,7 @@ export function ExperimentalFilePreview({
           hostId={normalized.hostId}
           isPanelOpen={shown}
           lineRange={null}
+          fileManager={openTargets.fileManager}
           onOpenInEditor={onOpenInEditor}
         />
       )}

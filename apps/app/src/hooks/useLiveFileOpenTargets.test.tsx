@@ -11,6 +11,7 @@ import type { LiveFileRoot } from "./useResolvedLiveFileTarget";
 
 const mocks = vi.hoisted(() => ({
   getEnvironment: vi.fn(),
+  openPathInFileTarget: vi.fn(),
 }));
 
 vi.mock("@/lib/sdk", () => ({
@@ -38,6 +39,14 @@ vi.mock("@/hooks/useLocalOpenTargets", () => ({
   }) => ({
     canOpenPreferredFileTarget:
       args.enabled && args.openContext?.kind === "local",
+    fileOpenTargets:
+      args.enabled && args.openContext?.kind === "local"
+        ? [
+            { id: "zed", kind: "native-app", label: "Zed" },
+            { id: "finder", kind: "file-manager", label: "Finder" },
+          ]
+        : [{ id: "zed", kind: "native-app", label: "Zed" }],
+    openPathInFileTarget: mocks.openPathInFileTarget,
   }),
 }));
 
@@ -49,7 +58,7 @@ const ENVIRONMENT = makeEnvironment({
   hostLifecycle: "active",
 });
 
-function renderCanOpen(initialRoot: LiveFileRoot) {
+function renderOpenTargets(initialRoot: LiveFileRoot) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -57,8 +66,7 @@ function renderCanOpen(initialRoot: LiveFileRoot) {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   return renderHook(
-    ({ root }: { root: LiveFileRoot }) =>
-      useLiveFileOpenTargets(root).canOpenExternally,
+    ({ root }: { root: LiveFileRoot }) => useLiveFileOpenTargets(root),
     { wrapper, initialProps: { root: initialRoot } },
   );
 }
@@ -66,29 +74,60 @@ function renderCanOpen(initialRoot: LiveFileRoot) {
 afterEach(() => {
   cleanup();
   mocks.getEnvironment.mockReset();
+  mocks.openPathInFileTarget.mockReset();
 });
 
 describe("useLiveFileOpenTargets", () => {
   it("re-renders from false to true once a workspace target resolves", async () => {
     mocks.getEnvironment.mockResolvedValue(ENVIRONMENT);
-    const { result } = renderCanOpen({
+    const { result } = renderOpenTargets({
       kind: "workspace",
       environmentId: "env_1",
     });
 
-    expect(result.current).toBe(false);
-    await waitFor(() => expect(result.current).toBe(true));
+    expect(result.current.canOpenExternally).toBe(false);
+    await waitFor(() => expect(result.current.canOpenExternally).toBe(true));
     expect(mocks.getEnvironment).toHaveBeenCalledTimes(1);
   });
 
   it("checks host targets against their own host's open context", () => {
-    const { result, rerender } = renderCanOpen({
+    const { result, rerender } = renderOpenTargets({
       kind: "host",
       hostId: "host_local",
     });
-    expect(result.current).toBe(true);
+    expect(result.current.canOpenExternally).toBe(true);
 
     rerender({ root: { kind: "host", hostId: "host_remote" } });
-    expect(result.current).toBe(false);
+    expect(result.current.canOpenExternally).toBe(false);
+  });
+
+  it("shows a workspace file in the file manager by its absolute path", async () => {
+    mocks.getEnvironment.mockResolvedValue(ENVIRONMENT);
+    const { result } = renderOpenTargets({
+      kind: "workspace",
+      environmentId: "env_1",
+    });
+
+    expect(result.current.fileManager).toBeNull();
+    await waitFor(() =>
+      expect(result.current.fileManager?.name).toBe("Finder"),
+    );
+    result.current.fileManager?.showFile("reports/gallery.html");
+
+    expect(mocks.openPathInFileTarget).toHaveBeenCalledExactlyOnceWith({
+      lineNumber: null,
+      path: "/work/repo/reports/gallery.html",
+      rememberTarget: false,
+      targetId: "finder",
+    });
+  });
+
+  it("offers no file manager for a file on another host", () => {
+    const { result } = renderOpenTargets({
+      kind: "host",
+      hostId: "host_remote",
+    });
+
+    expect(result.current.fileManager).toBeNull();
   });
 });
