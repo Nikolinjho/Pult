@@ -37,6 +37,7 @@ const loginFileSchema = z.object({
   version: z.literal(1),
   persistSessions: z.boolean().default(true),
   logins: z.array(browserLoginSchema),
+  notOffered: z.array(z.string()).default([]),
 });
 
 const credentialsSchema = z.object({
@@ -81,6 +82,8 @@ export interface LoginStore {
   remove(id: string): Promise<void>;
   persistSessions(): boolean;
   setPersistSessions(enabled: boolean): Promise<void>;
+  isOffered(origin: string): boolean;
+  stopOffering(origin: string): Promise<void>;
   subscribe(listener: () => void): () => void;
 }
 
@@ -106,7 +109,12 @@ async function readLoginFile(
   file: string,
   log: (message: string) => void,
 ): Promise<LoginFile> {
-  const empty: LoginFile = { version: 1, persistSessions: true, logins: [] };
+  const empty: LoginFile = {
+    version: 1,
+    persistSessions: true,
+    logins: [],
+    notOffered: [],
+  };
   let text: string;
   try {
     text = await readFile(file, "utf8");
@@ -229,6 +237,7 @@ export async function createLoginStore(options: {
           logins: existing
             ? state.logins.map((entry) => (entry === existing ? login : entry))
             : [...state.logins, login],
+          notOffered: state.notOffered.filter((site) => site !== url.origin),
         };
         try {
           await keychain.write(KEYCHAIN_SERVICE, login.id, secret);
@@ -269,6 +278,12 @@ export async function createLoginStore(options: {
     persistSessions: () => state.persistSessions,
     setPersistSessions: (enabled) =>
       enqueue(() => commit({ ...state, persistSessions: enabled })),
+    isOffered: (origin) => !state.notOffered.includes(origin),
+    stopOffering: (origin) =>
+      enqueue(async () => {
+        if (state.notOffered.includes(origin)) return;
+        await commit({ ...state, notOffered: [...state.notOffered, origin] });
+      }),
     subscribe(listener) {
       listeners.add(listener);
       return () => {

@@ -14,6 +14,7 @@ import {
   pultBrowserLoginCheckResultSchema,
   pultBrowserLoginKeychainItemSchema,
   pultBrowserLoginSaveResultSchema,
+  pultBrowserSignInOnceResultSchema,
   pultBrowserLoginsStateSchema,
   pultDesktopBrowserEvaluateResultSchema,
   pultDesktopBrowserFindResultSchema,
@@ -113,6 +114,9 @@ import {
   PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
+  PULT_DESKTOP_BROWSER_SIGN_IN_FORM_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
   PULT_DESKTOP_BROWSER_EVALUATE_CHANNEL,
   PULT_DESKTOP_BROWSER_PAGE_MESSAGE_CHANNEL,
@@ -269,6 +273,9 @@ const browserFindResultListeners =
 const browserLoginsListeners = new Set<
   (state: PultBrowserLoginsState) => void
 >();
+const browserSignInFormListeners = new Set<
+  (request: { loginUrl: string }) => void
+>();
 const browserLoginFormListeners = new Set<
   (request: { loginUrl: string | null }) => void
 >();
@@ -359,6 +366,20 @@ const pultBrowserLoginsApi: PultDesktopBrowserLoginsApi = {
       await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL, input),
     );
   },
+  async signInOnce(input) {
+    return pultBrowserSignInOnceResultSchema.parse(
+      await ipcRenderer.invoke(
+        PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+        input,
+      ),
+    );
+  },
+  async stopOffering(loginUrl) {
+    await ipcRenderer.invoke(
+      PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
+      { loginUrl },
+    );
+  },
   async setEnabled(id, enabled) {
     await ipcRenderer.invoke(PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL, {
       id,
@@ -394,6 +415,11 @@ const pultBrowserLoginsApi: PultDesktopBrowserLoginsApi = {
   },
   onOpenForm(listener) {
     return addListener(browserLoginFormListeners, ({ loginUrl }) =>
+      listener(loginUrl),
+    );
+  },
+  onSignInForm(listener) {
+    return addListener(browserSignInFormListeners, ({ loginUrl }) =>
       listener(loginUrl),
     );
   },
@@ -735,6 +761,12 @@ forwardParsed(
   PULT_DESKTOP_BROWSER_OPEN_LOGIN_FORM_CHANNEL,
   z.object({ loginUrl: z.string().nullable() }).strict(),
   browserLoginFormListeners,
+);
+
+forwardParsed(
+  PULT_DESKTOP_BROWSER_SIGN_IN_FORM_CHANNEL,
+  z.object({ loginUrl: z.string() }).strict(),
+  browserSignInFormListeners,
 );
 
 forwardParsed(

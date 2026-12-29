@@ -20,6 +20,7 @@ import type {
 } from "@pult/host-daemon-contract";
 import { VoiceInputSettingsSectionContent } from "@/components/settings/VoiceInputSettingsSection";
 import { AiServicesSettingsSection } from "@/components/settings/AiServicesSettingsSection";
+import { BrowserLoginForms } from "@/components/settings/BrowserLoginFormHost";
 import { BrowserLoginsSection } from "@/components/settings/BrowserLoginsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
 import { FileOpenersSettingsSection } from "@/components/settings/FileOpenersSettingsSection";
@@ -350,6 +351,8 @@ const browserLogins: PultDesktopBrowserLoginsApi = {
     return host.startsWith("ci.") ? { name: host, username: "robin" } : null;
   },
   save: async () => ({ ok: true }),
+  signInOnce: async () => ({ ok: false, reason: "rejected" }),
+  stopOffering: async () => {},
   setEnabled: async () => {},
   remove: async () => {},
   retry: async () => "needs-user",
@@ -357,6 +360,13 @@ const browserLogins: PultDesktopBrowserLoginsApi = {
   setPersistSessions: async () => {},
   onChanged: () => () => {},
   onOpenForm: () => () => {},
+  onSignInForm: (listener) => {
+    const offer = (event: Event) => {
+      if (event instanceof CustomEvent) listener(String(event.detail));
+    };
+    window.addEventListener("story-sign-in-form", offer);
+    return () => window.removeEventListener("story-sign-in-form", offer);
+  },
 };
 
 function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
@@ -397,7 +407,12 @@ function SettingsStoryContent({ route }: { route: SettingsStoryRoute }) {
     case "keyboard":
       return <KeyboardSettingsSection />;
     case "browser":
-      return <BrowserLoginsSection logins={browserLogins} />;
+      return (
+        <>
+          <BrowserLoginsSection logins={browserLogins} />
+          <BrowserLoginForms logins={browserLogins} />
+        </>
+      );
     case "files":
       return <FilePreferencesStory />;
     case "projects":

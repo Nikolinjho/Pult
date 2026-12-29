@@ -49,6 +49,8 @@ import {
   PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
 } from "../src/desktop-browser-ipc.js";
 
 const input = {
@@ -64,6 +66,8 @@ describe("IPC автовхода", () => {
     get: vi.fn(() => state),
     findInKeychain: vi.fn(async () => null),
     save: vi.fn(async () => ({ ok: true as const })),
+    signInOnce: vi.fn(async () => ({ ok: true as const })),
+    stopOffering: vi.fn(async () => undefined),
     setEnabled: vi.fn(async () => undefined),
     remove: vi.fn(async () => undefined),
     retry: vi.fn(async () => "signed-in" as const),
@@ -81,6 +85,16 @@ describe("IPC автовхода", () => {
       settings.findInKeychain,
     ],
     [PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL, input, settings.save],
+    [
+      PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+      input,
+      settings.signInOnce,
+    ],
+    [
+      PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
+      { loginUrl: input.loginUrl },
+      settings.stopOffering,
+    ],
     [
       PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
       { id: "a", enabled: true },

@@ -1,8 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type {
   PultBrowserLogin,
-  PultBrowserLoginInput,
-  PultBrowserLoginSaveResult,
   PultBrowserLoginsState,
   PultDesktopBrowserLoginsApi,
 } from "@pult/desktop-contract";
@@ -17,7 +15,7 @@ import {
 import { Icon } from "@pult/shared-ui/icon";
 import { cn } from "@pult/shared-ui/lib/utils";
 import { Switch } from "@pult/shared-ui/switch";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { appToast } from "@/components/ui/app-toast";
 import {
   SettingsLoadError,
@@ -33,8 +31,11 @@ import {
   useTranslate,
   type Translate,
 } from "@/lib/i18n";
-import { browserLoginFormRequestAtom } from "./browser-login-form-request";
-import { BrowserLoginDialog } from "./BrowserLoginDialog";
+import {
+  browserLoginFormAtom,
+  checkingBrowserLoginIdsAtom,
+  useCheckBrowserLogin,
+} from "./browser-login-form";
 import { settingDescriptions } from "./setting-descriptions";
 
 const CLOCK_INTERVAL_MS = 60_000;
@@ -74,11 +75,6 @@ type LoadState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; value: PultBrowserLoginsState };
-
-interface OpenForm {
-  login: PultBrowserLogin | null;
-  loginUrl: string;
-}
 
 function siteName(login: PultBrowserLogin): string {
   return new URL(login.origin).host;
@@ -137,17 +133,6 @@ function presentStatus(
         attention: true,
       };
   }
-}
-
-async function attemptSignIn(
-  logins: PultDesktopBrowserLoginsApi,
-  login: PultBrowserLogin,
-): Promise<boolean> {
-  if (!login.enabled) await logins.setEnabled(login.id, true);
-  if ((await logins.retry(login.id)) !== "needs-user") return true;
-  const { logins: current } = await logins.get();
-  const after = current.find((entry) => entry.id === login.id);
-  return !after || after.status.state === "needs-user";
 }
 
 interface LoginRowProps {
@@ -286,34 +271,12 @@ export function BrowserLoginsSection({
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const [form, setForm] = useState<OpenForm | null>(null);
-  const [checkingIds, setCheckingIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const [request, setRequest] = useAtom(browserLoginFormRequestAtom);
-  const [handledRequest, setHandledRequest] = useState<typeof request>(null);
+  const [form, setForm] = useAtom(browserLoginFormAtom);
+  const checkingIds = useAtomValue(checkingBrowserLoginIdsAtom);
+  const check = useCheckBrowserLogin(logins);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const wasFormOpenRef = useRef(false);
-
-  if (
-    request !== null &&
-    request !== handledRequest &&
-    state.status === "ready"
-  ) {
-    setHandledRequest(request);
-    if (form === null) {
-      const loginUrl = request.loginUrl ?? "";
-      const origin = URL.parse(loginUrl)?.origin;
-      const login =
-        state.value.logins.find((entry) => entry.origin === origin) ?? null;
-      setForm({ login, loginUrl });
-    }
-  }
-
-  useEffect(() => {
-    if (handledRequest !== null) setRequest(null);
-  }, [handledRequest, setRequest]);
 
   useEffect(() => {
     let active = true;
@@ -349,11 +312,11 @@ export function BrowserLoginsSection({
   }, []);
 
   useEffect(() => {
-    if (form !== null) {
+    if (form?.source === "settings") {
       wasFormOpenRef.current = true;
       return;
     }
-    if (!wasFormOpenRef.current) return;
+    if (form !== null || !wasFormOpenRef.current) return;
     wasFormOpenRef.current = false;
     const target = returnFocusRef.current;
     returnFocusRef.current = null;
@@ -363,14 +326,16 @@ export function BrowserLoginsSection({
     return () => window.clearTimeout(timer);
   }, [form]);
 
-  const formLogin =
-    (state.status === "ready" &&
-      state.value.logins.find((entry) => entry.id === form?.login?.id)) ||
-    (form?.login ?? null);
-
-  const openForm = (next: OpenForm, trigger: HTMLElement | null) => {
+  const openForm = (
+    login: PultBrowserLogin | null,
+    trigger: HTMLElement | null,
+  ) => {
     returnFocusRef.current = trigger;
-    setForm(next);
+    setForm({
+      source: "settings",
+      login,
+      loginUrl: login?.loginUrl ?? "",
+    });
   };
 
   const reportFailure = (action: Promise<unknown>) => {
@@ -379,134 +344,84 @@ export function BrowserLoginsSection({
     );
   };
 
-  const check = async (login: PultBrowserLogin) => {
-    setCheckingIds((current) => new Set(current).add(login.id));
-    const settled = await attemptSignIn(logins, login).catch(() => false);
-    setCheckingIds((current) => {
-      const next = new Set(current);
-      next.delete(login.id);
-      return next;
-    });
-    if (settled) return;
-    appToast.error(
-      fillTemplate(
-        t(
-          "Couldn't sign in to {name}. Check that the site opens, then try again.",
-        ),
-        { name: siteName(login) },
-      ),
-    );
-  };
-
-  const save = async (
-    opened: OpenForm,
-    input: PultBrowserLoginInput,
-  ): Promise<PultBrowserLoginSaveResult> => {
-    const result = await logins.save(input);
-    if (!result.ok) return result;
-    setForm((current) => (current === opened ? null : current));
-    const { origin } = new URL(input.loginUrl);
-    if (opened.login && opened.login.origin !== origin)
-      reportFailure(logins.remove(opened.login.id));
-    const saved = await logins.get().catch(() => null);
-    const login = saved?.logins.find((entry) => entry.origin === origin);
-    if (login) void check(login);
-    return result;
-  };
-
   const signInManually = async (login: PultBrowserLogin) => {
     await logins.signInManually(login.id);
     openBrowserTab(login.loginUrl);
   };
 
   return (
-    <>
-      <SettingsSection
-        title={SECTION_TITLE}
-        description={settingDescriptions[SECTION_TITLE]}
-        action={
-          <Button
-            ref={addButtonRef}
-            variant="outline"
-            size="sm"
-            disabled={state.status !== "ready"}
-            onClick={(event) =>
-              openForm({ login: null, loginUrl: "" }, event.currentTarget)
-            }
-          >
-            {t("Add site")}
-          </Button>
-        }
-      >
-        {state.status === "loading" ? (
-          <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
-        ) : state.status === "error" ? (
-          <SettingsLoadError
-            message="Couldn't load the sites."
-            retryLabel="Retry"
-            onRetry={() => {
-              setState({ status: "loading" });
-              setAttempt((current) => current + 1);
-            }}
-          />
-        ) : (
-          <SettingsRowList>
-            {state.value.logins.length === 0 ? (
-              <SettingsRow className="text-subtle-foreground">
-                {t(
-                  "No sites yet. Add a site, and Pult will sign in to it for you.",
-                )}
-              </SettingsRow>
-            ) : null}
-            {state.value.logins.map((login) => (
-              <LoginRow
-                key={login.id}
-                login={login}
-                signingIn={login.signingIn || checkingIds.has(login.id)}
-                now={now}
-                onCheck={() => void check(login)}
-                onEdit={(trigger) =>
-                  openForm({ login, loginUrl: login.loginUrl }, trigger)
-                }
-                onRemove={() =>
-                  reportFailure(
-                    logins
-                      .remove(login.id)
-                      .then(() => addButtonRef.current?.focus()),
-                  )
-                }
-                onSetEnabled={(enabled) =>
-                  reportFailure(logins.setEnabled(login.id, enabled))
-                }
-                onSignInManually={() => reportFailure(signInManually(login))}
-              />
-            ))}
-            <SettingsRow>
-              <SettingsWithControl
-                label={KEEP_SESSIONS_LABEL}
-                description={settingDescriptions[KEEP_SESSIONS_LABEL]}
-              >
-                <Switch
-                  checked={state.value.persistSessions}
-                  onCheckedChange={(enabled) =>
-                    reportFailure(logins.setPersistSessions(enabled))
-                  }
-                  aria-label={t(KEEP_SESSIONS_LABEL)}
-                />
-              </SettingsWithControl>
-            </SettingsRow>
-          </SettingsRowList>
-        )}
-      </SettingsSection>
-      {form ? (
-        <BrowserLoginDialog
-          login={formLogin}
-          loginUrl={form.loginUrl}
-          findInKeychain={logins.findInKeychain}
-          onSave={(input) => save(form, input)}
-          onClose={() => setForm(null)}
+    <SettingsSection
+      title={SECTION_TITLE}
+      description={settingDescriptions[SECTION_TITLE]}
+      action={
+        <Button
+          ref={addButtonRef}
+          variant="outline"
+          size="sm"
+          disabled={state.status !== "ready"}
+          onClick={(event) => openForm(null, event.currentTarget)}
+        >
+          {t("Add site")}
+        </Button>
+      }
+    >
+      {state.status === "loading" ? (
+        <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
+      ) : state.status === "error" ? (
+        <SettingsLoadError
+          message="Couldn't load the sites."
+          retryLabel="Retry"
+          onRetry={() => {
+            setState({ status: "loading" });
+            setAttempt((current) => current + 1);
+          }}
         />
-      ) : null}
-    </>
+      ) : (
+        <SettingsRowList>
+          {state.value.logins.length === 0 ? (
+            <SettingsRow className="text-subtle-foreground">
+              {t(
+                "No sites yet. Add a site, and Pult will sign in to it for you.",
+              )}
+            </SettingsRow>
+          ) : null}
+          {state.value.logins.map((login) => (
+            <LoginRow
+              key={login.id}
+              login={login}
+              signingIn={login.signingIn || checkingIds.has(login.id)}
+              now={now}
+              onCheck={() => void check(login)}
+              onEdit={(trigger) => openForm(login, trigger)}
+              onRemove={() =>
+                reportFailure(
+                  logins
+                    .remove(login.id)
+                    .then(() => addButtonRef.current?.focus()),
+                )
+              }
+              onSetEnabled={(enabled) =>
+                reportFailure(logins.setEnabled(login.id, enabled))
+              }
+              onSignInManually={() => reportFailure(signInManually(login))}
+            />
+          ))}
+          <SettingsRow>
+            <SettingsWithControl
+              label={KEEP_SESSIONS_LABEL}
+              description={settingDescriptions[KEEP_SESSIONS_LABEL]}
+            >
+              <Switch
+                checked={state.value.persistSessions}
+                onCheckedChange={(enabled) =>
+                  reportFailure(logins.setPersistSessions(enabled))
+                }
+                aria-label={t(KEEP_SESSIONS_LABEL)}
+              />
+            </SettingsWithControl>
+          </SettingsRow>
+        </SettingsRowList>
+      )}
+    </SettingsSection>
   );
 }

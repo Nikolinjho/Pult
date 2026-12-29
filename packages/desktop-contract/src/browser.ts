@@ -414,6 +414,27 @@ export type PultBrowserLoginSaveResult = z.infer<
   typeof pultBrowserLoginSaveResultSchema
 >;
 
+export const pultBrowserSignInOnceResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }).strict(),
+  z
+    .object({
+      ok: z.literal(false),
+      reason: z.enum([
+        "invalid-url",
+        "http-not-allowed",
+        "keychain-item",
+        "rejected",
+        "no-form",
+        "extra-step",
+        "not-confirmed",
+      ]),
+    })
+    .strict(),
+]);
+export type PultBrowserSignInOnceResult = z.infer<
+  typeof pultBrowserSignInOnceResultSchema
+>;
+
 export const pultBrowserLoginCheckResultSchema = z.enum([
   "signed-in",
   "needs-user",
@@ -429,6 +450,10 @@ export interface PultDesktopBrowserLoginsApi {
     loginUrl: string,
   ): Promise<PultBrowserLoginKeychainItem | null>;
   save(input: PultBrowserLoginInput): Promise<PultBrowserLoginSaveResult>;
+  signInOnce?(
+    input: PultBrowserLoginInput,
+  ): Promise<PultBrowserSignInOnceResult>;
+  stopOffering?(loginUrl: string): Promise<void>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
   remove(id: string): Promise<void>;
   retry(id: string): Promise<PultBrowserLoginCheckResult>;
@@ -439,6 +464,9 @@ export interface PultDesktopBrowserLoginsApi {
   ): PultDesktopBrowserUnsubscribe;
   onOpenForm(
     listener: (loginUrl: string | null) => void,
+  ): PultDesktopBrowserUnsubscribe;
+  onSignInForm?(
+    listener: (loginUrl: string) => void,
   ): PultDesktopBrowserUnsubscribe;
 }
 

@@ -274,6 +274,7 @@ interface DispatchDesktopBrowserAppCommandArgs {
 
 export interface BrowserMainFrameEvent {
   webContents: WebContents;
+  hostWebContentsId: number;
   kind: "requested" | "settled";
   url: string;
 }
@@ -1206,6 +1207,7 @@ export function createDesktopBrowserViewManager(
       if (webContents.isDestroyed()) return;
       args.onMainFrame?.({
         webContents,
+        hostWebContentsId: hostWindow.webContents.id,
         kind: "settled",
         url: webContents.getURL(),
       });
@@ -1249,7 +1251,12 @@ export function createDesktopBrowserViewManager(
       entry.lastErrorText = null;
       refresh();
       if (!event.isSameDocument)
-        args.onMainFrame?.({ webContents, kind: "requested", url: event.url });
+        args.onMainFrame?.({
+          webContents,
+          hostWebContentsId: hostWindow.webContents.id,
+          kind: "requested",
+          url: event.url,
+        });
     });
     webContents.on("did-redirect-navigation", (event) => {
       if (!event.isMainFrame) return;

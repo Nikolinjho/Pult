@@ -49,6 +49,7 @@ describe("управление автовходом из настроек", () =
     readPassword: vi.fn(async () => password),
   };
   const retry = vi.fn(async (): Promise<SignInResult> => "signed-in");
+  const signInOnce = vi.fn(async () => ({ ok: true as const }));
   const beginManualSignIn = vi.fn();
   const setSessionsEnabled = vi.fn(async () => undefined);
 
@@ -58,6 +59,7 @@ describe("управление автовходом из настроек", () =
       keychainItems,
       service: {
         retry,
+        signInOnce,
         beginManualSignIn,
         isSigningIn: (id) => running.has(id),
         subscribe(listener) {
@@ -261,6 +263,33 @@ describe("управление автовходом из настроек", () =
     });
     expect(keychain.write).not.toHaveBeenCalled();
     expect(store.list()).toEqual([]);
+  });
+
+  it("входит один раз с паролем из формы или Keychain и ничего не сохраняет", async () => {
+    await expect(settings.signInOnce(input)).resolves.toEqual({ ok: true });
+    await settings.signInOnce({ ...input, password: null });
+    expect(signInOnce.mock.calls).toEqual([[input], [input]]);
+    await expect(
+      settings.signInOnce({ ...input, loginUrl: "http://ci.example.test/" }),
+    ).resolves.toEqual({ ok: false, reason: "http-not-allowed" });
+    expect(signInOnce).toHaveBeenCalledTimes(2);
+    expect(keychain.write).not.toHaveBeenCalled();
+    expect(store.list()).toEqual([]);
+  });
+
+  it("запоминает отказ от предложений до сохранения сайта", async () => {
+    await settings.stopOffering(input.loginUrl);
+    await settings.stopOffering("не адрес");
+    expect(store.isOffered("https://ci.example.test")).toBe(false);
+    expect(store.isOffered("https://wiki.example.test")).toBe(true);
+    const reopened = await createLoginStore({
+      file: join(directory, "logins.json"),
+      keychain,
+      log: () => undefined,
+    });
+    expect(reopened.isOffered("https://ci.example.test")).toBe(false);
+    await settings.save(input);
+    expect(store.isOffered("https://ci.example.test")).toBe(true);
   });
 
   it("сообщает о начале и конце входа", async () => {

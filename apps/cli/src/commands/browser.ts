@@ -121,7 +121,7 @@ function signInFailure(
         message: `No saved sign-in for ${origin}`,
         code: "browser_login_not_saved",
         hint: formOpened
-          ? "The sign-in form is open in the Pult window. Ask the user to confirm it, then run the command again."
+          ? "The sign-in form is open in the Pult window. Ask the user to complete it, then open the page again."
           : `Run \`pult browser logins add ${origin}\` and ask the user to fill in the form.`,
       };
   }

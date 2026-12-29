@@ -10,9 +10,12 @@ import {
   PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SET_PERSIST_SESSIONS_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_MANUALLY_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+  PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
 } from "../desktop-browser-ipc.js";
 import type { LoginSettings } from "./login-settings.js";
 
+const loginUrlSchema = pultBrowserLoginInputSchema.pick({ loginUrl: true });
 const loginRefSchema = z.object({ id: z.string().min(1) }).strict();
 
 export function registerBrowserLoginsIpc(
@@ -43,13 +46,23 @@ export function registerBrowserLoginsIpc(
   );
   handle(
     PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL,
-    pultBrowserLoginInputSchema.pick({ loginUrl: true }),
+    loginUrlSchema,
     (logins, { loginUrl }) => logins.findInKeychain(loginUrl),
   );
   handle(
     PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL,
     pultBrowserLoginInputSchema,
     (logins, input) => logins.save(input),
+  );
+  handle(
+    PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL,
+    pultBrowserLoginInputSchema,
+    (logins, input) => logins.signInOnce(input),
+  );
+  handle(
+    PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL,
+    loginUrlSchema,
+    (logins, { loginUrl }) => logins.stopOffering(loginUrl),
   );
   handle(
     PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL,

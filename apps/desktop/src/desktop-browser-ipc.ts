@@ -59,6 +59,12 @@ export const PULT_DESKTOP_BROWSER_LOGINS_GET_CHANNEL =
   "pult-desktop:browser:logins:get";
 export const PULT_DESKTOP_BROWSER_LOGINS_FIND_IN_KEYCHAIN_CHANNEL =
   "pult-desktop:browser:logins:find-in-keychain";
+export const PULT_DESKTOP_BROWSER_LOGINS_SIGN_IN_ONCE_CHANNEL =
+  "pult-desktop:browser:logins:sign-in-once";
+export const PULT_DESKTOP_BROWSER_LOGINS_STOP_OFFERING_CHANNEL =
+  "pult-desktop:browser:logins:stop-offering";
+export const PULT_DESKTOP_BROWSER_SIGN_IN_FORM_CHANNEL =
+  "pult-desktop:browser:sign-in-form";
 export const PULT_DESKTOP_BROWSER_LOGINS_SAVE_CHANNEL =
   "pult-desktop:browser:logins:save";
 export const PULT_DESKTOP_BROWSER_LOGINS_SET_ENABLED_CHANNEL =

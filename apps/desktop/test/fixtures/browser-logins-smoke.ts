@@ -43,6 +43,7 @@ const configSchema = z.object({
     inside: z.string(),
     page: z.string(),
     closed: z.string(),
+    unsaved: z.string(),
   }),
 });
 
@@ -169,6 +170,7 @@ async function main() {
   });
 
   const requests: string[] = [];
+  const offered: string[] = [];
   const manager = createDesktopBrowserViewManager({
     dispatchAppCommand: () => {},
     focusHostWebContents: () => {},
@@ -187,6 +189,7 @@ async function main() {
     store,
     openPage,
     loadInTab: manager.loadInTab,
+    onSignInForm: ({ loginUrl }) => offered.push(loginUrl),
     now: Date.now,
     log: (message) => log.push(message),
   });
@@ -364,13 +367,36 @@ async function main() {
       rooted: status(origins.rooted),
       inside: status(origins.inside),
     },
-    hiddenUrls,
+    hiddenUrls: [...hiddenUrls],
     hiddenWindowsOpened: hiddenWindows.length,
     hiddenWindowsLeft: hiddenWindows.filter((window) => !window.isDestroyed())
       .length,
     log,
   };
-  writeFileSync(config.resultFile, JSON.stringify(result));
+  const unsaved = open(first, "unsaved", `${origins.unsaved}/job/42`);
+  await until(() => offered.length > 0, "the unsaved site was offered");
+  const signIn = (password: string) =>
+    service.signInOnce({
+      loginUrl: offered[0] ?? "",
+      allowHttp: true,
+      username: config.username,
+      password,
+    });
+  const once = [
+    await signIn(config.wrongPassword),
+    await signIn(config.password),
+  ];
+  await until(
+    () => unsaved.getURL().endsWith("/job/42") && !unsaved.isLoadingMainFrame(),
+    "the tab of the unsaved site returned to the requested page",
+  );
+  const signInOnce = {
+    offered,
+    results: once,
+    text: await readText(unsaved),
+    isSaved: status(origins.unsaved) !== undefined,
+  };
+  writeFileSync(config.resultFile, JSON.stringify({ ...result, signInOnce }));
   service.dispose();
   broker.dispose();
   manager.destroyAll();

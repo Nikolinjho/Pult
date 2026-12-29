@@ -25,7 +25,7 @@ import { appToast } from "@/components/ui/app-toast";
 import { LanguageContext } from "@/lib/i18n";
 import { pendingComposeBrowserUrlAtom } from "@/lib/compose-browser-tab";
 import { createNoopDesktopBrowserApi } from "@/test/pult-desktop-test-utils";
-import { BrowserLoginFormRequests } from "./browser-login-form-request";
+import { BrowserLoginFormHost } from "./BrowserLoginFormHost";
 import { BrowserSettingsSectionContent } from "./BrowserSettingsSection";
 
 vi.mock("@/components/ui/app-toast", () => ({
@@ -64,6 +64,7 @@ function createLogins(initial: PultBrowserLogin[]) {
   };
   const listeners = new Set<(state: PultBrowserLoginsState) => void>();
   const formListeners = new Set<(loginUrl: string | null) => void>();
+  const pageListeners = new Set<(loginUrl: string) => void>();
   const push = (next: Partial<PultBrowserLoginsState>) => {
     state = { ...state, ...next };
     for (const listener of listeners) listener(state);
@@ -96,6 +97,10 @@ function createLogins(initial: PultBrowserLogin[]) {
       });
       return { ok: true };
     }),
+    signInOnce: vi.fn<NonNullable<PultDesktopBrowserLoginsApi["signInOnce"]>>(
+      async () => ({ ok: true }),
+    ),
+    stopOffering: vi.fn(async () => undefined),
     setEnabled: vi.fn(async (id: string, enabled: boolean) =>
       patch(id, { enabled }),
     ),
@@ -118,6 +123,10 @@ function createLogins(initial: PultBrowserLogin[]) {
       formListeners.add(listener);
       return () => formListeners.delete(listener);
     },
+    onSignInForm(listener: (loginUrl: string) => void) {
+      pageListeners.add(listener);
+      return () => pageListeners.delete(listener);
+    },
   } satisfies PultDesktopBrowserLoginsApi;
   return {
     api,
@@ -125,6 +134,9 @@ function createLogins(initial: PultBrowserLogin[]) {
     patch,
     openForm: (loginUrl: string | null) => {
       for (const listener of formListeners) listener(loginUrl);
+    },
+    findForm: (loginUrl: string) => {
+      for (const listener of pageListeners) listener(loginUrl);
     },
   };
 }
@@ -152,8 +164,8 @@ function renderSection(
       <LanguageContext.Provider value={language}>
         <MemoryRouter initialEntries={["/settings/browser"]}>
           <RouteNavigationProvider>
-            <BrowserLoginFormRequests />
             <CompactViewportOverrideProvider isCompactViewport={compact}>
+              <BrowserLoginFormHost />
               <BrowserSettingsSectionContent desktopBrowser={desktopBrowser} />
             </CompactViewportOverrideProvider>
             <Path />
@@ -350,6 +362,103 @@ describe("раздел «Автовход»", () => {
     expect(store.get(pendingComposeBrowserUrlAtom)).toBe(
       "https://ci.example.test/login",
     );
+  });
+});
+
+describe("предложение войти со страницы сайта", () => {
+  const page = "https://ci.example.test/login?from=%2Fjob";
+  const dialogName = () => screen.getByRole("dialog").textContent;
+
+  it("открывается поверх текущего экрана и не ловит случайный ввод", async () => {
+    const { findForm } = renderSection([]);
+    act(() => findForm(page));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Sign in to ci.example.test",
+    });
+    expect(screen.getByTestId("path").textContent).toBe("/settings/browser");
+    await waitFor(() => expect(document.activeElement).toBe(dialog));
+  });
+
+  it("сохраняет сайт и входит", async () => {
+    const { api, findForm } = renderSection([]);
+    act(() => findForm(page));
+    await screen.findByRole("dialog");
+    fill("Username", "robin");
+    fill("Password", password);
+    fireEvent.click(screen.getByRole("button", { name: "Save and sign in" }));
+    await waitFor(() => expect(api.retry).toHaveBeenCalled());
+    expect(api.save).toHaveBeenCalledWith({
+      loginUrl: page,
+      allowHttp: false,
+      username: "robin",
+      password,
+    });
+    expect(api.signInOnce).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("входит без сохранения и показывает причину отказа", async () => {
+    const { api, findForm } = renderSection([]);
+    api.signInOnce.mockResolvedValueOnce({ ok: false, reason: "rejected" });
+    act(() => findForm(page));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(
+      screen.getByText("Pult signs in once and doesn't keep the password."),
+    ).toBeTruthy();
+    fill("Username", "robin");
+    fill("Password", password);
+    const signIn = () => screen.getByRole("button", { name: "Sign in" });
+    fireEvent.click(signIn());
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The site rejected the username or password.",
+    );
+    fireEvent.click(signIn());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.signInOnce).toHaveBeenCalledTimes(2);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.retry).not.toHaveBeenCalled();
+  });
+
+  it("запоминает отказ, а отмена его не запоминает", async () => {
+    const { api, findForm } = renderSection([]);
+    act(() => findForm(page));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.stopOffering).not.toHaveBeenCalled();
+    act(() => findForm(page));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Never for this site" }),
+    );
+    expect(api.stopOffering).toHaveBeenCalledWith(page);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("показывает сайты по очереди и каждый один раз", async () => {
+    const { findForm } = renderSection([]);
+    act(() => findForm(page));
+    await screen.findByRole("dialog");
+    await act(async () => {
+      findForm(page);
+      findForm("https://wiki.example.test/login");
+      findForm("https://wiki.example.test/other");
+    });
+    expect(dialogName()).toContain("Sign in to ci.example.test");
+    fill("Username", "robin");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(dialogName()).toContain("Sign in to wiki.example.test");
+    expect(screen.getByLabelText<HTMLInputElement>("Username").value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("молчит, если сайт уже сохранён", async () => {
+    const { api, findForm } = renderSection([login()]);
+    await screen.findByText("ci.example.test");
+    const reads = api.get.mock.calls.length;
+    await act(async () => findForm(page));
+    expect(api.get.mock.calls.length).toBeGreaterThan(reads);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
@@ -659,7 +768,7 @@ describe("форма автовхода", () => {
           finish = () => resolve({ ok: true });
         }),
     );
-    fireEvent.click(saveButton());
+    fireEvent.click(screen.getByRole("button", { name: "Save and sign in" }));
     expect(
       await screen.findByText("If macOS asks, allow access to Keychain."),
     ).toBeTruthy();
@@ -679,7 +788,7 @@ describe("форма автовхода", () => {
     act(() => openForm("https://ci.example.test/login"));
     await screen.findByText(/Found in Keychain/);
     fill("Password", password);
-    fireEvent.click(saveButton());
+    fireEvent.click(screen.getByRole("button", { name: "Save and sign in" }));
     await waitFor(() =>
       expect(api.save).toHaveBeenCalledWith(
         expect.objectContaining({ password }),
@@ -699,12 +808,20 @@ describe("форма автовхода", () => {
     await screen.findByText(/Found in Keychain/);
     fill("Username", "wren");
     expect(screen.queryByText(/Found in Keychain/)).toBeNull();
-    expect(saveButton().disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Save and sign in",
+      }).disabled,
+    ).toBe(true);
     fill("Username", "robin");
     expect(screen.getByText(/Found in Keychain/)).toBeTruthy();
     fill("Sign-in page address", "https://wiki.example.test/login");
     expect(screen.queryByText(/Found in Keychain/)).toBeNull();
-    expect(saveButton().disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Save and sign in",
+      }).disabled,
+    ).toBe(true);
     await waitFor(() =>
       expect(api.findInKeychain).toHaveBeenCalledWith(
         "https://wiki.example.test",

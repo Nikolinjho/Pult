@@ -1,3 +1,4 @@
+import type { PultBrowserSignInOnceResult } from "@pult/desktop-contract";
 import type { WebContents } from "electron";
 import type { BrowserMainFrameEvent } from "../desktop-browser-view.js";
 import type { PasswordForm } from "./login-page.js";
@@ -6,6 +7,7 @@ import type {
   ExpectedLogin,
   LoginStatus,
   LoginStore,
+  SaveLoginInput,
 } from "./login-store.js";
 import {
   checkSignedIn,
@@ -27,14 +29,22 @@ const REPEAT_WINDOW_MS = 60_000;
 const UNEXPECTED_FORM_PAUSE_MS = 60_000;
 const REQUESTED_URL_MAX_AGE_MS = 15_000;
 const MANUAL_SIGN_IN_WATCH_MS = 10 * 60_000;
+const SIGN_IN_SEGMENT =
+  /^(?:login|log-in|log_in|signin|sign-in|sign_in|auth|sso)$/i;
 const SIGN_OUT_SEGMENT =
   /^(?:logout|log-out|log_out|signout|sign-out|logoff)$/i;
 
 export type SignInResult = "signed-in" | "needs-user" | "not-saved";
 
+export interface SignInForm {
+  hostWebContentsId: number;
+  loginUrl: string;
+}
+
 export interface LoginService {
   signIn(origin: string): Promise<SignInResult>;
   retry(id: string): Promise<SignInResult>;
+  signInOnce(input: SaveLoginInput): Promise<PultBrowserSignInOnceResult>;
   beginManualSignIn(id: string): void;
   isSigningIn(id: string): boolean;
   subscribe(listener: () => void): () => void;
@@ -68,7 +78,14 @@ interface TabState {
   target: TabTarget | null;
   targetOrder: number;
   waiting: boolean;
+  offeredOrigin: string | null;
+  unsavedUrl: string | null;
   check: AbortController | null;
+}
+
+interface WaitingTab {
+  url: string;
+  target: TabTarget;
 }
 
 interface RunningAttempt {
@@ -84,10 +101,30 @@ interface ManualWatch {
   checkAgain: boolean;
 }
 
-function signsOut(url: string): boolean {
+function hasSegment(url: string, pattern: RegExp): boolean {
   return (URL.parse(url)?.pathname ?? "")
     .split("/")
-    .some((segment) => SIGN_OUT_SEGMENT.test(segment));
+    .some((segment) => pattern.test(segment));
+}
+
+function asksToSignIn(found: PageForm, origin: string, url: string): boolean {
+  return (
+    found.origin === origin &&
+    (found.form === "password" ||
+      (found.form === "identifier" && hasSegment(url, SIGN_IN_SEGMENT)))
+  );
+}
+
+function unsavedLogin(loginUrl: string): BrowserLogin {
+  const url = new URL(loginUrl);
+  return {
+    id: url.origin,
+    origin: url.origin,
+    loginUrl: url.href,
+    allowHttp: url.protocol === "http:",
+    enabled: true,
+    status: { state: "never" },
+  };
 }
 
 function hasPath(url: string, path: string | null): boolean {
@@ -98,12 +135,14 @@ export function createLoginService(options: {
   store: LoginStore;
   openPage: (origin: string) => SignInPage;
   loadInTab: (webContents: WebContents, url: string) => void;
+  onSignInForm: (form: SignInForm) => void;
   now: () => number;
   log: (message: string) => void;
 }): LoginService {
-  const { store, openPage, loadInTab, now, log } = options;
+  const { store, openPage, loadInTab, onSignInForm, now, log } = options;
   const lifetime = new AbortController();
   const tabs = new WeakMap<WebContents, TabState>();
+  const waitingTabs = new Map<WebContents, WaitingTab>();
   const attempts = new Map<string, RunningAttempt>();
   const watches = new Map<string, ManualWatch>();
   const lastSignIns = new Map<
@@ -140,6 +179,8 @@ export function createLoginService(options: {
         target: null,
         targetOrder: 0,
         waiting: false,
+        offeredOrigin: null,
+        unsavedUrl: null,
         check: null,
       };
       tabs.set(webContents, tab);
@@ -365,6 +406,7 @@ export function createLoginService(options: {
         runAttempt(login, target, tabForm, signal),
       );
       await finishAttempt(login, revision, outcome);
+      if (outcome.ok) returnWaitingTabs(login, outcome);
       return outcome;
     };
     const attempt: RunningAttempt = {
@@ -467,7 +509,7 @@ export function createLoginService(options: {
 
   async function returnToRequestedPage(
     webContents: WebContents,
-    tab: TabState,
+    tab: Pick<TabState, "target">,
     login: BrowserLogin,
     startedUrl: string,
     { avoidUrl, signInPath }: PasswordSignIn,
@@ -490,6 +532,63 @@ export function createLoginService(options: {
       (target.url === checkedUrl && !opensForm);
     const url = isUsable ? target.url : (target.previousUrl ?? rootUrl);
     loadInTab(webContents, url === avoidUrl ? rootUrl : url);
+  }
+
+  function returnWaitingTabs(
+    login: BrowserLogin,
+    outcome: PasswordSignIn,
+  ): void {
+    for (const [webContents, { url, target }] of waitingTabs) {
+      if (webContents.isDestroyed()) {
+        waitingTabs.delete(webContents);
+        continue;
+      }
+      if (URL.parse(url)?.origin !== login.origin) continue;
+      waitingTabs.delete(webContents);
+      void returnToRequestedPage(webContents, { target }, login, url, outcome);
+    }
+  }
+
+  async function offerSignIn(
+    { webContents, hostWebContentsId, url }: BrowserMainFrameEvent,
+    tab: TabState,
+    origin: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (tab.offeredOrigin !== origin) tab.offeredOrigin = null;
+    const found = await watchTabForm(
+      webContents,
+      (page) => asksToSignIn(page, origin, url),
+      signal,
+    );
+    if (!found || signal.aborted || found.origin !== origin) return;
+    if (found.form === "none") tab.offeredOrigin = null;
+    if (!asksToSignIn(found, origin, url)) return;
+    const edited = await runInPage(webContents, hasEditedField, null).catch(
+      () => true,
+    );
+    if (signal.aborted || webContents.isDestroyed()) return;
+    const { unsavedUrl } = tab;
+    waitingTabs.set(webContents, {
+      url,
+      target: {
+        url:
+          unsavedUrl !== null && URL.parse(unsavedUrl)?.origin === origin
+            ? unsavedUrl
+            : url,
+        previousUrl: null,
+        asked: false,
+      },
+    });
+    if (
+      edited ||
+      tab.offeredOrigin === origin ||
+      store.findByOrigin(origin) ||
+      !store.isOffered(origin)
+    )
+      return;
+    tab.offeredOrigin = origin;
+    onSignInForm({ hostWebContentsId, loginUrl: url });
   }
 
   async function checkTab(
@@ -595,6 +694,35 @@ export function createLoginService(options: {
       const outcome = await attemptSignIn(login, rootTarget(login), null);
       return outcome.ok ? "signed-in" : "needs-user";
     },
+    async signInOnce(input) {
+      const login = unsavedLogin(input.loginUrl);
+      const outcome = await withTimeLimit(new AbortController(), (signal) =>
+        withHiddenPage(login.origin, signal, (page) =>
+          signInWithPassword({
+            page,
+            login,
+            credentials: input,
+            returnUrl: rootTarget(login).url,
+            returnUrlAsked: false,
+            tabForm: null,
+            unconfirmed: false,
+            signal,
+          }),
+        ),
+      ).catch(() => null);
+      if (outcome?.ok) {
+        returnWaitingTabs(login, outcome);
+        return { ok: true };
+      }
+      switch (outcome?.reason) {
+        case "rejected":
+        case "no-form":
+        case "extra-step":
+          return { ok: false, reason: outcome.reason };
+        default:
+          return { ok: false, reason: "not-confirmed" };
+      }
+    },
     beginManualSignIn(id) {
       watches.set(id, {
         until: now() + MANUAL_SIGN_IN_WATCH_MS,
@@ -610,18 +738,26 @@ export function createLoginService(options: {
         listeners.delete(listener);
       };
     },
-    handleMainFrame({ webContents, kind, url }) {
+    handleMainFrame(event) {
       if (lifetime.signal.aborted) return;
-      const origin = URL.parse(url)?.origin;
+      const { webContents, kind, url } = event;
+      const { origin, protocol } = URL.parse(url) ?? {};
       const login = origin ? store.findByOrigin(origin) : null;
       const tab = tabState(webContents);
       tab.check?.abort();
       tab.check = null;
+      waitingTabs.delete(webContents);
       if (kind === "requested") {
+        const isSignInRedirect =
+          hasSegment(url, SIGN_IN_SEGMENT) &&
+          tab.unsavedUrl !== null &&
+          URL.parse(tab.unsavedUrl)?.origin === origin;
+        if (login || hasSegment(url, SIGN_OUT_SEGMENT)) tab.unsavedUrl = null;
+        else if (!isSignInRedirect) tab.unsavedUrl = url;
         order += 1;
         tab.requestOrder = order;
         tab.landedUrl = null;
-        if (login && signsOut(url)) {
+        if (login && hasSegment(url, SIGN_OUT_SEGMENT)) {
           tab.requested = null;
           tab.previous = null;
         } else if (login && !isLoginPath(url, login)) {
@@ -633,6 +769,17 @@ export function createLoginService(options: {
         return;
       }
       tab.landedUrl ??= url;
+      if (!login && origin && ["http:", "https:"].includes(protocol ?? "")) {
+        const check = new AbortController();
+        tab.check = check;
+        void offerSignIn(
+          event,
+          tab,
+          origin,
+          AbortSignal.any([check.signal, lifetime.signal]),
+        );
+        return;
+      }
       if (!login || (!mayStart(login) && !activeWatch(login))) return;
       rememberTarget(tab, login, url);
       if (tab.waiting || isPaused(url)) return;
@@ -648,6 +795,7 @@ export function createLoginService(options: {
     },
     dispose() {
       unsubscribe();
+      waitingTabs.clear();
       lifetime.abort();
     },
   };

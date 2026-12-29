@@ -29,6 +29,8 @@ Discovery finds known browsers plus other Chromium and Firefox cookie stores in 
 
 The desktop app on macOS can sign in to saved sites in the Pult browser. The user saves each site in the Pult window. No command reads or accepts a username or a password. The passwords are in the macOS Keychain. Do not read them from there. If the Keychain already has an item for the site, the form offers it, and the user confirms it.
 
+When a browser tab shows the sign-in form of a site that is not saved, Pult opens the same form in its window. The user can save the site, sign in one time, or turn off this offer for the site. If the user signs in, the tab returns to the requested page.
+
 When a page shows a sign-in form, do these steps:
 
 1. Run `pult browser logins sign-in <url>`.
@@ -37,7 +39,7 @@ When a page shows a sign-in form, do these steps:
    - If its status is `needs-user`, ask the user to sign in from the Pult window.
    - If the site is disabled, tell the user that automatic sign-in is off.
    - If the status is different, make sure that the site opens. The site can be unreachable, or its form is not the sign-in form.
-4. If the result is `not-saved`, the command opens the sign-in form in the Pult window. Ask the user to confirm the form. Do not run the command again before the user answers. If the command says that the form is not open, run `pult browser logins add <url>`.
+4. If the result is `not-saved`, the command opens the sign-in form in the Pult window. Ask the user to complete the form. When the user answers, open the page again. Do not run the command again: the user can sign in without saving the site. If the command says that the form is not open, run `pult browser logins add <url>`.
 
 These commands take `--host`, `--instance`, and `--generation` but no `--thread`:
 

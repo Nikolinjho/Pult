@@ -3,11 +3,16 @@ import type {
   PultBrowserLoginKeychainItem,
   PultBrowserLoginSaveResult,
   PultBrowserLoginsState,
+  PultBrowserSignInOnceResult,
 } from "@pult/desktop-contract";
 import { KeychainError } from "./keychain.js";
 import type { KeychainItems } from "./keychain-items.js";
 import type { LoginService, SignInResult } from "./login-service.js";
-import type { LoginStore, NeedsUserReason } from "./login-store.js";
+import type {
+  LoginStore,
+  NeedsUserReason,
+  SaveLoginInput,
+} from "./login-store.js";
 
 export interface LoginStop {
   id: string;
@@ -21,6 +26,10 @@ export interface LoginSettings {
     loginUrl: string,
   ): Promise<PultBrowserLoginKeychainItem | null>;
   save(input: PultBrowserLoginInput): Promise<PultBrowserLoginSaveResult>;
+  signInOnce(
+    input: PultBrowserLoginInput,
+  ): Promise<PultBrowserSignInOnceResult>;
+  stopOffering(loginUrl: string): Promise<void>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
   remove(id: string): Promise<void>;
   retry(id: string): Promise<SignInResult>;
@@ -44,7 +53,7 @@ export function createLoginSettings(options: {
   keychainItems: KeychainItems;
   service: Pick<
     LoginService,
-    "retry" | "beginManualSignIn" | "isSigningIn" | "subscribe"
+    "retry" | "signInOnce" | "beginManualSignIn" | "isSigningIn" | "subscribe"
   >;
   setSessionsEnabled: (enabled: boolean) => Promise<void>;
   onChanged: (state: PultBrowserLoginsState) => void;
@@ -135,6 +144,24 @@ export function createLoginSettings(options: {
     });
   }
 
+  async function resolveInput(input: PultBrowserLoginInput): Promise<
+    | { ok: true; input: SaveLoginInput }
+    | {
+        ok: false;
+        reason: "invalid-url" | "http-not-allowed" | "keychain-item";
+      }
+  > {
+    const url = parseSiteUrl(input.loginUrl);
+    if (!url) return { ok: false, reason: "invalid-url" };
+    if (url.protocol === "http:" && !input.allowHttp)
+      return { ok: false, reason: "http-not-allowed" };
+    const password =
+      input.password ?? (await passwordFromKeychain(url, input.username));
+    return password === null
+      ? { ok: false, reason: "keychain-item" }
+      : { ok: true, input: { ...input, password } };
+  }
+
   const unsubscribeStore = store.subscribe(() => {
     reportStops();
     publish();
@@ -153,21 +180,24 @@ export function createLoginSettings(options: {
       return item && { name: item.name, username: item.username };
     },
     async save(input) {
-      const url = parseSiteUrl(input.loginUrl);
-      if (!url) return { ok: false, reason: "invalid-url" };
-      if (url.protocol === "http:" && !input.allowHttp)
-        return { ok: false, reason: "http-not-allowed" };
-      const password =
-        input.password ?? (await passwordFromKeychain(url, input.username));
-      if (password === null) return { ok: false, reason: "keychain-item" };
+      const resolved = await resolveInput(input);
+      if (!resolved.ok) return resolved;
       try {
-        await store.save({ ...input, password });
+        await store.save(resolved.input);
         return { ok: true };
       } catch (error) {
         if (error instanceof KeychainError)
           return { ok: false, reason: "keychain" };
         throw new Error("Could not save the sign-in");
       }
+    },
+    async signInOnce(input) {
+      const resolved = await resolveInput(input);
+      return resolved.ok ? service.signInOnce(resolved.input) : resolved;
+    },
+    async stopOffering(loginUrl) {
+      const url = parseSiteUrl(loginUrl);
+      if (url) await store.stopOffering(url.origin);
     },
     setEnabled: (id, enabled) => store.setEnabled(id, enabled),
     remove: (id) => store.remove(id),

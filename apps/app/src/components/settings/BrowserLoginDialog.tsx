@@ -4,6 +4,7 @@ import type {
   PultBrowserLoginInput,
   PultBrowserLoginKeychainItem,
   PultBrowserLoginSaveResult,
+  PultBrowserSignInOnceResult,
   PultDesktopBrowserLoginsApi,
 } from "@pult/desktop-contract";
 import { Button } from "@pult/shared-ui/button";
@@ -31,6 +32,10 @@ const SAVE_ERRORS = {
   "keychain-item":
     "Couldn't read the password from Keychain. Allow access or enter the password.",
   unknown: "Couldn't save the site. Try again.",
+  rejected: "The site rejected the username or password.",
+  "no-form": "Pult couldn't find a sign-in form at this address.",
+  "extra-step": "The site asks for a code. Sign in on the page itself.",
+  "not-confirmed": "Couldn't confirm the sign-in. Try again.",
 } as const;
 
 interface BrowserLoginDialogProps {
@@ -38,6 +43,11 @@ interface BrowserLoginDialogProps {
   loginUrl: string;
   findInKeychain: PultDesktopBrowserLoginsApi["findInKeychain"];
   onSave: (input: PultBrowserLoginInput) => Promise<PultBrowserLoginSaveResult>;
+  onSignInOnce:
+    | ((input: PultBrowserLoginInput) => Promise<PultBrowserSignInOnceResult>)
+    | null;
+  onStopOffering: (() => void) | null;
+  unprompted: boolean;
   onClose: () => void;
 }
 
@@ -46,6 +56,9 @@ export function BrowserLoginDialog({
   loginUrl: initialLoginUrl,
   findInKeychain,
   onSave,
+  onSignInOnce,
+  onStopOffering,
+  unprompted,
   onClose,
 }: BrowserLoginDialogProps) {
   const t = useTranslate();
@@ -54,7 +67,9 @@ export function BrowserLoginDialog({
   const [editedUsername, setEditedUsername] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [allowedOrigin, setAllowedOrigin] = useState<string | null>(null);
+  const [remember, setRemember] = useState(true);
   const [saving, setSaving] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<keyof typeof SAVE_ERRORS | null>(null);
   const [lookup, setLookup] = useState<{
     origin: string;
@@ -104,7 +119,8 @@ export function BrowserLoginDialog({
     if (!canSave) return;
     setSaving(true);
     setError(null);
-    onSave({
+    const send = remember || !onSignInOnce ? onSave : onSignInOnce;
+    send({
       loginUrl: loginUrl.trim(),
       allowHttp,
       username,
@@ -119,6 +135,25 @@ export function BrowserLoginDialog({
       });
   };
 
+  const signsInOnce = onSignInOnce !== null && !remember;
+  const siteName = URL.parse(initialLoginUrl)?.host;
+  const title = saving
+    ? t(signsInOnce ? "Signing in…" : "Saving…")
+    : login
+      ? t("Change username and password")
+      : onSignInOnce && siteName
+        ? fillTemplate(t("Sign in to {name}"), { name: siteName })
+        : t("Add site");
+  const description = saving
+    ? usesKeychain
+      ? "If macOS asks, allow access to Keychain."
+      : signsInOnce
+        ? "This can take up to half a minute."
+        : "This only takes a moment."
+    : signsInOnce
+      ? "Pult signs in once and doesn't keep the password."
+      : "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.";
+
   return (
     <Dialog
       open
@@ -127,7 +162,13 @@ export function BrowserLoginDialog({
       }}
     >
       <DialogContent
+        ref={contentRef}
         className="sm:max-w-md"
+        onOpenAutoFocus={(event) => {
+          if (!unprompted) return;
+          event.preventDefault();
+          contentRef.current?.focus();
+        }}
         hideCloseButton={!closable}
         onEscapeKeyDown={(event) => {
           if (!closable) event.preventDefault();
@@ -139,24 +180,8 @@ export function BrowserLoginDialog({
       >
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>
-              {t(
-                saving
-                  ? "Saving…"
-                  : login
-                    ? "Change username and password"
-                    : "Add site",
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                saving
-                  ? usesKeychain
-                    ? "If macOS asks, allow access to Keychain."
-                    : "This only takes a moment."
-                  : "The password is stored in Keychain on this Mac. An agent with terminal access can read it from there. Don't save passwords for email, banks or Google.",
-              )}
-            </DialogDescription>
+            <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
+            <DialogDescription>{t(description)}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor={`${fieldId}-url`}>
@@ -202,7 +227,7 @@ export function BrowserLoginDialog({
               {keychainItem
                 ? fillTemplate(
                     t(
-                      "Found in Keychain: “{name}”. Leave the password empty, and Pult will copy it from there. macOS may ask for permission.",
+                      "Found in Keychain: “{name}”. Leave the password empty, and Pult will take it from there. macOS may ask for permission.",
                     ),
                     { name: keychainItem.name },
                   )
@@ -228,12 +253,39 @@ export function BrowserLoginDialog({
               </Label>
             </div>
           ) : null}
+          {onSignInOnce ? (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={`${fieldId}-remember`}
+                checked={remember}
+                disabled={saving}
+                onCheckedChange={(checked) => setRemember(checked === true)}
+              />
+              <Label
+                htmlFor={`${fieldId}-remember`}
+                className="text-xs font-normal leading-normal"
+              >
+                {t("Save in Keychain and sign in automatically next time")}
+              </Label>
+            </div>
+          ) : null}
           {error ? (
             <p role="alert" className="text-xs text-destructive-text">
               {t(SAVE_ERRORS[error])}
             </p>
           ) : null}
           <DialogFooter>
+            {onStopOffering ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted-foreground sm:-ml-4 sm:mr-auto"
+                disabled={saving}
+                onClick={onStopOffering}
+              >
+                {t("Never for this site")}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -243,7 +295,13 @@ export function BrowserLoginDialog({
               {t("Cancel")}
             </Button>
             <Button type="submit" disabled={!canSave}>
-              {t("Save and check")}
+              {t(
+                signsInOnce
+                  ? "Sign in"
+                  : onSignInOnce
+                    ? "Save and sign in"
+                    : "Save and check",
+              )}
             </Button>
           </DialogFooter>
         </form>

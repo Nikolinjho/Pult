@@ -1652,10 +1652,26 @@ const russian: Readonly<Record<string, string>> = {
     "Не удалось сохранить пароль в Keychain. Попробуй ещё раз.",
   "Couldn't read the password from Keychain. Allow access or enter the password.":
     "Не удалось прочитать пароль из Keychain. Разреши доступ или введи пароль.",
+  "The site rejected the username or password.":
+    "Сайт не принял логин или пароль.",
+  "Pult couldn't find a sign-in form at this address.":
+    "Pult не нашёл форму входа по этому адресу.",
+  "The site asks for a code. Sign in on the page itself.":
+    "Сайт просит код. Войди на самой странице.",
+  "Couldn't confirm the sign-in. Try again.":
+    "Не удалось подтвердить вход. Попробуй ещё раз.",
+  "Sign in to {name}": "Вход на {name}",
+  "This can take up to half a minute.": "Это займёт до полуминуты.",
+  "Pult signs in once and doesn't keep the password.":
+    "Pult войдёт один раз и не сохранит пароль.",
+  "Save in Keychain and sign in automatically next time":
+    "Сохранить в Keychain и дальше входить автоматически",
+  "Save and sign in": "Сохранить и войти",
+  "Never for this site": "Не предлагать",
   "If macOS asks, allow access to Keychain.":
     "Если macOS спросит, разреши доступ к Keychain.",
-  "Found in Keychain: “{name}”. Leave the password empty, and Pult will copy it from there. macOS may ask for permission.":
-    "Пароль есть в Keychain, запись «{name}». Оставь поле пустым, и Pult скопирует его оттуда. macOS может спросить разрешение.",
+  "Found in Keychain: “{name}”. Leave the password empty, and Pult will take it from there. macOS may ask for permission.":
+    "Пароль есть в Keychain, запись «{name}». Оставь поле пустым, и Pult возьмёт его оттуда. macOS может спросить разрешение.",
   "Couldn't save the site. Try again.":
     "Не удалось сохранить сайт. Попробуй ещё раз.",
   "Couldn't save the change. Try again.":

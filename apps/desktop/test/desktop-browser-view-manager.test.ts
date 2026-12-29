@@ -5462,16 +5462,19 @@ describe("события главного фрейма", () => {
     expect(events).toEqual([
       {
         webContents,
+        hostWebContentsId: 1,
         kind: "requested",
         url: "https://ci.example.test/job/42",
       },
       {
         webContents,
+        hostWebContentsId: 1,
         kind: "settled",
         url: "https://ci.example.test/login?from=job",
       },
       {
         webContents,
+        hostWebContentsId: 1,
         kind: "settled",
         url: "https://ci.example.test/login#form",
       },

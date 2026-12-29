@@ -156,6 +156,7 @@ import { createKeychainStore } from "./browser-logins/keychain.js";
 import {
   createLoginService,
   type LoginService,
+  type SignInForm,
 } from "./browser-logins/login-service.js";
 import { registerBrowserLoginsIpc } from "./browser-logins/login-ipc.js";
 import { createLoginNotifications } from "./browser-logins/login-notifications.js";
@@ -196,6 +197,7 @@ import {
   PULT_DESKTOP_BROWSER_RELEASE_CONTROL_CHANNEL,
   PULT_DESKTOP_BROWSER_LIST_IMPORT_SOURCES_CHANNEL,
   PULT_DESKTOP_BROWSER_LOGINS_CHANGED_CHANNEL,
+  PULT_DESKTOP_BROWSER_SIGN_IN_FORM_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
   PULT_DESKTOP_BROWSER_IMPORT_COOKIES_CHANNEL,
   PULT_DESKTOP_BROWSER_OPEN_FULL_DISK_ACCESS_SETTINGS_CHANNEL,
@@ -551,6 +553,24 @@ function sendBrowserLoginsChanged(state: PultBrowserLoginsState): void {
         state,
       );
   }
+}
+
+function sendBrowserSignInForm({
+  hostWebContentsId,
+  loginUrl,
+}: SignInForm): void {
+  const browserWindow = BrowserWindow.getAllWindows().find(
+    (candidate) => candidate.webContents.id === hostWebContentsId,
+  );
+  if (
+    browserWindow !== undefined &&
+    applicationWindowWebContentsIds.has(hostWebContentsId)
+  )
+    sendToApplicationRenderer(
+      browserWindow,
+      PULT_DESKTOP_BROWSER_SIGN_IN_FORM_CHANNEL,
+      { loginUrl },
+    );
 }
 
 function sendDesktopUpdateProgress(progress: PultDesktopUpdateProgress): void {
@@ -2060,6 +2080,7 @@ async function runDesktopApp(): Promise<void> {
           });
         },
         loadInTab: manager.loadInTab,
+        onSignInForm: sendBrowserSignInForm,
         now: Date.now,
         log,
       });

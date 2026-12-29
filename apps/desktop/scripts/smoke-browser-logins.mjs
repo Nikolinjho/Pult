@@ -170,6 +170,7 @@ try {
   const inside = await startSite("inside", { keepsSession: true });
   const page = await startSite("page");
   const closed = await startSite("closed");
+  const unsaved = await startSite("unsaved");
   await new Promise((resolve) => closed.server.close(resolve));
   const preload = join(directory, "preload.cjs");
   await writeFile(
@@ -196,6 +197,7 @@ try {
       inside: inside.origin,
       page: page.origin,
       closed: closed.origin,
+      unsaved: unsaved.origin,
     },
   });
 
@@ -257,6 +259,17 @@ try {
   assert.deepEqual(inside.posts, []);
   assert.deepEqual(result.statuses.inside, { state: "never" });
   assert.equal(result.insideUrl, `${inside.origin}/credentials/new`);
+
+  assert.deepEqual(result.signInOnce.offered, [
+    `${unsaved.origin}/login?from=${encodeURIComponent("/job/42")}`,
+  ]);
+  assert.deepEqual(result.signInOnce.results, [
+    { ok: false, reason: "rejected" },
+    { ok: true },
+  ]);
+  assert.deepEqual(unsaved.posts, [{ ...sent, password: wrongPassword }, sent]);
+  assert.match(result.signInOnce.text, /page \/job\/42/);
+  assert.equal(result.signInOnce.isSaved, false);
 
   assert.match(result.typingUrl, /\/login\?from=/);
   assert.equal(result.typingText, "still typing");

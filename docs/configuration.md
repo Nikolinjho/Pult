@@ -1896,10 +1896,21 @@ are ignored), and Flatpak and Snap data directories are also searched. See
 
 The desktop app on macOS signs in to sites that the user saved in the Pult
 window. No configuration file, environment variable, or command sets a username
-or a password. When the Keychain already has an item for the site address, the
+or a password.
+
+When a browser tab shows the sign-in form of a site that is not saved, Pult
+opens a form in its window, one time for each visit. The user can save the site,
+sign in one time without saving, or select **Never for this site**. To detect
+the form, Pult checks the input fields of each page after it loads. It does not
+send their contents anywhere. Pult keeps the sites with offers turned off in
+`browser-logins.json`. To add such a site later, use
+**Settings → Browser → Automatic sign-in**.
+
+When the Keychain already has an item for the site address, the
 sign-in form shows its name and username. Pult reads the password from that item
-only after the user submits the form, and copies it to its own item. macOS can
-ask for permission. Pult does not see iCloud Keychain passwords.
+only after the user submits the form. It copies the password to its own
+item only when the user saves the site. macOS can ask for permission. Pult does
+not see iCloud Keychain passwords.
 
 Pult keeps the password in the macOS Keychain and does not give it to agents,
 but an agent with terminal access can read it from there. Do not save passwords
