@@ -4695,9 +4695,6 @@ importers:
       '@pult/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@pult/test-helpers':
-        specifier: workspace:^
-        version: link:../../packages/test-helpers
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2

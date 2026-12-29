@@ -1,8 +1,8 @@
-import { makeThreadListEntry } from "@pult/test-helpers/domain-fixtures";
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import {
   createFakePluginHost,
   makeHostResponse,
+  makeThreadResponse,
 } from "@pult/plugin-sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import plugin from "./server.js";
@@ -49,14 +49,26 @@ function enabledInput(input: unknown): boolean {
   return enabled;
 }
 
+function threadEntry(
+  overrides: Parameters<typeof makeThreadResponse>[0] & {
+    environmentHostId: string;
+  },
+) {
+  return {
+    ...makeThreadResponse(overrides),
+    hasPendingInteraction: false,
+    ...overrides,
+  };
+}
+
 function workingAgents(
   rows = [
-    makeThreadListEntry({
+    threadEntry({
       id: "sprout",
       status: "active",
       environmentHostId: "host-1",
     }),
-    makeThreadListEntry({
+    threadEntry({
       id: "stem",
       status: "active",
       environmentHostId: "host-2",
@@ -210,13 +222,13 @@ describe("builtin Keep Awake server entry", () => {
 
   it("отпускает сон при запросе ввода и снова удерживает при продолжении работы", async () => {
     const rows = [
-      makeThreadListEntry({
+      threadEntry({
         id: "violet",
         title: "Gather seeds",
         status: "active",
         environmentHostId: "host-1",
       }),
-      makeThreadListEntry({
+      threadEntry({
         id: "alder",
         status: "active",
         environmentHostId: "host-2",
