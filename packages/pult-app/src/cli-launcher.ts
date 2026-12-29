@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { CLI_LAUNCHER_MARKER } from "@pult/config/cli-command";
+import { resolveCliRuntimePath } from "@pult/config/cli-runtime";
 
 const CLI_LAUNCHER_MOVED_MESSAGE =
   "Pult has moved or been removed. Start Pult once to update this command.";
@@ -106,7 +107,7 @@ export function resolveCliLauncherTarget(args: {
     electron: args.electron,
     entryPath,
     kind: "direct",
-    runtimePath: args.execPath,
+    runtimePath: resolveCliRuntimePath(args),
   };
 }
 

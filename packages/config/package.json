@@ -113,6 +113,11 @@
       "types": "./src/cli-command.ts",
       "default": "./src/cli-command.ts"
     },
+    "./cli-runtime": {
+      "source": "./src/cli-runtime.ts",
+      "types": "./src/cli-runtime.ts",
+      "default": "./src/cli-runtime.ts"
+    },
     "./app-update": {
       "source": "./src/app-update.ts",
       "types": "./src/app-update.ts",

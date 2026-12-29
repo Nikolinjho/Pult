@@ -1,3 +1,4 @@
+import { resolveCliRuntimePath } from "@pult/config/cli-runtime";
 import { hostToolchain } from "@pult/process-utils";
 import { installGitGuardShim } from "./git-guard-shim.js";
 import { randomUUID } from "node:crypto";
@@ -165,7 +166,11 @@ export async function startHostDaemon(
       return prepareRuntimeShellEnv({
         pultExecutableDirectory,
         pultExecutablePath,
-        cliRuntimePath: process.execPath,
+        cliRuntimePath: resolveCliRuntimePath({
+          electron: process.versions.electron !== undefined,
+          execPath: process.execPath,
+          platform: process.platform,
+        }),
         gitGuardDirectory,
         hostDaemonPort: localApiConfig.port,
         inheritedPath: hostToolchain.environment().PATH,
