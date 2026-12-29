@@ -100,12 +100,12 @@ export function unexpectedFailures(logs, known) {
     .sort();
 }
 
-export function annotation(level, message) {
+export function annotation(message) {
   const escaped = message
     .replaceAll("%", "%25")
     .replaceAll("\r", "%0D")
     .replaceAll("\n", "%0A");
-  return `::${level} title=Release candidate tests::${escaped}`;
+  return `::warning title=Release candidate tests::${escaped}`;
 }
 
 function git(...args) {
@@ -157,8 +157,7 @@ function checkTests(paths) {
   }
   const report = `New test failures:\n${unexpected.join("\n")}`;
   console.error(report);
-  if (process.env.GITHUB_ACTIONS)
-    console.log(annotation(paths.length > 1 ? "error" : "warning", report));
+  if (process.env.GITHUB_ACTIONS) console.log(annotation(report));
   process.exitCode = 1;
 }
 

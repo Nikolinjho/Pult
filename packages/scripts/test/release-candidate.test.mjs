@@ -133,8 +133,8 @@ describe("новые падения тестов", () => {
 
 describe("аннотация на GitHub", () => {
   it("сохраняет переносы строк и проценты в одной команде", () => {
-    expect(annotation("error", "Новые:\nсжатие 50%")).toBe(
-      "::error title=Release candidate tests::Новые:%0Aсжатие 50%25",
+    expect(annotation("Новые:\nсжатие 50%")).toBe(
+      "::warning title=Release candidate tests::Новые:%0Aсжатие 50%25",
     );
   });
 });
