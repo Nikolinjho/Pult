@@ -4,6 +4,10 @@ type ReleaseMeta = {
 };
 
 export const RELEASE_META: Record<string, ReleaseMeta> = {
+  "0.69.0": {
+    date: "December 29, 2026",
+    headline: "Тред по кнопке Watch и агент, который реже спрашивает",
+  },
   "0.68.0": {
     date: "December 29, 2026",
     headline: "Автовход на сайты, файлы в Finder и счётчик compaction",
