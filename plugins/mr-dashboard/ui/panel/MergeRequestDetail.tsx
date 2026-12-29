@@ -141,7 +141,11 @@ export function MergeRequestDetail({
         link={link}
         approvedByMe={detail.data?.approvals.approvedByMe ?? false}
       />
-      <WatchToggle mergeRequestKey={current.key} link={link} />
+      <WatchToggle
+        mergeRequestKey={current.key}
+        authored={current.relations.includes("authored")}
+        link={link}
+      />
       <ReviewLinks mergeRequestKey={current.key} onNavigate={onNavigate} />
       <DescriptionSection mergeRequest={current} />
       {detail.data === undefined ? (
@@ -292,11 +296,23 @@ function ReviewLinks({
   );
 }
 
+function missingThreadNote(
+  authored: boolean,
+  link: MergeRequestThreadLink | null,
+): string {
+  if (!authored || link === null) return ". No thread is on this branch yet";
+  return link.projectId === null
+    ? ". Add this project to Pult so that it can start a thread"
+    : ". Pult starts a thread when the pipeline fails or conflicts appear";
+}
+
 function WatchToggle({
   mergeRequestKey,
+  authored,
   link,
 }: {
   mergeRequestKey: string;
+  authored: boolean;
   link: MergeRequestThreadLink | null;
 }) {
   const { t, ru } = usePanelLanguage();
@@ -330,7 +346,7 @@ function WatchToggle({
             ? ` в треде «${link.thread.title}»`
             : ` in “${link.thread.title}”`
           : watching && state?.threadId == null
-            ? t(". No thread is on this branch yet")
+            ? t(missingThreadNote(authored, link))
             : ""}
       </label>
     </div>

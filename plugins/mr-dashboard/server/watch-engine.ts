@@ -93,6 +93,7 @@ export interface WatchEngine {
     next: CachedMergeRequest | null,
   ): Promise<WatchEvent[]>;
   baseline(key: string): Promise<void>;
+  ensureThread(key: string): Promise<void>;
   threadIdle(threadId: string): Promise<void>;
   effectiveStates(keys: readonly string[]): Promise<Record<string, WatchState>>;
   idle(): Promise<void>;
@@ -152,16 +153,22 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
     }
   }
 
+  function canStartThread(app: Application, subject: WatchSubject): boolean {
+    return (
+      app.projectId !== null &&
+      subject.relations.includes("authored") &&
+      subject.state !== "merged" &&
+      subject.state !== "closed"
+    );
+  }
+
   async function startsThreads(
     app: Application,
     subject: WatchSubject,
   ): Promise<boolean> {
     return (
       app.startThreadOnWatch &&
-      app.projectId !== null &&
-      subject.relations.includes("authored") &&
-      subject.state !== "merged" &&
-      subject.state !== "closed" &&
+      canStartThread(app, subject) &&
       !isOlderThan(
         subject,
         await options.collapseOlderThanDays(),
@@ -195,6 +202,18 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       : stored;
   }
 
+  async function threadRequestedByWatch(key: string): Promise<boolean> {
+    const stored = await options.watches.get(key);
+    if (!stored.watching || stored.updatedAt === null) return false;
+    if (stored.threadId === null) return true;
+    const started = await options.startedThreads.get(key);
+    return (
+      started !== null &&
+      started.requestedByWatch &&
+      started.threadId === stored.threadId
+    );
+  }
+
   async function projectToStartIn(
     mergeRequest: CachedMergeRequest,
     reasons: readonly WatchStartReason[],
@@ -204,8 +223,11 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       mergeRequest.sourceId,
       mergeRequest.projectPath,
     );
-    if (app === null || !(await startsThreads(app, mergeRequest))) return null;
-    return app.projectId;
+    if (app === null) return null;
+    const starts = (await threadRequestedByWatch(mergeRequest.key))
+      ? canStartThread(app, mergeRequest)
+      : await startsThreads(app, mergeRequest);
+    return starts ? app.projectId : null;
   }
 
   function snapshotOf(mergeRequest: CachedMergeRequest): Snapshot {
@@ -480,26 +502,101 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
         );
       } else {
         const earlier = await options.startedThreads.get(snapshot.key);
-        const attempt = (earlier?.attempts ?? 0) + 1;
-        const threadId = await options.startThread({
+        await startThreadFor({
           projectId,
           mergeRequest: current,
           reasons,
-          attempt,
+          attempt: (earlier?.attempts ?? 0) + 1,
           update: text,
         });
-        await options.startedThreads.set(snapshot.key, {
-          threadId,
-          archiveWhenIdle: false,
-          attempts: attempt,
-        });
-        await options.watches.set(snapshot.key, { watching: true, threadId });
-        options.onWatchChanged(snapshot.key);
-        options.log.info(`started thread ${threadId} for ${snapshot.key}`);
       }
     }
     await options.facts.set(snapshot.key, updated);
     return events;
+  }
+
+  async function startThreadFor(
+    input: Parameters<WatchEngineOptions["startThread"]>[0],
+  ): Promise<void> {
+    const { key } = input.mergeRequest;
+    const requestedByWatch = await threadRequestedByWatch(key);
+    const threadId = await options.startThread(input);
+    await options.startedThreads.set(key, {
+      threadId,
+      archiveWhenIdle: false,
+      attempts: input.attempt,
+      requestedByWatch,
+    });
+    await options.watches.set(key, { watching: true, threadId });
+    options.onWatchChanged(key);
+    options.log.info(`started thread ${threadId} for ${key}`);
+  }
+
+  async function startForCurrentProblems(
+    mergeRequest: CachedMergeRequest,
+    projectId: string,
+  ): Promise<void> {
+    const events: WatchEvent[] = [];
+    if (mergeRequest.pipeline?.status === "failed")
+      events.push(
+        await failedPipelineEvent(
+          await options.session(mergeRequest.sourceId),
+          snapshotOf(mergeRequest),
+          mergeRequest.pipeline,
+        ),
+      );
+    if (mergeRequest.hasConflicts) events.push({ kind: "conflicts" });
+    if (events.length === 0) return;
+    await startThreadFor({
+      projectId,
+      mergeRequest,
+      reasons: startReasons(events),
+      attempt: 1,
+      update: renderWatchMessage(mergeRequest, events),
+    });
+  }
+
+  async function runEnsureThread(key: string): Promise<void> {
+    const mergeRequest = options.cache.get(key)?.mergeRequest ?? null;
+    if (mergeRequest === null) return;
+    const app = await applicationFor(
+      mergeRequest.sourceId,
+      mergeRequest.projectPath,
+    );
+    if (
+      app === null ||
+      app.projectId === null ||
+      !canStartThread(app, mergeRequest)
+    )
+      return;
+    const state = await resolveState(key, mergeRequest);
+    if (!state.watching) return;
+    if (state.threadId !== null) {
+      if (!(await threadIsGone(state.threadId))) return;
+      await options.watches.set(key, { watching: true, threadId: null });
+      if ((await liveThreadOnBranch(mergeRequest, state.threadId)) !== null)
+        return;
+    }
+    const started = await options.startedThreads.get(key);
+    if (started !== null && !(await threadIsGone(started.threadId))) {
+      await options.watches.set(key, {
+        watching: true,
+        threadId: started.threadId,
+      });
+      return;
+    }
+    try {
+      await startForCurrentProblems(mergeRequest, app.projectId);
+    } catch (error) {
+      const facts = await options.facts.get(key);
+      if (facts !== null)
+        await options.facts.set(key, {
+          ...facts,
+          lastFailedPipelineId: null,
+          hasConflicts: false,
+        });
+      throw error;
+    }
   }
 
   async function threadIsGone(threadId: string): Promise<boolean> {
@@ -615,6 +712,9 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
           factsFrom(snapshot, maxNoteId(notes, 0), snapshot.updatedAt),
         );
       });
+    },
+    ensureThread(key) {
+      return serialized(key, () => runEnsureThread(key));
     },
     async threadIdle(threadId) {
       for (const { key, started } of await options.startedThreads.list()) {

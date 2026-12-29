@@ -100,7 +100,10 @@ export interface ServiceOptions {
   scheduler: SyncScheduler;
   watches: WatchStore;
   watchFacts: WatchFactsStore;
-  watchEngine: Pick<WatchEngine, "baseline" | "effectiveStates" | "idle">;
+  watchEngine: Pick<
+    WatchEngine,
+    "baseline" | "effectiveStates" | "ensureThread" | "idle"
+  >;
   log: PluginLogger;
   listProjects: () => Promise<ProjectRemote[]>;
   getEnvironment: (environmentId: string) => Promise<EnvironmentInfo | null>;
@@ -985,13 +988,22 @@ export function createService(options: ServiceOptions) {
         threadId: input.threadId,
       });
       if (!input.watching) await options.watchFacts.delete(input.key);
-      else if (before?.watching !== true) {
-        await options.watchFacts.delete(input.key);
+      else {
+        if (before?.watching !== true) {
+          await options.watchFacts.delete(input.key);
+          await options.watchEngine
+            .baseline(input.key)
+            .catch((error: unknown) => {
+              options.log.debug(
+                `watch baseline for ${input.key} failed: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            });
+        }
         await options.watchEngine
-          .baseline(input.key)
+          .ensureThread(input.key)
           .catch((error: unknown) => {
-            options.log.debug(
-              `watch baseline for ${input.key} failed: ${error instanceof Error ? error.message : String(error)}`,
+            options.log.warn(
+              `could not start a thread for ${input.key}: ${error instanceof Error ? error.message : String(error)}`,
             );
           });
       }

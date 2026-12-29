@@ -273,12 +273,20 @@ the merge request gets a new failed pipeline (failed jobs outside hidden
 pipeline stages, or the hidden-stage jobs when only they failed, the end of the
 first failed job's log, links), a new comment from someone else, conflicts, or is
 merged. Each pipeline id and comment id is reported once, also after a
-restart; events from before the watch started are not reported.
+restart; events from before the watch started are not reported to an existing
+thread.
 
 - Without `--thread`, updates go to the newest thread whose environment is on
   the merge request's source branch in that application.
 - An application with `--watch-default on` watches its merge requests that
   have such a thread. `unwatch` turns it off for one merge request.
+- Turn Watch on for one merge request, and Pult can start its thread. This does
+  not need `--watch-start-thread` and also works for a merge request in Older.
+  The merge request must be yours, and its application must be a Pult project.
+  If the merge request has no live thread but already has a failed pipeline or
+  conflicts, Pult starts the thread at once. Otherwise, Pult starts it at the
+  next failed pipeline or conflicts. If Pult already started a thread that is
+  not archived, Watch links that thread again.
 - With `--watch-start-thread on` as well, the application also watches the
   merge requests you authored that have no thread. A new failed pipeline or
   new conflicts start a thread in the application's Pult project, in a new
@@ -297,8 +305,9 @@ restart; events from before the watch started are not reported.
   When the merge request is merged or closed, Pult archives the thread it
   started instead of sending the update, after the running turn ends if the
   agent is busy; the worktree follows the usual teardown after archive. Pult
-  never archives threads you linked yourself. Merge requests in Older, merge
-  requests you only review, and comments alone do not start a thread.
+  never archives threads you linked yourself. Merge requests in Older without
+  an explicit Watch, merge requests you only review, and comments alone do not
+  start a thread.
 - `show` prints the watch state; `--json` adds `watch`.
 - `sync` returns after the updates it found are sent.
 - The composer segment's Watch toggle turns watching on or off for the thread

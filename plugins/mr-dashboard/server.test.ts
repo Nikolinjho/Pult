@@ -302,6 +302,7 @@ async function setup(
         });
       return {
         id: threadId,
+        archivedAt: null,
         ...options.origins?.[threadId],
         environmentId:
           threadId === "thr_payment"

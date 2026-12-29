@@ -438,8 +438,7 @@ afterEach(() => {
 function lastSubPath(): string {
   const calls = host.navigate.toPluginPanel.mock.calls;
   const last = calls.at(-1) as unknown as
-    | [string, { subPath: string; replace: boolean }]
-    | undefined;
+    [string, { subPath: string; replace: boolean }] | undefined;
   return last?.[1].subPath ?? "";
 }
 
@@ -1072,6 +1071,29 @@ describe("панель MR dashboard: детали", () => {
     });
     expect(host.navigate.toThread).toHaveBeenCalledWith("thr_new");
   });
+
+  it.each([
+    [
+      "проект добавлен в Pult",
+      "proj_store",
+      /Pult starts a thread when the pipeline fails or conflicts appear/,
+    ],
+    [
+      "проекта нет в Pult",
+      null,
+      /Add this project to Pult so that it can start a thread/,
+    ],
+  ])(
+    "Watch без треда объясняет, что будет дальше: %s",
+    (_name, projectId, text) => {
+      host.keyed.watchStates = {
+        [PAYMENT.key]: { watching: true, threadId: null, updatedAt: null },
+      };
+      links[PAYMENT.key] = { projectId, thread: null };
+      render(<MrDashboardPanel subPath={`mr/${PAYMENT.key}`} />);
+      expect(screen.getByText(text)).toBeTruthy();
+    },
+  );
 
   it("переключатель Watch передаёт тред, найденный на ветке", () => {
     links[SEARCH.key] = {

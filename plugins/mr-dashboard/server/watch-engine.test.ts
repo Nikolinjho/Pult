@@ -1136,6 +1136,132 @@ describe("наблюдение за merge request", () => {
     expect(env.spawned).toHaveLength(1);
   });
 
+  it("сразу запускает тред, когда Watch включили у MR с конфликтами и без треда", async () => {
+    const env = await setup();
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(0);
+
+    const state = await env.watch(env.key("shop/storefront", 482), null);
+    expect(env.spawned).toHaveLength(1);
+    expect(env.spawned[0]!.title).toBe(
+      "Fix conflicts · !482 Payment: retry failed charges",
+    );
+    expect(state).toMatchObject({ watching: true, threadId: "thr_started_1" });
+
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+    expect(env.sent).toHaveLength(0);
+  });
+
+  it("называет обе причины, когда Watch включили у MR с конфликтами и упавшим пайплайном", async () => {
+    const env = await setup();
+    mr(482).hasConflicts = true;
+    failPipeline(482);
+    await env.sync();
+    await env.watch(env.key("shop/storefront", 482), null);
+    expect(env.spawned).toHaveLength(1);
+    expect(env.spawned[0]!.title).toBe(
+      "Fix pipeline and conflicts · !482 Payment: retry failed charges",
+    );
+    expect(env.spawned[0]!.prompt).toContain("### Pipeline #905 failed");
+  });
+
+  it("запускает тред на новые конфликты после явного Watch, даже если в приложении запуск выключен", async () => {
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), null);
+    expect(env.spawned).toHaveLength(0);
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+
+    env.archivedThreads.add("thr_started_1");
+    failPipeline(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(2);
+    expect(env.sent).toHaveLength(0);
+  });
+
+  it("запускает тред после явного Watch у MR из Older", async () => {
+    const env = await setup();
+    mr(482).hasConflicts = true;
+    mr(482).updatedAt = "2026-10-01T10:00:00.000Z";
+    await env.sync();
+    await env.watch(env.key("shop/storefront", 482), null);
+    expect(env.spawned).toHaveLength(1);
+  });
+
+  it("не запускает второй тред, когда Watch выключили и включили снова", async () => {
+    const env = await setup();
+    const key = env.key("shop/storefront", 482);
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    await env.watch(key, null);
+    await env.call("setWatch", { key, watching: false, threadId: null });
+    const state = await env.watch(key, null);
+    expect(env.spawned).toHaveLength(1);
+    expect(state.threadId).toBe("thr_started_1");
+  });
+
+  it("заменяет удалённый тред, который передал переключатель Watch", async () => {
+    const env = await setup();
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    env.deletedThreads.add("thr_deleted");
+    const state = await env.watch(
+      env.key("shop/storefront", 482),
+      "thr_deleted",
+    );
+    expect(env.spawned).toHaveLength(1);
+    expect(state.threadId).toBe("thr_started_1");
+  });
+
+  it("не запускает тред при явном Watch, когда на ветке есть живой тред или MR чужой", async () => {
+    const env = await setup({
+      threads: [
+        {
+          id: "thr_branch",
+          projectId: "proj_store",
+          environmentBranchName: "feat/payment-retry",
+          parentThreadId: null,
+          updatedAt: 1,
+        },
+      ],
+    });
+    mr(482).hasConflicts = true;
+    touch(482);
+    mr(490).hasConflicts = true;
+    touch(490);
+    await env.sync();
+    await env.watch(env.key("shop/storefront", 482), null);
+    await env.watch(env.key("shop/storefront", 490), null);
+    expect(env.spawned).toHaveLength(0);
+  });
+
+  it("повторяет запуск на следующей синхронизации, когда при включении Watch запуск не удался", async () => {
+    let fail = true;
+    const env = await setup({
+      spawn() {
+        if (fail) throw new Error("server is busy");
+      },
+    });
+    mr(482).hasConflicts = true;
+    touch(482);
+    await env.sync();
+    const state = await env.watch(env.key("shop/storefront", 482), null);
+    expect(state).toMatchObject({ watching: true, threadId: null });
+    expect(env.spawned).toHaveLength(0);
+    fail = false;
+    touch(482);
+    await env.sync();
+    expect(env.spawned).toHaveLength(1);
+  });
+
   it("не даёт включить запуск тредов без наблюдения и без проекта Pult", async () => {
     const env = await setup();
     await expect(

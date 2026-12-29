@@ -67,6 +67,7 @@ const startedThreadSchema = z
     threadId: z.string().min(1),
     archiveWhenIdle: z.boolean(),
     attempts: z.number().int().nonnegative().default(0),
+    requestedByWatch: z.boolean().default(false),
   })
   .strict();
 export type StartedThread = z.infer<typeof startedThreadSchema>;

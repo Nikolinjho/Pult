@@ -638,7 +638,7 @@ export function createMrCli(
               ? json({ key, watch: state })
               : ok(
                   state.threadId === null
-                    ? `Watching ${key}. No thread is on its branch yet; pass --thread to choose one.`
+                    ? `Watching ${key}. No thread is on its branch yet. Pult starts one when the pipeline of your merge request fails or it gets conflicts, if the application is a Pult project. Pass --thread to choose a thread.`
                     : `Watching ${key}. Updates go to thread ${state.threadId}.`,
                 );
           });

@@ -73,6 +73,10 @@ const russian: Readonly<Record<string, string>> = {
   Changes: "Изменения",
   Watch: "Отслеживать",
   ". No thread is on this branch yet": ". У этой ветки пока нет треда",
+  ". Pult starts a thread when the pipeline fails or conflicts appear":
+    ". Pult создаст тред, если упадёт pipeline или появятся конфликты",
+  ". Add this project to Pult so that it can start a thread":
+    ". Чтобы Pult мог создать тред, добавь этот проект в Pult",
   "allowed to fail": "допускается ошибка",
   Jobs: "Задания",
   " · hidden": " · скрыто",

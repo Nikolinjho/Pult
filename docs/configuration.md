@@ -1652,7 +1652,11 @@ settings on Settings → MR dashboard and in `pult mr`, not in
   was archived or deleted. The agent asks you when the fix is not clear and
   archives the thread itself after a fix that needed no question. Pult
   archives a thread it started when the merge request is merged or closed. It
-  needs Watch by default and an application that is a Pult project.
+  needs Watch by default and an application that is a Pult project. Turning
+  Watch on for one merge request you authored, in the panel or with
+  `pult mr watch <ref>`, does the same for that merge request without Start
+  thread, and starts the thread at once if the pipeline already failed or
+  conflicts already exist.
 - Display: `pult mr display --thread-rows on|off` (default on),
   `--open-comments pult-diff|source-site` (default `pult-diff`) and
   `--refresh 2|5|15` minutes (default 2), `--hidden-stages "<a, b>"`
