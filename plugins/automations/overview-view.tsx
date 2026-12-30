@@ -56,6 +56,7 @@ import {
   automationScheduleItems,
 } from "./metadata.js";
 import { AutomationActionsMenu } from "./actions-menu.js";
+import { eventCheckLabels } from "./event-check-section.js";
 
 const AUTOMATION_STATUS_FILTER_OPTIONS = [
   { id: "active", label: "Active" },
@@ -63,6 +64,13 @@ const AUTOMATION_STATUS_FILTER_OPTIONS = [
 ] as const;
 
 export const AUTOMATION_CREATE_TEMPLATES = [
+  {
+    label: "New review requests",
+    icon: "Eye",
+    description:
+      "checks every 10 minutes for merge requests that wait for my review and starts one agent for each new request to draft a review",
+    prompt: `${CREATE_AUTOMATION_PROMPT}watch for merge requests that wait for my review: check every 10 minutes with a watch script and start one agent for each new request to draft a review without publishing it.`,
+  },
   {
     label: "CI failure triage",
     icon: "AlertCircle",
@@ -298,6 +306,11 @@ export function OverviewRow({
         <AutomationActionsMenu
           name={automation.name}
           pending={runPending}
+          runLabel={
+            automation.trigger.triggerType === "event"
+              ? eventCheckLabels[language].checkNow
+              : undefined
+          }
           onRunNow={() => {
             setRunPending(true);
             void onRunNow(route).finally(() => setRunPending(false));

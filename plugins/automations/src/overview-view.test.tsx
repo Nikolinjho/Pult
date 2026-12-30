@@ -35,6 +35,7 @@ const INSTALLED_AUTOMATIONS: AutomationsOverviewResponse["automations"] = [
         cron: "0 9 * * *",
         timezone: "UTC",
       },
+      eventCheck: null,
       execution: {
         mode: "agent",
         prompt: "Summarize yesterday's commits.",

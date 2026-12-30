@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Icon } from "@/components/ui/icon";
 import { CONTROL_HOVER_TRANSITION } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
+import { EVENT_SKIP_REASONS } from "./src/event-skip-reasons";
 import type {
   AutomationRunResponse,
   AutomationRunStatus,
@@ -27,6 +28,7 @@ export const runLabels = {
     seconds: "Seconds",
     scheduled: "Scheduled for",
     manual: "Manual",
+    event: "Event",
     running: "Running",
     skipped: "Skipped",
     failed: "Failed",
@@ -52,6 +54,7 @@ export const runLabels = {
     seconds: "Секунды",
     scheduled: "По расписанию",
     manual: "Вручную",
+    event: "Событие",
     running: "Выполняется",
     skipped: "Пропущен",
     failed: "Ошибка",
@@ -61,6 +64,24 @@ export const runLabels = {
     unknownFinish: "Время завершения неизвестно",
   },
 };
+
+const russianSkipReasons = new Map<string, string>([
+  [EVENT_SKIP_REASONS.none, "новых событий нет"],
+  [
+    EVENT_SKIP_REASONS.remembered,
+    "текущие события запомнены, агент запустится на новые",
+  ],
+  [EVENT_SKIP_REASONS.limit, "дневной лимит запусков исчерпан"],
+  [EVENT_SKIP_REASONS.changed, "автоматизация изменилась во время проверки"],
+]);
+
+export function runSkipReason(
+  run: AutomationRunResponse,
+  language: Language,
+): string | null {
+  if (run.skipReason === null || language === "en") return run.skipReason;
+  return russianSkipReasons.get(run.skipReason) ?? run.skipReason;
+}
 
 const visuals = {
   running: {
@@ -181,10 +202,13 @@ function describeTiming(run: AutomationRunResponse, language: Language) {
   const date = scheduled ?? started;
   const heading = [
     date === null ? null : format.date.format(date),
-    timing.manualText ??
-      (scheduled === null
+    timing.manualText,
+    run.event === null ? null : `${t.event}: ${run.event.title}`,
+    timing.manualText !== null || run.event !== null
+      ? null
+      : scheduled === null
         ? t.unknownSchedule
-        : `${t.scheduled} ${format.clock.format(scheduled)}`),
+        : `${t.scheduled} ${format.clock.format(scheduled)}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -197,7 +221,7 @@ function describeTiming(run: AutomationRunResponse, language: Language) {
   };
   let detail: string;
   if (run.status === "skipped") {
-    detail = run.skipReason || status;
+    detail = runSkipReason(run, language) || status;
   } else if (started === null) {
     detail = t.unavailable;
   } else if (duration !== null && finished !== null) {

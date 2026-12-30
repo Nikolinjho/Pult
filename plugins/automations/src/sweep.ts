@@ -11,6 +11,8 @@ import {
   type AutomationRunRow,
   type Db,
 } from "./data.js";
+import { runEventCheck } from "./event-check.js";
+import { claimAutomationEventCheck } from "./event-data.js";
 import {
   readRetryHandoff,
   RETRY_DECISION_WAIT_MS,
@@ -117,9 +119,10 @@ async function processDueAutomation(
   if (args.automation.nextRunAt === null) return;
   const expectedNextRunAt = args.automation.nextRunAt;
   let newNextRunAt: number | null;
+  let trigger;
   let execution;
   try {
-    const trigger = parseAutomationTrigger(args.automation.triggerConfig);
+    trigger = parseAutomationTrigger(args.automation.triggerConfig);
     execution = parseAutomationExecution(args.automation.execution);
     newNextRunAt =
       trigger.triggerType === "once"
@@ -137,6 +140,38 @@ async function processDueAutomation(
   }
 
   if (execution.mode === "agent" && !args.agentHostsAvailable) {
+    return;
+  }
+
+  if (trigger.triggerType === "event") {
+    const { id } = args.automation;
+    const { checking } = args.scriptRuns;
+    if (
+      newNextRunAt === null ||
+      checking.has(id) ||
+      !claimAutomationEventCheck(db, {
+        automationId: id,
+        expectedNextRunAt,
+        newNextRunAt,
+      })
+    ) {
+      return;
+    }
+    checking.add(id);
+    void runEventCheck(pult, db, {
+      pluginDataDir: args.pluginDataDir,
+      automation: args.automation,
+      trigger,
+      manualRun: null,
+      resolveWorkingDirectory: args.resolveWorkingDirectory,
+      scriptRuns: args.scriptRuns,
+    })
+      .catch((error: unknown) => {
+        pult.log.error(
+          `Event check of automation ${id} failed unexpectedly: ${errorMessage(error)}`,
+        );
+      })
+      .finally(() => checking.delete(id));
     return;
   }
 

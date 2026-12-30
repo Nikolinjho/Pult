@@ -24,6 +24,7 @@
     "app.tsx",
     "automations.stories.tsx",
     "detail-view.tsx",
+    "event-check-section.tsx",
     "metadata.tsx",
     "overview-view.tsx",
     "run-timing.tsx",

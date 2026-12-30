@@ -94,6 +94,7 @@ export function isWakeAgentSuppressed(output: string): boolean {
 export interface ScriptRunResult {
   exitCode: number | null;
   output: string;
+  stdout: string;
   stderr: string;
   timedOut: boolean;
   interrupted: boolean;
@@ -101,6 +102,7 @@ export interface ScriptRunResult {
 
 export interface ScriptRunScope {
   readonly signal: AbortSignal;
+  readonly checking: Set<string>;
   track(run: Promise<void>): Promise<void>;
   stop(): Promise<void>;
 }
@@ -110,6 +112,7 @@ export function createScriptRunScope(): ScriptRunScope {
   const running = new Set<Promise<void>>();
   return {
     signal: controller.signal,
+    checking: new Set(),
     track(run) {
       running.add(run);
       const untrack = (): void => {
@@ -250,6 +253,7 @@ function executeWithProcessGroup(args: {
     return Promise.resolve({
       exitCode: null,
       output: "",
+      stdout: "",
       stderr: "",
       timedOut: false,
       interrupted: true,
@@ -309,11 +313,13 @@ function executeWithProcessGroup(args: {
       if (forceKill) clearTimeout(forceKill);
       signalProcessGroup(child, "SIGKILL");
       const suffix = outputLimitExceeded ? "\n[output truncated]\n" : "";
+      const stdout = Buffer.concat(stdoutChunks).toString("utf8");
       const stderr = Buffer.concat(stderrChunks).toString("utf8");
       resolve({
         exitCode:
           timedOut || interrupted ? null : outputLimitExceeded ? 1 : code,
-        output: `${Buffer.concat(stdoutChunks).toString("utf8")}${stderr}${suffix}`,
+        output: `${stdout}${stderr}${suffix}`,
+        stdout,
         stderr,
         timedOut,
         interrupted,
@@ -330,7 +336,7 @@ function executeWithProcessGroup(args: {
 export async function executeStoredScript(args: {
   pluginDataDir: string;
   automationId: string;
-  runId: string;
+  runId: string | undefined;
   projectId: string;
   scriptFile: string;
   interpreter?: AutomationScriptInterpreter;

@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { createAutomationId, createAutomationRunId } from "./ids.js";
 import {
+  automationEventCheckSchema,
   automationExecutionSchema,
   automationResponseSchema,
   automationRunResponseSchema,
@@ -8,6 +9,7 @@ import {
   legacyEmptyPromptAutomationResponseSchema,
   persistedAutomationExecutionSchema,
   repairableAutomationExecutionSchema,
+  type AutomationEventCheck,
   type AutomationExecution,
   type AutomationOrigin,
   type AutomationReadProblem,
@@ -21,7 +23,8 @@ import {
 
 const AUTOMATION_COLUMNS = `id, project_id AS projectId, target_thread_id AS targetThreadId,
   name, enabled, trigger_type AS triggerType,
-  trigger_config AS triggerConfig, run_mode AS runMode, execution, origin,
+  trigger_config AS triggerConfig, event_check AS eventCheck,
+  run_mode AS runMode, execution, origin,
   created_by_thread_id AS createdByThreadId,
   next_run_at AS nextRunAt, last_run_at AS lastRunAt,
   run_count AS runCount, consecutive_failures AS consecutiveFailures,
@@ -30,7 +33,8 @@ const AUTOMATION_COLUMNS = `id, project_id AS projectId, target_thread_id AS tar
   created_at AS createdAt, updated_at AS updatedAt`;
 
 const AUTOMATION_RUN_COLUMNS = `id, automation_id AS automationId, run_mode AS runMode,
-  thread_id AS threadId, status, trigger, skip_reason AS skipReason,
+  thread_id AS threadId, status, trigger,
+  event_id AS eventId, event_title AS eventTitle, skip_reason AS skipReason,
   error, output, exit_code AS exitCode,
   idempotency_key AS idempotencyKey, scheduled_for AS scheduledFor,
   started_at AS startedAt, finished_at AS finishedAt`;
@@ -39,7 +43,7 @@ export type Db = Database.Database;
 
 const statements = new WeakMap<Db, Map<string, Database.Statement>>();
 
-function statement(db: Db, sql: string): Database.Statement {
+export function statement(db: Db, sql: string): Database.Statement {
   let cache = statements.get(db);
   if (cache === undefined) {
     cache = new Map();
@@ -62,8 +66,9 @@ export interface AutomationRow {
   targetThreadId: string | null;
   name: string;
   enabled: boolean;
-  triggerType: "schedule" | "once";
+  triggerType: "schedule" | "once" | "event";
   triggerConfig: string;
+  eventCheck: string | null;
   runMode: AutomationRunMode;
   execution: string;
   origin: AutomationOrigin;
@@ -86,6 +91,8 @@ export interface AutomationRunRow {
   threadId: string | null;
   status: AutomationRunStatus;
   trigger: AutomationRunTrigger;
+  eventId: string | null;
+  eventTitle: string | null;
   skipReason: string | null;
   error: string | null;
   output: string | null;
@@ -234,7 +241,27 @@ export const migrations = [
      ON automation_runs(automation_id)
      WHERE status = 'running';`,
   `DROP TABLE IF EXISTS automation_thread_marks;`,
+  `ALTER TABLE automations ADD COLUMN event_check TEXT;
+   ALTER TABLE automation_runs ADD COLUMN event_id TEXT;
+   ALTER TABLE automation_runs ADD COLUMN event_title TEXT;
+   CREATE TABLE automation_events (
+     automation_id TEXT NOT NULL REFERENCES automations(id) ON DELETE CASCADE,
+     event_id TEXT NOT NULL,
+     title TEXT NOT NULL,
+     text TEXT NOT NULL,
+     state TEXT NOT NULL,
+     first_seen_at INTEGER NOT NULL,
+     PRIMARY KEY (automation_id, event_id)
+   );`,
 ];
+
+export const INITIAL_EVENT_CHECK: AutomationEventCheck = {
+  ready: false,
+  checkedAt: null,
+  error: null,
+  waitingCount: 0,
+  limitReached: false,
+};
 
 function automationRetryDelayMs(consecutiveFailures: number): number {
   const exponent = Math.max(0, consecutiveFailures - 1);
@@ -260,10 +287,11 @@ export interface UpdateAutomationInput {
   execution?: AutomationExecution;
   targetThreadId?: string | null;
   nextRunAt?: number | null;
+  eventCheck?: AutomationEventCheck | null;
 }
 
 function serializeTrigger(trigger: AutomationTrigger): string {
-  return JSON.stringify(trigger);
+  return JSON.stringify(automationTriggerSchema.parse(trigger));
 }
 
 function serializeExecution(execution: AutomationExecution): string {
@@ -290,7 +318,23 @@ function resolveAutomationUpdate(
           : null,
     nextRunAt:
       patch.nextRunAt !== undefined ? patch.nextRunAt : existing.nextRunAt,
+    eventCheck:
+      patch.eventCheck === undefined
+        ? existing.eventCheck
+        : serializeEventCheck(patch.eventCheck),
   };
+}
+
+function serializeEventCheck(value: AutomationEventCheck | null) {
+  return value === null ? null : JSON.stringify(value);
+}
+
+export function parseAutomationEventCheck(
+  value: string | null,
+): AutomationEventCheck | null {
+  return value === null
+    ? null
+    : automationEventCheckSchema.parse(JSON.parse(value));
 }
 
 export function parseAutomationTrigger(
@@ -322,6 +366,7 @@ function automationResponseValue(
     name: row.name,
     enabled: row.enabled,
     trigger,
+    eventCheck: parseAutomationEventCheck(row.eventCheck),
     execution,
     origin: row.origin,
     createdByThreadId: row.createdByThreadId,
@@ -358,6 +403,9 @@ function assertAutomationStoredFields(
 ): void {
   if (row.triggerType !== trigger.triggerType) {
     throw new Error(`Automation ${row.id} has inconsistent trigger data`);
+  }
+  if ((row.eventCheck !== null) !== (trigger.triggerType === "event")) {
+    throw new Error(`Automation ${row.id} has inconsistent event data`);
   }
   if (row.runMode !== execution.mode) {
     throw new Error(`Automation ${row.id} has inconsistent execution mode`);
@@ -416,6 +464,10 @@ export function toAutomationRunResponse(
     threadId: row.threadId,
     status: row.status,
     trigger: row.trigger,
+    event:
+      row.eventId === null
+        ? null
+        : { id: row.eventId, title: row.eventTitle ?? row.eventId },
     skipReason: row.skipReason,
     error: row.error,
     output: row.output,
@@ -436,12 +488,12 @@ export function createAutomation(
     db,
     `INSERT INTO automations (
        id, project_id, target_thread_id, name, enabled, trigger_type,
-       trigger_config, run_mode, execution, origin,
+       trigger_config, event_check, run_mode, execution, origin,
        created_by_thread_id, next_run_at, last_run_at, run_count,
        last_run_status, last_run_thread_id, last_error, created_at, updated_at
      ) VALUES (
        @id, @projectId, @targetThreadId, @name, @enabled, @triggerType,
-       @triggerConfig, @runMode, @execution, @origin,
+       @triggerConfig, @eventCheck, @runMode, @execution, @origin,
        @createdByThreadId, @nextRunAt, NULL, 0, NULL, NULL, NULL, @now, @now
      )`,
   ).run({
@@ -455,6 +507,9 @@ export function createAutomation(
     enabled: boolToInt(input.enabled),
     triggerType: input.trigger.triggerType,
     triggerConfig: serializeTrigger(input.trigger),
+    eventCheck: serializeEventCheck(
+      input.trigger.triggerType === "event" ? INITIAL_EVENT_CHECK : null,
+    ),
     runMode: input.runMode,
     execution: serializeExecution(input.execution),
     origin: input.origin,
@@ -541,12 +596,18 @@ export function updateAutomation(
   const existing = getAutomationForProject(db, args);
   if (!existing) return null;
   const next = resolveAutomationUpdate(existing, args.patch);
+  if (args.patch.eventCheck !== undefined) {
+    statement(db, `DELETE FROM automation_events WHERE automation_id = ?`).run(
+      existing.id,
+    );
+  }
   const now = Date.now();
   const updated: AutomationRow = {
     ...existing,
     name: next.name,
     triggerType: next.trigger.triggerType,
     triggerConfig: serializeTrigger(next.trigger),
+    eventCheck: next.eventCheck,
     runMode: next.execution.mode,
     execution: serializeExecution(next.execution),
     targetThreadId: next.targetThreadId,
@@ -560,6 +621,7 @@ export function updateAutomation(
        name = @name,
        trigger_type = @triggerType,
        trigger_config = @triggerConfig,
+       event_check = @eventCheck,
        run_mode = @runMode,
        execution = @execution,
        target_thread_id = @targetThreadId,
@@ -572,6 +634,7 @@ export function updateAutomation(
     name: updated.name,
     triggerType: updated.triggerType,
     triggerConfig: updated.triggerConfig,
+    eventCheck: updated.eventCheck,
     runMode: updated.runMode,
     execution: updated.execution,
     targetThreadId: updated.targetThreadId,
@@ -623,6 +686,9 @@ export function deleteAutomation(
 ): boolean {
   const existing = getAutomationForProject(db, args);
   if (!existing) return false;
+  statement(db, `DELETE FROM automation_events WHERE automation_id = ?`).run(
+    args.automationId,
+  );
   statement(db, `DELETE FROM automation_runs WHERE automation_id = ?`).run(
     args.automationId,
   );
@@ -645,7 +711,7 @@ export function listDueAutomations(
        ${AUTOMATION_COLUMNS}
      FROM automations
      WHERE enabled = 1
-       AND trigger_type IN ('schedule', 'once')
+       AND trigger_type IN ('schedule', 'once', 'event')
        AND next_run_at IS NOT NULL
        AND next_run_at <= ?
      ORDER BY next_run_at ASC, created_at ASC, id ASC
@@ -939,7 +1005,7 @@ export function createManualRun(
   })();
 }
 
-function getAutomationRun(db: Db, id: string): AutomationRunRow | null {
+export function getAutomationRun(db: Db, id: string): AutomationRunRow | null {
   return optionalRunRow(
     statement(
       db,
@@ -958,6 +1024,12 @@ export function setAutomationRunThread(
     args.threadId,
     args.runId,
   );
+  statement(
+    db,
+    `UPDATE automation_events SET text = ''
+     WHERE (automation_id, event_id) =
+       (SELECT automation_id, event_id FROM automation_runs WHERE id = ?)`,
+  ).run(args.runId);
   return getAutomationRun(db, args.runId);
 }
 

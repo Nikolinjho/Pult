@@ -18,6 +18,7 @@ function automation(
     name: "Check CI",
     enabled: true,
     trigger: { triggerType: "schedule", cron: "0 9 * * *", timezone: "UTC" },
+    eventCheck: null,
     execution: {
       mode: "agent",
       prompt: "Check CI.",

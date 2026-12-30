@@ -20,10 +20,11 @@ import type {
   AutomationRunResponse,
   AutomationScriptInterpreter,
   AutomationScriptWorkingDirectory,
-  CreateAutomationInput,
+  AutomationTriggerRequest,
   PermissionMode,
   ReasoningLevel,
   ResolvedCreateAutomationInput,
+  EventTriggerUpdate,
   ScriptExecutionUpdate,
   UpdateAutomationInput,
 } from "./rpc-types.js";
@@ -32,6 +33,8 @@ import {
   resolvePermissionMode,
 } from "./provider-permissions.js";
 import {
+  AUTOMATION_MAX_RUNS_PER_DAY_DEFAULT,
+  AUTOMATION_MAX_RUNS_PER_DAY_MAX,
   AUTOMATION_RUNS_LIMIT_DEFAULT,
   AUTOMATION_RUNS_LIMIT_MAX,
   AUTOMATION_SCRIPT_MAX_LENGTH,
@@ -50,6 +53,10 @@ const DURATION_PATTERN =
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
 const DESCRIPTION = `Automations run agent prompts or server-side scripts on a schedule.
+
+An event automation adds a watch script to a cron schedule. The script prints
+the current events, one JSON object per line. Each new event id starts one
+agent. A check that finds no new event starts no agent.
 
 Scripts run on the Pult server host. New standard-project scripts use the
 project source on that host when one exists; Personal and projects without a
@@ -208,6 +215,33 @@ const SCRIPT_OPTIONS = {
   },
 } as const;
 
+const EVENT_OPTIONS = {
+  "watch-script": {
+    type: "string",
+    placeholder: "inline",
+    description:
+      'Start the agent only for new events: at each --cron time this script prints the current events, one {"id","title","text"} JSON object per line. --interpreter, --timeout, --env-json, and --working-directory then apply to it',
+  },
+  "watch-script-file": {
+    type: "string",
+    placeholder: "path",
+    description:
+      "Copy the watch script from this file; --host names the machine that holds it",
+  },
+  "max-runs-per-day": {
+    type: "integer",
+    min: 1,
+    max: AUTOMATION_MAX_RUNS_PER_DAY_MAX,
+    description: `Most agent runs an event automation starts in 24 hours (default ${AUTOMATION_MAX_RUNS_PER_DAY_DEFAULT}); other events wait`,
+  },
+} as const;
+
+interface EventOptionValues {
+  "watch-script": string | undefined;
+  "watch-script-file": string | undefined;
+  "max-runs-per-day": number | undefined;
+}
+
 interface ScheduleOptionValues {
   cron: string | undefined;
   timezone: string | undefined;
@@ -242,9 +276,11 @@ interface ScriptOptionValues {
 type ExecutionOptionValues = AgentOptionValues & ScriptOptionValues;
 
 type UpdateOptionValues = ExecutionOptionValues &
-  ScheduleOptionValues & {
+  ScheduleOptionValues &
+  EventOptionValues & {
     project: string | undefined;
     name: string | undefined;
+    "clear-watch-script": boolean | undefined;
   };
 
 function cliError(message: string, code: string): PluginCliError {
@@ -325,7 +361,7 @@ function parseRunIn(value: string): number {
 
 function buildTrigger(
   options: ScheduleOptionValues,
-): CreateAutomationInput["trigger"] {
+): Exclude<AutomationTriggerRequest, { triggerType: "event" }> {
   const { cron, at, in: runIn, timezone } = options;
   const triggerFlags = [cron, at, runIn].filter(
     (value) => value !== undefined,
@@ -719,6 +755,111 @@ async function buildExecution(
   };
 }
 
+function hasWatchScript(options: EventOptionValues): boolean {
+  return (
+    options["watch-script"] !== undefined ||
+    options["watch-script-file"] !== undefined
+  );
+}
+
+function watchScriptOptions(
+  options: ScriptOptionValues & EventOptionValues,
+): ScriptOptionValues {
+  return {
+    script: options["watch-script"],
+    "script-file": options["watch-script-file"],
+    host: options.host,
+    interpreter: options.interpreter,
+    timeout: options.timeout,
+    "env-json": options["env-json"],
+    "working-directory": options["working-directory"],
+  };
+}
+
+const NO_AGENT_OPTIONS: AgentOptionValues = {
+  prompt: undefined,
+  provider: undefined,
+  model: undefined,
+  reasoning: undefined,
+  "service-tier": undefined,
+  "clear-service-tier": undefined,
+  "permission-mode": undefined,
+  "target-thread": undefined,
+  environment: undefined,
+  "new-environment": undefined,
+  "base-branch": undefined,
+};
+
+function withoutWatchScriptSettings<T extends ScriptOptionValues>(
+  options: T,
+): T {
+  return {
+    ...options,
+    host: undefined,
+    interpreter: undefined,
+    timeout: undefined,
+    "env-json": undefined,
+    "working-directory": undefined,
+  };
+}
+
+async function buildEventTrigger(
+  pult: Pick<PultPluginApi, "sdk">,
+  schedule: { cron: string; timezone: string },
+  options: ScriptOptionValues & EventOptionValues,
+  ctx: Pick<PluginCliContext, "cwd" | "threadId">,
+): Promise<{
+  trigger: Extract<AutomationTriggerRequest, { triggerType: "event" }>;
+  scriptSource?: ScriptFileSource;
+}> {
+  const { execution, scriptSource } = await buildExecution(
+    pult,
+    { ...NO_AGENT_OPTIONS, ...watchScriptOptions(options) },
+    ctx,
+  );
+  if (execution.mode !== "script" || execution.script === undefined) {
+    throw cliError("Missing watch script content.", "invalid_value");
+  }
+  return {
+    trigger: {
+      triggerType: "event",
+      cron: schedule.cron,
+      timezone: schedule.timezone,
+      maxRunsPerDay:
+        options["max-runs-per-day"] ?? AUTOMATION_MAX_RUNS_PER_DAY_DEFAULT,
+      check: { ...execution, script: execution.script },
+    },
+    ...(scriptSource ? { scriptSource } : {}),
+  };
+}
+
+async function buildCreateTrigger(
+  pult: Pick<PultPluginApi, "sdk">,
+  options: ScheduleOptionValues & ScriptOptionValues & EventOptionValues,
+  ctx: Pick<PluginCliContext, "cwd" | "threadId">,
+): Promise<{
+  trigger: AutomationTriggerRequest;
+  scriptSource?: ScriptFileSource;
+}> {
+  const trigger = buildTrigger(options);
+  if (!hasWatchScript(options)) {
+    if (options["max-runs-per-day"] !== undefined) {
+      throw cliError(
+        "--max-runs-per-day requires --watch-script or --watch-script-file.",
+        "missing_required",
+      );
+    }
+    return { trigger };
+  }
+  if (trigger.triggerType !== "schedule") {
+    throw cliError(
+      "A watch script needs a repeating check; pass --cron and --timezone.",
+      "missing_required",
+    );
+  }
+  return buildEventTrigger(pult, trigger, options, ctx);
+}
+
 const SCRIPT_UPDATE_OPTION_NAMES = [
   "script",
   "script-file",
@@ -829,28 +970,124 @@ async function buildAgentExecutionUpdate(
   return update;
 }
 
+interface EventUpdate {
+  trigger?: AutomationTriggerRequest;
+  event?: EventTriggerUpdate;
+  options: UpdateOptionValues;
+  scriptSource?: ScriptFileSource;
+}
+
+async function buildEventUpdate(
+  pult: Pick<PultPluginApi, "sdk">,
+  current: AutomationResponse["trigger"] | null,
+  options: UpdateOptionValues,
+  ctx: Pick<PluginCliContext, "cwd" | "threadId">,
+): Promise<EventUpdate> {
+  const { cron, timezone } = options;
+  const oneShot = options.at !== undefined || options.in !== undefined;
+  const scheduled = cron !== undefined || timezone !== undefined || oneShot;
+  const watching = hasWatchScript(options);
+  const maxRunsPerDay = options["max-runs-per-day"];
+  if (options["clear-watch-script"]) {
+    if (current?.triggerType !== "event") {
+      throw cliError(
+        "--clear-watch-script needs an event automation.",
+        "invalid_value",
+      );
+    }
+    if (watching || maxRunsPerDay !== undefined) {
+      throw cliError(
+        "Cannot combine --clear-watch-script with watch script flags.",
+        "unexpected_argument",
+      );
+    }
+    return {
+      trigger: scheduled
+        ? buildTrigger(options)
+        : {
+            triggerType: "schedule",
+            cron: current.cron,
+            timezone: current.timezone,
+          },
+      options,
+    };
+  }
+  if (current?.triggerType === "event" && !oneShot) {
+    if (options.script !== undefined || options["script-file"] !== undefined) {
+      throw cliError(
+        "This automation starts an agent for each event. Use --watch-script or --watch-script-file to replace its watch script, or add --clear-watch-script to turn it into a script automation.",
+        "unexpected_argument",
+      );
+    }
+    const watchOptions = watchScriptOptions(options);
+    const check = Object.values(watchOptions).some(
+      (value) => value !== undefined,
+    )
+      ? await buildScriptExecutionUpdate(pult, watchOptions, ctx)
+      : undefined;
+    const schedule = scheduled ? buildTrigger(options) : undefined;
+    const event: EventTriggerUpdate = {
+      ...(schedule?.triggerType === "schedule"
+        ? { cron: schedule.cron, timezone: schedule.timezone }
+        : {}),
+      ...(maxRunsPerDay === undefined ? {} : { maxRunsPerDay }),
+      ...(check === undefined ? {} : { check: check.update }),
+    };
+    return {
+      ...(Object.keys(event).length === 0 ? {} : { event }),
+      options: withoutWatchScriptSettings(options),
+      ...(check?.scriptSource ? { scriptSource: check.scriptSource } : {}),
+    };
+  }
+  if (!watching) {
+    if (maxRunsPerDay !== undefined) {
+      throw cliError(
+        "--max-runs-per-day needs an event automation; add --watch-script or --watch-script-file.",
+        "missing_required",
+      );
+    }
+    return {
+      ...(scheduled ? { trigger: buildTrigger(options) } : {}),
+      options,
+    };
+  }
+  const schedule = scheduled ? buildTrigger(options) : current;
+  if (schedule?.triggerType !== "schedule") {
+    throw cliError(
+      "A watch script needs a repeating check; pass --cron and --timezone.",
+      "missing_required",
+    );
+  }
+  return {
+    ...(await buildEventTrigger(pult, schedule, options, ctx)),
+    options: withoutWatchScriptSettings(options),
+  };
+}
+
 async function buildUpdateRequest(
   pult: Pick<PultPluginApi, "sdk">,
   service: Pick<AutomationService, "get">,
-  options: UpdateOptionValues,
+  allOptions: UpdateOptionValues,
   automationId: string,
   ctx: Pick<PluginCliContext, "cwd" | "projectId" | "threadId">,
 ): Promise<{
   request: UpdateAutomationInput;
   scriptSource?: ScriptFileSource;
 }> {
-  const projectId = requireProjectId(options.project, ctx);
+  const projectId = requireProjectId(allOptions.project, ctx);
   const request: UpdateAutomationInput = { projectId, automationId };
-  if (options.name !== undefined) request.name = options.name;
-  if (
-    options.cron !== undefined ||
-    options.timezone !== undefined ||
-    options.at !== undefined ||
-    options.in !== undefined
-  ) {
-    request.trigger = buildTrigger(options);
-  }
-  let scriptSource: ScriptFileSource | undefined;
+  if (allOptions.name !== undefined) request.name = allOptions.name;
+  const current = await service.get({ projectId, automationId });
+  const event = await buildEventUpdate(
+    pult,
+    "trigger" in current ? current.trigger : null,
+    allOptions,
+    ctx,
+  );
+  request.trigger = event.trigger;
+  request.event = event.event;
+  const { options } = event;
+  let scriptSource = event.scriptSource;
   const replacesAgentExecution =
     options.prompt !== undefined &&
     options.provider !== undefined &&
@@ -868,7 +1105,6 @@ async function buildUpdateRequest(
         "unexpected_argument",
       );
     }
-    const current = await service.get({ projectId, automationId });
     if ("execution" in current && current.execution.mode === "agent") {
       const built = await buildExecution(pult, options, ctx);
       request.execution = built.execution;
@@ -887,6 +1123,7 @@ async function buildUpdateRequest(
   if (
     request.name === undefined &&
     request.trigger === undefined &&
+    request.event === undefined &&
     request.execution === undefined &&
     request.agent === undefined &&
     request.script === undefined
@@ -951,6 +1188,17 @@ function printAutomation(
       `  Permission: ${automation.execution.permissionMode}`,
     );
   }
+  if (automation.trigger.triggerType === "event") {
+    const { trigger, eventCheck } = automation;
+    lines.push(
+      `  Watch:     ${trigger.check.storedScriptPath ?? trigger.check.interpreter ?? "bash"}`,
+      `  Working dir: ${trigger.check.resolvedWorkingDirectory ?? "unavailable"}`,
+      `  Day limit: ${trigger.maxRunsPerDay}${eventCheck?.limitReached ? " (reached)" : ""}`,
+      `  Checked:   ${formatTimestamp(eventCheck?.checkedAt ?? null)}`,
+      `  Waiting:   ${eventCheck?.waitingCount ?? 0}`,
+    );
+    if (eventCheck?.error) lines.push(`  Check error: ${eventCheck.error}`);
+  }
   if (automation.lastError) lines.push(`  Error:     ${automation.lastError}`);
   lines.push("");
   return `${lines.join("\n")}\n`;
@@ -962,9 +1210,22 @@ function shellQuote(value: string): string {
     : `'${value.replaceAll("'", "'\\''")}'`;
 }
 
+function storedScriptOf(
+  automation: AutomationDetailResponse,
+): { path: string; flag: string } | null {
+  const [script, flag] =
+    automation.trigger.triggerType === "event"
+      ? [automation.trigger.check, "--watch-script-file"]
+      : [automation.execution, "--script-file"];
+  return script.mode !== "script" || script.storedScriptPath === undefined
+    ? null
+    : { path: script.storedScriptPath, flag };
+}
+
 function refreshScriptFileCommand(
   automation: AutomationDetailResponse,
   source: ScriptFileSource,
+  flag: string,
 ): string {
   const argv = [
     "pult",
@@ -973,7 +1234,7 @@ function refreshScriptFileCommand(
     automation.id,
     "--project",
     automation.projectId,
-    "--script-file",
+    flag,
     source.path,
   ];
   if (source.hostId !== undefined) argv.push("--host", source.hostId);
@@ -984,19 +1245,14 @@ function printScriptFileSnapshotNote(
   automation: AutomationDetailResponse,
   source: ScriptFileSource | undefined,
 ): string {
-  if (
-    source === undefined ||
-    automation.execution.mode !== "script" ||
-    automation.execution.storedScriptPath === undefined
-  ) {
-    return "";
-  }
+  const stored = storedScriptOf(automation);
+  if (source === undefined || stored === null) return "";
   return [
     `Copied ${source.path}${source.hostId !== undefined ? ` (host ${source.hostId})` : ""}`,
-    `    to ${automation.execution.storedScriptPath}`,
+    `    to ${stored.path}`,
     "The automation runs this stored copy, a snapshot of the source file.",
     "Edits to the source file do not apply until you run:",
-    `  ${refreshScriptFileCommand(automation, source)}`,
+    `  ${refreshScriptFileCommand(automation, source, stored.flag)}`,
     "",
   ].join("\n");
 }
@@ -1076,7 +1332,9 @@ function printRunTable(runs: AutomationRunResponse[]): string {
       run.status,
       formatTimestamp(run.startedAt),
       run.threadId ?? (run.exitCode === null ? "-" : `exit ${run.exitCode}`),
-      run.skipReason ?? run.error ?? "-",
+      [run.event?.title, run.skipReason ?? run.error]
+        .filter(Boolean)
+        .join(": ") || "-",
     ]),
   );
 }
@@ -1157,27 +1415,36 @@ export function registerAutomationCli(args: {
               description: "Create the automation paused",
             },
             ...SCHEDULE_OPTIONS,
+            ...EVENT_OPTIONS,
             ...AGENT_OPTIONS,
             ...SCRIPT_OPTIONS,
             json: JSON_OPTION,
           },
           constraints: [
+            {
+              kind: "at-most-one",
+              options: ["watch-script", "watch-script-file"],
+            },
             { kind: "exactly-one", options: ["cron", "at", "in"] },
             { kind: "requires", option: "cron", needs: ["timezone"] },
             { kind: "requires", option: "timezone", needs: ["cron"] },
           ],
           run: async (input, ctx) => {
             const projectId = requireProjectId(input.options.project, ctx);
-            const { execution, scriptSource } = await buildExecution(
-              pult,
-              input.options,
-              ctx,
-            );
+            const built = await buildCreateTrigger(pult, input.options, ctx);
+            const { execution, scriptSource = built.scriptSource } =
+              await buildExecution(
+                pult,
+                hasWatchScript(input.options)
+                  ? withoutWatchScriptSettings(input.options)
+                  : input.options,
+                ctx,
+              );
             const request: ResolvedCreateAutomationInput = {
               projectId,
               name: input.options.name,
               enabled: !input.options.disabled,
-              trigger: buildTrigger(input.options),
+              trigger: built.trigger,
               execution,
               origin: ctx.threadId ? "agent" : "human",
               ...(ctx.threadId ? { createdByThreadId: ctx.threadId } : {}),
@@ -1223,11 +1490,21 @@ export function registerAutomationCli(args: {
               description: "Replacement display name, at most 200 characters",
             },
             ...SCHEDULE_OPTIONS,
+            ...EVENT_OPTIONS,
+            "clear-watch-script": {
+              type: "boolean",
+              description:
+                "Remove the watch script and run on every --cron time again",
+            },
             ...AGENT_OPTIONS,
             ...SCRIPT_OPTIONS,
             json: JSON_OPTION,
           },
           constraints: [
+            {
+              kind: "at-most-one",
+              options: ["watch-script", "watch-script-file"],
+            },
             { kind: "at-most-one", options: ["cron", "at", "in"] },
             { kind: "requires", option: "cron", needs: ["timezone"] },
             { kind: "requires", option: "timezone", needs: ["cron"] },

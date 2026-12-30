@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EVENT_SKIP_REASONS } from "./event-skip-reasons.js";
 import type {
   AutomationDetailResponse,
   AutomationRunListResponse,
@@ -23,6 +24,7 @@ const automation: AutomationDetailResponse = {
   name: "Daily summary",
   enabled: true,
   trigger: { triggerType: "schedule", cron: "0 9 * * *", timezone: "UTC" },
+  eventCheck: null,
   execution: {
     mode: "script",
     script: "echo summary",
@@ -51,6 +53,7 @@ function run(
     automationId: automation.id,
     runMode: "agent",
     trigger: "schedule",
+    event: null,
     threadId: "thread_" + id,
     status: "succeeded",
     error: null,
@@ -67,14 +70,15 @@ function run(
 function history(
   runs: () => AutomationRunListResponse | Promise<AutomationRunListResponse>,
   language: "en" | "ru" = "en",
+  shown: AutomationDetailResponse = automation,
 ) {
   return renderSlot(
     app.navPanels[0]!,
-    { subPath: `${automation.projectId}/${automation.id}` },
+    { subPath: `${shown.projectId}/${shown.id}` },
     {
       uiPreferences: { "appearance.language": language },
       rpc: {
-        automations_get: () => automation,
+        automations_get: () => shown,
         automations_overview: () => ({ automations: [] }),
         automations_runs: runs,
       },
@@ -83,6 +87,100 @@ function history(
 }
 
 afterEach(cleanup);
+
+const eventAutomation: AutomationDetailResponse = {
+  ...automation,
+  id: "requests",
+  name: "Review requests",
+  trigger: {
+    triggerType: "event",
+    cron: "*/10 * * * *",
+    timezone: "UTC",
+    maxRunsPerDay: 10,
+    check: {
+      mode: "script",
+      script: "list-requests --json",
+      workingDirectory: { type: "project" },
+      resolvedWorkingDirectory: null,
+      timeoutMs: 60000,
+    },
+  },
+  eventCheck: {
+    ready: true,
+    checkedAt: time,
+    error: null,
+    waitingCount: 2,
+    limitReached: false,
+  },
+};
+
+describe("Проверка событий", () => {
+  it("показывает скрипт, очередь и событие в истории", async () => {
+    history(
+      () => ({
+        runs: [
+          run("event", {
+            trigger: "event",
+            event: { id: "a/1", title: "Add date filter" },
+          }),
+          run("empty", {
+            trigger: "manual",
+            status: "skipped",
+            threadId: null,
+            skipReason: EVENT_SKIP_REASONS.none,
+          }),
+        ],
+        nextCursor: null,
+      }),
+      "ru",
+      eventAutomation,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Проверка событий" }),
+    ).toBeTruthy();
+    expect(screen.getByText("list-requests --json")).toBeTruthy();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("ждут события: 2");
+    expect(status.textContent).toContain("запусков в сутки: до 10");
+    expect(
+      await screen.findByRole("button", { name: /^Add date filter, / }),
+    ).toBeTruthy();
+    expect(screen.getByText(/новых событий нет/)).toBeTruthy();
+  });
+
+  it.each([
+    {
+      eventCheck: { checkedAt: null, ready: false },
+      text: "Not checked yet. The first check only remembers current events.",
+    },
+    {
+      eventCheck: { error: "Script exited with code 1" },
+      text: /^The check on .+ failed$/,
+    },
+    {
+      eventCheck: { limitReached: true },
+      text: /daily limit reached: 10 runs/,
+    },
+  ])("называет состояние проверки: $text", async ({ eventCheck, text }) => {
+    history(() => ({ runs: [], nextCursor: null }), "en", {
+      ...eventAutomation,
+      id: `requests-${Object.keys(eventCheck)[0]}`,
+      eventCheck: { ...eventAutomation.eventCheck!, ...eventCheck },
+    });
+    const status = await screen.findByText(text);
+    expect(status.getAttribute("role")).toBe("status");
+    if (eventCheck.error !== undefined) {
+      expect(screen.getByText(eventCheck.error)).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "Check now" })).toBeTruthy();
+  });
+
+  it("не показывает раздел у обычного расписания", async () => {
+    history(() => ({ runs: [], nextCursor: null }));
+    await screen.findByRole("heading", { name: "Daily summary" });
+    expect(screen.queryByRole("heading", { name: "Event check" })).toBeNull();
+  });
+});
 
 describe("История запусков", () => {
   it("сравнивает задержку и выполнение в одной шкале и открывает выбранную запись", async () => {

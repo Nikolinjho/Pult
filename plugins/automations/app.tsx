@@ -28,6 +28,7 @@ import type {
   AutomationsOverviewResponse,
 } from "./src/rpc-types";
 import { AutomationDetailView, automationIconName } from "./detail-view";
+import { eventCheckLabels } from "./event-check-section";
 import {
   AutomationOverviewView,
   automationProblemLabel,
@@ -656,13 +657,23 @@ function DetailView({
     [navigate, route],
   );
 
+  const watchesEvents =
+    automation !== null &&
+    "trigger" in automation &&
+    automation.trigger.triggerType === "event";
   const runAction = useCallback(
     (method: "pause" | "resume" | "run") => {
       setActionPending(true);
       mutations[method](route)
         .then(
           () => {
-            if (method === "run") toast.success("Run started");
+            if (method === "run") {
+              toast.success(
+                watchesEvents
+                  ? eventCheckLabels[language].checkStarted
+                  : "Run started",
+              );
+            }
           },
           (rpcError: unknown) =>
             toast.error(
@@ -671,7 +682,7 @@ function DetailView({
         )
         .finally(() => setActionPending(false));
     },
-    [mutations, route],
+    [mutations, route, watchesEvents, language],
   );
 
   const openEdit = useCallback(() => {
@@ -804,6 +815,7 @@ function DetailView({
       editing={requiresPrompt || editingRequested}
       onToggle={(checked) => runAction(checked ? "resume" : "pause")}
       onEdit={openEdit}
+      onEditEventCheck={() => editViaThread(readableAutomation)}
       onCancelEdit={requiresPrompt ? onBack : () => setEditingRequested(false)}
       onUpdateAgent={updateAgent}
       onRunNow={() => runAction("run")}

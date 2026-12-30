@@ -153,8 +153,9 @@ Each bundled plugin documents its commands and behavior in its own skill.
   `pult plugin enable pult--storage-retention`. Owns thread retention policies
   and machine storage cleanup through its sidebar panel and `pult storage`
   commands; see the `storage-retention` skill.
-- Automations (builtin): recurring or one-shot agent prompts and stored
-  server scripts. `pult automation create|list|show|update|pause|resume|run|runs|delete`;
+- Automations (builtin): recurring or one-shot agent prompts, stored server
+  scripts, and agents that start for new events (`--watch-script`).
+  `pult automation create|list|show|update|pause|resume|run|runs|delete`;
   see the `automations` skill.
 - Memory (official, `pult plugin install memory`): durable cross-provider
   agent memory. `pult memory catalog|search|get|add|update|forget|history`;

@@ -84,6 +84,7 @@ function automation(
       cron: "0 9 * * 1-5",
       timezone: "America/Los_Angeles",
     },
+    eventCheck: null,
     execution: {
       mode: "agent",
       prompt: `Run ${name.toLowerCase()}.`,
@@ -282,6 +283,7 @@ function runsFor(
           : index === 0
             ? "manual"
             : "schedule",
+      event: null,
       skipReason: script && status === "skipped" ? "empty output" : null,
       error:
         status === "failed"
@@ -690,6 +692,11 @@ const FAILED_AUTOMATION: AutomationDetailResponse = {
     lastRunStatus: "failed",
     lastError: "Target thread thr_story_target was archived",
   }),
+  trigger: {
+    triggerType: "schedule",
+    cron: "0 9 * * 1-5",
+    timezone: "America/Los_Angeles",
+  },
   execution: {
     mode: "agent",
     prompt: "Run one pass of the Linear triage sweep.",
@@ -707,6 +714,7 @@ function failedAutomationRuns(): AutomationRunResponse[] {
     automationId: FAILED_AUTOMATION.id,
     runMode: "agent",
     trigger: "schedule",
+    event: null,
     skipReason: null,
     output: null,
     exitCode: null,
@@ -760,6 +768,7 @@ export function FailureStates() {
             editing={false}
             onToggle={noop}
             onEdit={noop}
+            onEditEventCheck={noop}
             onCancelEdit={noop}
             onUpdateAgent={async () => {}}
             onRunNow={noop}

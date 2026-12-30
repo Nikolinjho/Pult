@@ -58,8 +58,10 @@ import {
   RunStatusIcon,
   RunTimingChart,
   runLabels,
+  runSkipReason,
   runTiming,
 } from "./run-timing";
+import { EventCheckSection, eventCheckLabels } from "./event-check-section";
 import { AutomationActionsMenu } from "./actions-menu";
 
 interface AutomationRunsViewState {
@@ -81,6 +83,7 @@ interface AutomationDetailViewProps {
   editing: boolean;
   onToggle: (enabled: boolean) => void;
   onEdit: () => void;
+  onEditEventCheck: () => void;
   onCancelEdit: () => void;
   onUpdateAgent: (update: AgentExecutionUpdate) => Promise<void>;
   onRunNow: () => void;
@@ -166,6 +169,7 @@ export function AutomationLifecycleControl({
 }
 
 export function automationIconName(automation: AutomationResponse): IconName {
+  if (automation.trigger.triggerType === "event") return "Eye";
   return automation.execution.mode === "script"
     ? "ComputerTerminal01"
     : "Calendar";
@@ -359,6 +363,7 @@ export function RunRow({
   onOpenThread: (threadId: string) => void;
 }) {
   const timing = runTiming(run, language);
+  const skipReason = runSkipReason(run, language);
   const silent = isSilentRun(run);
   const showOutput =
     run.error !== null ||
@@ -372,11 +377,12 @@ export function RunRow({
         ? {
             type: "button" as const,
             "aria-label": [
+              run.event?.title,
               timing.status,
               timing.rowTime,
               timing.manualText,
               timing.durationText,
-              run.skipReason,
+              skipReason,
             ]
               .filter(Boolean)
               .join(", "),
@@ -395,27 +401,31 @@ export function RunRow({
       <RunStatusIcon status={run.status} language={language} />
       <span
         className={cn(
-          "min-w-0 max-w-1/2 text-sm tabular-nums",
+          "min-w-0 text-sm tabular-nums",
+          run.event === null ? "max-w-1/2" : "flex-1 truncate",
           selected && "underline underline-offset-2",
           running ? "text-muted-foreground" : "text-foreground",
         )}
+        title={run.event?.title}
       >
-        {timing.rowTime}
+        {run.event?.title ?? timing.rowTime}
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 text-xs tabular-nums [overflow-wrap:anywhere]",
+          "min-w-0 text-xs tabular-nums [overflow-wrap:anywhere]",
+          run.event === null ? "flex-1" : "max-w-1/2 text-right",
           running
             ? "animate-shine text-muted-foreground"
             : "text-subtle-foreground",
         )}
       >
         {[
+          run.event === null ? null : timing.rowTime,
           timing.manualText,
           running
             ? `${timing.status}…`
             : (timing.durationText ?? timing.status),
-          run.skipReason,
+          skipReason,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -743,6 +753,7 @@ export function AutomationDetailView({
   editing,
   onToggle,
   onEdit,
+  onEditEventCheck,
   onCancelEdit,
   onUpdateAgent,
   onRunNow,
@@ -775,6 +786,10 @@ export function AutomationDetailView({
   const errorMessage = automationErrorMessage(automation);
   const t = runLabels[language];
   const hasRuns = runsState.runs.length > 0;
+  const eventLabels =
+    automation.trigger.triggerType === "event"
+      ? eventCheckLabels[language]
+      : null;
 
   return (
     <ResourceDetailPage
@@ -848,6 +863,7 @@ export function AutomationDetailView({
         <AutomationActionsMenu
           name={automation.name}
           pending={actionPending}
+          runLabel={eventLabels?.checkNow}
           runDisabledReason={
             requiresPrompt
               ? "Add a prompt before running this automation."
@@ -889,6 +905,17 @@ export function AutomationDetailView({
             <ScriptAutomationDefinition execution={execution} />
           )}
         </ResourceDefinitionSection>
+
+        {automation.trigger.triggerType === "event" ? (
+          <EventCheckSection
+            trigger={automation.trigger}
+            eventCheck={automation.eventCheck}
+            language={language}
+            onEdit={onEditEventCheck}
+          >
+            <ScriptAutomationDefinition execution={automation.trigger.check} />
+          </EventCheckSection>
+        ) : null}
 
         <ResourceActivitySection label={t.runs}>
           <ResourceDetailCollection className="divide-border/60 empty:hidden">
@@ -951,7 +978,7 @@ export function AutomationDetailView({
                   onClick={onRunNow}
                 >
                   <Icon name="Play" className="size-3.5" aria-hidden />
-                  {t.runNow}
+                  {eventLabels?.checkNow ?? t.runNow}
                 </Button>
               </div>
             ) : null}

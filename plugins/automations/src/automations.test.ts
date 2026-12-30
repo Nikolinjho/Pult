@@ -371,9 +371,12 @@ describe("startup reconciliation", () => {
     const published: unknown[] = [];
     return {
       pult: {
+        pluginId: "automations",
         sdk: {
           threads: {
             get: threads.get,
+            list: async () => [],
+            experimental_listPluginMetadata: async () => ({ threads: [] }),
             send: async () => {
               throw new Error("not expected");
             },
@@ -956,7 +959,9 @@ describe("automation data access", () => {
         now: 1000,
       });
 
-      expect(pult.sdk.hosts.list).toHaveBeenCalledTimes(nextRunAt > 1000 ? 0 : 1);
+      expect(pult.sdk.hosts.list).toHaveBeenCalledTimes(
+        nextRunAt > 1000 ? 0 : 1,
+      );
       expect(getAutomation(db, automation.id)?.runCount).toBe(0);
       expect(
         listAutomationRuns(db, { automationId: automation.id, limit: 10 }),
@@ -2699,6 +2704,7 @@ describe("script wake gate", () => {
       mapScriptResultToRun({
         exitCode: 0,
         output: "",
+        stdout: "",
         stderr: "",
         timedOut: false,
         interrupted: false,
@@ -2708,6 +2714,7 @@ describe("script wake gate", () => {
       mapScriptResultToRun({
         exitCode: 0,
         output: 'nothing\n{"wakeAgent": false}',
+        stdout: "",
         stderr: "",
         timedOut: false,
         interrupted: false,
@@ -2717,6 +2724,7 @@ describe("script wake gate", () => {
       mapScriptResultToRun({
         exitCode: 2,
         output: "bad",
+        stdout: "",
         stderr: "",
         timedOut: false,
         interrupted: false,
@@ -2729,6 +2737,7 @@ describe("script wake gate", () => {
     const result = {
       exitCode: 1,
       output: stderr,
+      stdout: "",
       stderr,
       timedOut: false,
       interrupted: false,
@@ -2743,6 +2752,7 @@ describe("script wake gate", () => {
     const result = {
       exitCode: 1,
       output: stderr,
+      stdout: "",
       stderr,
       timedOut: false,
       interrupted: false,
@@ -2757,6 +2767,7 @@ describe("script wake gate", () => {
     const result = {
       exitCode: 1,
       output: "",
+      stdout: "",
       stderr,
       timedOut: false,
       interrupted: false,
@@ -2771,6 +2782,7 @@ describe("script wake gate", () => {
     const result = {
       exitCode: 1,
       output: "",
+      stdout: "",
       stderr,
       timedOut: false,
       interrupted: false,
@@ -2785,6 +2797,7 @@ describe("script wake gate", () => {
     const result = {
       exitCode: 1,
       output: stderr,
+      stdout: "",
       stderr,
       timedOut: false,
       interrupted: false,

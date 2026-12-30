@@ -100,6 +100,7 @@ const AUTOMATION: AutomationDetailResponse = {
   name: "Nightly digest",
   enabled: true,
   trigger: { triggerType: "schedule", cron: "0 9 * * *", timezone: "UTC" },
+  eventCheck: null,
   execution: {
     mode: "agent",
     prompt: "Summarize yesterday's commits.",
@@ -180,6 +181,7 @@ describe("Automation detail recipe", () => {
       automationId: "auto_1",
       runMode: "agent",
       trigger: "schedule",
+      event: null,
       skipReason: null,
       output: null,
       exitCode: null,
@@ -219,6 +221,7 @@ describe("Automation detail recipe", () => {
         actionPending={false}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}
@@ -290,6 +293,7 @@ describe("Automation detail recipe", () => {
           }}
           onToggle={() => {}}
           onEdit={() => setEditing(true)}
+          onEditEventCheck={() => {}}
           onCancelEdit={() => setEditing(false)}
           onRunNow={() => {}}
           onDelete={() => {}}
@@ -452,6 +456,7 @@ describe("Automation detail recipe", () => {
         onUpdateAgent={onUpdate}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}
@@ -496,6 +501,7 @@ describe("Automation detail recipe", () => {
         onUpdateAgent={onUpdate}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}
@@ -563,6 +569,7 @@ describe("Automation detail recipe", () => {
         actionPending={false}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}
@@ -627,6 +634,7 @@ describe("Automation detail recipe", () => {
         actionPending={false}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}
@@ -683,6 +691,7 @@ describe("Automation detail recipe", () => {
         actionPending={false}
         onToggle={() => {}}
         onEdit={() => {}}
+        onEditEventCheck={() => {}}
         onRunNow={() => {}}
         onDelete={() => {}}
         onOpenThread={() => {}}

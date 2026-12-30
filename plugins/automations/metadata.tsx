@@ -15,8 +15,12 @@ import {
 } from "@/components/ui/tooltip";
 
 export function automationErrorMessage(
-  automation: Pick<AutomationResponse, "lastError" | "lastRunStatus">,
+  automation: Pick<
+    AutomationResponse,
+    "lastError" | "lastRunStatus" | "eventCheck"
+  >,
 ): string | null {
+  if (automation.eventCheck?.error) return automation.eventCheck.error;
   return automation.lastRunStatus === "running" ? null : automation.lastError;
 }
 
@@ -32,6 +36,10 @@ export function automationScheduleItems(
   const status = formatScheduleMetadata(automation, surface, language);
   const labels = scheduleLabels[language];
   const wrap = surface === "detail";
+  const nextLabel =
+    automation.trigger.triggerType === "event"
+      ? labels.nextCheck
+      : labels.nextRun;
   return [
     <AutomationMetadataItem
       key="schedule"
@@ -46,7 +54,7 @@ export function automationScheduleItems(
       <AutomationMetadataItem
         key="status"
         icon={status.isNextRun ? "CalendarCheckOut02" : undefined}
-        iconLabel={status.isNextRun ? labels.nextRun : undefined}
+        iconLabel={status.isNextRun ? nextLabel : undefined}
         title={status.text}
         wrap={wrap}
       >

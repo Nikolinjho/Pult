@@ -3,12 +3,14 @@ import { ResourceOverflowMenu } from "@/components/ui/resource-list";
 export function AutomationActionsMenu({
   name,
   pending,
+  runLabel = "Run now",
   runDisabledReason,
   onRunNow,
   onDelete,
 }: {
   name: string;
   pending: boolean;
+  runLabel?: string;
   runDisabledReason?: string;
   onRunNow: () => void;
   onDelete: () => void;
@@ -19,7 +21,7 @@ export function AutomationActionsMenu({
       disabled={pending}
       items={[
         {
-          label: "Run now",
+          label: runLabel,
           icon: "Play",
           disabled: runDisabledReason !== undefined,
           disabledReason: runDisabledReason,

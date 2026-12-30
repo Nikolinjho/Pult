@@ -7,6 +7,14 @@ Schedule flags:
 --in <duration>                One-shot delay, e.g. 30s, 5m, 2h, 1d
 ```
 
+Event flags, for an agent with `--cron`; see `events.md`:
+
+```text
+--watch-script <inline>        Start the agent only for new events from this script
+--watch-script-file <path>     Copy the watch script from a file on a host
+--max-runs-per-day <count>     Agent runs in 24 hours, 1-100; default 10
+```
+
 Agent mode flags:
 
 ```text

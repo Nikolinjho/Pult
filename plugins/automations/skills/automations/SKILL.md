@@ -1,6 +1,6 @@
 ---
 name: automations
-description: "Schedule or manage recurring and one-shot Pult agent or script automations."
+description: "Schedule or manage recurring and one-shot Pult agent or script automations, or start an agent for each new event, such as a review request or an assigned task."
 ---
 
 # Automations
@@ -23,6 +23,8 @@ Use `script` when the output is fully determined by code: watchdogs, threshold a
 Design the script to print nothing when there is nothing to report: an exit-0 run with empty stdout/stderr, or a last non-empty line of `{"wakeAgent": false}`, is recorded as a skipped silent tick. Any other output is captured; non-zero exit or timeout is recorded as a failed run.
 
 Use `agent` when the run needs reasoning: summarize a feed, pick interesting items, draft a human-friendly message, or branch on content.
+
+Use `agent` with a watch script when the agent must run only for new events, such as a review request, an assigned task, or a failed build. Read [references/events.md](references/events.md) before you create or change an event automation.
 
 Creating:
 

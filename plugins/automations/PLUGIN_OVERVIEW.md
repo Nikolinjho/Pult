@@ -6,6 +6,7 @@ Schedule work once or on a repeat, and let Pult run it while you do something el
 - Two schedule types. Use a cron expression with a timezone for repeating work. Use a date, or a delay such as `2h`, for one-shot work.
 - Agent mode. Pick the provider, model, reasoning level, and permission mode. Start a new thread, re-prompt an existing thread, or create a new worktree for each run.
 - Script mode. Store a bash, sh, node, or python3 script. Each run records stdout, stderr, and the exit code. A script that prints nothing is recorded as a silent tick.
+- Event checks. Pult runs your watch script on a schedule and starts one agent for each new event, such as a review request or an assigned task. A check without new events uses no tokens. You set the most agent runs per day; the other events wait.
 
 ## For agents
 

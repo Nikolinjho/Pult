@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   AUTOMATION_IDEMPOTENCY_KEY_MAX_LENGTH,
+  AUTOMATION_MAX_RUNS_PER_DAY_DEFAULT,
+  AUTOMATION_MAX_RUNS_PER_DAY_MAX,
   AUTOMATION_NAME_MAX_LENGTH,
   AUTOMATION_RUNS_LIMIT_DEFAULT,
   AUTOMATION_RUNS_LIMIT_MAX,
@@ -99,7 +101,11 @@ export const automationRunStatusSchema = z.enum([
   "skipped",
 ]);
 export type AutomationRunStatus = z.infer<typeof automationRunStatusSchema>;
-export const automationRunTriggerSchema = z.enum(["schedule", "manual"]);
+export const automationRunTriggerSchema = z.enum([
+  "schedule",
+  "manual",
+  "event",
+]);
 export type AutomationRunTrigger = z.infer<typeof automationRunTriggerSchema>;
 export const automationScriptInterpreterSchema = z.enum([
   "bash",
@@ -134,25 +140,6 @@ export const automationScriptWorkingDirectorySchema = z.discriminatedUnion(
 export type AutomationScriptWorkingDirectory = z.infer<
   typeof automationScriptWorkingDirectorySchema
 >;
-
-const automationScheduleTriggerSchema = z
-  .object({
-    triggerType: z.literal("schedule"),
-    cron: z.string().min(1).max(SCHEDULE_CRON_MAX_LENGTH),
-    timezone: z.string().min(1).max(SCHEDULE_TIMEZONE_MAX_LENGTH),
-  })
-  .strict();
-const automationOnceTriggerSchema = z
-  .object({
-    triggerType: z.literal("once"),
-    runAt: z.number().int().positive(),
-  })
-  .strict();
-export const automationTriggerSchema = z.discriminatedUnion("triggerType", [
-  automationScheduleTriggerSchema,
-  automationOnceTriggerSchema,
-]);
-export type AutomationTrigger = z.infer<typeof automationTriggerSchema>;
 
 const automationAgentExecutionSchema = z
   .object({
@@ -221,6 +208,67 @@ export const automationExecutionSchema = z.discriminatedUnion("mode", [
   automationScriptExecutionSchema,
 ]);
 export type AutomationExecution = z.infer<typeof automationExecutionSchema>;
+export type AutomationScriptExecution = z.infer<
+  typeof automationScriptExecutionSchema
+>;
+
+const automationScheduleFields = {
+  cron: z.string().min(1).max(SCHEDULE_CRON_MAX_LENGTH),
+  timezone: z.string().min(1).max(SCHEDULE_TIMEZONE_MAX_LENGTH),
+};
+const automationScheduleTriggerSchema = z
+  .object({
+    triggerType: z.literal("schedule"),
+    ...automationScheduleFields,
+  })
+  .strict();
+const automationOnceTriggerSchema = z
+  .object({
+    triggerType: z.literal("once"),
+    runAt: z.number().int().positive(),
+  })
+  .strict();
+const automationMaxRunsPerDaySchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(AUTOMATION_MAX_RUNS_PER_DAY_MAX);
+const automationEventTriggerFields = {
+  triggerType: z.literal("event"),
+  ...automationScheduleFields,
+  maxRunsPerDay: automationMaxRunsPerDaySchema.default(
+    AUTOMATION_MAX_RUNS_PER_DAY_DEFAULT,
+  ),
+};
+const automationEventTriggerSchema = z
+  .object({
+    ...automationEventTriggerFields,
+    check: automationScriptExecutionSchema,
+  })
+  .strict();
+export const automationTriggerSchema = z.discriminatedUnion("triggerType", [
+  automationScheduleTriggerSchema,
+  automationOnceTriggerSchema,
+  automationEventTriggerSchema,
+]);
+export type AutomationTrigger = z.infer<typeof automationTriggerSchema>;
+export type AutomationEventTrigger = z.infer<
+  typeof automationEventTriggerSchema
+>;
+
+const automationTriggerRequestSchema = z.discriminatedUnion("triggerType", [
+  automationScheduleTriggerSchema,
+  automationOnceTriggerSchema,
+  z
+    .object({
+      ...automationEventTriggerFields,
+      check: automationScriptExecutionRequestSchema.required({ script: true }),
+    })
+    .strict(),
+]);
+export type AutomationTriggerRequest = z.output<
+  typeof automationTriggerRequestSchema
+>;
 
 const legacyEmptyPromptAgentExecutionSchema =
   automationAgentExecutionSchema.extend({ prompt: z.literal("") });
@@ -266,15 +314,40 @@ const automationScriptResponseExecutionSchema = automationScriptExecutionSchema
   .extend({ storedScriptPath: z.string().min(1).optional() })
   .strict();
 
+const automationResponseTriggerSchema = z.discriminatedUnion("triggerType", [
+  automationScheduleTriggerSchema,
+  automationOnceTriggerSchema,
+  z
+    .object({
+      ...automationEventTriggerFields,
+      check: automationScriptResponseExecutionSchema,
+    })
+    .strict(),
+]);
+
 const automationResponseExecutionSchema = z.discriminatedUnion("mode", [
   automationAgentExecutionSchema,
   automationScriptResponseExecutionSchema,
 ]);
 
-const automationDetailExecutionSchema = z.discriminatedUnion("mode", [
-  automationAgentExecutionSchema,
+const automationScriptDetailExecutionSchema =
   automationScriptResponseExecutionSchema
     .extend({ resolvedWorkingDirectory: z.string().min(1).nullable() })
+    .strict();
+
+const automationDetailExecutionSchema = z.discriminatedUnion("mode", [
+  automationAgentExecutionSchema,
+  automationScriptDetailExecutionSchema,
+]);
+
+const automationDetailTriggerSchema = z.discriminatedUnion("triggerType", [
+  automationScheduleTriggerSchema,
+  automationOnceTriggerSchema,
+  z
+    .object({
+      ...automationEventTriggerFields,
+      check: automationScriptDetailExecutionSchema,
+    })
     .strict(),
 ]);
 
@@ -345,13 +418,43 @@ const scriptExecutionUpdateSchema = z
   );
 export type ScriptExecutionUpdate = z.infer<typeof scriptExecutionUpdateSchema>;
 
+const eventTriggerUpdateSchema = z
+  .object({
+    cron: automationScheduleFields.cron.optional(),
+    timezone: automationScheduleFields.timezone.optional(),
+    maxRunsPerDay: automationMaxRunsPerDaySchema.optional(),
+    check: scriptExecutionUpdateSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.cron !== undefined ||
+      value.timezone !== undefined ||
+      value.maxRunsPerDay !== undefined ||
+      value.check !== undefined,
+    { message: "at least one event trigger field is required" },
+  );
+export type EventTriggerUpdate = z.infer<typeof eventTriggerUpdateSchema>;
+
+export const automationEventCheckSchema = z
+  .object({
+    ready: z.boolean(),
+    checkedAt: z.number().nullable(),
+    error: z.string().nullable(),
+    waitingCount: z.number().int().min(0),
+    limitReached: z.boolean(),
+  })
+  .strict();
+export type AutomationEventCheck = z.infer<typeof automationEventCheckSchema>;
+
 export const automationResponseSchema = z
   .object({
     id: z.string(),
     projectId: z.string(),
     name: z.string(),
     enabled: z.boolean(),
-    trigger: automationTriggerSchema,
+    trigger: automationResponseTriggerSchema,
+    eventCheck: automationEventCheckSchema.nullable(),
     execution: automationResponseExecutionSchema,
     origin: automationOriginSchema,
     createdByThreadId: z.string().min(1).nullable(),
@@ -368,6 +471,7 @@ export const automationResponseSchema = z
 export type AutomationResponse = z.infer<typeof automationResponseSchema>;
 
 export const automationDetailResponseSchema = automationResponseSchema.extend({
+  trigger: automationDetailTriggerSchema,
   execution: automationDetailExecutionSchema,
 });
 export type AutomationDetailResponse = z.infer<
@@ -376,6 +480,10 @@ export type AutomationDetailResponse = z.infer<
 
 export const legacyEmptyPromptAutomationResponseSchema =
   automationResponseSchema.extend({
+    trigger: z.discriminatedUnion("triggerType", [
+      automationScheduleTriggerSchema,
+      automationOnceTriggerSchema,
+    ]),
     execution: legacyEmptyPromptAgentExecutionSchema,
   });
 
@@ -417,6 +525,7 @@ export const automationRunResponseSchema = z
     threadId: z.string().min(1).nullable(),
     status: automationRunStatusSchema,
     trigger: automationRunTriggerSchema,
+    event: z.object({ id: z.string(), title: z.string() }).strict().nullable(),
     skipReason: z.string().nullable(),
     error: z.string().nullable(),
     output: z.string().nullable(),
@@ -446,7 +555,7 @@ export const createAutomationInputSchema = z
     projectId: z.string().min(1),
     name: z.string().min(1).max(AUTOMATION_NAME_MAX_LENGTH),
     enabled: z.boolean().default(true),
-    trigger: automationTriggerSchema,
+    trigger: automationTriggerRequestSchema,
     execution: automationExecutionRequestSchema,
     origin: automationOriginSchema,
     createdByThreadId: z.string().min(1).optional(),
@@ -462,7 +571,8 @@ export const updateAutomationInputSchema = z
     projectId: z.string().min(1),
     automationId: z.string().min(1),
     name: z.string().min(1).max(AUTOMATION_NAME_MAX_LENGTH).optional(),
-    trigger: automationTriggerSchema.optional(),
+    trigger: automationTriggerRequestSchema.optional(),
+    event: eventTriggerUpdateSchema.optional(),
     execution: automationExecutionRequestSchema.optional(),
     agent: agentExecutionUpdateSchema.optional(),
     script: scriptExecutionUpdateSchema.optional(),
@@ -472,6 +582,7 @@ export const updateAutomationInputSchema = z
     (value) =>
       value.name !== undefined ||
       value.trigger !== undefined ||
+      value.event !== undefined ||
       value.execution !== undefined ||
       value.agent !== undefined ||
       value.script !== undefined,
@@ -485,7 +596,10 @@ export const updateAutomationInputSchema = z
     {
       message: "execution, agent, and script updates cannot be combined",
     },
-  );
+  )
+  .refine((value) => value.trigger === undefined || value.event === undefined, {
+    message: "trigger and event updates cannot be combined",
+  });
 export type UpdateAutomationInput = z.infer<typeof updateAutomationInputSchema>;
 
 export const runAutomationInputSchema = projectAutomationInputSchema

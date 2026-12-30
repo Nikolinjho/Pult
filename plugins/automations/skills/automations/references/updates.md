@@ -56,6 +56,9 @@ pult automation update <automationId> --project <id> \
   desired mode-specific setting; omitted ones take their creation defaults.
   Agent and script flags cannot be combined.
 
+For an event automation, script setting flags change the watch script, and agent
+flags change the agent. See `events.md`.
+
 Every command supports `--json`. For `list` and `show`, the JSON result is a
 union discriminated by `problem`: canonical records omit it, while degraded
 records use `"missing-agent-prompt"` or `"invalid-stored-data"`. The

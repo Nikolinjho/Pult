@@ -2,6 +2,13 @@ import { toString as cronstrueToString } from "cronstrue";
 import "cronstrue/locales/ru.js";
 import type { AutomationTrigger } from "../src/rpc-types";
 
+type AutomationSchedule =
+  | Exclude<AutomationTrigger, { triggerType: "event" }>
+  | Pick<
+      Extract<AutomationTrigger, { triggerType: "event" }>,
+      "triggerType" | "cron" | "timezone"
+    >;
+
 export const PERSONAL_PROJECT_ID = "proj_personal";
 
 type Language = "en" | "ru";
@@ -10,6 +17,7 @@ export const scheduleLabels = {
   en: {
     schedule: "Schedule",
     nextRun: "Next run",
+    nextCheck: "Next check",
     next: "Next",
     once: "One time",
     custom: "Custom schedule",
@@ -31,6 +39,7 @@ export const scheduleLabels = {
   ru: {
     schedule: "Расписание",
     nextRun: "Следующий запуск",
+    nextCheck: "Следующая проверка",
     next: "Далее",
     once: "Однократно",
     custom: "Своё расписание",
@@ -66,7 +75,7 @@ const runFormatters = { en: runFormatter("en"), ru: runFormatter("ru") };
 interface FormatScheduleStatusLabelArgs {
   enabled: boolean;
   nextRunAt: number | null;
-  trigger?: AutomationTrigger;
+  trigger?: AutomationSchedule;
   runCount?: number;
   lastRunStatus?: "running" | "succeeded" | "failed" | "skipped" | null;
   now?: number;
@@ -81,7 +90,7 @@ export type AutomationStatusFilter = "active" | "paused";
 
 interface OneShotLifecycleArgs {
   enabled: boolean;
-  trigger: AutomationTrigger;
+  trigger: AutomationSchedule;
   runCount: number;
   lastRunStatus: "running" | "succeeded" | "failed" | "skipped" | null;
   now?: number;
@@ -139,7 +148,7 @@ function formatCronCadence(cron: string, language: Language): string {
 }
 
 export function formatAutomationTrigger(
-  trigger: AutomationTrigger,
+  trigger: AutomationSchedule,
   language: Language = "en",
 ): string {
   if (trigger.triggerType === "once") {
@@ -154,8 +163,7 @@ export function formatSchedule(
 ) {
   const { trigger } = automation;
   const cadence = formatAutomationTrigger(trigger, language);
-  if (trigger.triggerType === "schedule")
-    return `${cadence} ${trigger.timezone}`;
+  if (trigger.triggerType !== "once") return `${cadence} ${trigger.timezone}`;
   if (automation.enabled || !Number.isFinite(new Date(trigger.runAt).getTime()))
     return cadence;
   return `${cadence} · ${runFormatters[language].format(trigger.runAt)}`;

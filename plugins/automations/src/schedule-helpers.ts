@@ -71,7 +71,7 @@ export function validateOnceDefinition(args: {
 
 export function computeInitialNextRunAt(args: {
   trigger:
-    | { triggerType: "schedule"; cron: string; timezone: string }
+    | { triggerType: "schedule" | "event"; cron: string; timezone: string }
     | { triggerType: "once"; runAt: number };
   enabled: boolean;
   now: number;

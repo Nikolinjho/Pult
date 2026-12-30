@@ -12,14 +12,17 @@ import {
   listAutomationsForProject,
   listAutomationsTargetingThread,
   listRunningAutomationRunsByThread,
+  parseAutomationTrigger,
   setAutomationEnabled,
   toAutomationResponse,
   toAutomationRunResponse,
   updateAutomation,
   closeAutomationRun,
+  INITIAL_EVENT_CHECK,
   type AutomationRow,
   type Db,
 } from "./data.js";
+import { runEventCheck } from "./event-check.js";
 import { createAutomationId } from "./ids.js";
 import {
   providerRoutingForEnvironment,
@@ -42,8 +45,12 @@ import {
   type AutomationRunListResponse,
   type AutomationRunRpcResponse,
   type AutomationResponse,
+  type AutomationScriptExecution,
   type AutomationScriptWorkingDirectory,
+  type AutomationTrigger,
+  type AutomationTriggerRequest,
   type AutomationsOverviewResponse,
+  type EventTriggerUpdate,
   type ListAutomationsInput,
   type ResolvedCreateAutomationInput,
   type ResolvedAutomationRunsInput,
@@ -114,11 +121,12 @@ function requireProjectAutomation(
   return automation;
 }
 
-function validateTrigger(
-  trigger: ResolvedCreateAutomationInput["trigger"],
-  now = Date.now(),
-): void {
-  if (trigger.triggerType === "schedule") {
+type TriggerSchedule =
+  | { triggerType: "once"; runAt: number }
+  | { triggerType: "schedule" | "event"; cron: string; timezone: string };
+
+function validateTrigger(trigger: TriggerSchedule, now = Date.now()): void {
+  if (trigger.triggerType !== "once") {
     validateScheduleDefinition({
       cron: trigger.cron,
       timezone: trigger.timezone,
@@ -128,10 +136,7 @@ function validateTrigger(
   }
 }
 
-function computeNextRunAt(
-  trigger: ResolvedCreateAutomationInput["trigger"],
-  now: number,
-): number {
+function computeNextRunAt(trigger: TriggerSchedule, now: number): number {
   if (trigger.triggerType === "once") {
     return trigger.runAt;
   }
@@ -159,10 +164,30 @@ async function assertNotRecursiveCreation(
   }
 }
 
-type ResolvedStoredExecution = {
-  execution: AutomationExecution;
+type ResolvedStoredExecution<T = AutomationExecution> = {
+  execution: T;
   writtenScriptFile?: string;
 };
+
+type ResolvedStoredTrigger = {
+  trigger: AutomationTrigger;
+  writtenScriptFile?: string;
+};
+
+function assertTriggerFitsExecution(
+  trigger: Pick<AutomationTrigger, "triggerType">,
+  execution: Pick<AutomationExecution, "mode"> & { targetThreadId?: string },
+): void {
+  if (trigger.triggerType !== "event") return;
+  if (execution.mode !== "agent") {
+    throw new Error("An event automation needs an agent execution");
+  }
+  if (execution.targetThreadId !== undefined) {
+    throw new Error(
+      "An event automation starts a new thread for each event and cannot target an existing thread",
+    );
+  }
+}
 
 const PROJECT_WORKING_DIRECTORY = { type: "project" } as const;
 const AUTOMATION_STORAGE_WORKING_DIRECTORY = {
@@ -192,6 +217,65 @@ async function resolveStoredExecution(args: {
   if (args.execution.mode !== "script") {
     return { execution: args.execution };
   }
+  return resolveStoredScript({ ...args, execution: args.execution });
+}
+
+async function resolveStoredTrigger(args: {
+  pluginDataDir: string;
+  automationId: string;
+  trigger: AutomationTriggerRequest;
+  readDefaultWorkingDirectory: () => Promise<AutomationScriptWorkingDirectory>;
+}): Promise<ResolvedStoredTrigger> {
+  const { trigger } = args;
+  if (trigger.triggerType !== "event") return { trigger };
+  const stored = await resolveStoredScript({
+    pluginDataDir: args.pluginDataDir,
+    automationId: args.automationId,
+    execution: trigger.check,
+    defaultWorkingDirectory:
+      trigger.check.workingDirectory ??
+      (await args.readDefaultWorkingDirectory()),
+  });
+  return {
+    trigger: { ...trigger, check: stored.execution },
+    writtenScriptFile: stored.writtenScriptFile,
+  };
+}
+
+async function applyEventTriggerUpdate(args: {
+  pluginDataDir: string;
+  automationId: string;
+  current: AutomationTrigger;
+  update: EventTriggerUpdate;
+}): Promise<ResolvedStoredTrigger & { sourceChanged: boolean }> {
+  const { current, update } = args;
+  if (current.triggerType !== "event") {
+    throw new Error("Event options can only update event automations");
+  }
+  const { check, ...schedule } = update;
+  const trigger = { ...current, ...schedule };
+  validateTrigger(trigger);
+  if (check === undefined) return { trigger, sourceChanged: false };
+  const stored = await applyScriptExecutionUpdate({
+    pluginDataDir: args.pluginDataDir,
+    automationId: args.automationId,
+    current: current.check,
+    update: check,
+  });
+  const { timeoutMs: _timeoutMs, ...source } = check;
+  return {
+    trigger: { ...trigger, check: stored.execution },
+    writtenScriptFile: stored.writtenScriptFile,
+    sourceChanged: Object.keys(source).length > 0,
+  };
+}
+
+async function resolveStoredScript(args: {
+  pluginDataDir: string;
+  automationId: string;
+  execution: Extract<AutomationExecutionRequest, { mode: "script" }>;
+  defaultWorkingDirectory: AutomationScriptWorkingDirectory;
+}): Promise<ResolvedStoredExecution<AutomationScriptExecution>> {
   const execution = {
     ...args.execution,
     workingDirectory:
@@ -219,7 +303,7 @@ async function applyScriptExecutionUpdate(args: {
   automationId: string;
   current: AutomationExecution;
   update: ScriptExecutionUpdate;
-}): Promise<ResolvedStoredExecution> {
+}): Promise<ResolvedStoredExecution<AutomationScriptExecution>> {
   const { current, update } = args;
   if (current.mode !== "script") {
     throw new Error(
@@ -280,21 +364,24 @@ function withStoredScriptPath(
   pluginDataDir: string,
   automation: AutomationResponse,
 ): AutomationResponse {
-  if (
-    automation.execution.mode !== "script" ||
-    automation.execution.scriptFile === undefined
-  ) {
-    return automation;
-  }
+  const { trigger, execution } = automation;
+  const withPath = <T extends { scriptFile?: string }>(script: T) =>
+    script.scriptFile === undefined
+      ? script
+      : {
+          ...script,
+          storedScriptPath: join(
+            automationScriptDir(pluginDataDir, automation.id),
+            script.scriptFile,
+          ),
+        };
   return {
     ...automation,
-    execution: {
-      ...automation.execution,
-      storedScriptPath: join(
-        automationScriptDir(pluginDataDir, automation.id),
-        automation.execution.scriptFile,
-      ),
-    },
+    trigger:
+      trigger.triggerType === "event"
+        ? { ...trigger, check: withPath(trigger.check) }
+        : trigger,
+    execution: execution.mode === "script" ? withPath(execution) : execution,
   };
 }
 
@@ -391,19 +478,26 @@ async function withResolvedWorkingDirectory(args: {
   automation: AutomationResponse;
 }): Promise<AutomationDetailResponse> {
   const { automation } = args;
-  const { execution } = automation;
-  if (execution.mode !== "script") return { ...automation, execution };
+  const { trigger, execution } = automation;
+  const withDirectory = async <
+    T extends { workingDirectory: AutomationScriptWorkingDirectory },
+  >(
+    script: T,
+  ) => ({
+    ...script,
+    resolvedWorkingDirectory: await resolveWorkingDirectoryForDisplay({
+      ...args,
+      workingDirectory: script.workingDirectory,
+    }),
+  });
   return {
     ...automation,
-    execution: {
-      ...execution,
-      resolvedWorkingDirectory: await resolveWorkingDirectoryForDisplay({
-        pult: args.pult,
-        pluginDataDir: args.pluginDataDir,
-        automation,
-        workingDirectory: execution.workingDirectory,
-      }),
-    },
+    trigger:
+      trigger.triggerType === "event"
+        ? { ...trigger, check: await withDirectory(trigger.check) }
+        : trigger,
+    execution:
+      execution.mode === "script" ? await withDirectory(execution) : execution,
   };
 }
 
@@ -413,21 +507,27 @@ async function toEditableAutomationResponse(args: {
   automation: AutomationResponse;
 }): Promise<AutomationDetailResponse> {
   const detail = await withResolvedWorkingDirectory(args);
-  const { execution } = detail;
-  if (execution.mode !== "script" || execution.scriptFile === undefined) {
-    return detail;
-  }
-  const { scriptFile, ...rest } = execution;
-  return {
-    ...detail,
-    execution: {
+  const { trigger, execution } = detail;
+  const withContent = async <T extends { scriptFile?: string }>(script: T) => {
+    if (script.scriptFile === undefined) return script;
+    const { scriptFile, ...rest } = script;
+    return {
       ...rest,
       script: await readAutomationScript({
         dataDir: args.pluginDataDir,
         automationId: detail.id,
         scriptFile,
       }),
-    },
+    };
+  };
+  return {
+    ...detail,
+    trigger:
+      trigger.triggerType === "event"
+        ? { ...trigger, check: await withContent(trigger.check) }
+        : trigger,
+    execution:
+      execution.mode === "script" ? await withContent(execution) : execution,
   };
 }
 
@@ -449,31 +549,47 @@ async function toEditableAutomationReadResult(args: {
   });
 }
 
-async function cleanupSupersededScript(args: {
+interface ScriptReferences {
+  trigger: AutomationTrigger;
+  execution: AutomationExecution;
+}
+
+function referencedScriptFiles({
+  trigger,
+  execution,
+}: ScriptReferences): Set<string> {
+  return new Set(
+    [
+      trigger.triggerType === "event" ? trigger.check.scriptFile : undefined,
+      execution.mode === "script" ? execution.scriptFile : undefined,
+    ].filter((file) => file !== undefined),
+  );
+}
+
+async function cleanupSupersededScripts(args: {
   pult: Pick<ServiceApi, "log">;
   pluginDataDir: string;
   automationId: string;
-  previous: AutomationExecution;
-  next: AutomationExecution;
+  previous: ScriptReferences;
+  next: ScriptReferences;
 }): Promise<void> {
-  if (args.previous.mode !== "script") return;
+  const previous = referencedScriptFiles(args.previous);
+  const next = referencedScriptFiles(args.next);
+  if (previous.size === 0) return;
   try {
-    if (args.next.mode !== "script") {
+    if (next.size === 0) {
       await deleteAutomationScriptDir({
         dataDir: args.pluginDataDir,
         automationId: args.automationId,
       });
       return;
     }
-    if (
-      args.previous.scriptFile !== undefined &&
-      args.next.scriptFile !== undefined &&
-      args.previous.scriptFile !== args.next.scriptFile
-    ) {
+    for (const scriptFile of previous) {
+      if (next.has(scriptFile)) continue;
       await deleteAutomationScriptFile({
         dataDir: args.pluginDataDir,
         automationId: args.automationId,
-        scriptFile: args.previous.scriptFile,
+        scriptFile,
       });
     }
   } catch (error) {
@@ -658,6 +774,7 @@ export function createAutomationService(args: {
       const project = await requireProjectAvailable(pult, payload.projectId);
       const now = Date.now();
       validateTrigger(payload.trigger, now);
+      assertTriggerFitsExecution(payload.trigger, payload.execution);
       await assertNotRecursiveCreation(pult, db, payload.createdByThreadId);
       if (payload.execution.mode === "agent") {
         await resolvePermissionMode(
@@ -668,6 +785,16 @@ export function createAutomationService(args: {
         );
       }
       const automationId = createAutomationId();
+      const storedTrigger = await resolveStoredTrigger({
+        pluginDataDir,
+        automationId,
+        trigger: payload.trigger,
+        readDefaultWorkingDirectory: async () =>
+          defaultScriptWorkingDirectory(
+            project,
+            (await pult.sdk.system.config()).primaryHostId,
+          ),
+      });
       const stored = await resolveStoredExecution({
         pluginDataDir,
         automationId,
@@ -688,7 +815,7 @@ export function createAutomationService(args: {
           projectId: payload.projectId,
           name: payload.name,
           enabled: payload.enabled,
-          trigger: payload.trigger,
+          trigger: storedTrigger.trigger,
           runMode: stored.execution.mode,
           execution: stored.execution,
           origin: payload.origin,
@@ -705,6 +832,12 @@ export function createAutomationService(args: {
           pluginDataDir,
           automationId,
           scriptFile: stored.writtenScriptFile,
+        });
+        await discardUncommittedScript({
+          pult,
+          pluginDataDir,
+          automationId,
+          scriptFile: storedTrigger.writtenScriptFile,
         });
         throw error;
       }
@@ -741,15 +874,55 @@ export function createAutomationService(args: {
       }
       const now = Date.now();
       const currentExecution = currentAutomation.execution;
-      let stagedScriptFile: string | undefined;
+      const currentTrigger = parseAutomationTrigger(current.triggerConfig);
+      const stagedScriptFiles: (string | undefined)[] = [];
       const patch: Parameters<typeof updateAutomation>[1]["patch"] = {};
       if (input.name !== undefined) patch.name = input.name;
       if (input.trigger !== undefined) {
         validateTrigger(input.trigger, now);
-        patch.trigger = input.trigger;
+        assertTriggerFitsExecution(
+          input.trigger,
+          input.execution ?? currentExecution,
+        );
+        const stored = await resolveStoredTrigger({
+          pluginDataDir,
+          automationId: current.id,
+          trigger: input.trigger,
+          readDefaultWorkingDirectory: async () =>
+            currentTrigger.triggerType === "event"
+              ? currentTrigger.check.workingDirectory
+              : defaultScriptWorkingDirectory(
+                  project,
+                  (await pult.sdk.system.config()).primaryHostId,
+                ),
+        });
+        stagedScriptFiles.push(stored.writtenScriptFile);
+        patch.trigger = stored.trigger;
         patch.nextRunAt = current.enabled
-          ? computeNextRunAt(input.trigger, now)
+          ? computeNextRunAt(stored.trigger, now)
           : null;
+        if (stored.trigger.triggerType === "event") {
+          patch.eventCheck = INITIAL_EVENT_CHECK;
+        } else if (currentTrigger.triggerType === "event") {
+          patch.eventCheck = null;
+        }
+      }
+      if (input.event !== undefined) {
+        const stored = await applyEventTriggerUpdate({
+          pluginDataDir,
+          automationId: current.id,
+          current: currentTrigger,
+          update: input.event,
+        });
+        stagedScriptFiles.push(stored.writtenScriptFile);
+        patch.trigger = stored.trigger;
+        if (stored.sourceChanged) patch.eventCheck = INITIAL_EVENT_CHECK;
+        if (
+          current.enabled &&
+          (input.event.cron !== undefined || input.event.timezone !== undefined)
+        ) {
+          patch.nextRunAt = computeNextRunAt(stored.trigger, now);
+        }
       }
       if (input.execution !== undefined) {
         if (input.execution.mode === "agent") {
@@ -776,7 +949,7 @@ export function createAutomationService(args: {
                 : AUTOMATION_STORAGE_WORKING_DIRECTORY,
         });
         patch.execution = stored.execution;
-        stagedScriptFile = stored.writtenScriptFile;
+        stagedScriptFiles.push(stored.writtenScriptFile);
       }
       if (input.agent !== undefined) {
         const updatedExecution = applyAgentExecutionUpdate(
@@ -805,7 +978,7 @@ export function createAutomationService(args: {
           update: input.script,
         });
         patch.execution = stored.execution;
-        stagedScriptFile = stored.writtenScriptFile;
+        stagedScriptFiles.push(stored.writtenScriptFile);
       }
       if (
         "problem" in currentAutomation &&
@@ -819,40 +992,43 @@ export function createAutomationService(args: {
           currentAutomation.problem,
         );
       }
+      const discardStagedScripts = async () => {
+        for (const scriptFile of stagedScriptFiles) {
+          await discardUncommittedScript({
+            pult,
+            pluginDataDir,
+            automationId: current.id,
+            scriptFile,
+          });
+        }
+      };
+      const next = {
+        trigger: patch.trigger ?? currentTrigger,
+        execution: patch.execution ?? currentExecution,
+      };
       let updated: AutomationRow | null;
       try {
+        assertTriggerFitsExecution(next.trigger, next.execution);
         updated = updateAutomation(db, {
           projectId: input.projectId,
           automationId: input.automationId,
           patch,
         });
       } catch (error) {
-        await discardUncommittedScript({
-          pult,
-          pluginDataDir,
-          automationId: current.id,
-          scriptFile: stagedScriptFile,
-        });
+        await discardStagedScripts();
         throw error;
       }
       if (!updated) {
-        await discardUncommittedScript({
-          pult,
-          pluginDataDir,
-          automationId: current.id,
-          scriptFile: stagedScriptFile,
-        });
+        await discardStagedScripts();
         throw new Error("Automation not found");
       }
-      if (patch.execution !== undefined) {
-        await cleanupSupersededScript({
-          pult,
-          pluginDataDir,
-          automationId: current.id,
-          previous: currentExecution,
-          next: patch.execution,
-        });
-      }
+      await cleanupSupersededScripts({
+        pult,
+        pluginDataDir,
+        automationId: current.id,
+        previous: { trigger: currentTrigger, execution: currentExecution },
+        next,
+      });
       publishAutomationChange(pult, input.projectId, "automations-changed");
       return withResolvedWorkingDirectory({
         pult,
@@ -927,7 +1103,11 @@ export function createAutomationService(args: {
         now,
       });
       if (!deduped) {
-        publishAutomationChange(pult, input.projectId, "automation-runs-changed");
+        publishAutomationChange(
+          pult,
+          input.projectId,
+          "automation-runs-changed",
+        );
         const closeFailedRun = (error: unknown): void => {
           closeAutomationRun(db, {
             runId: run.id,
@@ -938,7 +1118,23 @@ export function createAutomationService(args: {
         };
         void (async () => {
           try {
-            if (execution.mode === "agent") {
+            const trigger = parseAutomationTrigger(automation.triggerConfig);
+            const readWorkingDirectoryResolver = async () =>
+              createScriptWorkingDirectoryResolver({
+                sdk: pult.sdk,
+                pluginDataDir,
+                serverHostId: (await pult.sdk.system.config()).primaryHostId,
+              });
+            if (trigger.triggerType === "event") {
+              await runEventCheck(pult, db, {
+                pluginDataDir,
+                automation,
+                trigger,
+                manualRun: run,
+                scriptRuns,
+                resolveWorkingDirectory: await readWorkingDirectoryResolver(),
+              });
+            } else if (execution.mode === "agent") {
               await executeAgentRun(pult, db, {
                 automation,
                 run,
@@ -953,11 +1149,7 @@ export function createAutomationService(args: {
                 execution,
                 onFailure: closeFailedRun,
                 scriptRuns,
-                resolveWorkingDirectory: createScriptWorkingDirectoryResolver({
-                  sdk: pult.sdk,
-                  pluginDataDir,
-                  serverHostId: (await pult.sdk.system.config()).primaryHostId,
-                }),
+                resolveWorkingDirectory: await readWorkingDirectoryResolver(),
               });
             }
           } catch (error) {

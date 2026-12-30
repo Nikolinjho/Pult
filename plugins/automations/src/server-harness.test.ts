@@ -330,6 +330,199 @@ function signalKinds(host: FakePluginHost) {
     .map((payload) => payload.kind);
 }
 
+describe("события в CLI", () => {
+  const WATCH = 'echo \'{"id":1,"title":"One"}\'';
+  const CREATE = [
+    "create",
+    "--project",
+    PROJECT_ID,
+    "--name",
+    "Review requests",
+    "--cron",
+    "*/10 * * * *",
+    "--timezone",
+    "UTC",
+  ];
+  const AGENT = [
+    "--prompt",
+    "Draft a review",
+    "--provider",
+    "codex",
+    "--model",
+    "gpt-5",
+    "--permission-mode",
+    "accept-edits",
+  ];
+
+  async function cli(host: FakePluginHost, args: string[]) {
+    const result = await host.harness.runCli([...args, "--json"]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    return automationDetailResponseSchema.parse(
+      JSON.parse(result.stdout ?? ""),
+    );
+  }
+
+  it("создаёт, показывает, меняет проверку и возвращает обычное расписание", async () => {
+    const host = await bootAutomationsPlugin();
+    try {
+      const created = await cli(host, [
+        ...CREATE,
+        ...AGENT,
+        "--watch-script",
+        WATCH,
+        "--interpreter",
+        "sh",
+        "--timeout",
+        "20s",
+      ]);
+      expect(created).toMatchObject({
+        trigger: {
+          triggerType: "event",
+          cron: "*/10 * * * *",
+          maxRunsPerDay: 10,
+          check: { interpreter: "sh", timeoutMs: 20_000 },
+        },
+        execution: { mode: "agent", prompt: "Draft a review" },
+        eventCheck: { ready: false, checkedAt: null },
+      });
+
+      const scope = [created.id, "--project", PROJECT_ID];
+      const shown = await host.harness.runCli(["show", ...scope]);
+      expect(shown.stdout).toMatch(/Watch: +.*script\.sh/);
+      expect(shown.stdout).toMatch(/Day limit: 10/);
+      expect(shown.stdout).toMatch(/Waiting: +0/);
+
+      const updated = await cli(host, [
+        "update",
+        ...scope,
+        "--max-runs-per-day",
+        "3",
+        "--prompt",
+        "Draft a short review",
+        "--timeout",
+        "30s",
+      ]);
+      expect(updated).toMatchObject({
+        trigger: {
+          cron: "*/10 * * * *",
+          maxRunsPerDay: 3,
+          check: { interpreter: "sh", timeoutMs: 30_000 },
+        },
+        execution: { mode: "agent", prompt: "Draft a short review" },
+      });
+
+      expect(
+        await host.harness.callRpc("automations_get", {
+          projectId: PROJECT_ID,
+          automationId: created.id,
+        }),
+      ).toMatchObject({ trigger: { check: { script: WATCH } } });
+
+      const cleared = await cli(host, [
+        "update",
+        ...scope,
+        "--clear-watch-script",
+      ]);
+      expect(cleared).toMatchObject({
+        trigger: {
+          triggerType: "schedule",
+          cron: "*/10 * * * *",
+          timezone: "UTC",
+        },
+        eventCheck: null,
+      });
+    } finally {
+      await host.harness.lifecycle.dispose();
+    }
+  });
+
+  it("копирует скрипт из файла и добавляет проверку к обычной автоматизации", async () => {
+    const host = await bootAutomationsPlugin();
+    try {
+      host.harness.sdk.stub("files.read", async () => ({
+        content: WATCH,
+        contentEncoding: "utf8",
+      }));
+      const created = await cli(host, [...CREATE, ...AGENT]);
+      expect(created.trigger.triggerType).toBe("schedule");
+      const result = await host.harness.runCli(
+        [
+          "update",
+          created.id,
+          "--project",
+          PROJECT_ID,
+          "--watch-script-file",
+          "watch.sh",
+        ],
+        { cwd: "/workspace" },
+      );
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.stdout).toContain("--watch-script-file");
+      expect(
+        await host.harness.callRpc("automations_get", {
+          projectId: PROJECT_ID,
+          automationId: created.id,
+        }),
+      ).toMatchObject({
+        trigger: {
+          triggerType: "event",
+          cron: "*/10 * * * *",
+          check: { script: WATCH },
+        },
+        execution: { mode: "agent", prompt: "Draft a review" },
+      });
+    } finally {
+      await host.harness.lifecycle.dispose();
+    }
+  });
+
+  it("объясняет неверные сочетания флагов", async () => {
+    const host = await bootAutomationsPlugin();
+    try {
+      const watch = ["--watch-script", WATCH];
+      const cases: [string[], string][] = [
+        [[...CREATE, ...AGENT, "--max-runs-per-day", "3"], "--watch-script"],
+        [
+          [...CREATE, ...AGENT, ...watch, "--max-runs-per-day", "101"],
+          "--max-runs-per-day",
+        ],
+        [[...CREATE, ...AGENT, "--watch-script", ""], "script"],
+        [[...CREATE, ...watch], "--prompt"],
+        [
+          [...CREATE, ...AGENT, ...watch, "--target-thread", THREAD_ID],
+          "starts a new thread for each event",
+        ],
+        [
+          [
+            "create",
+            "--project",
+            PROJECT_ID,
+            "--name",
+            "Once",
+            "--in",
+            "30m",
+            ...AGENT,
+            ...watch,
+          ],
+          "--cron and --timezone",
+        ],
+      ];
+      for (const [args, message] of cases) {
+        const result = await host.harness.runCli(args);
+        expect(result.exitCode, message).not.toBe(0);
+        expect(result.stderr).toContain(message);
+      }
+      expect(
+        await host.harness.callRpc("automations_list", {
+          projectId: PROJECT_ID,
+        }),
+      ).toEqual([]);
+    } finally {
+      await host.harness.lifecycle.dispose();
+    }
+  });
+});
+
 describe("automations server plugin harness", () => {
   afterEach(() => {
     vi.useRealTimers();
