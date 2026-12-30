@@ -17,6 +17,7 @@ import { requireTextInput, TEXT_FILE_HELP_SUFFIX } from "../../text-input.js";
 import {
   PultHttpError,
   type PultSdk,
+  type ThreadRestoreFilesResult,
   type ThreadRetryResult,
   type ThreadSendResult,
 } from "@pult/sdk";
@@ -43,11 +44,7 @@ import {
   buildPromptInputs,
   uploadClientAttachmentInputs,
 } from "./helpers.js";
-import {
-  SEND_AT_HELP,
-  parseFutureTime,
-  parseSendAt,
-} from "./send-time.js";
+import { SEND_AT_HELP, parseFutureTime, parseSendAt } from "./send-time.js";
 
 interface ThreadUpdateCommandOptions {
   self?: boolean;
@@ -172,6 +169,47 @@ interface ThreadRetryCommandOptions {
   turn?: string;
   sendAt?: string;
   reason?: string;
+}
+
+interface ThreadRestoreFilesCommandOptions {
+  json?: boolean;
+  preview?: boolean;
+  self?: boolean;
+  to: string;
+  undo?: boolean;
+}
+
+const SKIPPED_FILE_REASONS: Record<
+  ThreadRestoreFilesResult["skipped"][number]["reason"],
+  string
+> = {
+  contested: "also changed outside this thread",
+  conversion: "Git converts its bytes",
+  blocked: "another file or folder is in the way",
+  too_large: "new file larger than 10 MB",
+};
+
+function formatRestoredFiles(
+  mode: "preview" | "apply" | "undo",
+  result: ThreadRestoreFilesResult,
+): string[] {
+  const heading = {
+    preview: "Would restore",
+    apply: "Restored",
+    undo: "Undid the restore of",
+  }[mode];
+  return [
+    `${heading} ${result.restored.length} file(s)`,
+    ...result.restored.map((path) => `  ${path}`),
+    ...(result.skipped.length === 0
+      ? []
+      : [
+          `Skipped ${result.skipped.length} file(s)`,
+          ...result.skipped.map(
+            ({ path, reason }) => `  ${path}: ${SKIPPED_FILE_REASONS[reason]}`,
+          ),
+        ]),
+  ];
 }
 
 interface ThreadEditMessageCommandOptions {
@@ -482,15 +520,13 @@ export function registerActionsCommands(
     .option("--self", "Target the current thread (from PULT_THREAD_ID)")
     .option("--json", "Print machine-readable JSON output")
     .action(
-      action(
-        async (id: string | undefined, opts: ThreadPinCommandOptions) => {
-          const threadId = requireThreadIdOrSelf(id, opts);
-          const sdk = createCliPultSdk(getUrl());
-          const thread = await sdk.threads.unsnooze({ threadId });
-          if (outputJson(opts, thread)) return;
-          console.log(`Thread ${thread.id} unsnoozed`);
-        },
-      ),
+      action(async (id: string | undefined, opts: ThreadPinCommandOptions) => {
+        const threadId = requireThreadIdOrSelf(id, opts);
+        const sdk = createCliPultSdk(getUrl());
+        const thread = await sdk.threads.unsnooze({ threadId });
+        if (outputJson(opts, thread)) return;
+        console.log(`Thread ${thread.id} unsnoozed`);
+      }),
     );
 
   parent
@@ -659,6 +695,50 @@ export function registerActionsCommands(
           console.log(
             `Thread ${threadId} message replaced; workspace changes were kept`,
           );
+        },
+      ),
+    );
+
+  parent
+    .command("restore-files [id]")
+    .description(
+      "Restore the files that a turn and every later turn of the thread changed",
+    )
+    .requiredOption(
+      "--to <sequence>",
+      "Restore the files to the state before the turn of this event sequence",
+    )
+    .option("--preview", "List the files without changing them")
+    .option("--undo", "Undo the last restore to this turn")
+    .option("--self", "Target the current thread (from PULT_THREAD_ID)")
+    .option("--json", "Print machine-readable JSON output")
+    .action(
+      action(
+        async (
+          id: string | undefined,
+          opts: ThreadRestoreFilesCommandOptions,
+        ) => {
+          const threadId = requireThreadIdOrSelf(id, opts);
+          const toSequence = Number(opts.to);
+          if (!/^\d+$/u.test(opts.to) || !Number.isSafeInteger(toSequence)) {
+            throw new Error("--to must be a non-negative integer.");
+          }
+          if (opts.preview && opts.undo) {
+            throw new Error("Use either --preview or --undo.");
+          }
+          const mode = opts.preview ? "preview" : opts.undo ? "undo" : "apply";
+          const result = await createCliPultSdk(
+            getUrl(),
+          ).threads.experimental_restoreFiles({ threadId, toSequence, mode });
+          if (outputJson(opts, { threadId, ...result })) return;
+          for (const line of formatRestoredFiles(mode, result)) {
+            console.log(line);
+          }
+          if (result.canUndo && mode === "apply") {
+            console.log(
+              `Undo: pult thread restore-files ${threadId} --to ${toSequence} --undo`,
+            );
+          }
         },
       ),
     );

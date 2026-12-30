@@ -5,6 +5,7 @@ summary: Command reference for spawning, handing off, forking, and editing threa
 intent: Document how agents create threads and edit sent messages.
 editingNotes: Keep flags accurate against the CLI implementation. Run the json-flag-enforcement and command-output tests after changes.
 ---
+
 Thread commands
 
 Every command supports --json for machine-readable output. Read-only commands
@@ -13,17 +14,17 @@ commands require an explicit ID or --self.
 
 Thread commands are split across four chapters:
 
-  threads            Spawning, handing off, forking, and editing sent messages
-  thread-inspection  Listing, sections, inspecting, waiting, opening in the app,
-                     and panel tabs
-  thread-messaging   Messages, plan mode, metadata and ownership, interactions,
-                     and queued messages
-  thread-lifecycle   Stop, compact, clear, retry, archive, snooze, and delete
+threads Spawning, handing off, forking, and editing sent messages
+thread-inspection Listing, sections, inspecting, waiting, opening in the app,
+and panel tabs
+thread-messaging Messages, plan mode, metadata and ownership, interactions,
+and queued messages
+thread-lifecycle Stop, compact, clear, retry, archive, snooze, and delete
 
 Spawning:
 
-  pult thread spawn --project <id> --prompt "..." [options]
-  pult thread spawn --project <id> --prompt-file <path> [options]
+pult thread spawn --project <id> --prompt "..." [options]
+pult thread spawn --project <id> --prompt-file <path> [options]
 
     --prompt <prompt>              Initial prompt (one of --prompt or --prompt-file is required)
     --prompt-file <path>           Read the prompt from a file; `-` reads stdin. Use this for
@@ -78,63 +79,63 @@ Spawning:
     --source-thread <id>           Source thread for a fork
     --source-seq-end <seq>         Fork after the source turn containing this event sequence
 
-  Execution defaults resolve from explicit flags, live parent execution, and
-  remembered project defaults. With no remembered model, Pult uses the explicitly
-  requested provider or Codex and resolves its provider-reported default model
-  on the target machine (or the first catalog model when none is marked). The product reasoning and permission defaults are
-  medium and auto.
-  accept-edits uses workspace sandboxing with user-reviewed escalation. auto uses
-  the same workspace sandbox with provider-native automatic review. full is the
-  explicit sandbox and approval bypass. Plan mode is separate from permissions.
-  Subagents inherit the parent's permission mode by default, adapted to the child provider's supported modes. Explicit requests and a thread's recorded mode take precedence; nesting a thread does not cap its permissions. The host permission ceiling still applies.
-  Parenting is opt-in. Inside a thread, pass --parent-self to parent the new thread to the current thread.
-  Hidden threads are for plugin/background workers. They remain addressable by
-  ID while staying out of sidebar organization and unread/pending favicon
-  attention. Thread lists exclude them unless
-  --include-hidden is passed; direct-ID operations remain available.
-  A new child thread inherits the visibility of its parent, so the subagents of
-  a hidden thread stay hidden too. Pass --visibility to override the inherited
-  value. A hidden child still reports its turns and blockers to its parent
-  thread; only source-derived forks stay silent.
-  --parent-notifications chooses which child outcomes wake the parent. auto
-  reports every finished, failed, or interrupted turn and every blocker; a
-  turn that only compacted the child's context (such as /compact) is not
-  reported. A child that fails before a turn starts is reported as failed,
-  including when Pult stops it because its provider did not start the turn
-  within 5 minutes. stuck
-  skips completed turns and keeps failures, interruptions, and blockers on an
-  approval or question; the child sends its results with `pult thread tell`, so
-  say so in its prompt. off reports nothing. Under stuck and off, unassigning
-  the child does not notify the former parent either. `pult status` and
-  `pult thread show` print the value for a child thread.
-  A machine selector accepts an exact ID or an unambiguous name. It works with
-  an unmanaged --environment path, --new-environment worktree, or the personal
-  workspace. It cannot be combined with an existing environment ID because that
-  environment already selects its machine. Without the flag, local/server
-  machine resolution is unchanged.
-  Omit --base-branch for Pult's default. Default and named branches use the
-  remote when local is equal or behind, preserving local commits when ahead
-  or diverged. Explicit refs are honored exactly. Remote refs such as
-  origin/<branch> are fetched before creation. When Pult picked the remote and
-  the fetch fails (for example offline or unauthenticated), the worktree
-  starts from the last fetched copy and provisioning reports it; an explicit
-  origin/<branch> fails instead. refs/remotes/origin/<branch> uses the last
-  fetched copy without fetching.
-  With no environment flag, a new thread gets a fresh worktree of the
-  project's default branch (the project checkout when the project has no
-  branch) on the primary host, or on the persistent machine that holds the
-  project's source when the primary host has none. A child of a live thread
-  in the same project gets a worktree on its parent's machine; a child of an
-  unmanaged non-Git folder reuses its parent's environment.
-  Before selecting a provider, run `pult environment providers --project <id>
+Execution defaults resolve from explicit flags, live parent execution, and
+remembered project defaults. With no remembered model, Pult uses the explicitly
+requested provider or Codex and resolves its provider-reported default model
+on the target machine (or the first catalog model when none is marked). The product reasoning and permission defaults are
+medium and auto.
+accept-edits uses workspace sandboxing with user-reviewed escalation. auto uses
+the same workspace sandbox with provider-native automatic review. full is the
+explicit sandbox and approval bypass. Plan mode is separate from permissions.
+Subagents inherit the parent's permission mode by default, adapted to the child provider's supported modes. Explicit requests and a thread's recorded mode take precedence; nesting a thread does not cap its permissions. The host permission ceiling still applies.
+Parenting is opt-in. Inside a thread, pass --parent-self to parent the new thread to the current thread.
+Hidden threads are for plugin/background workers. They remain addressable by
+ID while staying out of sidebar organization and unread/pending favicon
+attention. Thread lists exclude them unless
+--include-hidden is passed; direct-ID operations remain available.
+A new child thread inherits the visibility of its parent, so the subagents of
+a hidden thread stay hidden too. Pass --visibility to override the inherited
+value. A hidden child still reports its turns and blockers to its parent
+thread; only source-derived forks stay silent.
+--parent-notifications chooses which child outcomes wake the parent. auto
+reports every finished, failed, or interrupted turn and every blocker; a
+turn that only compacted the child's context (such as /compact) is not
+reported. A child that fails before a turn starts is reported as failed,
+including when Pult stops it because its provider did not start the turn
+within 5 minutes. stuck
+skips completed turns and keeps failures, interruptions, and blockers on an
+approval or question; the child sends its results with `pult thread tell`, so
+say so in its prompt. off reports nothing. Under stuck and off, unassigning
+the child does not notify the former parent either. `pult status` and
+`pult thread show` print the value for a child thread.
+A machine selector accepts an exact ID or an unambiguous name. It works with
+an unmanaged --environment path, --new-environment worktree, or the personal
+workspace. It cannot be combined with an existing environment ID because that
+environment already selects its machine. Without the flag, local/server
+machine resolution is unchanged.
+Omit --base-branch for Pult's default. Default and named branches use the
+remote when local is equal or behind, preserving local commits when ahead
+or diverged. Explicit refs are honored exactly. Remote refs such as
+origin/<branch> are fetched before creation. When Pult picked the remote and
+the fetch fails (for example offline or unauthenticated), the worktree
+starts from the last fetched copy and provisioning reports it; an explicit
+origin/<branch> fails instead. refs/remotes/origin/<branch> uses the last
+fetched copy without fetching.
+With no environment flag, a new thread gets a fresh worktree of the
+project's default branch (the project checkout when the project has no
+branch) on the primary host, or on the persistent machine that holds the
+project's source when the primary host has none. A child of a live thread
+in the same project gets a worktree on its parent's machine; a child of an
+unmanaged non-Git folder reuses its parent's environment.
+Before selecting a provider, run `pult environment providers --project <id>
   --machine <id-or-name>` to see whether it is available, needs setup, or is
-  unavailable and why. The first-party providers are Project checkout,
-  Worktree, and Personal workspace.
+unavailable and why. The first-party providers are Project checkout,
+Worktree, and Personal workspace.
 
 Handoff (continue in another agent):
 
-  pult thread handoff <source-thread-id> --preview [--json] [environment options]
-  pult thread handoff <source-thread-id> --provider <id> [options]
+pult thread handoff <source-thread-id> --preview [--json] [environment options]
+pult thread handoff <source-thread-id> --provider <id> [options]
 
     --preview                      Show the brief without a new thread or uploads
     --expect-revision <revision>    Stop if the brief differs from this preview revision
@@ -151,27 +152,27 @@ Handoff (continue in another agent):
     --file <path>                  CLI-local absolute path, file: URL, or uploaded file path
     --image <path>                 CLI-local absolute path, file: URL, or uploaded image path
 
-  With --preview, the command prints the brief, the message counts and a revision.
-  Use --json to read text, includedMessages, omittedMessages, hasSeparateFirstRequest and revision.
-  To send only this brief, use --expect-revision with the same environment options.
-  If the server returns handoff_preview_stale, review a new preview before you try again.
-  Specify prompts and attachments only when you create the thread.
+With --preview, the command prints the brief, the message counts and a revision.
+Use --json to read text, includedMessages, omittedMessages, hasSeparateFirstRequest and revision.
+To send only this brief, use --expect-revision with the same environment options.
+If the server returns handoff_preview_stale, review a new preview before you try again.
+Specify prompts and attachments only when you create the thread.
 
-  The server writes a handoff brief from the source thread and sends it as the
-  new thread's first message: the first task and the latest messages, open
-  questions from the last reply, files with uncommitted changes in the source
-  environment, the last command with the tail of its output, and
-  @thread:SOURCE_ID. The new thread reuses the source environment by default
-  (a source without one uses the project default). It records
-  originKind "handoff" and sourceThreadId (see pult thread show --json), and
-  both threads link to each other above the composer. In the
-  app, use Continue in another agent… in the thread menu, or Hand off to new
-  thread in the follow-up model picker. The dialog shows the brief before you send it.
-  The SDK provides threads.experimental_previewHandoff and threads.experimental_handoff.
+The server writes a handoff brief from the source thread and sends it as the
+new thread's first message: the first task and the latest messages, open
+questions from the last reply, files with uncommitted changes in the source
+environment, the last command with the tail of its output, and
+@thread:SOURCE_ID. The new thread reuses the source environment by default
+(a source without one uses the project default). It records
+originKind "handoff" and sourceThreadId (see pult thread show --json), and
+both threads link to each other above the composer. In the
+app, use Continue in another agent… in the thread menu, or Hand off to new
+thread in the follow-up model picker. The dialog shows the brief before you send it.
+The SDK provides threads.experimental_previewHandoff and threads.experimental_handoff.
 
 Forking:
 
-  pult thread fork <source-thread-id> [options]
+pult thread fork <source-thread-id> [options]
 
     --prompt <prompt>              Optional first prompt; omit for an idle fork
     --prompt-file <path>           Read the first prompt from a file; `-` reads stdin
@@ -187,55 +188,72 @@ Forking:
     --file <path>                  CLI-local absolute path, file: URL, or uploaded file path
     --image <path>                 CLI-local absolute path, file: URL, or uploaded image path
 
-  Forks clone the source provider session on the same machine and inherit the
-  source conversation in their timeline. --source-seq-end anchors the fork on
-  the completed source turn that contains that sequence: the clone and the
-  inherited timeline both end with that turn (an anchor on a user message
-  branches before it, like editing it). Without it a fork clones the session
-  tip and inherits every completed turn. Providers that can only clone a whole
-  session accept an anchor only on the source's latest turn. A fork reuses the
-  source environment by default. Use --new-environment personal for a fresh
-  personal workspace or --new-environment worktree for a fresh worktree on the
-  source machine; --environment can select another environment or unmanaged
-  path on that machine. A different machine is rejected because the source
-  provider session lives on its original machine. Omit --prompt to create an
-  idle fork. A visible idle fork without --title is named after its source with
-  a numbered prefix: "foo" becomes "(1) foo" and "(1) foo" becomes "(2) foo".
-  Forks created with a first prompt get a title from that prompt.
+Forks clone the source provider session on the same machine and inherit the
+source conversation in their timeline. --source-seq-end anchors the fork on
+the completed source turn that contains that sequence: the clone and the
+inherited timeline both end with that turn (an anchor on a user message
+branches before it, like editing it). Without it a fork clones the session
+tip and inherits every completed turn. Providers that can only clone a whole
+session accept an anchor only on the source's latest turn. A fork reuses the
+source environment by default. Use --new-environment personal for a fresh
+personal workspace or --new-environment worktree for a fresh worktree on the
+source machine; --environment can select another environment or unmanaged
+path on that machine. A different machine is rejected because the source
+provider session lives on its original machine. Omit --prompt to create an
+idle fork. A visible idle fork without --title is named after its source with
+a numbered prefix: "foo" becomes "(1) foo" and "(1) foo" becomes "(2) foo".
+Forks created with a first prompt get a title from that prompt.
+
+Restoring files:
+
+pult thread restore-files <id> --to <sequence>
+--preview List the files without changing them
+--undo Undo the last restore to this turn
+--self Target the current thread (PULT_THREAD_ID)
+
+Puts back the files that the turn of the given event and every later turn of
+the thread changed. Read sequences from `pult thread log <id> --json`. The
+conversation, branch, commits, index, and stash do not change. A file that
+something outside the thread also changed stays as it is and is listed as
+skipped. New files larger than 10 MB, ignored files, submodules, and nested
+repositories are not restored. The command works only in a Git repository,
+fails with `folder_busy` while an agent works in the folder, and with
+`snapshot_unavailable` when a turn has no snapshot. Snapshots are kept for
+30 days.
 
 Editing a sent message:
 
-  pult thread edit-message <id> --message "Replacement text"
-    --message-file <path>               Read the replacement from a file; `-` reads stdin
-    --self                              Target the current thread (PULT_THREAD_ID)
-    --expected-request-sequence <seq>   Select the message and reject a stale target
+pult thread edit-message <id> --message "Replacement text"
+--message-file <path> Read the replacement from a file; `-` reads stdin
+--self Target the current thread (PULT_THREAD_ID)
+--expected-request-sequence <seq> Select the message and reject a stale target
 
-  Without --expected-request-sequence, the latest eligible message is edited.
-  Codex, Claude Code, and Pi threads are supported, including failed and
-  incomplete turns; grouped multi-message requests are not editable.
-  `canEditMessages` on `pult thread show --json` reports whether the thread's
-  provider and archive state allow edits. The
-  original conversation remains unchanged until the provider prepares the
-  replacement history. If the thread is running,
-  submission stops the current turn and waits for it to settle. Provider-owned
-  background commands, agents, and workflows are stopped before replacing the
-  session, and retained task cards keep their terminal status. Durable runs
-  managed by the Workflows plugin continue independently. It then
-  replaces the selected turn and every later turn while retaining workspace
-  changes. Unsent queued messages remain in the queue and dispatch after the
-  replacement turn when their waits clear. An already-sending queued message
-  must finish before the edit can start. Retries of turns replaced by the edit
-  are removed from the queue. From an agent thread, the command
-  carries `PULT_THREAD_ID` so the replacement runs under agent permission policy.
-  An edit is refused if removing its history would erase ownership evidence
-  shared with another thread. Use pult thread clear <id> to start a new session
-  while keeping the history and its ownership evidence.
+Without --expected-request-sequence, the latest eligible message is edited.
+Codex, Claude Code, and Pi threads are supported, including failed and
+incomplete turns; grouped multi-message requests are not editable.
+`canEditMessages` on `pult thread show --json` reports whether the thread's
+provider and archive state allow edits. The
+original conversation remains unchanged until the provider prepares the
+replacement history. If the thread is running,
+submission stops the current turn and waits for it to settle. Provider-owned
+background commands, agents, and workflows are stopped before replacing the
+session, and retained task cards keep their terminal status. Durable runs
+managed by the Workflows plugin continue independently. It then
+replaces the selected turn and every later turn while retaining workspace
+changes. Unsent queued messages remain in the queue and dispatch after the
+replacement turn when their waits clear. An already-sending queued message
+must finish before the edit can start. Retries of turns replaced by the edit
+are removed from the queue. From an agent thread, the command
+carries `PULT_THREAD_ID` so the replacement runs under agent permission policy.
+An edit is refused if removing its history would erase ownership evidence
+shared with another thread. Use pult thread clear <id> to start a new session
+while keeping the history and its ownership evidence.
 
 Lifecycle ownership:
-  spawn and fork accept --lifecycle-owner-thread <id> (SDK
-  lifecycleOwnerThreadId, also returned in thread responses, null if
-  independent). The owner must be live; projects, hosts and environments may
-  differ. Ownership is immutable. Archiving the owner archives and stops its
-  dependents; deleting it deletes them. Unarchive the owner before explicitly
-  restoring a dependent. Stop does not cascade. Sidebar parents and ordinary
-  forks keep their own policies.
+spawn and fork accept --lifecycle-owner-thread <id> (SDK
+lifecycleOwnerThreadId, also returned in thread responses, null if
+independent). The owner must be live; projects, hosts and environments may
+differ. Ownership is immutable. Archiving the owner archives and stops its
+dependents; deleting it deletes them. Unarchive the owner before explicitly
+restoring a dependent. Stop does not cascade. Sidebar parents and ordinary
+forks keep their own policies.

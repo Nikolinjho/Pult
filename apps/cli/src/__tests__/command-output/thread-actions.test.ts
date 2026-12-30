@@ -386,6 +386,83 @@ describe("pult thread action command output", () => {
     );
   });
 
+  it("pult thread restore-files возвращает файлы и печатает итог", async () => {
+    const restore = vi.fn(async () => ({
+      restored: ["src/a.ts", "src/b.ts"],
+      skipped: [{ path: "notes.txt", reason: "contested" }],
+      canUndo: true,
+    }));
+    stubServerApi({ "v1.threads.:id.restore-files.$post": restore });
+
+    await runCommand(
+      ["thread", "restore-files", "thread-files", "--to", "41"],
+      register,
+    );
+
+    expect(restore).toHaveBeenCalledWith({
+      param: { id: "thread-files" },
+      json: { toSequence: 41, mode: "apply" },
+    });
+    expect(collectLogLines(vi.mocked(console.log))).toEqual([
+      "Restored 2 file(s)",
+      "  src/a.ts",
+      "  src/b.ts",
+      "Skipped 1 file(s)",
+      "  notes.txt: also changed outside this thread",
+      "Undo: pult thread restore-files thread-files --to 41 --undo",
+    ]);
+  });
+
+  it.each([
+    ["--preview", "preview", "Would restore 1 file(s)"],
+    ["--undo", "undo", "Undid the restore of 1 file(s)"],
+  ])(
+    "pult thread restore-files %s выбирает режим",
+    async (flag, mode, line) => {
+      vi.stubEnv("PULT_THREAD_ID", "thread-self");
+      const restore = vi.fn(async () => ({
+        restored: ["a.txt"],
+        skipped: [],
+        canUndo: false,
+      }));
+      stubServerApi({ "v1.threads.:id.restore-files.$post": restore });
+      await runCommand(
+        ["thread", "restore-files", "--self", "--to", "7", flag],
+        register,
+      );
+      expect(restore).toHaveBeenCalledWith({
+        param: { id: "thread-self" },
+        json: { toSequence: 7, mode },
+      });
+      expect(collectLogLines(vi.mocked(console.log))).toEqual([
+        line,
+        "  a.txt",
+      ]);
+    },
+  );
+
+  it.each([
+    [["--to", "7x"], "Error: --to must be a non-negative integer."],
+    [
+      ["--to", "7", "--preview", "--undo"],
+      "Error: Use either --preview or --undo.",
+    ],
+  ])(
+    "pult thread restore-files %j отказывает до запроса",
+    async (flags, line) => {
+      const restore = vi.fn();
+      stubServerApi({ "v1.threads.:id.restore-files.$post": restore });
+      await expect(
+        runCommand(
+          ["thread", "restore-files", "thread-files", ...flags],
+          register,
+        ),
+      ).rejects.toThrow("process.exit:1");
+      expect(restore).not.toHaveBeenCalled();
+      expect(collectLogLines(vi.mocked(console.error))).toContain(line);
+    },
+  );
+
   it("pult thread pin sends the thread id from args", async () => {
     const pinnedThread = fixtures.makeThread({
       id: "thread-pin-1",

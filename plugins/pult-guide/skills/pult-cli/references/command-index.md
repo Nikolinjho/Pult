@@ -213,6 +213,7 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult thread delete`
 - `pult thread undo-delete`
 - `pult thread edit-message`
+- `pult thread restore-files`
 - `pult thread tell`
 - `pult thread message`
 - `pult thread send`

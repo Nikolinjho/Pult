@@ -160,6 +160,7 @@ const ARGUMENTS_BY_COMMAND: Record<string, readonly string[]> = {
   "terminal run": ["--thread", IDS.thread, "echo"],
   "terminal send": [IDS.terminal, "--text", "x"],
   "thread edit-message": [IDS.thread, "--message", "x"],
+  "thread restore-files": [IDS.thread, "--to", "1"],
   "thread interactions respond": ["x", IDS.thread, "--value", "1"],
   "thread pane": ["maximize", IDS.thread],
   "thread spawn": ["--project", IDS.project, "--prompt", "x"],
