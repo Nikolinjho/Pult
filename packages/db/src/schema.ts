@@ -1610,9 +1610,7 @@ export const remoteAccessDevices = sqliteTable(
   },
   (table) => [
     index("remote_access_devices_status_idx").on(table.status),
-    uniqueIndex("remote_access_devices_token_idx").on(
-      table.tokenHash,
-    ),
+    uniqueIndex("remote_access_devices_token_idx").on(table.tokenHash),
   ],
 );
 
@@ -1656,4 +1654,30 @@ export const remoteAccessAudit = sqliteTable(
     detail: text("detail"),
   },
   (table) => [index("remote_access_audit_at_idx").on(table.at)],
+);
+
+export const turnTokenUsage = sqliteTable(
+  "turn_token_usage",
+  {
+    threadId: text("thread_id").notNull(),
+    turnId: text("turn_id").notNull(),
+    providerThreadId: text("provider_thread_id").notNull(),
+    projectId: text("project_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull(),
+    cacheReadTokens: integer("cache_read_tokens").notNull(),
+    cacheWriteShortTokens: integer("cache_write_short_tokens").notNull(),
+    cacheWriteLongTokens: integer("cache_write_long_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    lastTotalTokens: integer("last_total_tokens").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.threadId, table.turnId, table.providerThreadId],
+    }),
+    index("turn_token_usage_created_idx").on(table.createdAt),
+  ],
 );

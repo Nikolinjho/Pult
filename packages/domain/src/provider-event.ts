@@ -305,7 +305,7 @@ export type ThreadEventContextWindowUsage = z.infer<
 
 export const promptCacheTtlMsSchema = z.number().int().positive();
 
-const threadEventTokenUsageSchema = z.object({
+export const threadEventTokenUsageSchema = z.object({
   total: threadEventTokenUsageBreakdownSchema,
   last: threadEventTokenUsageBreakdownSchema,
   modelContextWindow: z.number().nullable(),

@@ -3,6 +3,7 @@ import { isBeforeLatestThreadEvent } from "./event-pruning-guards.js";
 import { rewindResolvedItemPruning } from "./resolved-item-pruning.js";
 import { acquireProjectAttachmentOwnership } from "./project-attachments.js";
 import {
+  turnRequestEventDataSchema,
   storedAttachmentPaths,
   type ProjectAttachmentOwnershipMode,
 } from "@pult/domain";
@@ -93,6 +94,7 @@ import {
   prepareCompletedEventOutputData,
 } from "./retained-event-outputs.js";
 import { queryInSqliteVariableBatches } from "./sqlite-variable-batches.js";
+import { recordTurnTokenUsage } from "./turn-token-usage.js";
 
 const STORED_EVENT_SEQUENCE_LOOKUP_CHUNK_SIZE = 250;
 const turnRequestIdSql = sql<string>`json_extract(${events.data}, '$.requestId')`;
@@ -829,6 +831,27 @@ function parseDaemonThreadEvent(
   }
 }
 
+const turnRequestExecutionSchema = turnRequestEventDataSchema.pick({
+  execution: true,
+});
+
+function getTurnRequestModel(
+  db: DbTransaction,
+  args: { threadId: string; turnId: string },
+): string | null {
+  const request =
+    getStoredTurnRequestEventForTurn(db, args) ??
+    getLatestNonContextUpdateTurnRequest(db, args);
+  if (!request) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(request.data);
+  } catch {
+    return null;
+  }
+  return turnRequestExecutionSchema.safeParse(data).data?.execution.model ?? null;
+}
+
 export function appendDaemonEventsInTransaction(
   db: DbTransaction,
   eventInputs: readonly AppendDaemonEventInput[],
@@ -917,6 +940,17 @@ export function appendDaemonEventsInTransaction(
       turnId,
       type: input.type,
     });
+    if (input.type === "thread/tokenUsage/updated" && turnId !== null) {
+      recordTurnTokenUsage(db, {
+        threadId: input.threadId,
+        turnId,
+        providerThreadId: input.providerThreadId,
+        data: input.data,
+        now,
+        resolveModel: () =>
+          getTurnRequestModel(db, { threadId: input.threadId, turnId }),
+      });
+    }
     const event = parseDaemonThreadEvent(input);
     if (event !== null) {
       upsertThreadSearchSegments(db, {
