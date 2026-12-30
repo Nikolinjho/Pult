@@ -27,6 +27,7 @@ import type {
 } from "@pult/agent-runtime";
 import semver from "semver";
 import {
+  CommandDispatchError,
   ExpectedCommandDispatchError,
   resolveRuntimeBridgeLaunch,
   type CommandOf,
@@ -100,8 +101,7 @@ import { WorkspaceError } from "pult-environment-provider-host/workspace-git";
 const THREAD_STOP_ACTIVE_TURN_WAIT_MS = 5_000;
 
 type RuntimeStopCommand =
-  | CommandOf<"thread.stop">
-  | CommandOf<"thread.storage.delete">;
+  CommandOf<"thread.stop"> | CommandOf<"thread.storage.delete">;
 
 function isStopAimedAtActiveTurn(
   runtime: AgentRuntime,
@@ -618,6 +618,15 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
       throw new Error("Cloud relay tunnel identity is unavailable");
     }
     return options.ensureConnectTunnelIdentity();
+  },
+  "workspace.files.restore": (command, options, signal) => {
+    if (options.turnFiles === undefined) {
+      throw new CommandDispatchError(
+        "unsupported_command",
+        "This host cannot restore files",
+      );
+    }
+    return options.turnFiles.restore({ ...command, signal });
   },
   "host.list_files": (command, _options, signal) =>
     listHostFiles(command, signal),

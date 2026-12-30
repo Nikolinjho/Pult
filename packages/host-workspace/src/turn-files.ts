@@ -945,7 +945,7 @@ export async function restoreTurnFiles(args: {
   steps: readonly TurnFilesStep[];
   overlapping: readonly TurnFilesStep[];
   apply: boolean;
-  assertIdle?: () => void;
+  assertIdle?: () => void | Promise<void>;
   onWritten?: (filePath: string) => void | Promise<void>;
   signal?: AbortSignal;
 }): Promise<RestoreTurnFilesResult> {
@@ -966,7 +966,7 @@ export async function restoreTurnFiles(args: {
   return withCheckoutMutationLock(
     cwd,
     async () => {
-      args.assertIdle?.();
+      await args.assertIdle?.();
       await requireSnapshots(cwd, [...args.steps, ...args.overlapping]);
       const before = await captureSnapshot({
         cwd,
@@ -988,7 +988,7 @@ export async function restoreTurnFiles(args: {
           after: null,
         };
       }
-      args.assertIdle?.();
+      await args.assertIdle?.();
       const applied = await applyChanges({
         cwd,
         changes: plan.changes,

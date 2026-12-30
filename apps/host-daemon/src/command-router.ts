@@ -81,6 +81,7 @@ export interface CommandRouterOptions {
   pluginHostManager?: PluginHostManager;
   ensureConnectTunnelIdentity?: CommandDispatchOptions["ensureConnectTunnelIdentity"];
   serverMove?: CommandDispatchOptions["serverMove"];
+  turnFiles?: CommandDispatchOptions["turnFiles"];
   threadStorageRootPath: string;
   logger: CommandRouterLogger;
 }
@@ -349,6 +350,7 @@ export class CommandRouter {
       resolveInteractiveRequest: this.options.resolveInteractiveRequest,
       ensureConnectTunnelIdentity: this.options.ensureConnectTunnelIdentity,
       serverMove: this.options.serverMove,
+      turnFiles: this.options.turnFiles,
       threadStorageRootPath: this.options.threadStorageRootPath,
       logger: this.options.logger,
     };

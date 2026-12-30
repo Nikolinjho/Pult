@@ -562,6 +562,16 @@ export class RuntimeManager {
     return activeThreads;
   }
 
+  listBusyWorkspacePaths(): string[] {
+    return [...this.entries.values()]
+      .filter(
+        (entry) =>
+          entry.runtime.getLiveThreadIds().length > 0 ||
+          entry.runtime.hasOpenBackgroundWork(),
+      )
+      .map((entry) => entry.path);
+  }
+
   listOpenBackgroundWork(): RuntimeOpenBackgroundWork[] {
     return [...this.entries.values()].flatMap((entry) =>
       entry.runtime.listOpenBackgroundWork(),

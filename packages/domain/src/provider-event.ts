@@ -499,6 +499,17 @@ const unscopedProviderEventSchema = z.discriminatedUnion("type", [
     error: z.object({ message: z.string() }).optional(),
     providerCheckpointId: z.string().min(1).optional(),
   }),
+  z.object({
+    type: z.literal("turn/files/recorded"),
+    threadId: z.string(),
+    turnId: z.string().min(1),
+    cwd: z.string().min(1),
+    before: z.string().min(1),
+    after: z.string().min(1),
+    changedFiles: z.number().int().nonnegative(),
+    startedAt: z.number().int().nonnegative(),
+    completedAt: z.number().int().nonnegative(),
+  }),
   z
     .object({
       type: z.literal("turn/input/accepted"),

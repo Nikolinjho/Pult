@@ -21,7 +21,10 @@ import {
   fetchDispatchTestArtifact,
   unexpectedProviderMaintenance,
 } from "../test/command/dispatch-helpers.js";
-import type { CommandOf } from "./command-dispatch-support.js";
+import type {
+  CommandDispatchOptions,
+  CommandOf,
+} from "./command-dispatch-support.js";
 import { PROVIDER_INSTALLATION_GATE_TTL_MS } from "./provider-installation-gate.js";
 import { RuntimeManager } from "./runtime-manager.js";
 import { stageInjectedSkillSources } from "./injected-skills.js";
@@ -562,6 +565,63 @@ describe("dispatchCommand", () => {
     expect(result).toEqual({ trace: { spans: [] } });
     expect(runtime.waitForActiveTurn).not.toHaveBeenCalled();
     expect(runtime.runTurn).toHaveBeenCalledOnce();
+  });
+
+  it("снимает файлы перед новым ходом и не снимает перед steer", async () => {
+    const runtime = createRuntime();
+    const manager = new RuntimeManager({
+      createRuntime: () => runtime,
+      provisionWorkspace: async () => createWorkspace(),
+    });
+    await manager.ensureEnvironment({
+      environmentId: "env-1",
+      workspacePath: WORKSPACE_PATH,
+    });
+    const submitted: unknown[] = [];
+    const options: CommandDispatchOptions = {
+      dataDir: "/tmp/pult-data",
+      logger: silentLogger,
+      eventSink: { emit: vi.fn(), flush: vi.fn(async () => undefined) },
+      fetchProjectAttachment: async () => {
+        throw new Error("Unexpected project attachment fetch");
+      },
+      ...unexpectedProviderMaintenance,
+      runtimeManager: manager,
+      threadStorageRootPath: "/tmp/pult-thread-storage",
+      turnFiles: {
+        restore: async () => {
+          throw new Error("Unexpected restore");
+        },
+        runTurn(args, work) {
+          submitted.push(args);
+          return work();
+        },
+      },
+    };
+    runtime.setActiveTurn("thread-1", "turn-1");
+    await dispatchCommand(
+      createTurnSubmitCommand({ mode: "auto", expectedTurnId: null }),
+      options,
+    );
+    expect(runtime.steerTurn).toHaveBeenCalledOnce();
+    expect(submitted).toEqual([]);
+
+    vi.mocked(runtime.steerTurn).mockImplementationOnce(async () => {
+      runtime.setIdle("thread-1");
+      return { status: "stale", activeTurnId: null };
+    });
+    await dispatchCommand(
+      createTurnSubmitCommand({ mode: "auto", expectedTurnId: "turn-1" }),
+      options,
+    );
+    expect(runtime.runTurn).toHaveBeenCalledOnce();
+    expect(submitted).toEqual([
+      {
+        cwd: WORKSPACE_PATH,
+        requestId: "creq_turn_submit",
+        threadId: "thread-1",
+      },
+    ]);
   });
 
   it("rejects auto input when a pending turn still has no id after the wait", async () => {

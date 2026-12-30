@@ -76,6 +76,11 @@ const threadEventScopeDefinitionByType = {
   "turn/started": { policy: "turn" },
   "turn/completed": { policy: "turn" },
   "turn/input/accepted": { policy: "turn" },
+  "turn/files/recorded": {
+    policy: "thread",
+    rationale:
+      "The host finishes the file snapshot after the turn completes; thread scope avoids appending into a closed turn's sequence range.",
+  },
   "thread/name/updated": {
     policy: "thread",
     rationale:

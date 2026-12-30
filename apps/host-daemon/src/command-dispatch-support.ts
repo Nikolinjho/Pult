@@ -31,6 +31,7 @@ import { RuntimeManager, type RuntimeEntry } from "./runtime-manager.js";
 import type { FetchProjectAttachment } from "./project-attachments.js";
 import type { SkillTreeTransport } from "./skill-trees.js";
 import type { HostDaemonLogger } from "./logger.js";
+import type { TurnFilesRecorder } from "./turn-files-recorder.js";
 import type { ServerMoveService } from "./server-move/service.js";
 import {
   ensureCachedPluginHostArtifact,
@@ -109,6 +110,7 @@ export interface CommandDispatchOptions {
   ) => Promise<void>;
   ensureConnectTunnelIdentity?: () => Promise<HostDaemonConnectTunnelIdentity>;
   serverMove?: ServerMoveService;
+  turnFiles?: Pick<TurnFilesRecorder, "restore" | "runTurn">;
   threadStorageRootPath: string;
 }
 

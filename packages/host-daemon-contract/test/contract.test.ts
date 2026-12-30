@@ -186,6 +186,12 @@ const ONLINE_RPC_RESPONSE_RESULT_FIXTURES: OnlineRpcResponseResultFixtures = {
     label: "sawyer-air",
     baseDomain: "relay.example.test",
   },
+  "workspace.files.restore": {
+    restored: ["src/index.ts"],
+    skipped: [{ path: "notes.txt", reason: "contested" }],
+    before: "a".repeat(40),
+    after: "b".repeat(40),
+  },
   "host.list_files": {
     files: [
       {
@@ -1121,7 +1127,7 @@ describe("host-daemon command schemas", () => {
   });
 
   it("использует текущую версию протокола daemon", () => {
-    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(285);
+    expect(HOST_DAEMON_PROTOCOL_VERSION).toBe(286);
     expect(HOST_ARTIFACT_MAX_BYTES).toBe(256 * 1024 * 1024);
   });
 
@@ -1166,7 +1172,7 @@ describe("host-daemon command schemas", () => {
     expect(contract.isCompatibleHostDaemonProtocolVersion(282)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(283)).toBe(false);
     expect(contract.isCompatibleHostDaemonProtocolVersion(284)).toBe(false);
-    expect(contract.isCompatibleHostDaemonProtocolVersion(285)).toBe(true);
+    expect(contract.isCompatibleHostDaemonProtocolVersion(286)).toBe(true);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(247)).toBe(false);
     expect(contract.hostDaemonSupportsDesktopBrokerProof(248)).toBe(true);
   });
@@ -1656,6 +1662,14 @@ describe("host-daemon command schemas", () => {
 
   it("rejects online-RPC-only read commands from the settled command schema", () => {
     const onlineReadCommands = [
+      {
+        type: "workspace.files.restore",
+        threadId: "thr_example",
+        cwd: "/tmp/workspace",
+        steps: [{ before: "a".repeat(40), after: "b".repeat(40) }],
+        overlapping: [],
+        apply: true,
+      },
       {
         type: "host.list_files",
         followRootSymlink: false,

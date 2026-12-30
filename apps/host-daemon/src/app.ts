@@ -34,6 +34,7 @@ import {
   type RuntimeManagerReapIdleProviderSessionsResult,
   type RuntimeManagerOptions,
 } from "./runtime-manager.js";
+import { createTurnFilesRecorder } from "./turn-files-recorder.js";
 import { WatchManager } from "./watch-manager.js";
 import { ConnectTunnelClient } from "./connect-tunnel/index.js";
 import { TerminalManager } from "./terminals/terminal-manager.js";
@@ -195,6 +196,7 @@ type PendingInteractiveInterruptRequest =
       request: HostDaemonInteractiveRequestKey;
     };
 
+const TURN_FILES_PRUNE_CHECK_INTERVAL_MS = 60 * 60 * 1_000;
 const WITHDRAWN_INTERACTIVE_REQUEST_REASON =
   "The agent stopped waiting for this answer";
 
@@ -611,6 +613,16 @@ export async function createHostDaemonApp(
         request: () => serverClient.fetchSkillTreeContent(treeHash, paths),
       }),
   };
+  const turnFiles = createTurnFilesRecorder({
+    emit: (event) => eventSink.emit({ threadId: event.threadId, event }),
+    listBusyPaths: () => runtimeManager.listBusyWorkspacePaths(),
+    logger: options.logger,
+    now: Date.now,
+  });
+  const turnFilesPruneTimer = setInterval(() => {
+    void turnFiles.pruneExpired();
+  }, TURN_FILES_PRUNE_CHECK_INTERVAL_MS);
+  turnFilesPruneTimer.unref();
   runtimeManager = new RuntimeManager({
     bridgeBundleDir: options.bridgeBundleDir,
     createRuntime: options.createRuntime,
@@ -628,6 +640,7 @@ export async function createHostDaemonApp(
           threadId: event.threadId,
           event,
         });
+        turnFiles.onEvent(event);
       } catch (error) {
         if (error instanceof EventSinkDisposedError) {
           options.logger.warn(
@@ -931,6 +944,7 @@ export async function createHostDaemonApp(
     },
     ensureConnectTunnelIdentity: () => connectTunnel.ensureTunnelIdentity(),
     serverMove,
+    turnFiles,
     pluginHostManager,
     threadStorageRootPath,
     logger: options.logger,
@@ -1113,6 +1127,8 @@ export async function createHostDaemonApp(
       terminalManager.dispose();
       await cancelEnvironmentHooks(runtimeManager);
       await runtimeManager.shutdownAll();
+      clearInterval(turnFilesPruneTimer);
+      await turnFiles.drain();
       await eventSink.flush();
       await eventSink.dispose();
       await connection.shutdown();

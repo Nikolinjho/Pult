@@ -450,6 +450,7 @@ const hostDaemonOnlineRpcResponseSuccessSchema = z.discriminatedUnion(
     onlineRpcResponseSuccessSchemaFor("desktop.browser.sign_in"),
     onlineRpcResponseSuccessSchemaFor("desktop.browser.update_login"),
     onlineRpcResponseSuccessSchemaFor("desktop.browser.open_login_form"),
+    onlineRpcResponseSuccessSchemaFor("workspace.files.restore"),
     onlineRpcResponseSuccessSchemaFor("host.list_files"),
     onlineRpcResponseSuccessSchemaFor("host.list_paths"),
     onlineRpcResponseSuccessSchemaFor("host.mkdir"),

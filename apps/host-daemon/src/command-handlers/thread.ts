@@ -32,8 +32,7 @@ import {
 
 type TurnSubmitCommand = CommandOf<"turn.submit">;
 type ExistingThreadRuntimeCommand =
-  | TurnSubmitCommand
-  | CommandOf<"thread.goal.clear">;
+  TurnSubmitCommand | CommandOf<"thread.goal.clear">;
 
 const TURN_SUBMIT_ACTIVE_TURN_WAIT_MS = 5_000;
 const TURN_SUBMIT_STEER_ATTEMPTS = 2;
@@ -73,8 +72,7 @@ export async function deleteThreadStorage(
 }
 
 type ThreadStartRuntimeCommand =
-  | CommandOf<"thread.start">
-  | CommandOf<"thread.rewind.prepare">;
+  CommandOf<"thread.start"> | CommandOf<"thread.rewind.prepare">;
 
 interface RequireSupportedProviderCliArgs {
   command: ThreadStartRuntimeCommand;
@@ -260,29 +258,31 @@ export async function startThread(
       command,
       options,
     );
-    const result = await entry.runtime.startThread({
-      additionalWorkspaceWriteRoots:
-        await options.runtimeManager.resolveThreadWorkspaceWriteRoots({
-          additionalWorkspaceFolders: command.additionalWorkspaceFolders,
-          entry,
-          threadId: command.threadId,
-        }),
-      bridgeLaunch,
-      skillRoots: entry.skillRoots,
-      environmentId: command.environmentId,
-      threadId: command.threadId,
-      projectId: command.projectId,
-      providerId: command.providerId,
-      contributedEnv: command.contributedEnv,
-      clientRequestId: command.requestId,
-      input: staged.input,
-      options: command.options,
-      instructions: command.instructions,
-      dynamicTools: command.dynamicTools,
-      instructionMode: command.instructionMode,
-      ...(command.fork ? { fork: command.fork } : {}),
-    });
-    return result;
+    const additionalWorkspaceWriteRoots =
+      await options.runtimeManager.resolveThreadWorkspaceWriteRoots({
+        additionalWorkspaceFolders: command.additionalWorkspaceFolders,
+        entry,
+        threadId: command.threadId,
+      });
+    return await runWithFileSnapshot(command, entry, options, () =>
+      entry.runtime.startThread({
+        additionalWorkspaceWriteRoots,
+        bridgeLaunch,
+        skillRoots: entry.skillRoots,
+        environmentId: command.environmentId,
+        threadId: command.threadId,
+        projectId: command.projectId,
+        providerId: command.providerId,
+        contributedEnv: command.contributedEnv,
+        clientRequestId: command.requestId,
+        input: staged.input,
+        options: command.options,
+        instructions: command.instructions,
+        dynamicTools: command.dynamicTools,
+        instructionMode: command.instructionMode,
+        ...(command.fork ? { fork: command.fork } : {}),
+      }),
+    );
   } catch (error) {
     await cleanupAfterPostStagingFailure(staged.cleanup);
     throw error;
@@ -366,31 +366,53 @@ export async function ensureThreadRuntime(
   return entry;
 }
 
+function runWithFileSnapshot<T>(
+  command: Pick<TurnSubmitCommand, "requestId" | "threadId">,
+  entry: RuntimeEntry,
+  options: CommandDispatchOptions,
+  work: () => Promise<T>,
+): Promise<T> {
+  return options.turnFiles === undefined
+    ? work()
+    : options.turnFiles.runTurn(
+        {
+          cwd: entry.path,
+          requestId: command.requestId,
+          threadId: command.threadId,
+        },
+        work,
+      );
+}
+
 async function runSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
+  options: CommandDispatchOptions,
   additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
-  const result = await entry.runtime.runTurn({
-    additionalWorkspaceWriteRoots,
-    threadId: command.threadId,
-    input: command.input,
-    clientRequestId: command.requestId,
-    options: command.options,
-    contributedEnv: command.resumeContext.contributedEnv,
-    instructions: command.resumeContext.instructions,
+  await runWithFileSnapshot(command, entry, options, async () => {
+    const result = await entry.runtime.runTurn({
+      additionalWorkspaceWriteRoots,
+      threadId: command.threadId,
+      input: command.input,
+      clientRequestId: command.requestId,
+      options: command.options,
+      contributedEnv: command.resumeContext.contributedEnv,
+      instructions: command.resumeContext.instructions,
+    });
+    if (result.status === "unconfirmed") {
+      throw new CommandDispatchError(
+        TURN_START_UNCONFIRMED_ERROR_CODE,
+        `The agent did not confirm the turn start for thread ${command.threadId} before the request timed out`,
+      );
+    }
   });
-  if (result.status === "unconfirmed") {
-    throw new CommandDispatchError(
-      TURN_START_UNCONFIRMED_ERROR_CODE,
-      `The agent did not confirm the turn start for thread ${command.threadId} before the request timed out`,
-    );
-  }
 }
 
 async function steerSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
+  options: CommandDispatchOptions,
   expectedTurnId: string,
   additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
@@ -423,7 +445,12 @@ async function steerSubmittedTurn(
     }
     const liveTurnId = await resolveLiveSubmittedTurnTarget(command, entry);
     if (liveTurnId === null) {
-      return runSubmittedTurn(command, entry, additionalWorkspaceWriteRoots);
+      return runSubmittedTurn(
+        command,
+        entry,
+        options,
+        additionalWorkspaceWriteRoots,
+      );
     }
     if (liveTurnId === targetTurnId) {
       break;
@@ -492,15 +519,22 @@ async function resolveSubmittedTurnTarget(
 async function deliverSubmittedTurn(
   command: TurnSubmitCommand,
   entry: RuntimeEntry,
+  options: CommandDispatchOptions,
   additionalWorkspaceWriteRoots: readonly string[],
 ): Promise<void> {
   const resolvedTurnId = await resolveSubmittedTurnTarget(command, entry);
   if (command.target.mode === "start" || resolvedTurnId === null) {
-    return runSubmittedTurn(command, entry, additionalWorkspaceWriteRoots);
+    return runSubmittedTurn(
+      command,
+      entry,
+      options,
+      additionalWorkspaceWriteRoots,
+    );
   }
   return steerSubmittedTurn(
     command,
     entry,
+    options,
     resolvedTurnId,
     additionalWorkspaceWriteRoots,
   );
@@ -538,6 +572,7 @@ export async function submitTurn(
     await deliverSubmittedTurn(
       stagedCommand,
       entry,
+      options,
       additionalWorkspaceWriteRoots,
     );
   } catch (error) {

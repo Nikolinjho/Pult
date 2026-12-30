@@ -1055,6 +1055,41 @@ const workspaceCommitCommandSchema = hostDaemonWorkspaceTargetSchema
   })
   .strict();
 
+const workspaceFilesStepSchema = z
+  .object({ before: z.string().min(1), after: z.string().min(1) })
+  .strict();
+
+const workspaceFilesRestoreCommandSchema = z
+  .object({
+    type: z.literal("workspace.files.restore"),
+    threadId: z.string().min(1),
+    cwd: z.string().min(1),
+    steps: z.array(workspaceFilesStepSchema).min(1),
+    overlapping: z.array(workspaceFilesStepSchema),
+    apply: z.boolean(),
+  })
+  .strict();
+
+export const workspaceFilesSkipReasonSchema = z.enum([
+  "contested",
+  "conversion",
+  "blocked",
+  "too_large",
+]);
+
+const workspaceFilesRestoreResultSchema = z
+  .object({
+    restored: z.array(z.string()),
+    skipped: z.array(
+      z
+        .object({ path: z.string(), reason: workspaceFilesSkipReasonSchema })
+        .strict(),
+    ),
+    before: z.string().nullable(),
+    after: z.string().nullable(),
+  })
+  .strict();
+
 const fileReadResultSchema = z.object({
   path: z.string(),
   content: z.string(),
@@ -1646,6 +1681,15 @@ export const hostDaemonCommandRegistry = {
     flushEventsBeforeResult: false,
     envLane: "write",
   }),
+  "workspace.files.restore": defineHostDaemonCommandDescriptor({
+    type: "workspace.files.restore",
+    schema: workspaceFilesRestoreCommandSchema,
+    resultSchema: workspaceFilesRestoreResultSchema,
+    transport: "onlineRpc",
+    retryable: false,
+    flushEventsBeforeResult: false,
+    envLane: null,
+  }),
   "host.list_files": defineHostDaemonCommandDescriptor({
     type: "host.list_files",
     schema: hostListFilesCommandSchema,
@@ -2105,8 +2149,7 @@ export type HostDaemonSettledCommandType =
 export type HostDaemonOnlineRpcCommandType =
   HostDaemonCommandTypeForTransport<"onlineRpc">;
 export type HostDaemonRpcCommandType =
-  | HostDaemonSettledCommandType
-  | HostDaemonOnlineRpcCommandType;
+  HostDaemonSettledCommandType | HostDaemonOnlineRpcCommandType;
 
 export type HostDaemonCommand = z.infer<
   HostDaemonSchemaForTransport<"settled">
@@ -2117,8 +2160,7 @@ export type HostDaemonOnlineRpcCommand = z.infer<
 export type HostDaemonRetryableOnlineRpcCommand =
   z.infer<HostDaemonRetryableOnlineRpcCommandSchema>;
 export type HostDaemonRpcCommand =
-  | HostDaemonCommand
-  | HostDaemonOnlineRpcCommand;
+  HostDaemonCommand | HostDaemonOnlineRpcCommand;
 
 function hostDaemonCommandDescriptorsForTransport<
   const Transport extends HostDaemonCommandTransport,
