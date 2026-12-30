@@ -62,6 +62,25 @@ export const framesSchema = z
     frames: z.array(frameSchema).max(128),
   })
   .strict();
+export const pageErrorSchema = z
+  .object({
+    kind: z.enum(["console", "exception", "request"]),
+    text: z.string().max(1000),
+    url: z.string().max(500).nullable(),
+    status: z.number().int().nullable(),
+    count: z.number().int().min(1),
+  })
+  .strict();
+export type PageError = z.infer<typeof pageErrorSchema>;
+export const pageErrorsSchema = z
+  .object({
+    snapshotId: z.string().uuid(),
+    url: z.string().max(500),
+    errors: z.array(pageErrorSchema).max(100),
+    truncated: z.boolean(),
+  })
+  .strict();
+export type PageErrors = z.infer<typeof pageErrorsSchema>;
 export const tabsSchema = z
   .object({
     tabs: z
@@ -92,6 +111,21 @@ export const refInputSchema = ownedInputSchema.extend({
 export const fillInputSchema = refInputSchema.extend({
   value: z.string().max(32000),
 });
+export const errorsInputSchema = ownedInputSchema.extend({
+  reload: z.boolean().default(false),
+});
+const autoCheckProjectSchema = z
+  .object({
+    projectId: z.string(),
+    enabled: z.boolean(),
+    url: z.string().nullable(),
+  })
+  .strict();
+export type AutoCheckProject = z.infer<typeof autoCheckProjectSchema>;
+const autoCheckViewSchema = autoCheckProjectSchema
+  .extend({ name: z.string() })
+  .strict();
+export type AutoCheckView = z.infer<typeof autoCheckViewSchema>;
 const okSchema = z.object({ ok: z.literal(true) }).strict();
 export const rpcContract = defineRpcContract({
   tabs: {
@@ -103,7 +137,28 @@ export const rpcContract = defineRpcContract({
   inspect: { input: refInputSchema, output: inspectionSchema },
   click: { input: refInputSchema, output: snapshotSchema },
   fill: { input: fillInputSchema, output: snapshotSchema },
+  errors: { input: errorsInputSchema, output: pageErrorsSchema },
   release: { input: ownedInputSchema, output: okSchema },
+});
+export const autoCheckContract = defineRpcContract({
+  autoCheckGet: {
+    input: z.object({ projectId: id }).strict(),
+    output: autoCheckProjectSchema,
+  },
+  autoCheckList: {
+    input: z.object({}).strict(),
+    output: z.object({ projects: z.array(autoCheckViewSchema) }).strict(),
+  },
+  autoCheckSet: {
+    input: z
+      .object({
+        projectId: id,
+        enabled: z.boolean().optional(),
+        url: z.string().max(4000).optional(),
+      })
+      .strict(),
+    output: autoCheckProjectSchema,
+  },
 });
 const sessionSchema = z.object({ sessionId: z.string().uuid() }).strict();
 const hostOwnedSchema = sessionSchema.extend({ snapshotId: z.string().uuid() });
@@ -130,6 +185,10 @@ export const hostContract = defineRpcContract({
   fill: {
     input: hostRefSchema.extend({ value: z.string().max(32000) }),
     output: snapshotSchema,
+  },
+  errors: {
+    input: hostOwnedSchema.extend({ reload: z.boolean() }),
+    output: pageErrorsSchema,
   },
   close: { input: sessionSchema, output: okSchema },
 });

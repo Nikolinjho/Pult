@@ -1,6 +1,10 @@
 # Built-in browser automation
 
-Browser Tools is enabled by default. Use its native `browser_tabs`, `browser_snapshot`, `browser_frames`, `browser_inspect`, `browser_click`, `browser_fill`, and `browser_release` tools to read and control pages in Pult. Follow its browser-tools skill: select an exact tab from discovery, use the current snapshot's element refs, and use the fresh snapshot returned after clicking or filling. The equivalent commands are available under `pult browser-tools`.
+Browser Tools is enabled by default. Use its native `browser_tabs`, `browser_snapshot`, `browser_frames`, `browser_inspect`, `browser_click`, `browser_fill`, `browser_errors`, and `browser_release` tools to read and control pages in Pult. Follow its browser-tools skill: select an exact tab from discovery, use the current snapshot's element refs, and use the fresh snapshot returned after clicking or filling. The equivalent commands are available under `pult browser-tools`.
+
+`browser_errors` lists console errors, uncaught exceptions and failed requests of the page. Set `reload` to `true` (`pult browser-tools errors <snapshot-id> --reload`) to collect all errors from page load. The reload returns a new snapshot ID.
+
+`pult browser-tools auto-check on --project <id> [--url <address>]` asks agents in new threads of the project to open and check the page after they change the interface. `auto-check off` and `auto-check status` take the same `--project`. Change this setting only when the user asks for it.
 
 `pult browser` is the experimental core API for integrations controlling Pult desktop tabs. It exposes tab leases and private CDP connections. The optional Browser Automation plugin provides separate `pult browser-automation` session commands; another plugin can use the same core connection independently.
 

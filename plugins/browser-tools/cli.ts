@@ -17,6 +17,24 @@ export type BrowserToolsRequest = {
   };
 }[Method];
 
+export interface AutoCheckRequest {
+  action: "on" | "off" | "status";
+  projectId: string;
+  url?: string;
+}
+
+const projectOption = {
+  type: "string",
+  placeholder: "id",
+  required: true,
+  description: "Project id from pult project list",
+} as const;
+const addressOption = {
+  type: "string",
+  placeholder: "address",
+  description:
+    "Page that the agent opens; an empty value removes the saved address",
+} as const;
 const threadOption = {
   type: "string",
   placeholder: "id",
@@ -60,6 +78,7 @@ export function createBrowserToolsCli(deps: {
     request: BrowserToolsRequest,
     context: PluginCliContext,
   ): Promise<PluginCliResult>;
+  autoCheck(request: AutoCheckRequest): Promise<PluginCliResult>;
 }): PluginCliRegistration {
   return defineCli({
     name: "browser-tools",
@@ -218,6 +237,65 @@ export function createBrowserToolsCli(deps: {
             },
             ctx,
           ),
+      }),
+      errors: cliCommand({
+        summary:
+          "Read console errors, uncaught exceptions and failed requests of the page",
+        positionals: [snapshotPositional],
+        options: {
+          ...commonOptions,
+          reload: {
+            type: "boolean",
+            description:
+              "Reload the page first to include errors from page load; returns a new snapshot id",
+          },
+        },
+        run: (input, ctx) =>
+          deps.execute(
+            {
+              method: "errors",
+              input: {
+                threadId: threadId(input.options.thread, ctx),
+                snapshotId: input.positionals["snapshot-id"],
+                reload: input.options.reload ?? false,
+              },
+            },
+            ctx,
+          ),
+      }),
+      "auto-check on": cliCommand({
+        summary:
+          "Ask agents to open and check the page after they change the interface",
+        description:
+          "Applies to threads created from now on. Start the application yourself: the check does not start it.",
+        options: {
+          project: projectOption,
+          url: addressOption,
+          json: commonOptions.json,
+        },
+        run: (input) =>
+          deps.autoCheck({
+            action: "on",
+            projectId: input.options.project,
+            ...(input.options.url === undefined
+              ? {}
+              : { url: input.options.url }),
+          }),
+      }),
+      "auto-check off": cliCommand({
+        summary: "Turn off the interface check and keep the saved address",
+        options: { project: projectOption, json: commonOptions.json },
+        run: (input) =>
+          deps.autoCheck({ action: "off", projectId: input.options.project }),
+      }),
+      "auto-check status": cliCommand({
+        summary: "Show the interface check and page address of a project",
+        options: { project: projectOption, json: commonOptions.json },
+        run: (input) =>
+          deps.autoCheck({
+            action: "status",
+            projectId: input.options.project,
+          }),
       }),
       release: cliCommand({
         summary: "Release browser control while preserving the tab",

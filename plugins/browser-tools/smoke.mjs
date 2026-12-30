@@ -100,7 +100,18 @@ await new Promise((resolve, reject) => {
 });
 const childOrigin = `http://localhost:${childServer.address().port}`;
 const server = createServer((request, response) => {
+  if (request.url.startsWith("/broken/")) {
+    response.statusCode = Number(request.url.match(/\d{3}/)[0]);
+    response.end();
+    return;
+  }
   response.setHeader("Content-Type", "text/html; charset=utf-8");
+  if (request.url === "/broken") {
+    response.end(
+      `<!doctype html><meta charset="utf-8"><title>Сломанная страница</title><h1>Сломанная страница</h1><script>console.error("Корзина не загрузилась", "token=smoke-secret-47")</script><script>throw new Error("Итог не посчитан")</script><script>fetch("/broken/500?token=smoke-secret-47");fetch("http://127.0.0.1:1/closed").catch(()=>{});const stop=new AbortController();fetch("/slow",{signal:stop.signal}).catch(()=>{});stop.abort()</script><img alt="" src="/broken/404">`,
+    );
+    return;
+  }
   response.end(
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Browser Tools smoke</title><h1>${request.url === "/next" ? "Вторая страница" : "Проверка Browser Tools"}</h1>${form("Имя", "Сохранить", "Сохранено: ")}${password("Пароль", secrets[0])}${password("Неактивный пароль", secrets[4]).replace('type="password"', 'type="password" style="pointer-events:none"')}<div id="shadow"></div><script>document.querySelector('#shadow').attachShadow({mode:'open'}).innerHTML=${JSON.stringify(password("Пароль в shadow", secrets[2]))}</script><iframe title="Внешний фрейм" src="${childOrigin}"></iframe><a href="/next">Следующая страница</a>`,
   );
@@ -111,6 +122,7 @@ await new Promise((resolve, reject) => {
 });
 const origin = `http://127.0.0.1:${server.address().port}`;
 let tabId;
+let brokenTabId;
 let current;
 try {
   const created = await cli([
@@ -265,6 +277,41 @@ try {
     JSON.stringify(current, null, 2),
   );
   passed("navigation returns a snapshot of the new document");
+  const broken = await cli([
+    "browser",
+    "create",
+    ...scope,
+    "--url",
+    `${origin}/broken`,
+    "--json",
+  ]);
+  brokenTabId = broken.tab.tabId;
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const opened = await tool([...snapshotArgs.slice(0, -1), brokenTabId]);
+  assert(opened.tree.includes("Сломанная страница"));
+  const late = await tool(["errors", opened.snapshotId]);
+  assert.equal(late.snapshotId, opened.snapshotId);
+  assert(late.errors.some((error) => error.kind === "exception"));
+  assert(late.errors.some((error) => error.kind === "console"));
+  const loaded = await tool(["errors", opened.snapshotId, "--reload"]);
+  await writeFile(
+    join(values.artifacts, "errors.json"),
+    JSON.stringify({ withoutReload: late, withReload: loaded }, null, 2),
+  );
+  assert.deepEqual(
+    loaded.errors.map(({ kind, status }) => `${kind}:${status}`).sort(),
+    [
+      "console:null",
+      "exception:null",
+      "request:404",
+      "request:500",
+      "request:null",
+    ],
+  );
+  assert(!JSON.stringify([late, loaded]).includes("smoke-secret-47"));
+  await assert.rejects(tool(["frames", opened.snapshotId]));
+  await tool(["release", loaded.snapshotId]);
+  passed("page errors after reload, hidden secrets and a fresh snapshot id");
   const native = await cli(["browser", "tabs", ...scope, "--json"]);
   const control = native.tabs.find((tab) => tab.tabId === tabId)?.control;
   assert(control);
@@ -295,8 +342,8 @@ try {
   process.exitCode = 1;
 } finally {
   if (current) await tool(["release", current.snapshotId]).catch(() => {});
-  if (tabId)
-    await cli(["browser", "close", tabId, ...scope, "--json"]).catch(() => {});
+  for (const id of [brokenTabId, tabId].filter(Boolean))
+    await cli(["browser", "close", id, ...scope, "--json"]).catch(() => {});
   await harness?.close();
   await Promise.all(
     [server, childServer].map(

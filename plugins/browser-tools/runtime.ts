@@ -4,13 +4,16 @@ import { z } from "zod";
 import {
   depthSchema,
   inspectionSchema,
+  pageErrorsSchema,
   snapshotSchema,
   targetSchema,
   type FrameInfo,
   type Inspection,
+  type PageErrors,
   type Snapshot,
   type Target,
 } from "./contracts.js";
+import { cleanUrl, createPageErrorLog } from "./page-errors.js";
 import { loadChromium } from "./playwright.js";
 
 export class BrowserToolsError extends Error {}
@@ -81,6 +84,11 @@ export interface RuntimeSession {
     value: string,
     signal: AbortSignal,
   ): Promise<Snapshot>;
+  errors(
+    snapshotId: string,
+    reload: boolean,
+    signal: AbortSignal,
+  ): Promise<PageErrors>;
   close(): Promise<void>;
 }
 
@@ -155,6 +163,7 @@ export async function createRuntime(args: {
     );
   }
   const page = pages[0]!;
+  const errorLog = createPageErrorLog(page);
   let current: Snapshot | null = null;
   let references = new Set<string>();
   let ariaByRef = new Map<string, string>();
@@ -195,6 +204,7 @@ export async function createRuntime(args: {
     invalidate();
     stopped.abort();
     args.signal.removeEventListener("abort", abortSession);
+    errorLog.dispose();
     page.removeListener("framenavigated", navigated);
     page.removeListener("frameattached", navigated);
     page.removeListener("framedetached", navigated);
@@ -282,6 +292,44 @@ export async function createRuntime(args: {
         ),
     );
     return z.array(z.string()).parse(results.flat());
+  }
+
+  function secretValues(values: string[]): string[] {
+    return [
+      ...new Set(
+        values
+          .flatMap((value) => [
+            value,
+            value
+              .replace(/[\u200b\u00ad]/g, "")
+              .trim()
+              .replace(/\s+/g, " "),
+          ])
+          .filter(Boolean),
+      ),
+    ];
+  }
+
+  async function reloadPage(signal: AbortSignal): Promise<void> {
+    invalidate();
+    errorLog.clear();
+    try {
+      await page.reload({ waitUntil: "load", timeout: 15_000, signal });
+    } catch (error) {
+      if (closed || signal.aborted) throw error;
+      errorLog.record({
+        kind: "request",
+        text:
+          error instanceof Error && error.name === "TimeoutError"
+            ? "The page did not finish loading in 15 seconds"
+            : "The page did not reload",
+        url: page.url(),
+        status: null,
+      });
+    }
+    await page
+      .waitForLoadState("networkidle", { timeout: 2_000, signal })
+      .catch(() => {});
   }
 
   async function renderTree(
@@ -406,19 +454,7 @@ export async function createRuntime(args: {
       }),
     );
     const after = await passwordValues();
-    const secrets = [
-      ...new Set(
-        [...before, ...after]
-          .flatMap((value) => [
-            value,
-            value
-              .replace(/[\u200b\u00ad]/g, "")
-              .trim()
-              .replace(/\s+/g, " "),
-          ])
-          .filter(Boolean),
-      ),
-    ];
+    const secrets = secretValues([...before, ...after]);
     const rendered = await renderTree(nodes, signal, secrets);
     const title = await page.title();
     const frames = frameTree();
@@ -469,6 +505,16 @@ export async function createRuntime(args: {
     return page.getByRef(ref);
   }
 
+  await Promise.race([
+    errorLog.restore().catch(() => {}),
+    new Promise<void>((resolve) => {
+      if (stopped.signal.aborted) resolve();
+      else
+        stopped.signal.addEventListener("abort", () => resolve(), {
+          once: true,
+        });
+    }),
+  ]);
   if (args.signal.aborted) {
     await close();
     throw new BrowserToolsError("Browser operation cancelled");
@@ -575,6 +621,22 @@ export async function createRuntime(args: {
         invalidate();
         await element.fill(value, { timeout: 15_000, signal: operationSignal });
         return capture(operationSignal);
+      });
+    },
+    errors(snapshotId, reload, signal) {
+      return run(signal, async (operationSignal) => {
+        owned(snapshotId);
+        const typed = await passwordValues();
+        if (reload) await reloadPage(operationSignal);
+        const result = reload
+          ? (await capture(operationSignal)).snapshotId
+          : snapshotId;
+        const secrets = secretValues([...typed, ...(await passwordValues())]);
+        return pageErrorsSchema.parse({
+          snapshotId: result,
+          url: cleanUrl(page.url()) ?? "",
+          ...errorLog.list(secrets),
+        });
       });
     },
     close,

@@ -31,6 +31,10 @@ function fixture(pageCount = 1) {
       ];
     }),
     frames: () => [main, child],
+    reload: vi.fn(async (_options?: unknown): Promise<null> => null),
+    consoleMessages: vi.fn(async (): Promise<unknown[]> => []),
+    pageErrors: vi.fn(async (): Promise<Error[]> => []),
+    waitForLoadState: vi.fn(async () => {}),
     getByRef: vi.fn((ref: string) => {
       if (!references.has(ref))
         throw new Error(`Unknown ref ${ref} ${wsEndpoint}`);
@@ -90,7 +94,7 @@ function fixture(pageCount = 1) {
   const connect = vi
     .spyOn(chromium, "connectOverCDP")
     .mockResolvedValue(browser as unknown as Browser);
-  return { page, browser, connect, locator, main, child };
+  return { page, browser, connect, locator, main, child, mainValues };
 }
 
 async function open() {
@@ -280,6 +284,101 @@ describe("сессия встроенного браузера", () => {
     await click;
     await rejected;
     expect(locator.click).toHaveBeenCalledOnce();
+  });
+
+  it("читает ошибки страницы без перезагрузки и сохраняет снимок", async () => {
+    const { page, mainValues } = fixture();
+    mainValues.mockResolvedValue(["typed-password"]);
+    const runtime = await open();
+    const first = await runtime.snapshot(12, new AbortController().signal);
+    page.emit("console", {
+      type: () => "error",
+      text: () => "Не принят typed-password",
+      location: () => ({ url: "https://example.test/app.js?v=1" }),
+    });
+    const result = await runtime.errors(
+      first.snapshotId,
+      false,
+      new AbortController().signal,
+    );
+    expect(result).toEqual({
+      snapshotId: first.snapshotId,
+      url: "https://example.test/",
+      errors: [
+        {
+          kind: "console",
+          text: "Не принят [redacted]",
+          url: "https://example.test/app.js",
+          status: null,
+          count: 1,
+        },
+      ],
+      truncated: false,
+    });
+    expect(page.reload).not.toHaveBeenCalled();
+    await expect(
+      runtime.frames(first.snapshotId, new AbortController().signal),
+    ).resolves.toMatchObject({ snapshotId: first.snapshotId });
+  });
+
+  it("показывает ошибки, случившиеся до подключения", async () => {
+    const { page } = fixture();
+    page.pageErrors.mockResolvedValue([new Error("Ранняя ошибка")]);
+    const runtime = await open();
+    const first = await runtime.snapshot(12, new AbortController().signal);
+    const result = await runtime.errors(
+      first.snapshotId,
+      false,
+      new AbortController().signal,
+    );
+    expect(result.errors).toMatchObject([
+      { kind: "exception", text: expect.stringContaining("Ранняя ошибка") },
+    ]);
+  });
+
+  it("перезагрузка собирает только новые ошибки, выдаёт новый снимок и отклоняет старый", async () => {
+    const { page } = fixture();
+    const runtime = await open();
+    const first = await runtime.snapshot(12, new AbortController().signal);
+    page.emit("pageerror", new Error("До перезагрузки"));
+    page.reload.mockImplementation(async () => {
+      page.emit("pageerror", new Error("При загрузке"));
+      return null;
+    });
+    const result = await runtime.errors(
+      first.snapshotId,
+      true,
+      new AbortController().signal,
+    );
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]?.text).toContain("При загрузке");
+    expect(result.snapshotId).not.toBe(first.snapshotId);
+    await expect(
+      runtime.frames(result.snapshotId, new AbortController().signal),
+    ).resolves.toMatchObject({ snapshotId: result.snapshotId });
+    await expect(
+      runtime.errors(first.snapshotId, false, new AbortController().signal),
+    ).rejects.toThrow(/snapshot/i);
+  });
+
+  it("сообщает о странице, которая не загрузилась, и не выдаёт пустой список", async () => {
+    const { page } = fixture();
+    const runtime = await open();
+    const first = await runtime.snapshot(12, new AbortController().signal);
+    page.reload.mockRejectedValue(
+      Object.assign(new Error("Timeout"), { name: "TimeoutError" }),
+    );
+    const result = await runtime.errors(
+      first.snapshotId,
+      true,
+      new AbortController().signal,
+    );
+    expect(result.errors).toMatchObject([
+      {
+        kind: "request",
+        text: "The page did not finish loading in 15 seconds",
+      },
+    ]);
   });
 
   it("ограничивает инспекцию и исключает значение пароля и небезопасные атрибуты", async () => {

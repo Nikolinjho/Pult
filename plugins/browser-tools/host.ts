@@ -176,6 +176,11 @@ export function createHostEntry(factory = createRuntime) {
           runtime.fill(input.snapshotId, input.ref, input.value, signal),
         );
       },
+      errors(input, context) {
+        return use(input.sessionId, context, (runtime, signal) =>
+          runtime.errors(input.snapshotId, input.reload, signal),
+        );
+      },
       async close(input) {
         await close(input.sessionId);
         return { ok: true as const };

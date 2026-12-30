@@ -5,8 +5,10 @@ import {
   makeThreadResponse,
 } from "@pult/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import plugin from "./server.js";
 import {
+  pageErrorsSchema,
   snapshotSchema,
   tabsSchema,
   type Snapshot,
@@ -79,6 +81,24 @@ async function setup() {
           editable: false,
           bounds: null,
         };
+      if (method === "errors") {
+        const { reload } = z.object({ reload: z.boolean() }).parse(input);
+        if (reload) current = { ...current, snapshotId: randomUUID() };
+        return {
+          snapshotId: current.snapshotId,
+          url: "https://example.test/",
+          errors: [
+            {
+              kind: "exception",
+              text: "Корзина пуста",
+              url: null,
+              status: null,
+              count: 2,
+            },
+          ],
+          truncated: false,
+        };
+      }
       if (method === "close") return { ok: true };
       throw new Error(`Unexpected ${method}: ${JSON.stringify(input)}`);
     },
@@ -199,6 +219,7 @@ describe("Сервер встроенного браузера", () => {
       "browser_inspect",
       "browser_click",
       "browser_fill",
+      "browser_errors",
       "browser_release",
     ]);
     expect(configuration.skills).toEqual(["browser-tools"]);
@@ -302,6 +323,39 @@ describe("Сервер встроенного браузера", () => {
     expect(
       h.worker.mock.calls.filter(([call]) => call.method === "open"),
     ).toHaveLength(1);
+  });
+
+  it("после чтения ошибок с перезагрузкой принимает только новый снимок", async () => {
+    const h = await setup();
+    const first = await h.snapshot();
+    const input = { threadId: "thread-test", snapshotId: first.snapshotId };
+    const same = pageErrorsSchema.parse(
+      await h.harness.behavior.callRpc("errors", input),
+    );
+    expect(same).toMatchObject({
+      snapshotId: first.snapshotId,
+      errors: [{ text: "Корзина пуста", count: 2 }],
+    });
+    const reloaded = pageErrorsSchema.parse(
+      await h.harness.behavior.callRpc("errors", { ...input, reload: true }),
+    );
+    expect(reloaded.snapshotId).not.toBe(first.snapshotId);
+    await expect(h.harness.behavior.callRpc("frames", input)).rejects.toThrow(
+      /obsolete/,
+    );
+    await expect(
+      h.harness.behavior.callRpc("errors", {
+        threadId: "other",
+        snapshotId: reloaded.snapshotId,
+      }),
+    ).rejects.toThrow(/obsolete/);
+    const next = { ...input, snapshotId: reloaded.snapshotId };
+    await expect(
+      h.harness.behavior.callRpc("frames", next),
+    ).resolves.toMatchObject({ snapshotId: reloaded.snapshotId });
+    await expect(h.harness.behavior.callRpc("release", next)).resolves.toEqual({
+      ok: true,
+    });
   });
 
   it("сериализует одновременное открытие одной вкладки", async () => {

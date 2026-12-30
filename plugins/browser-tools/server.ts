@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import {
   PluginCliError,
+  experimental_PluginRpcRefusal,
   type PultPluginApi,
   type PluginRpcHandlers,
 } from "@pult/plugin-sdk";
 import { z } from "zod";
+import { createAutoCheck } from "./auto-check.js";
 import {
+  autoCheckContract,
   hostContract,
   rpcContract,
   targetSchema,
@@ -219,16 +222,18 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
       throw unavailable();
     return tab;
   }
+  function renew(record: Session, snapshotId: string) {
+    if (record.closing || record.expiresAt <= Date.now()) throw unavailable();
+    record.snapshotId = snapshotId;
+    save(record);
+  }
   function accept(record: Session, result: Snapshot) {
     if (
-      record.closing ||
-      record.expiresAt <= Date.now() ||
       recordKey(record.threadId, result.target) !==
-        recordKey(record.threadId, record.target)
+      recordKey(record.threadId, record.target)
     )
       throw unavailable();
-    record.snapshotId = result.snapshotId;
-    save(record);
+    renew(record, result.snapshotId);
     return result;
   }
   function subscribe(record: Session) {
@@ -495,6 +500,28 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
               ),
             ),
         ),
+      errors: (input) =>
+        withOwned(
+          input.threadId,
+          input.snapshotId,
+          signalFor(input.threadId, signal),
+          async (record) => {
+            const result = await host.call(
+              "errors",
+              {
+                sessionId: record.sessionId,
+                snapshotId: input.snapshotId,
+                reload: input.reload,
+              },
+              {
+                hostId: record.target.hostId,
+                signal: signalFor(input.threadId, signal),
+              },
+            );
+            renew(record, result.snapshotId);
+            return result;
+          },
+        ),
       release: (input) =>
         withOwned(
           input.threadId,
@@ -525,11 +552,22 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
         return h.click(rpcContract.click.input.parse(request.input));
       case "fill":
         return h.fill(rpcContract.fill.input.parse(request.input));
+      case "errors":
+        return h.errors(rpcContract.errors.input.parse(request.input));
       case "release":
         return h.release(rpcContract.release.input.parse(request.input));
     }
   }
-  pult.rpc.register(rpcContract, handlers());
+  const autoCheck = await createAutoCheck(pult);
+  pult.rpc.register(
+    { ...rpcContract, ...autoCheckContract },
+    {
+      ...handlers(),
+      autoCheckGet: ({ projectId }) => autoCheck.get(projectId),
+      autoCheckList: () => autoCheck.list(),
+      autoCheckSet: (input) => autoCheck.set(input),
+    },
+  );
   const descriptions = {
     tabs: "List only this thread's built-in Pult browser tabs. Copy an exact returned target into browser_snapshot. hostId defaults to the thread environment's host.",
     snapshot:
@@ -541,6 +579,8 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
     click:
       "Click the current snapshot's element ref and return a fresh snapshot. Use its new snapshotId for subsequent actions.",
     fill: "Fill the current snapshot's editable element ref and return a fresh snapshot. Use its new snapshotId for subsequent actions.",
+    errors:
+      "Read the page's console errors, uncaught exceptions and failed requests. Failed requests from before browser_snapshot connected appear only as console errors or not at all. Set reload to true to collect every error from page load. A reload discards unsaved page state and can submit a form again: do not reload the result page of a form. A reload returns a new snapshotId.",
     release:
       "Release this browser connection and control lease while preserving the user's tab.",
   };
@@ -610,12 +650,25 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
     (input, threadId, signal) => handlers(signal).fill({ ...input, threadId }),
   );
   register(
+    "errors",
+    rpcContract.errors.input.omit({ threadId: true }),
+    (input, threadId, signal) =>
+      handlers(signal).errors({ ...input, threadId }),
+  );
+  register(
     "release",
     rpcContract.release.input.omit({ threadId: true }),
     (input, threadId, signal) =>
       handlers(signal).release({ ...input, threadId }),
   );
-  pult.agents.configure(() => ({ tools: names, skills: ["browser-tools"] }));
+  pult.agents.configure((context) => {
+    const instructions = autoCheck.instructions(context);
+    return {
+      tools: names,
+      skills: ["browser-tools"],
+      ...(instructions === undefined ? {} : { instructions }),
+    };
+  });
   pult.cli.register(
     createBrowserToolsCli({
       async execute(request, context) {
@@ -629,6 +682,28 @@ export default async function browserToolsPlugin(pult: PultPluginApi) {
             code: "browser_unavailable",
             hint: "Run pult browser-tools tabs, then capture a new snapshot of the exact target.",
           });
+        }
+      },
+      async autoCheck(request) {
+        try {
+          const result =
+            request.action === "status"
+              ? await autoCheck.get(request.projectId)
+              : await autoCheck.set({
+                  projectId: request.projectId,
+                  enabled: request.action === "on",
+                  ...(request.url === undefined ? {} : { url: request.url }),
+                });
+          return { exitCode: 0, stdout: JSON.stringify(result) };
+        } catch (error) {
+          if (error instanceof experimental_PluginRpcRefusal)
+            throw new PluginCliError(error.message, {
+              code:
+                error.code === "not_found"
+                  ? "project_not_found"
+                  : "invalid_url",
+            });
+          throw error;
         }
       },
     }),

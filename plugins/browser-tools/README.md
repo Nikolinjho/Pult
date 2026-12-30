@@ -12,6 +12,7 @@ It uses the public Plugin SDK browser-control and host RPC APIs.
 | `browser_inspect`  | Element text, attributes, accessibility description, state and bounds |
 | `browser_click`    | Click the selected ref and return a fresh snapshot                    |
 | `browser_fill`     | Fill the selected ref and return a fresh snapshot                     |
+| `browser_errors`   | Console errors, uncaught exceptions and failed requests of the page   |
 | `browser_release`  | Disconnect and release control, preserving the user tab               |
 
 List tabs first, then pass a returned target to snapshot. Refs come from
@@ -27,6 +28,34 @@ only from the server to the selected browser host and are redacted from errors.
 The plugin connects with `noDefaults: true`; browser download policy and
 isolated contexts remain outside the scoped bridge. It launches no external
 browser and installs no browser binaries.
+
+## Page errors
+
+`browser_errors` merges repeated errors into one entry with a count and keeps up
+to 100 different errors. A new document clears the list, navigation inside the
+application does not. Requests that the page cancels itself are left out. Query
+strings, credentials, tokens and values of password fields are removed from
+every field. Errors from before the connection come from Chrome's replay, where
+a failed request is only a console error. `reload: true` collects the complete
+list from page load and returns a new snapshot ID.
+
+## Interface check
+
+The interface check is a setting for each project. It adds instructions to
+threads created after it was turned on: open the page, read the errors, look at
+an image, fix what the change broke and show the last image. It is off by
+default. The setting lives in the plugin's key-value storage under
+`auto-check`. After a restart the plugin reads the project's threads to tell
+earlier threads from new ones. Until it reads them, it adds no instructions.
+Side chats never get them.
+
+```sh
+pult browser-tools auto-check on --project <id> --url http://localhost:3000
+pult browser-tools auto-check status --project <id>
+pult browser-tools auto-check off --project <id>
+```
+
+## Commands and checks
 
 CLI and typed plugin RPC expose the same operations. Use
 `pult browser-tools --help` and command-specific help for exact flags. Control

@@ -35,6 +35,12 @@ function runtimeFixture() {
     inspect: vi.fn(),
     click: vi.fn(async () => snapshot()),
     fill: vi.fn(async () => snapshot()),
+    errors: async (snapshotId) => ({
+      snapshotId,
+      url: "https://example.test/",
+      errors: [],
+      truncated: false,
+    }),
     close: vi.fn(async () => {}),
   };
   return runtime;

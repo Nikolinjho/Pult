@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBrowserToolsCli, type BrowserToolsRequest } from "./cli.js";
+import {
+  createBrowserToolsCli,
+  type AutoCheckRequest,
+  type BrowserToolsRequest,
+} from "./cli.js";
 import type { PluginCliResult, PluginCliContext } from "@pult/plugin-sdk";
 
 function setup() {
@@ -9,10 +13,16 @@ function setup() {
       _context: PluginCliContext,
     ): Promise<PluginCliResult> => ({ exitCode: 0, stdout: "{}" }),
   );
-  const cli = createBrowserToolsCli({ execute });
+  const autoCheck = vi.fn(
+    async (_request: AutoCheckRequest): Promise<PluginCliResult> => ({
+      exitCode: 0,
+      stdout: "{}",
+    }),
+  );
+  const cli = createBrowserToolsCli({ execute, autoCheck });
   const invoke = (argv: string[], threadId: string | null = "thread") =>
     Promise.resolve(cli.run(argv, threadId === null ? {} : { threadId }));
-  return { execute, cli, invoke };
+  return { execute, autoCheck, cli, invoke };
 }
 
 describe("Команды браузера", () => {
@@ -80,6 +90,44 @@ describe("Команды браузера", () => {
     expect(
       (await h.invoke(["tabs", "--thread", "explicit"], null)).exitCode,
     ).toBe(0);
+  });
+
+  it("читает ошибки страницы и перезагружает её только по флагу", async () => {
+    const h = setup();
+    const snapshotId = "4c016e47-c263-4393-9c90-a201f7ecb16f";
+    await h.invoke(["errors", snapshotId]);
+    await h.invoke(["errors", snapshotId, "--reload", "--json"]);
+    expect(h.execute.mock.calls.map(([request]) => request)).toEqual(
+      [false, true].map((reload) => ({
+        method: "errors",
+        input: { threadId: "thread", snapshotId, reload },
+      })),
+    );
+    expect((await h.invoke(["errors"])).exitCode).toBe(1);
+  });
+
+  it("включает, выключает и показывает автопроверку выбранного проекта", async () => {
+    const h = setup();
+    const project = ["--project", "project-garden"];
+    await h.invoke(
+      ["auto-check", "on", ...project, "--url", "http://localhost:3000"],
+      null,
+    );
+    await h.invoke(["auto-check", "on", ...project], null);
+    await h.invoke(["auto-check", "off", ...project], null);
+    await h.invoke(["auto-check", "status", ...project], null);
+    expect(h.autoCheck.mock.calls.map(([request]) => request)).toEqual([
+      {
+        action: "on",
+        projectId: "project-garden",
+        url: "http://localhost:3000",
+      },
+      { action: "on", projectId: "project-garden" },
+      { action: "off", projectId: "project-garden" },
+      { action: "status", projectId: "project-garden" },
+    ]);
+    expect((await h.invoke(["auto-check", "on"])).exitCode).toBe(1);
+    expect((await h.invoke(["auto-check"])).exitCode).toBe(1);
   });
 
   it("разбирает ссылки и значение ввода без изменения строки", async () => {

@@ -1504,6 +1504,19 @@ GitHub after more than five prompts, when the window has been idle for 30
 seconds. The server records that it asked, so no other window or device asks
 again. Disable the plugin to never be asked.
 
+### Browser Tools interface check
+
+The builtin Browser Tools plugin can ask agents to check the page after they
+change the interface. The check is off by default and is set for each project,
+in Settings › Plugins › Browser Tools or with
+`pult browser-tools auto-check on|off|status --project <id>`. `on` accepts
+`--url <address>` with the page that the agent opens. An empty `--url` removes
+the saved address, and the agent then takes the address from the task. `off`
+keeps the address. The address must be a full `http` or `https` address without
+a user name or password. The setting applies to threads created after it was
+turned on. The agent does not start the application, submit forms or change
+data on the site. It makes at most two attempts for each cause.
+
 ### Server switcher
 
 The builtin Server switcher plugin (`pult--server-switcher`) is off by default.
