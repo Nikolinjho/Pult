@@ -59,6 +59,7 @@ import {
 import { StaleUsage, UsageMeter } from "./usage-meter.js";
 import { UsageLanguage, useRussian } from "./usage-language.js";
 import { UsageSettings } from "./settings.js";
+import { UsageReportSettings } from "./UsageReport.js";
 import { LimitNotificationCard } from "./LimitNotificationCard.js";
 import {
   limitNotificationSchema,
@@ -1083,6 +1084,10 @@ function ProviderUsageStatus(props: ExperimentalSidebarFooterDisclosureProps) {
 
 export default definePluginApp((app) => {
   app.slots.settingsSection({ id: "usage", component: UsageSettings });
+  app.slots.settingsSection({
+    id: "token-usage",
+    component: UsageReportSettings,
+  });
   const disclosure = app.experimental_sidebarFooter.register({
     kind: "disclosure",
     id: "usage",

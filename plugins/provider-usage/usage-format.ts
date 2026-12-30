@@ -105,3 +105,29 @@ export function formatResetCountdown(
   const days = Math.floor(hours / 24);
   return hours % 24 === 0 ? `${days}d` : `${days}d ${hours % 24}h`;
 }
+
+export function formatTokens(tokens: number, ru: boolean): string {
+  return new Intl.NumberFormat(ru ? "ru" : "en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(tokens);
+}
+
+export function formatEstimatedUsd(usd: number, ru: boolean): string {
+  return usd > 0 && usd < 0.01
+    ? `< ${formatUsdCents(1, true, ru)}`
+    : formatUsdCents(usd * 100, true, ru);
+}
+
+export function formatReportDate(
+  date: number | string,
+  ru: boolean,
+  timeZone?: "UTC",
+): string {
+  return new Date(date).toLocaleDateString(ru ? "ru" : "en", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  });
+}

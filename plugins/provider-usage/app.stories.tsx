@@ -1,6 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { ProviderUsageStatusContent, type UsageStoreSnapshot } from "./app.js";
 import { UsageSettingsContent } from "./settings.js";
+import {
+  UsageReportContent,
+  type UsageReportData,
+  type UsageReportState,
+} from "./UsageReport.js";
+import { UsageLanguage } from "./usage-language.js";
 import type {
   ProviderUsage,
   UsageMachine,
@@ -545,5 +551,82 @@ export function Disclosure() {
     <ScenarioRows>
       {(scenario) => <FooterPreview scenario={scenario} />}
     </ScenarioRows>
+  );
+}
+
+function reportRow(
+  name: string | null,
+  totalTokens: number,
+  estimatedCostUsd: number | null,
+  unpricedTokens: number,
+): UsageReportData["rows"][number] {
+  return {
+    id: name,
+    name,
+    inputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    outputTokens: 0,
+    totalTokens,
+    estimatedCostUsd,
+    unpricedTokens,
+  };
+}
+
+function storyReport(
+  by: UsageReportData["by"],
+  rows: UsageReportData["rows"],
+): UsageReportData {
+  return {
+    days: 7,
+    by,
+    trackedSince: Date.now() - 5 * 24 * 60 * 60_000,
+    pricesCheckedAt: "2026-12-30",
+    rows,
+    totals: reportRow(null, 200_000_000, 120.4, 20_000_000),
+  };
+}
+
+const REPORT_STATES: Record<string, UsageReportState> = {
+  models: {
+    status: "ready",
+    report: storyReport("model", [
+      reportRow("model-a", 120_000_000, 90.3, 0),
+      reportRow("model-b", 60_000_000, 30.1, 0),
+      reportRow(null, 20_000_000, null, 20_000_000),
+    ]),
+  },
+  projects: {
+    status: "ready",
+    report: storyReport("project", [
+      reportRow("Orchard", 150_000_000, 100, 20_000_000),
+      reportRow(null, 50_000_000, 20.4, 0),
+    ]),
+  },
+  loading: { status: "loading", report: null },
+  empty: {
+    status: "ready",
+    report: { ...storyReport("model", []), trackedSince: null },
+  },
+  failed: { status: "failed" },
+};
+
+export function TokenReport() {
+  return (
+    <UsageLanguage>
+      <div className="m-6 grid max-w-xl gap-8">
+        {Object.entries(REPORT_STATES).map(([name, state]) => (
+          <UsageReportContent
+            key={name}
+            days={7}
+            by={name === "projects" ? "project" : "model"}
+            state={state}
+            onDaysChange={() => {}}
+            onGroupingChange={() => {}}
+            onRetry={() => {}}
+          />
+        ))}
+      </div>
+    </UsageLanguage>
   );
 }
