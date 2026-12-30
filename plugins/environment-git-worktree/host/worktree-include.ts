@@ -39,22 +39,30 @@ function isMissingFileError(error: unknown): boolean {
   );
 }
 
-async function readIncludeFile(sourcePath: string): Promise<string | null> {
-  try {
-    return await fs.readFile(
-      path.join(sourcePath, WORKTREE_INCLUDE_FILE_NAME),
-      "utf8",
-    );
-  } catch (error) {
-    if (isMissingFileError(error)) {
-      return null;
+interface IncludeFile {
+  contents: string;
+  filePath: string;
+}
+
+async function readIncludeFile(
+  directories: readonly string[],
+): Promise<IncludeFile | null> {
+  for (const directory of directories) {
+    const filePath = path.resolve(directory, WORKTREE_INCLUDE_FILE_NAME);
+    try {
+      return { contents: await fs.readFile(filePath, "utf8"), filePath };
+    } catch (error) {
+      if (!isMissingFileError(error)) {
+        throw error;
+      }
     }
-    throw error;
   }
+  return null;
 }
 
 async function listMatchingFiles(
   sourcePath: string,
+  includeFilePath: string,
   signal: AbortSignal | undefined,
 ): Promise<string[]> {
   const result = await runGit(
@@ -62,7 +70,7 @@ async function listMatchingFiles(
       "ls-files",
       "--others",
       "--ignored",
-      `--exclude-from=${WORKTREE_INCLUDE_FILE_NAME}`,
+      `--exclude-from=${includeFilePath}`,
       "-z",
     ],
     {
@@ -100,12 +108,16 @@ function describeError(error: unknown): string {
 export async function copyWorktreeIncludeFiles(
   args: CopyWorktreeIncludeFilesArgs,
 ): Promise<CopyWorktreeIncludeFilesResult> {
-  const contents = await readIncludeFile(args.sourcePath);
-  if (contents === null || !hasPattern(contents)) {
+  const includeFile = await readIncludeFile([args.targetPath, args.sourcePath]);
+  if (includeFile === null || !hasPattern(includeFile.contents)) {
     return EMPTY_RESULT;
   }
 
-  const relativePaths = await listMatchingFiles(args.sourcePath, args.signal);
+  const relativePaths = await listMatchingFiles(
+    args.sourcePath,
+    includeFile.filePath,
+    args.signal,
+  );
   if (relativePaths.length === 0) {
     return { ran: true, copied: [], skipped: [] };
   }

@@ -76,6 +76,10 @@ Pult copies every untracked file in the source checkout that matches a pattern,
 after it creates the worktree and before it runs `.pult-env-setup.sh`. Your
 setup script can therefore read the copied files.
 
+Pult reads `.worktreeinclude` from the new worktree, so the base branch decides
+what to copy even when the source checkout is on another branch. If the worktree
+has no `.worktreeinclude`, Pult reads the file from the source checkout.
+
 Contract:
 
 - Pult copies files. It does not create symlinks, and each worktree gets its own

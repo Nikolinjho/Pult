@@ -76,6 +76,9 @@ Making your repo work with Pult:
     !.env.example
     certs/
 
+  Pult reads .worktreeinclude from the new worktree. If the base branch has no
+  such file, Pult reads it from the source checkout.
+
   Pult copies files only. It follows no symlinks, and it replaces nothing that
   the worktree already has. The copy runs after `git worktree add` and before
   .pult-env-setup.sh, so the setup script can read the copied files. A pattern
