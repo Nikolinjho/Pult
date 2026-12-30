@@ -398,6 +398,7 @@ type ExpectedSystemKey =
   | "updateKeyboardSettings"
   | "providerStates"
   | "usageLimits"
+  | "experimental_usageReport"
   | "version";
 
 type ExpectedSystemUiPreferencesKey = "list" | "reset" | "set";

@@ -50,10 +50,12 @@ import {
   listStartingThreadIds,
   pruneClosedSessions,
   pruneExitedTerminalSessions,
+  pruneTurnTokenUsage,
   RETAINED_EVENT_OUTPUT_TARGETS,
   runIncrementalVacuum,
   wakeDueSnoozedThreads,
   shouldRunIncrementalVacuum,
+  TURN_TOKEN_USAGE_RETENTION_MS,
   DEFAULT_COMPLETED_EVENT_OUTPUT_MIGRATION_SCAN_LIMIT,
   DEFAULT_LEGACY_IMAGE_GENERATION_MIGRATION_SCAN_LIMIT,
 } from "@pult/db";
@@ -122,6 +124,7 @@ interface PluginDatabaseDirectory {
 const DATABASE_MAINTENANCE_CHECK_INTERVAL_MS = 60 * 60_000;
 const DATABASE_INCREMENTAL_VACUUM_CHUNK_PAGES = 256;
 const EXITED_TERMINAL_SESSION_PRUNE_BATCH_SIZE = 1_000;
+const TURN_TOKEN_USAGE_PRUNE_BATCH_SIZE = 1_000;
 const COMPLETED_EVENT_OUTPUT_MIGRATION_MAX_ADVANCES_PER_SWEEP = 64;
 const RETAINED_EVENT_OUTPUT_EXPIRY_MAX_ADVANCES_PER_SWEEP = 256;
 const RETAINED_EVENT_OUTPUT_EXPIRY_BATCH_SIZE = 1;
@@ -598,6 +601,16 @@ function runExitedTerminalSessionPruneSweep(
   });
 }
 
+function runTurnTokenUsagePruneSweep(
+  deps: LoggedPendingInteractionWorkSessionDeps,
+  now: number,
+): void {
+  pruneTurnTokenUsage(deps.db, {
+    createdBefore: now - TURN_TOKEN_USAGE_RETENTION_MS,
+    limit: TURN_TOKEN_USAGE_PRUNE_BATCH_SIZE,
+  });
+}
+
 function runClosedSessionPruneSweep(
   deps: LoggedPendingInteractionWorkSessionDeps,
   now: number,
@@ -702,6 +715,17 @@ export const PERIODIC_SWEEP_JOBS: readonly PeriodicSweepJob[] = [
       defineSingleItemSweep({
         name: "exited-terminal-session-prune",
         process: () => runExitedTerminalSessionPruneSweep(deps, now),
+      }),
+  },
+  {
+    cadenceMs: 0,
+    category: "retention",
+    name: "turn-token-usage-prune",
+    background: false,
+    sweep: (deps, now) =>
+      defineSingleItemSweep({
+        name: "turn-token-usage-prune",
+        process: () => runTurnTokenUsagePruneSweep(deps, now),
       }),
   },
   {

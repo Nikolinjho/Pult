@@ -33,6 +33,8 @@ import type {
   SystemProviderStatesResponse,
   SystemProviderStatesQuery,
   SystemUsageLimitsQuery,
+  SystemUsageReport,
+  SystemUsageReportQuery,
   SystemVersionQuery,
   SystemVersionResponse,
   SystemVoiceTranscriptionResponse,
@@ -127,6 +129,13 @@ export interface SystemCliSkillsStatusArgs {
 export type SystemCliSkillsStatusResult = SystemCliSkillsStatusResponse;
 export type SystemInstallCliSkillsResult = SystemInstallCliSkillsResponse;
 export type SystemVoiceTranscriptionResult = SystemVoiceTranscriptionResponse;
+export interface SystemUsageReportArgs {
+  days?: SystemUsageReport["days"];
+  by?: SystemUsageReportQuery["by"];
+  signal?: AbortSignal;
+}
+export type SystemUsageReportResult = SystemUsageReport;
+
 export type SystemUpdateExperimentsResult = Experiments;
 export type SystemUpdateGeneralSettingsResult = AppSettings & {
   showUnhandledProviderEvents?: boolean;
@@ -232,6 +241,9 @@ export interface SystemArea {
     args?: SystemProviderStatesArgs,
   ): Promise<SystemProviderStatesResult>;
   usageLimits(args?: SystemUsageLimitsArgs): Promise<SystemUsageLimitsResult>;
+  experimental_usageReport(
+    args?: SystemUsageReportArgs,
+  ): Promise<SystemUsageReportResult>;
   version(args?: SystemVersionArgs): Promise<SystemVersionResult>;
   appUpdate(args?: SystemAppUpdateArgs): Promise<SystemAppUpdateStatusResult>;
   applyAppUpdate(
@@ -251,6 +263,8 @@ export interface SystemArea {
   experimental_installCliCommand(): Promise<SystemCliCommandStatusResult>;
   experimental_removeCliCommand(): Promise<SystemCliCommandStatusResult>;
 }
+
+const USAGE_REPORT_DAYS = { 7: "7", 30: "30", 90: "90" } as const;
 
 function versionQuery(args: SystemVersionArgs | undefined): SystemVersionQuery {
   const query: SystemVersionQuery = {};
@@ -472,6 +486,22 @@ export function createSystemArea(args: CreateSdkAreaArgs): SystemArea {
                   : input.refresh
                     ? "true"
                     : "false",
+            },
+          },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async experimental_usageReport(input = {}) {
+      return transport.readJson(
+        transport.api.v1.system["usage-report"].$get(
+          {
+            query: {
+              days:
+                input.days === undefined
+                  ? undefined
+                  : USAGE_REPORT_DAYS[input.days],
+              by: input.by,
             },
           },
           ...signalRequestArgs(input.signal),

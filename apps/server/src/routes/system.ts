@@ -80,6 +80,7 @@ import {
 } from "../services/system/provider-management.js";
 import { getProviderStates } from "../services/system/provider-states.js";
 import { getProviderUsageLimits } from "../services/system/usage-limits.js";
+import { buildUsageReport } from "../services/system/usage-report.js";
 import {
   createCustomTheme,
   listCustomThemeNames,
@@ -731,6 +732,10 @@ export function registerSystemRoutes(
 
   get(routes.usageLimits, async (context, query) =>
     context.json(await getProviderUsageLimits(deps, query)),
+  );
+
+  get(routes.usageReport, async (context, query) =>
+    context.json(buildUsageReport(deps.db, query, Date.now())),
   );
 
   get(routes.executionOptions, async (context, query) =>

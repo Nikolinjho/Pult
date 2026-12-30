@@ -5430,6 +5430,21 @@ and listens for window errors only while the guide is open.
 Stabilize after deciding whether third-party plugins may emit product events
 at all and, if so, how they are namespaced and rate limited.
 
+## `PluginPultSdk.system.experimental_usageReport`
+
+`experimental_usageReport({ days, by, signal })` reads
+`GET /api/v1/system/usage-report`: the tokens of the turns recorded in the last
+7, 30, or 90 days, grouped by model or project, with an estimated API cost.
+`estimatedCostUsd` is `null` when no model in the row has a known price, and
+`unpricedTokens` counts the tokens the estimate leaves out. A row's `name` is
+`null` for a deleted project or an unknown model. `trackedSince` is the oldest
+recorded turn, or `null` before the first one. Core caller:
+`pult usage report`. The Provider usage plugin renders the same method through
+`useSdk()`.
+
+Stabilize after deciding whether the price table stays in the server and
+whether the periods and groupings should be open-ended.
+
 ## `PluginPultSdk.system.experimental_cliCommand`, `experimental_installCliCommand`, and `experimental_removeCliCommand`
 
 `experimental_cliCommand()` reports whether `pult` is on PATH on the server's
@@ -5729,7 +5744,7 @@ own value, so plugins built against the old constant keep working.
   | Retired                                                                                                                                                                                                          | Replacement                                                                                                                         |
   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
   | `ctx.openPanel(options?)` on every launcher context                                                                                                                                                              | `ctx.panel.openTab({ tab: { id, context: { kind: "thread" }, availability: "action" }, params, title })`                            |
-  | `usePultNavigate().openThreadPanel({ actionId, params?, title? })`                                                                                                                                                 | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
+  | `usePultNavigate().openThreadPanel({ actionId, params?, title? })`                                                                                                                                               | `experimental_useAppPanel().openTab({ tab: { id: actionId, context: { kind: "thread" }, availability: "action" }, params, title })` |
   | `experimental_useAppPanel().experimental_openTab({ surface, ...options })`                                                                                                                                       | `experimental_useAppPanel().openTab(options)`                                                                                       |
   | `experimental_useAppPanel().openFixedTab({ surface, tab: { panelId?, id }, target? })`                                                                                                                           | `experimental_useAppPanel().openTab({ tab: { id, context, availability: "fixed" }, target })`                                       |
   | testing `renderSlot` options `openThreadPanel`, `experimental_openTab`, `experimental_openFixedTab`; logs `experimental_tabOpenCalls`, `experimental_fixedTabOpenCalls` and the `openThreadPanel` `NavigateCall` | option `experimental_panel: Partial<ExperimentalPanelController>`; log `experimental_panelCalls`                                    |

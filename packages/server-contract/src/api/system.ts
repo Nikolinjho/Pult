@@ -148,6 +148,38 @@ export type SystemUsageLimitsQuery = z.infer<
   typeof systemUsageLimitsQuerySchema
 >;
 
+export const systemUsageReportQuerySchema = z.object({
+  days: z.enum(["7", "30", "90"]).default("7"),
+  by: z.enum(["model", "project"]).default("model"),
+});
+export type SystemUsageReportQuery = z.infer<
+  typeof systemUsageReportQuerySchema
+>;
+
+export interface SystemUsageReportAmounts {
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number | null;
+  unpricedTokens: number;
+}
+
+export interface SystemUsageReportRow extends SystemUsageReportAmounts {
+  id: string | null;
+  name: string | null;
+}
+
+export interface SystemUsageReport {
+  days: 7 | 30 | 90;
+  by: SystemUsageReportQuery["by"];
+  trackedSince: number | null;
+  pricesCheckedAt: string;
+  rows: SystemUsageReportRow[];
+  totals: SystemUsageReportAmounts;
+}
+
 export interface SystemVoiceTranscriptionForm {
   [key: string]: string | Blob;
 }

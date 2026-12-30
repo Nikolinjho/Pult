@@ -264,6 +264,8 @@ import {
   type SystemProviderStatesQuery,
   type SystemProviderStatesResponse,
   type SystemUsageLimitsQuery,
+  type SystemUsageReport,
+  type SystemUsageReportQuery,
   type SystemAppUpdateAcknowledgeRequest,
   type SystemAppUpdateAutoRequest,
   type SystemAppUpdateApplyRequest,
@@ -429,6 +431,7 @@ import {
   systemProvidersQuerySchema,
   systemProviderStatesQuerySchema,
   systemUsageLimitsQuerySchema,
+  systemUsageReportQuerySchema,
   systemVersionQuerySchema,
   systemAppUpdateAcknowledgeRequestSchema,
   systemAppUpdateAutoRequestSchema,
@@ -2440,6 +2443,16 @@ export const publicApiRoutes = {
         systemUsageLimitsQuerySchema,
       ),
       response: jsonResponse<ProviderUsageResponse>(),
+    }),
+    usageReport: defineRoute({
+      path: "/system/usage-report",
+      method: "get",
+      request: optionalQueryRequest<
+        EmptyInput,
+        Partial<SystemUsageReportQuery>,
+        typeof systemUsageReportQuerySchema
+      >(systemUsageReportQuerySchema),
+      response: jsonResponse<SystemUsageReport>(),
     }),
     voiceTranscription: defineRoute({
       path: "/system/voice-transcription",

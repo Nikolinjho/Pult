@@ -932,6 +932,44 @@ describe("@pult/sdk", () => {
     ]);
   });
 
+  it("запрашивает отчёт о расходе за период и по проектам", async () => {
+    const report = {
+      days: 30 as const,
+      by: "project" as const,
+      trackedSince: null,
+      pricesCheckedAt: "2026-12-30",
+      rows: [],
+      totals: {
+        inputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: null,
+        unpricedTokens: 0,
+      },
+    };
+    const queue = createFetchQueue([{ body: report }]);
+    const sdk = createPultSdk({
+      transport: createHttpTransport({
+        baseUrl: "http://pult.test",
+        fetch: queue.fetch,
+        runtime: "node",
+      }),
+    });
+
+    await expect(
+      sdk.system.experimental_usageReport({ days: 30, by: "project" }),
+    ).resolves.toEqual(report);
+    expect(queue.requests).toEqual([
+      {
+        bodyText: undefined,
+        method: "GET",
+        url: "http://pult.test/api/v1/system/usage-report?days=30&by=project",
+      },
+    ]);
+  });
+
   it("lists environment providers as an array for a project and machine", async () => {
     const providers = [
       {
@@ -1870,7 +1908,9 @@ describe("@pult/sdk", () => {
     await expect(sdk.threads.listRunning()).resolves.toEqual(rows);
     // No filters at all: the occupying set is small, and a caller that needs
     // more than "which ids, on which hosts" fetches the threads it named.
-    expect(queue.requests[0].url).toBe("http://pult.test/api/v1/threads/running");
+    expect(queue.requests[0].url).toBe(
+      "http://pult.test/api/v1/threads/running",
+    );
   });
 
   it("lists thread sections without fetching sidebar projects", async () => {
