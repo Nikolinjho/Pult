@@ -108,8 +108,7 @@ export interface ArchivedThreadsListFilters {
 export const ARCHIVED_THREADS_LIST_KIND = "archivedList";
 
 type HostsQueryKey =
-  | readonly [typeof HOSTS_QUERY_KEY]
-  | readonly [typeof HOSTS_QUERY_KEY, true];
+  readonly [typeof HOSTS_QUERY_KEY] | readonly [typeof HOSTS_QUERY_KEY, true];
 type HostQueryId = string | null | undefined;
 type HostQueryKey = readonly [typeof HOST_QUERY_KEY, HostQueryId];
 type AllHostQueryKeyPrefix = readonly [typeof HOST_QUERY_KEY];
@@ -775,6 +774,10 @@ export function threadWorkspaceFoldersQueryKey(
     ...threadWorkspaceFoldersQueryKeyPrefix(threadId),
     environmentId,
   ] as const;
+}
+
+export function threadFileStepsQueryKey(threadId: string) {
+  return ["threadFileSteps", threadId] as const;
 }
 
 export function threadPromptHistoryQueryKey(

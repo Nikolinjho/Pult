@@ -41,6 +41,7 @@ import {
 import type { HostConnectionNotice } from "@/components/thread/timeline/ThreadTimelineSurface";
 import { ThreadTimelinePanelLoadingSkeleton } from "@/components/thread/timeline/ThreadChatLoading";
 import { readThreadCompactionActivity } from "@/components/thread/timeline/thread-compaction-activity";
+import { ThreadRestoreFilesProvider } from "@/components/thread/timeline/ThreadRestoreFilesContext";
 import { ThreadTableOfContents } from "@/components/thread/toc/ThreadTableOfContents";
 import {
   ThreadContextCard,
@@ -615,57 +616,70 @@ export function ThreadScreen({
   const surface = (
     <SelectionAddToChatContext.Provider value={selectionAddToChat}>
       <MessageActionSurfaceProvider value={timelineHost.messageActionSurface}>
-        <ThreadTimelineSurface
-          activeThinking={timeline.activeThinking}
-          toolTimelineDetail={
-            systemConfigQuery.data?.generalSettings.toolTimelineDetail
+        <ThreadRestoreFilesProvider
+          hasBackgroundWork={timeline.activeBackgroundCommands.length > 0}
+          isThreadRunning={
+            thread.status === "stopping" ||
+            isRunningThreadRuntimeDisplayStatus(thread.runtime.displayStatus)
           }
-          canSpawnChild={thread.canSpawnChild}
-          contextBoundarySeq={timeline.contextBoundarySeq}
-          hasOlderTimelineRows={timeline.hasOlderTimelineRows}
-          hostConnectionNotice={buildHostConnectionNotice(
-            thread,
-            timelineHost.environmentHostName,
-            t,
-          )}
-          isCatchingUpTimeline={timeline.isCatchingUpTimeline}
-          isLoadingOlderTimelineRows={timeline.isLoadingOlderTimelineRows}
-          isThreadTimelinePending={isThreadTimelinePending}
-          timelineError={Boolean(timeline.timelineError)}
-          loadingContent={
-            isPanelPresentation ? (
-              <ThreadTimelinePanelLoadingSkeleton />
-            ) : undefined
-          }
-          timelineErrorClassName={
-            isPanelPresentation ? "mx-2 mt-4 text-destructive-text" : undefined
-          }
-          leadingContent={timelineHost.leadingContent}
-          consumerMessageActions={timelineHost.consumerMessageActions}
-          onForkMessage={timelineHost.onForkMessage ?? undefined}
-          onEditMessage={handleEditSentMessage}
-          inlineMessageEditor={inlineMessageEditor}
-          onMessageAddToChat={selectionAddToChat}
-          onSelectionAddToChat={selectionAddToChat}
-          onLoadOlderRows={timeline.loadOlderTimelineRows}
-          onTitleAction={timelineHost.onTitleAction ?? undefined}
-          projectId={projectId}
-          resolveMentionLink={resolveMentionLink}
-          showOngoingIndicator={
-            thread.status !== "stopping" &&
-            !hasPendingInteraction &&
-            isRunningThreadRuntimeDisplayStatus(thread.runtime.displayStatus) &&
-            !isThreadTimelinePending
-          }
-          timelineRows={timelineRows}
-          timelineNavigationTargetRowId={timelineNavigationTargetRowId}
-          isStopping={thread.status === "stopping"}
-          stoppingAnchorAt={thread.updatedAt}
           threadId={thread.id}
-          threadRuntimeDisplayStatus={thread.runtime.displayStatus}
-          unreadDividerAutoScroll={timelineHost.unreadDividerAutoScroll}
-          unreadDividerPlacement={timelineHost.unreadDividerPlacement}
-        />
+        >
+          <ThreadTimelineSurface
+            activeThinking={timeline.activeThinking}
+            toolTimelineDetail={
+              systemConfigQuery.data?.generalSettings.toolTimelineDetail
+            }
+            canSpawnChild={thread.canSpawnChild}
+            contextBoundarySeq={timeline.contextBoundarySeq}
+            hasOlderTimelineRows={timeline.hasOlderTimelineRows}
+            hostConnectionNotice={buildHostConnectionNotice(
+              thread,
+              timelineHost.environmentHostName,
+              t,
+            )}
+            isCatchingUpTimeline={timeline.isCatchingUpTimeline}
+            isLoadingOlderTimelineRows={timeline.isLoadingOlderTimelineRows}
+            isThreadTimelinePending={isThreadTimelinePending}
+            timelineError={Boolean(timeline.timelineError)}
+            loadingContent={
+              isPanelPresentation ? (
+                <ThreadTimelinePanelLoadingSkeleton />
+              ) : undefined
+            }
+            timelineErrorClassName={
+              isPanelPresentation
+                ? "mx-2 mt-4 text-destructive-text"
+                : undefined
+            }
+            leadingContent={timelineHost.leadingContent}
+            consumerMessageActions={timelineHost.consumerMessageActions}
+            onForkMessage={timelineHost.onForkMessage ?? undefined}
+            onEditMessage={handleEditSentMessage}
+            inlineMessageEditor={inlineMessageEditor}
+            onMessageAddToChat={selectionAddToChat}
+            onSelectionAddToChat={selectionAddToChat}
+            onLoadOlderRows={timeline.loadOlderTimelineRows}
+            onTitleAction={timelineHost.onTitleAction ?? undefined}
+            projectId={projectId}
+            resolveMentionLink={resolveMentionLink}
+            showOngoingIndicator={
+              thread.status !== "stopping" &&
+              !hasPendingInteraction &&
+              isRunningThreadRuntimeDisplayStatus(
+                thread.runtime.displayStatus,
+              ) &&
+              !isThreadTimelinePending
+            }
+            timelineRows={timelineRows}
+            timelineNavigationTargetRowId={timelineNavigationTargetRowId}
+            isStopping={thread.status === "stopping"}
+            stoppingAnchorAt={thread.updatedAt}
+            threadId={thread.id}
+            threadRuntimeDisplayStatus={thread.runtime.displayStatus}
+            unreadDividerAutoScroll={timelineHost.unreadDividerAutoScroll}
+            unreadDividerPlacement={timelineHost.unreadDividerPlacement}
+          />
+        </ThreadRestoreFilesProvider>
       </MessageActionSurfaceProvider>
     </SelectionAddToChatContext.Provider>
   );

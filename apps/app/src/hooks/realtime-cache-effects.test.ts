@@ -27,6 +27,7 @@ import {
   threadQueuedMessagesQueryKey,
   threadListQueryKey,
   threadPromptHistoryQueryKey,
+  threadFileStepsQueryKey,
   threadWorkspaceFoldersQueryKey,
   threadQueryKey,
   threadTabsQueryKey,
@@ -1807,6 +1808,38 @@ describe("createRealtimeCacheEffects", () => {
     unsubscribeTimeline();
     effects.dispose();
   });
+
+  it.each([
+    ["turn/files/recorded", true],
+    ["turn/files/restored", true],
+    ["turn/started", true],
+    ["item/completed", false],
+  ] as const)(
+    "обновляет шаги файлов треда по событию %s: %s",
+    (type, dirty) => {
+      vi.useFakeTimers();
+      const { effects, queryClient } = createRealtimeEffectsTestContext();
+      const fileStepsKey = threadFileStepsQueryKey("thr_1");
+      const otherThreadKey = threadFileStepsQueryKey("thr_2");
+      queryClient.setQueryData(fileStepsKey, { turns: [] });
+      queryClient.setQueryData(otherThreadKey, { turns: [] });
+      effects.handleChanged({
+        type: "changed",
+        entity: "thread",
+        id: "thr_1",
+        metadata: { eventTypes: [type] },
+        changes: ["events-appended"],
+      });
+      vi.advanceTimersByTime(50);
+      expect(queryClient.getQueryState(fileStepsKey)?.isInvalidated).toBe(
+        dirty,
+      );
+      expect(queryClient.getQueryState(otherThreadKey)?.isInvalidated).toBe(
+        false,
+      );
+      effects.dispose();
+    },
+  );
 
   it("refreshes prompt history and workspace folders for a batched turn request", () => {
     vi.useFakeTimers();

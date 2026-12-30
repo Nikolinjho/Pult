@@ -75,6 +75,10 @@ import type {
   UserAttachmentImageSrcResolver,
 } from "./types.js";
 import { ConversationMessageContent } from "./ConversationMessageContent.js";
+import {
+  ThreadRestoreFilesRow,
+  useRestoreFilesTurnIds,
+} from "./ThreadRestoreFilesContext.js";
 import { TimelineSelectionMenu } from "./TimelineSelectionMenu.js";
 import type { MessageProseSelection } from "./SelectableMessageProse.js";
 import { TimelineReasoningDetail } from "./TimelineReasoningDetail.js";
@@ -290,6 +294,7 @@ interface TimelineSystemDetailBlockProps {
 }
 
 interface BuildTimelineRowsListItemsArgs {
+  restoreFilesTurnIds?: ReadonlySet<string>;
   rows: readonly ThreadTimelineViewRow[];
   scopeActive: boolean;
   unreadDividerPlacement: ThreadTimelineUnreadDividerPlacement | null;
@@ -353,6 +358,12 @@ type TimelineRowsListItem =
   | {
       kind: "unread-divider";
       id: "thread-unread-divider";
+    }
+  | {
+      kind: "restore-files";
+      id: string;
+      toSequence: number;
+      turnId: string;
     };
 
 interface ConversationRowProps {
@@ -2321,12 +2332,42 @@ function isReadingResumeRow({
   );
 }
 
+function findLastRowIndexByTurnId(
+  rows: readonly ThreadTimelineViewRow[],
+  turnIds: ReadonlySet<string>,
+): Map<string, number> {
+  const indexes = new Map<string, number>();
+  if (turnIds.size === 0) return indexes;
+  for (const [index, row] of rows.entries()) {
+    if (row.turnId !== null && turnIds.has(row.turnId)) {
+      indexes.set(row.turnId, index);
+    }
+  }
+  return indexes;
+}
+
+function timelineRowsListItemKey(item: TimelineRowsListItem): string {
+  switch (item.kind) {
+    case "row":
+      return item.row.id;
+    case "unread-divider":
+      return `divider:${item.id}`;
+    case "restore-files":
+      return item.id;
+  }
+}
+
 export function buildTimelineRowsListItems({
+  restoreFilesTurnIds = EMPTY_ROW_ID_SET,
   rows,
   scopeActive,
   unreadDividerPlacement,
 }: BuildTimelineRowsListItemsArgs): TimelineRowsListItem[] {
   const items: TimelineRowsListItem[] = [];
+  const lastRowIndexByTurnId = findLastRowIndexByTurnId(
+    rows,
+    restoreFilesTurnIds,
+  );
   const dividerIndex = findUnreadDividerIndex({
     rows,
     scopeActive,
@@ -2338,6 +2379,14 @@ export function buildTimelineRowsListItems({
       items.push({ kind: "unread-divider", id: "thread-unread-divider" });
     }
     items.push({ kind: "row", row });
+    if (row.turnId !== null && lastRowIndexByTurnId.get(row.turnId) === index) {
+      items.push({
+        kind: "restore-files",
+        id: `restore-files:${row.turnId}`,
+        toSequence: row.sourceSeqEnd,
+        turnId: row.turnId,
+      });
+    }
   }
 
   return items;
@@ -2426,6 +2475,7 @@ function TimelineRowsList({
 }: TimelineRowsListProps) {
   const { threadId } = useTimelineRendererStaticContext();
   const conversationMessageIds = useConversationMessageIds();
+  const restoreFilesTurnIds = useRestoreFilesTurnIds();
   const bottomAnchor = useBottomAnchoredScroll();
   const scrollRestore = useContext(TimelineScrollRestoreContext);
   const detailScrollRoot = useContext(TimelineWindowingScrollRootContext);
@@ -2454,11 +2504,19 @@ function TimelineRowsList({
   const items = useMemo(
     () =>
       buildTimelineRowsListItems({
+        restoreFilesTurnIds:
+          spacing === "top-level" ? restoreFilesTurnIds : EMPTY_ROW_ID_SET,
         rows,
         scopeActive,
         unreadDividerPlacement: loadedUnreadDividerPlacement,
       }),
-    [rows, scopeActive, loadedUnreadDividerPlacement],
+    [
+      restoreFilesTurnIds,
+      rows,
+      scopeActive,
+      spacing,
+      loadedUnreadDividerPlacement,
+    ],
   );
   useLandOnUnreadDivider({
     items,
@@ -2466,13 +2524,7 @@ function TimelineRowsList({
     unreadDividerAutoScroll: unreadDividerAutoScroll && scrollRestore === null,
     unreadDividerPlacement: loadedUnreadDividerPlacement,
   });
-  const itemKeys = useMemo(
-    () =>
-      items.map((item) =>
-        item.kind === "row" ? item.row.id : `divider:${item.id}`,
-      ),
-    [items],
-  );
+  const itemKeys = useMemo(() => items.map(timelineRowsListItemKey), [items]);
   const alwaysMountedKeys = useMemo(() => {
     const keys = new Set<string>();
     const lastRow = rows.at(-1);
@@ -2543,6 +2595,20 @@ function TimelineRowsList({
                   data-timeline-window-key={`divider:${item.id}`}
                 >
                   <TimelineUnreadDivider />
+                </div>
+              );
+            }
+            if (item.kind === "restore-files") {
+              return (
+                <div
+                  key={item.id}
+                  ref={windowedState.itemRef}
+                  data-timeline-window-key={item.id}
+                >
+                  <ThreadRestoreFilesRow
+                    toSequence={item.toSequence}
+                    turnId={item.turnId}
+                  />
                 </div>
               );
             }

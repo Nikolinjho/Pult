@@ -1008,6 +1008,37 @@ const russian: Readonly<Record<string, string>> = {
   "Failed to continue in another agent.":
     "Не удалось передать задачу другому агенту.",
   "Continuing…": "Передаём задачу…",
+  "Files changed: {count}": "Изменено файлов: {count}",
+  "Restore files": "Вернуть файлы",
+  Stop: "Остановить",
+  Undo: "Отменить",
+  "Restoring files…": "Возвращаю файлы…",
+  "Undoing the restore…": "Отменяю возврат…",
+  "Files restored": "Файлы возвращены",
+  "Files restored: {count}.": "Возвращено файлов: {count}.",
+  "Nothing to restore: the files already match":
+    "Возвращать нечего: файлы уже в нужном виде",
+  "Nothing to undo: the files are already back":
+    "Отменять нечего: файлы уже в нужном виде",
+  "No files restored.": "Файлы остались как есть.",
+  "The restore was undone.": "Возврат отменён.",
+  "The restore was not undone.": "Возврат не отменён.",
+  "Not restored: another thread is working in this folder now":
+    "Не вернул: в этой папке сейчас работает другой тред",
+  "Not undone: another thread is working in this folder now":
+    "Не отменил: в этой папке сейчас работает другой тред",
+  "Not restored: a background command is still running in this folder":
+    "Не вернул: в этой папке ещё работает фоновая команда",
+  "Not undone: a background command is still running in this folder":
+    "Не отменил: в этой папке ещё работает фоновая команда",
+  "Not restored: this folder is no longer a Git repository":
+    "Не вернул: в этой папке больше нет репозитория Git",
+  "Not restored: Pult no longer has a snapshot of these files":
+    "Не вернул: снимка этих файлов больше нет",
+  "Not undone: the thread has moved on since the restore":
+    "Не отменил: после возврата тред уже продолжил работу",
+  "Could not restore the files": "Не удалось вернуть файлы",
+  "Could not undo the restore": "Не удалось отменить возврат",
   "Exit handoff": "Отменить передачу",
   "Moving attachments to the selected project...":
     "Перенос вложений в выбранный проект…",

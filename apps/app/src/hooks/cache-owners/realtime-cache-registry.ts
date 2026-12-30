@@ -62,6 +62,7 @@ import {
   threadQueryKey,
   threadTabsQueryKey,
   threadSearchQueryKeyPrefix,
+  threadFileStepsQueryKey,
   threadWorkspaceFoldersQueryKeyPrefix,
   terminalsQueryKey,
   threadsQueryKey,
@@ -367,6 +368,7 @@ export const REALTIME_THREAD_CHANGE_REGISTRY = {
       dirtyThreadTimelineQueriesForAppendedEvents,
       dirtyThreadTurnRequestQueries,
       dirtyThreadWorkspaceFoldersForCompletedTurn,
+      dirtyThreadFileStepsForAppendedEvents,
     ],
   },
   "history-rewritten": {
@@ -375,6 +377,7 @@ export const REALTIME_THREAD_CHANGE_REGISTRY = {
       dirtyThreadListQueries,
       dirtyThreadDetailQueries,
       dirtyThreadSearchQueries,
+      dirtyThreadFileSteps,
       getThreadTimelineInvalidationQueryKeys,
       getThreadQueueContentInvalidationQueryKeys,
       dirtyProjectPromptHistoryQueries,
@@ -931,6 +934,27 @@ function dirtyThreadWorkspaceFoldersForCompletedTurn({
 }: ThreadRealtimeDirtyContext): QueryKey[] {
   if (!threadId || !eventTypes?.includes("turn/completed")) return [];
   return [threadWorkspaceFoldersQueryKeyPrefix(threadId)];
+}
+
+const FILE_STEP_EVENT_TYPES: ReadonlySet<ThreadEventType> = new Set([
+  "turn/files/recorded",
+  "turn/files/restored",
+  "turn/started",
+]);
+
+function dirtyThreadFileSteps({
+  threadId,
+}: ThreadRealtimeDirtyContext): QueryKey[] {
+  return threadId ? [threadFileStepsQueryKey(threadId)] : [];
+}
+
+function dirtyThreadFileStepsForAppendedEvents(
+  context: ThreadRealtimeDirtyContext,
+): QueryKey[] {
+  return context.eventTypes === undefined ||
+    context.eventTypes.some((type) => FILE_STEP_EVENT_TYPES.has(type))
+    ? dirtyThreadFileSteps(context)
+    : [];
 }
 
 function dirtyThreadTurnRequestQueries({

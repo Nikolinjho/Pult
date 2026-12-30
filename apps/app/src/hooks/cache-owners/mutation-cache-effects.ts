@@ -2,6 +2,7 @@ import {
   hostsQueryKey,
   projectPathsQueryKeyPrefix,
   sidebarNavigationQueryKey,
+  threadFileStepsQueryKey,
   threadQueuedMessagesQueryKey,
   threadPromptHistoryQueryKey,
   threadQueryKey,
@@ -151,6 +152,15 @@ export function invalidateThreadDeleteQueries({
       }),
       threadsQueryKey(),
     ],
+  });
+}
+
+export function refreshThreadFileSteps({
+  queryClient,
+  threadId,
+}: ThreadArg): Promise<void> {
+  return queryClient.invalidateQueries({
+    queryKey: threadFileStepsQueryKey(threadId),
   });
 }
 
