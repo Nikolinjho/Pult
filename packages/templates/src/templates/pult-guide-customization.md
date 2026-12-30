@@ -256,6 +256,21 @@ guide via the SDK, read `const config = await pult.sdk.system.config()` and call
 reuse results for 10 seconds. The SDK equivalent is
 `pult.sdk.system.usageLimits({ refresh: true })`.
 
+`pult usage report` shows the tokens that turns used and an estimated API cost.
+
+```bash
+pult usage report [--days <7|30|90>] [--by <model|project>] [--json]
+```
+
+The default is 7 days by model. Pult records each turn as it runs and keeps the
+record for 90 days, so the report starts with the first turn after the update
+that added it. Deleting a thread or project does not change the report. The
+estimate uses standard API prices; it is not a subscription bill. It leaves out
+fast mode, long-context surcharges, and paid tools. When a turn writes cache for
+both 5 minutes and 1 hour, the estimate prices the whole write at the 1-hour
+rate. A model without a known price shows tokens only. The SDK equivalent is
+`pult.sdk.system.experimental_usageReport({ days: 30, by: "project" })`.
+
 For account comparisons and history, use the Provider usage plugin.
 Run `pult plugin rpc inspect pult--provider-usage --json` to check the available methods and input schemas.
 The CLI accepts `pult plugin rpc call pult--provider-usage <method> --input-file <path> --json`.

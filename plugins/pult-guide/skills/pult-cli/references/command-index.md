@@ -333,6 +333,11 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `pult diagnostics`
 - `pult diagnostics cli-errors`
 
+## usage
+
+- `pult usage`
+- `pult usage report`
+
 ## voice
 
 - `pult voice`

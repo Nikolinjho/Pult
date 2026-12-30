@@ -21,6 +21,7 @@ export const RESERVED_PULT_CLI_COMMANDS: readonly string[] = [
   "theme",
   "thread",
   "updates",
+  "usage",
   "voice",
 ];
 

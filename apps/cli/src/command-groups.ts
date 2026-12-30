@@ -139,6 +139,11 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
     (m) => (program) => m.registerDiagnosticsCommands(program),
   ),
   group(
+    "usage",
+    () => import("./commands/usage.js"),
+    (m) => (program, deps) => m.registerUsageCommands(program, deps.getUrl),
+  ),
+  group(
     "voice",
     () => import("./commands/voice.js"),
     (m) => (program, deps) => m.registerVoiceCommands(program, deps.getUrl),
