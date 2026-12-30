@@ -81,6 +81,11 @@ const threadEventScopeDefinitionByType = {
     rationale:
       "The host finishes the file snapshot after the turn completes; thread scope avoids appending into a closed turn's sequence range.",
   },
+  "turn/files/restored": {
+    policy: "thread",
+    rationale:
+      "Files are restored after the turn completes, on the user's request; thread scope avoids appending into a closed turn's sequence range.",
+  },
   "thread/name/updated": {
     policy: "thread",
     rationale:

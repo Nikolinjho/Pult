@@ -10,19 +10,23 @@ import {
 } from "./turn-files-recorder.js";
 
 type RecordedEvent = Extract<ThreadEvent, { type: "turn/files/recorded" }>;
+type RestoredEvent = Extract<ThreadEvent, { type: "turn/files/restored" }>;
 
 async function createHarness(options: Partial<TurnFilesRecorderOptions> = {}) {
   const repo = await fs.realpath(
     await initRepo(await makeTempDir("pult-turn-files-recorder-")),
   );
   const events: RecordedEvent[] = [];
+  const restoredEvents: RestoredEvent[] = [];
   const busyPaths: string[] = [];
   const warn = vi.fn();
   let clock = 1_000;
   const recorder = createTurnFilesRecorder({
     emit(event) {
       if (event.type === "turn/files/recorded") events.push(event);
+      if (event.type === "turn/files/restored") restoredEvents.push(event);
     },
+    isThreadLive: () => true,
     listBusyPaths: () => busyPaths,
     logger: { debug: vi.fn(), warn },
     now: () => (clock += 1),
@@ -31,26 +35,45 @@ async function createHarness(options: Partial<TurnFilesRecorderOptions> = {}) {
   const write = (name: string, content: string) =>
     fs.writeFile(path.join(repo, name), content);
   const read = (name: string) => fs.readFile(path.join(repo, name), "utf8");
-  const accept = (threadId: string, turnId: string, requestId: string) =>
-    recorder.onEvent({
-      type: "turn/input/accepted",
-      threadId,
-      providerThreadId: "provider-1",
-      clientRequestId: `creq_${requestId}`,
-      scope: turnScope(turnId),
-    });
+  const begin = (threadId: string, turnId: string, parentToolCallId?: string) =>
+    recorder.onEvent(
+      {
+        type: "turn/started",
+        threadId,
+        providerThreadId: "provider-1",
+        ...(parentToolCallId === undefined ? {} : { parentToolCallId }),
+        scope: turnScope(turnId),
+      },
+      repo,
+    );
+  const accept = (threadId: string, turnId: string, requestId: string) => {
+    begin(threadId, turnId);
+    recorder.onEvent(
+      {
+        type: "turn/input/accepted",
+        threadId,
+        providerThreadId: "provider-1",
+        clientRequestId: `creq_${requestId}`,
+        scope: turnScope(turnId),
+      },
+      repo,
+    );
+  };
   const complete = (
     threadId: string,
     turnId: string,
     status: "completed" | "interrupted" = "completed",
   ) =>
-    recorder.onEvent({
-      type: "turn/completed",
-      threadId,
-      providerThreadId: "provider-1",
-      status,
-      scope: turnScope(turnId),
-    });
+    recorder.onEvent(
+      {
+        type: "turn/completed",
+        threadId,
+        providerThreadId: "provider-1",
+        status,
+        scope: turnScope(turnId),
+      },
+      repo,
+    );
   const submit = (
     threadId: string,
     requestId: string,
@@ -62,12 +85,14 @@ async function createHarness(options: Partial<TurnFilesRecorderOptions> = {}) {
     );
   return {
     accept,
+    begin,
     busyPaths,
     complete,
     events,
     read,
     recorder,
     repo,
+    restoredEvents,
     submit,
     warn,
     write,
@@ -88,8 +113,8 @@ describe("запись файлов хода", () => {
     await h.recorder.drain();
 
     expect(h.events).toMatchObject([
-      { threadId: "thr_one", turnId: "t1", cwd: h.repo, changedFiles: 2 },
-      { threadId: "thr_one", turnId: "t2", cwd: h.repo, changedFiles: 0 },
+      { threadId: "thr_one", targetTurnId: "t1", cwd: h.repo, changedFiles: 2 },
+      { threadId: "thr_one", targetTurnId: "t2", cwd: h.repo, changedFiles: 0 },
     ]);
     const [first, second] = h.events;
     expect(first!.startedAt).toBeLessThan(first!.completedAt);
@@ -124,7 +149,54 @@ describe("запись файлов хода", () => {
     h.complete("thr_one", "goal-turn");
     h.complete("thr_one", "goal-next-turn");
     await h.recorder.drain();
-    expect(h.events.map((event) => event.turnId)).toEqual(["goal-turn"]);
+    expect(h.events.map((event) => event.targetTurnId)).toEqual(["goal-turn"]);
+  });
+
+  it("не записывает ход, рядом с которым шёл чужой ход без снимка", async () => {
+    const live = new Set(["thr_goal"]);
+    const h = await createHarness({
+      isThreadLive: (threadId) => live.has(threadId),
+    });
+    const run = async (requestId: string, during: () => void) => {
+      await h.submit("thr_one", requestId);
+      h.accept("thr_one", requestId, requestId);
+      during();
+      h.complete("thr_one", requestId);
+      await h.recorder.drain();
+    };
+
+    await run("ended", () => {
+      h.begin("thr_goal", "g1");
+      h.complete("thr_goal", "g1");
+    });
+    await run("running", () => h.begin("thr_goal", "g2"));
+    h.complete("thr_goal", "g2");
+    expect(h.events).toEqual([]);
+
+    await run("nested", () => {
+      h.begin("thr_goal", "g3", "tool-1");
+      h.complete("thr_goal", "g3");
+    });
+    await run("stopped", () => {
+      live.clear();
+      h.begin("thr_goal", "g4");
+    });
+    expect(h.events.map((event) => event.targetTurnId)).toEqual([
+      "nested",
+      "stopped",
+    ]);
+  });
+
+  it("записывает оба хода, если снимок есть у каждого", async () => {
+    const h = await createHarness();
+    await h.submit("thr_one", "a");
+    h.accept("thr_one", "t1", "a");
+    await h.submit("thr_two", "b");
+    h.accept("thr_two", "t2", "b");
+    h.complete("thr_one", "t1");
+    h.complete("thr_two", "t2");
+    await h.recorder.drain();
+    expect(h.events.map((event) => event.targetTurnId)).toEqual(["t1", "t2"]);
   });
 
   it("сбрасывает снимок, если команда не начала ход", async () => {
@@ -189,9 +261,11 @@ describe("возврат файлов через daemon", () => {
     return {
       apply: true,
       cwd: h.repo,
+      kind: "restore" as const,
       overlapping: [],
       steps: [{ before, after }],
       threadId: "thr_one",
+      turnId: "t1",
     };
   }
 
@@ -214,6 +288,17 @@ describe("возврат файлов через daemon", () => {
     ).resolves.toMatchObject({ restored: ["README.md"], skipped: [] });
     expect(await h.read("README.md")).toBe(original);
     await fs.rm(link);
+    await h.recorder.restore(args);
+    expect(h.restoredEvents).toMatchObject([
+      {
+        threadId: "thr_one",
+        targetTurnId: "t1",
+        kind: "restore",
+        cwd: h.repo,
+        restored: ["README.md"],
+        skipped: [],
+      },
+    ]);
   });
 
   it("не возвращает файлы, пока соседний ход запускается", async () => {

@@ -475,6 +475,20 @@ function itemTextDeltaEventSchema<TType extends string>(type: TType) {
   });
 }
 
+export const turnFilesSkippedPathSchema = z
+  .object({
+    path: z.string(),
+    reason: z.enum(["contested", "conversion", "blocked", "too_large"]),
+  })
+  .strict();
+export type TurnFilesSkippedPath = z.infer<typeof turnFilesSkippedPathSchema>;
+
+export const turnFilesOutcomeSchema = z.object({
+  restored: z.array(z.string()),
+  skipped: z.array(turnFilesSkippedPathSchema),
+});
+export type TurnFilesOutcome = z.infer<typeof turnFilesOutcomeSchema>;
+
 const unscopedProviderEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("thread/started"),
@@ -502,11 +516,23 @@ const unscopedProviderEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("turn/files/recorded"),
     threadId: z.string(),
-    turnId: z.string().min(1),
+    targetTurnId: z.string().min(1),
     cwd: z.string().min(1),
     before: z.string().min(1),
     after: z.string().min(1),
     changedFiles: z.number().int().nonnegative(),
+    startedAt: z.number().int().nonnegative(),
+    completedAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    type: z.literal("turn/files/restored"),
+    threadId: z.string(),
+    targetTurnId: z.string().min(1),
+    kind: z.enum(["restore", "undo"]),
+    cwd: z.string().min(1),
+    before: z.string().min(1),
+    after: z.string().min(1),
+    ...turnFilesOutcomeSchema.shape,
     startedAt: z.number().int().nonnegative(),
     completedAt: z.number().int().nonnegative(),
   }),

@@ -619,14 +619,16 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
     }
     return options.ensureConnectTunnelIdentity();
   },
-  "workspace.files.restore": (command, options, signal) => {
+  "workspace.files.restore": async (command, options, signal) => {
     if (options.turnFiles === undefined) {
       throw new CommandDispatchError(
         "unsupported_command",
         "This host cannot restore files",
       );
     }
-    return options.turnFiles.restore({ ...command, signal });
+    const result = await options.turnFiles.restore({ ...command, signal });
+    await options.eventSink.flush();
+    return result;
   },
   "host.list_files": (command, _options, signal) =>
     listHostFiles(command, signal),

@@ -1681,3 +1681,38 @@ export const turnTokenUsage = sqliteTable(
     index("turn_token_usage_created_idx").on(table.createdAt),
   ],
 );
+
+export const threadFileSteps = sqliteTable(
+  "thread_file_steps",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => threads.id, { onDelete: "cascade" }),
+    hostId: text("host_id").notNull(),
+    sequence: integer("sequence").notNull(),
+    kind: text("kind", { enum: ["turn", "restore", "undo"] }).notNull(),
+    turnId: text("turn_id").notNull(),
+    cwd: text("cwd").notNull(),
+    beforeCommit: text("before_commit").notNull(),
+    afterCommit: text("after_commit").notNull(),
+    changedFiles: integer("changed_files").notNull(),
+    outcome: text("outcome"),
+    startedAt: integer("started_at").notNull(),
+    completedAt: integer("completed_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("thread_file_steps_thread_turn_kind_started_idx").on(
+      table.threadId,
+      table.turnId,
+      table.kind,
+      table.startedAt,
+    ),
+    index("thread_file_steps_folder_completed_idx").on(
+      table.hostId,
+      table.cwd,
+      table.completedAt,
+    ),
+    index("thread_file_steps_completed_idx").on(table.completedAt),
+  ],
+);

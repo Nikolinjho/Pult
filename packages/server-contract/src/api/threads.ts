@@ -28,6 +28,7 @@ import {
   threadListEntrySchema,
   threadQueuedMessageSchema,
   threadSearchSourceKindSchema,
+  turnFilesSkippedPathSchema,
   threadStatusSchema,
   threadTimelineActivePromptModeSchema,
   threadTimelineModelFallbackSchema,
@@ -449,6 +450,47 @@ export const editMessageResponseSchema = z
   })
   .strict();
 export type EditMessageResponse = z.infer<typeof editMessageResponseSchema>;
+
+export const threadFileStepsResponseSchema = z
+  .object({
+    turns: z.array(
+      z
+        .object({
+          turnId: z.string(),
+          changedFiles: z.number().int().nonnegative(),
+          state: z.enum(["available", "unavailable", "restored", "covered"]),
+          restoredFiles: z.number().int().nonnegative(),
+          skipped: z.array(turnFilesSkippedPathSchema),
+          canUndo: z.boolean(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type ThreadFileStepsResponse = z.infer<
+  typeof threadFileStepsResponseSchema
+>;
+
+export const restoreThreadFilesRequestSchema = z
+  .object({
+    toSequence: z.number().int().nonnegative(),
+    mode: z.enum(["preview", "apply", "undo"]),
+  })
+  .strict();
+export type RestoreThreadFilesRequest = z.infer<
+  typeof restoreThreadFilesRequestSchema
+>;
+
+export const restoreThreadFilesResponseSchema = z
+  .object({
+    restored: z.array(z.string()),
+    skipped: z.array(turnFilesSkippedPathSchema),
+    canUndo: z.boolean(),
+  })
+  .strict();
+export type RestoreThreadFilesResponse = z.infer<
+  typeof restoreThreadFilesResponseSchema
+>;
 
 /**
  * The reason a retry carries when the caller names none. Filled here at the
@@ -1666,7 +1708,9 @@ export type ThreadWorkspaceFolder = ThreadWorkspaceFoldersResponse[number];
 export const threadTouchedPathsQuerySchema = z.object({
   activity: z.literal("changed").optional(),
 });
-export type ThreadTouchedPathsQuery = z.infer<typeof threadTouchedPathsQuerySchema>;
+export type ThreadTouchedPathsQuery = z.infer<
+  typeof threadTouchedPathsQuerySchema
+>;
 
 export const threadTouchedPathsResponseSchema = z.object({
   paths: z.array(

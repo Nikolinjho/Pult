@@ -235,3 +235,7 @@ export function restoreDiffViewedFilesTable(db: DbConnection): void {
 export function dropTurnTokenUsageTable(db: DbConnection): void {
   db.$client.exec("DROP TABLE IF EXISTS turn_token_usage");
 }
+
+export function dropThreadFileStepsTable(db: DbConnection): void {
+  db.$client.exec("DROP TABLE IF EXISTS thread_file_steps");
+}

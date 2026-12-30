@@ -970,6 +970,55 @@ describe("@pult/sdk", () => {
     ]);
   });
 
+  it("читает шаги файлов треда и возвращает файлы", async () => {
+    const steps = { turns: [] };
+    const result = { restored: ["a.txt"], skipped: [], canUndo: true };
+    const queue = createFetchQueue([
+      { body: steps },
+      { body: result },
+      { body: result },
+    ]);
+    const sdk = createPultSdk({
+      transport: createHttpTransport({
+        baseUrl: "http://pult.test",
+        fetch: queue.fetch,
+        runtime: "node",
+      }),
+    });
+
+    await expect(
+      sdk.threads.experimental_fileSteps({ threadId: "thr_files" }),
+    ).resolves.toEqual(steps);
+    await expect(
+      sdk.threads.experimental_restoreFiles({
+        threadId: "thr_files",
+        toSequence: 7,
+      }),
+    ).resolves.toEqual(result);
+    await sdk.threads.experimental_restoreFiles({
+      threadId: "thr_files",
+      toSequence: 7,
+      mode: "undo",
+    });
+    expect(queue.requests).toEqual([
+      {
+        bodyText: undefined,
+        method: "GET",
+        url: "http://pult.test/api/v1/threads/thr_files/file-steps",
+      },
+      {
+        bodyText: JSON.stringify({ toSequence: 7, mode: "apply" }),
+        method: "POST",
+        url: "http://pult.test/api/v1/threads/thr_files/restore-files",
+      },
+      {
+        bodyText: JSON.stringify({ toSequence: 7, mode: "undo" }),
+        method: "POST",
+        url: "http://pult.test/api/v1/threads/thr_files/restore-files",
+      },
+    ]);
+  });
+
   it("lists environment providers as an array for a project and machine", async () => {
     const providers = [
       {

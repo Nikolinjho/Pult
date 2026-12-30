@@ -26,6 +26,7 @@ import type { AppDeps } from "../../types.js";
 import { COMMAND_TIMEOUT_MS } from "../../constants.js";
 import { ApiError } from "../../errors.js";
 import { requirePublicThread } from "../../services/lib/entity-lookup.js";
+import { readThreadFileSteps } from "../../services/threads/thread-restore-files.js";
 import { callHostRetryableOnlineRpc } from "../../services/hosts/online-rpc.js";
 import { requireThreadStorageTarget } from "../../services/threads/thread-storage.js";
 import { toThreadQueuedMessage } from "../../services/threads/thread-queued-messages.js";
@@ -427,6 +428,11 @@ export function registerThreadDataRoutes(app: Hono, deps: AppDeps): void {
     }
 
     return context.json(match);
+  });
+
+  get(routes.fileSteps, (context) => {
+    const thread = requirePublicThread(deps.db, context.req.param("id"));
+    return context.json(readThreadFileSteps(deps.db, thread.id));
   });
 
   get(routes.defaultExecutionOptions, async (context) => {

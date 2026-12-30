@@ -24,6 +24,7 @@ const providerEventTypeValues = [
   "turn/completed",
   "turn/input/accepted",
   "turn/files/recorded",
+  "turn/files/restored",
   "thread/name/updated",
   "thread/compacted",
   "thread/context/cleared",

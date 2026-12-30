@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import { threadScope, type ThreadEvent } from "@pult/domain";
 import {
@@ -21,6 +22,7 @@ const RETENTION_MS = 30 * DAY_MS;
 
 interface FolderState {
   prunedAt: number | null;
+  recording: number;
   restore: Promise<unknown> | null;
   starting: number;
   tail: Promise<unknown>;
@@ -30,8 +32,16 @@ interface TurnSnapshot {
   before: string;
   folder: string;
   refName: string;
+  overlapsUnknownTurn: boolean;
   requestId: string;
   startedAt: number;
+  threadId: string;
+}
+
+interface ActiveTurn {
+  folder: string;
+  key: string;
+  threadId: string;
 }
 
 interface RunTurnArgs {
@@ -43,16 +53,19 @@ interface RunTurnArgs {
 interface RestoreArgs {
   apply: boolean;
   cwd: string;
+  kind: "restore" | "undo";
   overlapping: readonly TurnFilesStep[];
   signal?: AbortSignal;
   steps: readonly TurnFilesStep[];
   threadId: string;
+  turnId: string;
 }
 
 export interface TurnFilesRecorderOptions {
   beforeTurnWaitMs?: number;
   capture?: typeof captureTurnFiles;
   emit: (event: ThreadEvent) => void;
+  isThreadLive: (threadId: string) => boolean;
   listBusyPaths: () => readonly string[];
   logger: Pick<HostDaemonLogger, "debug" | "warn">;
   now: () => number;
@@ -60,7 +73,7 @@ export interface TurnFilesRecorderOptions {
 
 export interface TurnFilesRecorder {
   drain(): Promise<void>;
-  onEvent(event: ThreadEvent): void;
+  onEvent(event: ThreadEvent, cwd: string | null): void;
   pruneExpired(): Promise<void>;
   restore(args: RestoreArgs): Promise<RestoreTurnFilesResult>;
   runTurn<T>(args: RunTurnArgs, work: () => Promise<T>): Promise<T>;
@@ -68,6 +81,14 @@ export interface TurnFilesRecorder {
 
 async function resolveFolder(cwd: string): Promise<string> {
   return fs.realpath(cwd).catch(() => cwd);
+}
+
+function resolveFolderNow(cwd: string): string {
+  try {
+    return realpathSync(cwd);
+  } catch {
+    return cwd;
+  }
 }
 
 function snapshotRefName(threadId: string, requestId: string): string {
@@ -106,6 +127,7 @@ export function createTurnFilesRecorder(
   const folders = new Map<string, FolderState>();
   const pendingByThreadId = new Map<string, TurnSnapshot>();
   const turns = new Map<string, TurnSnapshot>();
+  const activeTurns = new Map<string, ActiveTurn>();
   const turnKey = (threadId: string, turnId: string) =>
     `${threadId}\0${turnId}`;
 
@@ -114,12 +136,32 @@ export function createTurnFilesRecorder(
     if (known !== undefined) return known;
     const created: FolderState = {
       prunedAt: null,
+      recording: 0,
       restore: null,
       starting: 0,
       tail: Promise.resolve(),
     };
     folders.set(folder, created);
     return created;
+  }
+
+  function markOverlappingTurns(folder: string, threadId: string): void {
+    for (const turn of [...turns.values(), ...pendingByThreadId.values()]) {
+      if (turn.folder === folder && turn.threadId !== threadId) {
+        turn.overlapsUnknownTurn = true;
+      }
+    }
+  }
+
+  function overlapsUnknownActiveTurn(turn: TurnSnapshot): boolean {
+    return [...activeTurns.values()].some(
+      (active) =>
+        active.folder === turn.folder &&
+        active.threadId !== turn.threadId &&
+        !turns.has(active.key) &&
+        !pendingByThreadId.has(active.threadId) &&
+        options.isThreadLive(active.threadId),
+    );
   }
 
   function enqueue<T>(state: FolderState, work: () => Promise<T>): Promise<T> {
@@ -159,9 +201,11 @@ export function createTurnFilesRecorder(
       : {
           before: snapshot.commit,
           folder,
+          overlapsUnknownTurn: false,
           refName,
           requestId: args.requestId,
           startedAt,
+          threadId: args.threadId,
         };
   }
 
@@ -198,7 +242,7 @@ export function createTurnFilesRecorder(
       type: "turn/files/recorded",
       threadId,
       scope: threadScope(),
-      turnId,
+      targetTurnId: turnId,
       cwd: turn.folder,
       before: turn.before,
       after: snapshot.commit,
@@ -215,7 +259,11 @@ export function createTurnFilesRecorder(
     const busyFolders = await Promise.all(
       options.listBusyPaths().map(resolveFolder),
     );
-    if (state.starting > 0 || busyFolders.includes(folder)) {
+    if (
+      state.starting > 0 ||
+      state.recording > 0 ||
+      busyFolders.includes(folder)
+    ) {
       throw new ExpectedCommandDispatchError(
         "folder_busy",
         "An agent is working in this folder now",
@@ -253,7 +301,22 @@ export function createTurnFilesRecorder(
       }
     },
 
-    onEvent(event) {
+    onEvent(event, cwd) {
+      if (event.type === "turn/started") {
+        if (
+          cwd !== null &&
+          event.parentToolCallId === undefined &&
+          event.scope.kind === "turn"
+        ) {
+          const key = turnKey(event.threadId, event.scope.turnId);
+          activeTurns.set(key, {
+            folder: resolveFolderNow(cwd),
+            key,
+            threadId: event.threadId,
+          });
+        }
+        return;
+      }
       if (event.type === "turn/input/accepted") {
         const pending = pendingByThreadId.get(event.threadId);
         if (
@@ -272,18 +335,38 @@ export function createTurnFilesRecorder(
       }
       const { threadId } = event;
       const { turnId } = event.scope;
-      const turn = turns.get(turnKey(threadId, turnId));
-      if (turn === undefined) return;
-      turns.delete(turnKey(threadId, turnId));
-      const state = stateOf(turn.folder);
-      enqueue(state, async () => {
-        await recordTurn(threadId, turnId, turn);
-        await pruneFolder(turn.folder, state);
-      }).catch((error: unknown) => {
-        options.logger.warn(
-          { threadId, turnId, ...runtimeErrorLogFields(error) },
-          "Could not record the files of a turn",
+      const key = turnKey(threadId, turnId);
+      const active = activeTurns.get(key);
+      activeTurns.delete(key);
+      const turn = turns.get(key);
+      if (turn === undefined) {
+        if (active !== undefined) markOverlappingTurns(active.folder, threadId);
+        return;
+      }
+      turns.delete(key);
+      if (turn.overlapsUnknownTurn || overlapsUnknownActiveTurn(turn)) {
+        markOverlappingTurns(turn.folder, threadId);
+        options.logger.debug(
+          { threadId, turnId },
+          "Skipped the files of a turn that overlapped a turn without a snapshot",
         );
+        return;
+      }
+      const state = stateOf(turn.folder);
+      state.recording += 1;
+      void enqueue(state, async () => {
+        try {
+          await recordTurn(threadId, turnId, turn);
+        } catch (error) {
+          markOverlappingTurns(turn.folder, threadId);
+          options.logger.warn(
+            { threadId, turnId, ...runtimeErrorLogFields(error) },
+            "Could not record the files of a turn",
+          );
+        } finally {
+          state.recording -= 1;
+        }
+        await pruneFolder(turn.folder, state);
       });
     },
 
@@ -293,8 +376,9 @@ export function createTurnFilesRecorder(
       const assertIdle = () => assertFolderIdle(folder, state);
       const result = enqueue(state, async () => {
         args.signal?.throwIfAborted();
+        const startedAt = options.now();
         try {
-          return await restoreTurnFiles({
+          const outcome = await restoreTurnFiles({
             cwd: folder,
             refPrefix: `${args.threadId}/restore-${randomUUID()}`,
             steps: args.steps,
@@ -303,6 +387,27 @@ export function createTurnFilesRecorder(
             assertIdle,
             signal: args.signal,
           });
+          if (
+            outcome.before !== null &&
+            outcome.after !== null &&
+            outcome.restored.length > 0
+          ) {
+            options.emit({
+              type: "turn/files/restored",
+              threadId: args.threadId,
+              scope: threadScope(),
+              targetTurnId: args.turnId,
+              kind: args.kind,
+              cwd: folder,
+              before: outcome.before,
+              after: outcome.after,
+              restored: outcome.restored,
+              skipped: outcome.skipped,
+              startedAt,
+              completedAt: options.now(),
+            });
+          }
+          return outcome;
         } catch (error) {
           if (error instanceof TurnFilesError) {
             throw new ExpectedCommandDispatchError(error.code, error.message);

@@ -312,18 +312,10 @@ type ExpectedPluginsKey =
   | "updateSettings";
 
 type ExpectedPluginCatalogKey =
-  | "install"
-  | "installPlan"
-  | "search"
-  | "startInstall"
-  | "status";
+  "install" | "installPlan" | "search" | "startInstall" | "status";
 
 type ExpectedPluginMarketplacesKey =
-  | "add"
-  | "list"
-  | "refresh"
-  | "remove"
-  | "setEnabled";
+  "add" | "list" | "refresh" | "remove" | "setEnabled";
 
 type ExpectedPluginInstallJobsKey = "cancel" | "get" | "list";
 
@@ -436,6 +428,8 @@ type ExpectedThreadsKey =
   | "defaultExecutionOptions"
   | "delete"
   | "editMessage"
+  | "experimental_fileSteps"
+  | "experimental_restoreFiles"
   | "events"
   | "fork"
   | "get"
@@ -485,11 +479,7 @@ type ExpectedThreadEventsKey = "list" | "wait";
  */
 type ExpectedThreadQueueKey = "list";
 type ExpectedThreadInteractionsKey =
-  | "cancel"
-  | "get"
-  | "list"
-  | "resolve"
-  | "respond";
+  "cancel" | "get" | "list" | "resolve" | "respond";
 type ExpectedThreadQueuedMessagesKey =
   | "create"
   | "delete"

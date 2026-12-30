@@ -28,6 +28,7 @@ signatures (see "Looking up the exact API" in distribution.md).
   `experimental_listPluginMetadata` `experimental_listAncestors`
   `experimental_listDescendants` `experimental_listCascade`
   `experimental_regenerateTitle` `experimental_previewHandoff` `experimental_handoff` `experimental_headState`
+  `experimental_fileSteps` `experimental_restoreFiles`
   `experimental_semanticSearch` `experimental_semanticIndexStatus`; sub-areas `events` (`list` `wait`),
   `interactions` (`get` `list` `cancel` `resolve` `respond`), `queue`
   (`list`), `queuedMessages` (`create` `list` `update` `delete` `send`

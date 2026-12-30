@@ -615,6 +615,10 @@ export async function createHostDaemonApp(
   };
   const turnFiles = createTurnFilesRecorder({
     emit: (event) => eventSink.emit({ threadId: event.threadId, event }),
+    isThreadLive: (threadId) =>
+      runtimeManager
+        .listActiveThreads()
+        .some((thread) => thread.threadId === threadId),
     listBusyPaths: () => runtimeManager.listBusyWorkspacePaths(),
     logger: options.logger,
     now: Date.now,
@@ -640,7 +644,10 @@ export async function createHostDaemonApp(
           threadId: event.threadId,
           event,
         });
-        turnFiles.onEvent(event);
+        turnFiles.onEvent(
+          event,
+          runtimeManager.get(environmentId)?.path ?? null,
+        );
       } catch (error) {
         if (error instanceof EventSinkDisposedError) {
           options.logger.warn(

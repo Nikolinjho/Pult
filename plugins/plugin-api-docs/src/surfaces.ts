@@ -1669,6 +1669,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           'Continue a thread in another agent with pult.sdk.threads.experimental_handoff({ sourceThreadId, providerId }): the server writes a handoff brief from the source and starts a new thread with it; pass environment: { type: "new-worktree" } for a fresh worktree',
           "Declare what your plugin adds in package.json pult.experimental_features (id, section, title, description, where, optional cli, show and exploredOn, since as YYYY-MM-DD) so it appears in What's in Pult; read the catalog with pult.sdk.system.experimental_features.list() and mark one explored with setExplored({ id, explored })",
           'Read token usage and the estimated API cost of all threads with pult.sdk.system.experimental_usageReport({ days: 7, by: "model" }): days is 7, 30 or 90, by is "model" or "project"; tokens of a model without a known price are counted in unpricedTokens',
+          'Restore the files that a turn and all later turns changed with pult.sdk.threads.experimental_restoreFiles({ threadId, toSequence, mode: "preview" }): mode is "apply" by default, "preview" or "undo"; the reply lists restored and skipped paths. Read which turns can be restored with pult.sdk.threads.experimental_fileSteps({ threadId })',
         ],
         apiSymbols: [
           "PultPluginApi",
@@ -1705,6 +1706,8 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "PluginPultSdk.threads.experimental_handoff",
           "PluginPultSdk.threads.experimental_headState",
           "PluginPultSdk.system.experimental_usageReport",
+          "PluginPultSdk.threads.experimental_fileSteps",
+          "PluginPultSdk.threads.experimental_restoreFiles",
         ],
         firstParty: [
           "Account Pooler [Experimental]",

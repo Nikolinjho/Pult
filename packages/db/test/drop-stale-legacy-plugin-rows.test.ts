@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createConnection, migrate, type DbConnection } from "../src/index.js";
-import { dropTurnTokenUsageTable } from "./helpers/rewind.js";
+import {
+  dropThreadFileStepsTable,
+  dropTurnTokenUsageTable,
+} from "./helpers/rewind.js";
 
 const migrationTag = "0172_drop_stale_legacy_plugin_rows";
 const stalePrefix = "bb--";
@@ -61,6 +64,7 @@ describe(migrationTag, () => {
         .prepare("DELETE FROM __drizzle_migrations WHERE created_at >= ?")
         .run(migrationWhen());
       dropTurnTokenUsageTable(db);
+      dropThreadFileStepsTable(db);
       for (const id of [
         `${stalePrefix}sample-tool`,
         staleGuide,

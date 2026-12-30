@@ -5430,6 +5430,24 @@ and listens for window errors only while the guide is open.
 Stabilize after deciding whether third-party plugins may emit product events
 at all and, if so, how they are namespaced and rate limited.
 
+## `PluginPultSdk.threads.experimental_fileSteps` and `experimental_restoreFiles`
+
+`experimental_fileSteps({ threadId, signal })` reads
+`GET /api/v1/threads/:id/file-steps`: the turns of the thread that have file
+snapshots, oldest first. `state` is `available`, `unavailable` (a later turn has
+no snapshot), `restored`, or `covered` (an earlier turn was restored).
+`experimental_restoreFiles({ threadId, toSequence, mode, signal })` posts to
+`/api/v1/threads/:id/restore-files` and returns the `restored` paths, the
+`skipped` paths with a reason (`contested`, `conversion`, `blocked`,
+`too_large`), and `canUndo`. `mode` is `apply` by default, `preview`, or
+`undo`. The branch, commits, index, and stash do not change. Fails with
+`409 snapshot_unavailable`, `folder_busy`, `not_git_repository`, or
+`undo_unavailable`. Snapshots are kept for 30 days. Core callers: the timeline
+row under an agent reply and `pult thread restore-files`.
+
+Stabilize after deciding whether a restore can target single files and whether
+environment providers outside Git need the same contract.
+
 ## `PluginPultSdk.system.experimental_usageReport`
 
 `experimental_usageReport({ days, by, signal })` reads

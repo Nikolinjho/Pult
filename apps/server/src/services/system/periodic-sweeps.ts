@@ -50,11 +50,13 @@ import {
   listStartingThreadIds,
   pruneClosedSessions,
   pruneExitedTerminalSessions,
+  pruneThreadFileSteps,
   pruneTurnTokenUsage,
   RETAINED_EVENT_OUTPUT_TARGETS,
   runIncrementalVacuum,
   wakeDueSnoozedThreads,
   shouldRunIncrementalVacuum,
+  THREAD_FILE_STEP_RETENTION_MS,
   TURN_TOKEN_USAGE_RETENTION_MS,
   DEFAULT_COMPLETED_EVENT_OUTPUT_MIGRATION_SCAN_LIMIT,
   DEFAULT_LEGACY_IMAGE_GENERATION_MIGRATION_SCAN_LIMIT,
@@ -125,6 +127,7 @@ const DATABASE_MAINTENANCE_CHECK_INTERVAL_MS = 60 * 60_000;
 const DATABASE_INCREMENTAL_VACUUM_CHUNK_PAGES = 256;
 const EXITED_TERMINAL_SESSION_PRUNE_BATCH_SIZE = 1_000;
 const TURN_TOKEN_USAGE_PRUNE_BATCH_SIZE = 1_000;
+const THREAD_FILE_STEP_PRUNE_BATCH_SIZE = 1_000;
 const COMPLETED_EVENT_OUTPUT_MIGRATION_MAX_ADVANCES_PER_SWEEP = 64;
 const RETAINED_EVENT_OUTPUT_EXPIRY_MAX_ADVANCES_PER_SWEEP = 256;
 const RETAINED_EVENT_OUTPUT_EXPIRY_BATCH_SIZE = 1;
@@ -493,8 +496,7 @@ async function runMachineAuthPruneSweep(
 }
 
 type CompletedEventOutputMigrationTarget =
-  | (typeof RETAINED_EVENT_OUTPUT_TARGETS)[number]
-  | "legacy-image-generation";
+  (typeof RETAINED_EVENT_OUTPUT_TARGETS)[number] | "legacy-image-generation";
 
 function completedEventOutputMigrationKey(
   target: CompletedEventOutputMigrationTarget,
@@ -608,6 +610,16 @@ function runTurnTokenUsagePruneSweep(
   pruneTurnTokenUsage(deps.db, {
     createdBefore: now - TURN_TOKEN_USAGE_RETENTION_MS,
     limit: TURN_TOKEN_USAGE_PRUNE_BATCH_SIZE,
+  });
+}
+
+function runThreadFileStepPruneSweep(
+  deps: LoggedPendingInteractionWorkSessionDeps,
+  now: number,
+): void {
+  pruneThreadFileSteps(deps.db, {
+    completedBefore: now - THREAD_FILE_STEP_RETENTION_MS,
+    limit: THREAD_FILE_STEP_PRUNE_BATCH_SIZE,
   });
 }
 
@@ -726,6 +738,17 @@ export const PERIODIC_SWEEP_JOBS: readonly PeriodicSweepJob[] = [
       defineSingleItemSweep({
         name: "turn-token-usage-prune",
         process: () => runTurnTokenUsagePruneSweep(deps, now),
+      }),
+  },
+  {
+    cadenceMs: 0,
+    category: "retention",
+    name: "thread-file-step-prune",
+    background: false,
+    sweep: (deps, now) =>
+      defineSingleItemSweep({
+        name: "thread-file-step-prune",
+        process: () => runThreadFileStepPruneSweep(deps, now),
       }),
   },
   {

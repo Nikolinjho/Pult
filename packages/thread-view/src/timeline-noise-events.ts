@@ -7,5 +7,6 @@ export const THREAD_TIMELINE_EXCLUDED_EVENT_TYPES = [
   "thread/tokenUsage/updated",
   "turn/diff/updated",
   "turn/files/recorded",
+  "turn/files/restored",
   "turn/mainRun/updated",
 ] as const satisfies readonly ThreadEventType[];

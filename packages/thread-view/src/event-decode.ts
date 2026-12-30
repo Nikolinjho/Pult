@@ -33,6 +33,7 @@ export function getEventParentToolCallId(
     case "turn/completed":
     case "turn/input/accepted":
     case "turn/files/recorded":
+    case "turn/files/restored":
     case "thread/name/updated":
     case "thread/compacted":
     case "thread/context/cleared":

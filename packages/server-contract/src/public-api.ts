@@ -154,6 +154,9 @@ import {
   type CreateThreadRequest,
   type EditMessageRequest,
   type EditMessageResponse,
+  type RestoreThreadFilesRequest,
+  type RestoreThreadFilesResponse,
+  type ThreadFileStepsResponse,
   type ForkThreadRequest,
   type HandoffThreadRequest,
   type PreviewThreadHandoffRequest,
@@ -424,6 +427,7 @@ import {
   retryTurnRequestSchema,
   sendMessageRequestSchema,
   editMessageRequestSchema,
+  restoreThreadFilesRequestSchema,
   setQueuedMessageGroupBoundaryRequestSchema,
   sendQueuedMessageRequestSchema,
   systemExecutionOptionsQuerySchema,
@@ -1716,6 +1720,20 @@ export const publicApiRoutes = {
         editMessageRequestSchema,
       ),
       response: jsonResponse<EditMessageResponse>(),
+    }),
+    fileSteps: defineRoute({
+      path: "/threads/:id/file-steps",
+      method: "get",
+      request: noRequest<PathId>(),
+      response: jsonResponse<ThreadFileStepsResponse>(),
+    }),
+    restoreFiles: defineRoute({
+      path: "/threads/:id/restore-files",
+      method: "post",
+      request: jsonRequest<PathId, RestoreThreadFilesRequest>(
+        restoreThreadFilesRequestSchema,
+      ),
+      response: jsonResponse<RestoreThreadFilesResponse>(),
     }),
     /**
      * Retry a failed turn: re-submit it by reference, as an ordinary dispatch

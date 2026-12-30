@@ -1665,6 +1665,8 @@ describe("host-daemon command schemas", () => {
       {
         type: "workspace.files.restore",
         threadId: "thr_example",
+        turnId: "turn_example",
+        kind: "restore",
         cwd: "/tmp/workspace",
         steps: [{ before: "a".repeat(40), after: "b".repeat(40) }],
         overlapping: [],

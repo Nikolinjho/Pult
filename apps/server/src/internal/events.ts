@@ -232,6 +232,7 @@ function resolveProviderIdentifiers(event: HostDaemonEventEnvelope["event"]): {
     case "system/thread-provisioning":
     case "system/provider-turn-watchdog":
     case "turn/files/recorded":
+    case "turn/files/restored":
       return { providerThreadId: null };
     case "thread/identity":
     case "thread/name/updated":

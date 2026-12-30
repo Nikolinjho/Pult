@@ -23,6 +23,9 @@ import type {
   QueuedMessageListQuery,
   EditMessageRequest,
   EditMessageResponse,
+  RestoreThreadFilesRequest,
+  RestoreThreadFilesResponse,
+  ThreadFileStepsResponse,
   ForkThreadRequest,
   HandoffThreadRequest,
   ThreadHandoffPreview,
@@ -234,6 +237,8 @@ export type ThreadDeleteResult = OperationResponse;
 export type ThreadSendResult = SendMessageResponse;
 export type ThreadRetryResult = RetryTurnResponse;
 export type ThreadEditMessageResult = EditMessageResponse;
+export type ThreadFileStepsResult = ThreadFileStepsResponse;
+export type ThreadRestoreFilesResult = RestoreThreadFilesResponse;
 export type ThreadStopResult = OperationResponse & { status: ThreadStatus };
 export type ThreadCompactResult = OperationResponse;
 export type ThreadBannerActionResult = OperationResponse;
@@ -260,7 +265,8 @@ export type ThreadStorageFilesResult = ThreadStorageFileListResponse;
 export type ThreadStorageLocationResult = ThreadStorageLocationResponse;
 export type ThreadStoragePathsResult = ThreadStoragePathListResponse;
 export type ThreadChildSummaryResult = ThreadChildSummaryResponse;
-export type ThreadDefaultExecutionOptionsResult = ResolvedThreadExecutionOptions | null;
+export type ThreadDefaultExecutionOptionsResult =
+  ResolvedThreadExecutionOptions | null;
 export type ThreadConversationOutlineResult = ThreadConversationOutlineResponse;
 export type ThreadTimelineTurnSummaryDetailsResult =
   TimelineTurnSummaryDetailsResponse;
@@ -352,6 +358,18 @@ export interface ThreadDeleteArgs extends DeleteThreadRequest {
 
 export interface ThreadSendArgs extends SendMessageRequest {
   threadId: string;
+}
+
+export interface ThreadFileStepsArgs {
+  threadId: string;
+  signal?: AbortSignal;
+}
+
+export interface ThreadRestoreFilesArgs {
+  threadId: string;
+  toSequence: number;
+  mode?: RestoreThreadFilesRequest["mode"];
+  signal?: AbortSignal;
 }
 
 export interface ThreadEditMessageArgs extends EditMessageRequest {
@@ -684,6 +702,25 @@ export interface ThreadsArea {
     args: CancelThreadDeletionRequest & { threadId: string },
   ): Promise<OperationResponse>;
   editMessage(args: ThreadEditMessageArgs): Promise<ThreadEditMessageResult>;
+  /**
+   * The turns of a thread that have file snapshots, oldest first, with the
+   * number of files each one changed and whether its files can be restored or
+   * already were.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_fileSteps(
+    args: ThreadFileStepsArgs,
+  ): Promise<ThreadFileStepsResult>;
+  /**
+   * Puts the files back to where they were before the turn of the event
+   * `toSequence`, undoing that turn and every later turn of the thread.
+   * `mode` is `"apply"` by default; `"preview"` changes nothing and `"undo"`
+   * reverts the last restore. The branch, index and messages do not change.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_restoreFiles(
+    args: ThreadRestoreFilesArgs,
+  ): Promise<ThreadRestoreFilesResult>;
   events: ThreadEventsArea;
   fork(args: ThreadForkArgs): Promise<ThreadForkResult>;
   get(args: ThreadGetArgs): Promise<ThreadGetResult>;
@@ -775,7 +812,7 @@ export interface ThreadsArea {
    * Absolute directories the thread's completed tool calls worked in or
    * touched files in, newest first: command working directories, `cd` and
    * `git -C` targets, and the folders of files the agent read or changed.
-  * Pass `activity: "changed"` for directories of completed file changes.
+   * Pass `activity: "changed"` for directories of completed file changes.
    */
   touchedPaths(
     args: ThreadActionArgs & ThreadTouchedPathsQuery,
@@ -1497,6 +1534,28 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
           param: { id: threadId },
           json,
         }),
+      );
+    },
+    async experimental_fileSteps(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["file-steps"].$get(
+          { param: { id: input.threadId } },
+          ...signalRequestArgs(input.signal),
+        ),
+      );
+    },
+    async experimental_restoreFiles(input) {
+      return transport.readJson(
+        transport.api.v1.threads[":id"]["restore-files"].$post(
+          {
+            param: { id: input.threadId },
+            json: {
+              toSequence: input.toSequence,
+              mode: input.mode ?? "apply",
+            },
+          },
+          ...signalRequestArgs(input.signal),
+        ),
       );
     },
     events,

@@ -35,6 +35,7 @@ import {
   gitCheckoutRefSchema,
   gitSourceInspectionSchema,
   defaultBranchRefreshOutcomeSchema,
+  turnFilesSkippedPathSchema,
 } from "@pult/domain";
 import { z } from "zod";
 import {
@@ -1063,6 +1064,8 @@ const workspaceFilesRestoreCommandSchema = z
   .object({
     type: z.literal("workspace.files.restore"),
     threadId: z.string().min(1),
+    turnId: z.string().min(1),
+    kind: z.enum(["restore", "undo"]),
     cwd: z.string().min(1),
     steps: z.array(workspaceFilesStepSchema).min(1),
     overlapping: z.array(workspaceFilesStepSchema),
@@ -1070,21 +1073,10 @@ const workspaceFilesRestoreCommandSchema = z
   })
   .strict();
 
-export const workspaceFilesSkipReasonSchema = z.enum([
-  "contested",
-  "conversion",
-  "blocked",
-  "too_large",
-]);
-
 const workspaceFilesRestoreResultSchema = z
   .object({
     restored: z.array(z.string()),
-    skipped: z.array(
-      z
-        .object({ path: z.string(), reason: workspaceFilesSkipReasonSchema })
-        .strict(),
-    ),
+    skipped: z.array(turnFilesSkippedPathSchema),
     before: z.string().nullable(),
     after: z.string().nullable(),
   })

@@ -69,6 +69,7 @@ import {
 } from "../../services/threads/thread-send.js";
 import { acceptThreadSendRequest } from "../../services/threads/thread-send-request.js";
 import { editThreadMessage } from "../../services/threads/thread-edit-message.js";
+import { restoreThreadFiles } from "../../services/threads/thread-restore-files.js";
 import { clearThreadContext } from "../../services/threads/thread-context-clear.js";
 import {
   buildExecutionOptions,
@@ -244,6 +245,17 @@ export function registerThreadActionRoutes(
       thread,
     });
     return context.json(result);
+  });
+
+  post(routes.restoreFiles, async (context, payload) => {
+    const thread = requirePublicThread(deps.db, context.req.param("id"));
+    return context.json(
+      await restoreThreadFiles(deps, {
+        request: payload,
+        signal: context.req.raw.signal,
+        thread,
+      }),
+    );
   });
 
   post(routes.retry, async (context, payload) => {
