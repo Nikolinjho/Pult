@@ -77,6 +77,41 @@ function readFailure(
   }
 }
 
+async function requestRestore({
+  mode,
+  readHasBackgroundWork,
+  signal,
+  threadId,
+  toSequence,
+  turnId,
+}: RestoreRequest & {
+  readHasBackgroundWork: () => boolean;
+  signal: AbortSignal;
+  threadId: string;
+}): Promise<RestoreOperation | null> {
+  try {
+    const outcome = await sdk.threads.experimental_restoreFiles({
+      mode,
+      signal,
+      threadId,
+      toSequence,
+    });
+    return outcome.restored.length === 0 ||
+      (mode === "undo" && outcome.skipped.length > 0)
+      ? { kind: "notice", mode, outcome, turnId }
+      : null;
+  } catch (error) {
+    return signal.aborted
+      ? null
+      : {
+          kind: "failed",
+          failure: readFailure(error, readHasBackgroundWork()),
+          mode,
+          turnId,
+        };
+  }
+}
+
 function isRowVisible(turn: TurnFiles): boolean {
   return (
     turn.state === "restored" ||
@@ -116,39 +151,19 @@ export function ThreadRestoreFilesProvider({
       const controller = new AbortController();
       controllerRef.current = controller;
       setOperation({ kind: "running", mode, turnId });
-      const settle = (next: RestoreOperation | null) => {
+      void requestRestore({
+        mode,
+        readHasBackgroundWork: () => hasBackgroundWorkRef.current,
+        signal: controller.signal,
+        threadId,
+        toSequence,
+        turnId,
+      }).then(async (next) => {
+        await refreshThreadFileSteps({ queryClient, threadId });
         if (controllerRef.current !== controller) return;
         controllerRef.current = null;
         setOperation(next);
-      };
-      void (async () => {
-        let next: RestoreOperation | null = null;
-        try {
-          const outcome = await sdk.threads.experimental_restoreFiles({
-            mode,
-            signal: controller.signal,
-            threadId,
-            toSequence,
-          });
-          if (
-            outcome.restored.length === 0 ||
-            (mode === "undo" && outcome.skipped.length > 0)
-          ) {
-            next = { kind: "notice", mode, outcome, turnId };
-          }
-        } catch (error) {
-          if (!controller.signal.aborted) {
-            next = {
-              kind: "failed",
-              failure: readFailure(error, hasBackgroundWorkRef.current),
-              mode,
-              turnId,
-            };
-          }
-        }
-        await refreshThreadFileSteps({ queryClient, threadId });
-        settle(next);
-      })();
+      });
     },
     [queryClient, threadId],
   );

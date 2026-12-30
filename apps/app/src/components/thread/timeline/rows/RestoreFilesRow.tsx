@@ -59,7 +59,7 @@ interface RowAction {
 }
 
 const ACTION_CLASS =
-  "h-auto rounded-sm p-0 text-xs text-foreground pointer-coarse:py-2";
+  "h-auto rounded-sm p-0 align-baseline text-xs text-foreground pointer-coarse:py-2";
 
 const SKIP_REASONS = [
   "contested",
@@ -248,6 +248,14 @@ function RowText({ state }: { state: RestoreFilesRowState }) {
   }
 }
 
+function ActionSeparator() {
+  return (
+    <span aria-hidden className="text-subtle-foreground">
+      {" · "}
+    </span>
+  );
+}
+
 export function RestoreFilesRow({
   disabled,
   onClose,
@@ -274,41 +282,47 @@ export function RestoreFilesRow({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground",
+        "min-w-0 pb-3 text-xs text-muted-foreground",
         PROSE_COLUMN_INSET_CLASS,
       )}
       data-restore-files={state.kind}
     >
-      <span role="status" className="min-w-0 wrap-anywhere">
+      <span role="status" className="wrap-anywhere">
         <RowText state={state} />
       </span>
       {primary === null ? null : (
-        <Button
-          ref={primaryRef}
-          type="button"
-          variant="link"
-          className={ACTION_CLASS}
-          disabled={primary.disabled}
-          onClick={(event) => {
-            if (event.detail > 1) return;
-            primary.onSelect();
-          }}
-        >
-          {primary.label}
-        </Button>
+        <>
+          <ActionSeparator />
+          <Button
+            ref={primaryRef}
+            type="button"
+            variant="link"
+            className={ACTION_CLASS}
+            disabled={primary.disabled}
+            onClick={(event) => {
+              if (event.detail > 1) return;
+              primary.onSelect();
+            }}
+          >
+            {primary.label}
+          </Button>
+        </>
       )}
       {state.kind === "failed" ? (
-        <Button
-          type="button"
-          variant="link"
-          className={cn(ACTION_CLASS, "text-muted-foreground")}
-          onClick={() => {
-            primaryRef.current?.focus();
-            onClose();
-          }}
-        >
-          {t("Close")}
-        </Button>
+        <>
+          <ActionSeparator />
+          <Button
+            type="button"
+            variant="link"
+            className={cn(ACTION_CLASS, "text-muted-foreground")}
+            onClick={() => {
+              primaryRef.current?.focus();
+              onClose();
+            }}
+          >
+            {t("Close")}
+          </Button>
+        </>
       ) : null}
     </div>
   );

@@ -1,6 +1,7 @@
 import {
   getStoredThreadEventAtSequence,
   getThreadFileStepOutcome,
+  hasStoredTurnCompleted,
   listOverlappingThreadFileTurns,
   listRootTurnsStarted,
   listStoredTurnInputAcceptedRowsByClientRequestIds,
@@ -58,6 +59,21 @@ function snapshotUnavailable(): ApiError {
     "snapshot_unavailable",
     "Pult has no file snapshot for this turn or for a later turn in the thread",
   );
+}
+
+function listFinishedRootTurns(
+  db: DbConnection,
+  args: { recorded: ReadonlyMap<string, unknown>; threadId: string },
+): { isWorking: boolean; turnIds: string[] } {
+  const turnIds = listRootTurnsStarted(db, { threadId: args.threadId }).map(
+    (turn) => turn.turnId,
+  );
+  const last = turnIds.at(-1);
+  const isWorking =
+    last !== undefined &&
+    !args.recorded.has(last) &&
+    !hasStoredTurnCompleted(db, { threadId: args.threadId, turnId: last });
+  return { isWorking, turnIds: isWorking ? turnIds.slice(0, -1) : turnIds };
 }
 
 function resolveTurnId(
@@ -149,7 +165,11 @@ export function readThreadFileSteps(
   const undoable = findUndoableRestore(db, threadId, steps);
   const turns: ThreadFileStepsResponse["turns"] = [];
   let everyLaterTurnRecorded = true;
-  for (const { turnId } of listRootTurnsStarted(db, { threadId }).reverse()) {
+  const { turnIds } = listFinishedRootTurns(db, {
+    recorded: changedFiles,
+    threadId,
+  });
+  for (const turnId of turnIds.reverse()) {
     const turn = states.get(turnId);
     if (turn === undefined) {
       everyLaterTurnRecorded = false;
@@ -183,15 +203,23 @@ function selectRestoreSteps(
     (step) => step.kind === "turn" && step.turnId === turnId,
   );
   const target = steps[targetIndex];
-  if (target === undefined) throw snapshotUnavailable();
-  const recorded = new Set(
-    steps.filter((step) => step.kind === "turn").map((step) => step.turnId),
+  const recorded = new Map(
+    steps
+      .filter((step) => step.kind === "turn")
+      .map((step) => [step.turnId, step]),
   );
-  const roots = listRootTurnsStarted(db, { threadId: target.threadId });
-  const rootIndex = roots.findIndex((root) => root.turnId === turnId);
+  if (target === undefined) throw snapshotUnavailable();
+  const { isWorking, turnIds } = listFinishedRootTurns(db, {
+    recorded,
+    threadId: target.threadId,
+  });
+  if (isWorking) {
+    throw new ApiError(409, "folder_busy", "This thread is still working");
+  }
+  const rootIndex = turnIds.indexOf(turnId);
   if (
     rootIndex === -1 ||
-    roots.slice(rootIndex).some((root) => !recorded.has(root.turnId))
+    turnIds.slice(rootIndex).some((root) => !recorded.has(root))
   ) {
     throw snapshotUnavailable();
   }

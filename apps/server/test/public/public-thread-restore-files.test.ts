@@ -367,6 +367,25 @@ describe("возврат файлов треда", () => {
     });
   });
 
+  it("пока тред работает, прошлые ходы остаются в списке, а возврат отвечает folder_busy", async () => {
+    await withTestHarness(async (harness) => {
+      const h = setup(harness);
+      await h.runTurn("t1");
+      await h.post([h.started("t2")]);
+      expect(await h.steps()).toMatchObject([
+        { turnId: "t1", state: "available" },
+      ]);
+      expect(await h.request("t1", "apply")).toMatchObject({
+        status: 409,
+        body: { code: "folder_busy" },
+      });
+      expect(h.commands).toEqual([]);
+      await h.post([h.recorded("t2"), h.completed("t2")]);
+      await h.files("t1", "apply");
+      expect(h.commands).toHaveLength(1);
+    });
+  });
+
   it("не возвращает файлы, если у более позднего хода нет снимка", async () => {
     await withTestHarness(async (harness) => {
       const h = setup(harness);
