@@ -117,6 +117,7 @@ const watchFactsSchema = z
     notesCheckedFor: z.string().nullable(),
     hasConflicts: z.boolean(),
     merged: z.boolean(),
+    readyToMerge: z.boolean().nullable().default(null),
   })
   .strict();
 export type WatchFacts = z.infer<typeof watchFactsSchema>;

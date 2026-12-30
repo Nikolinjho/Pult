@@ -60,6 +60,28 @@ export function attentionReasons(input: {
   return reasons;
 }
 
+export function isReadyToMerge(
+  mergeRequest: Pick<
+    MergeRequest,
+    | "state"
+    | "relations"
+    | "pipeline"
+    | "hasConflicts"
+    | "approvals"
+    | "unresolvedDiscussions"
+  >,
+): boolean {
+  const { approvals, pipeline, relations } = mergeRequest;
+  return (
+    mergeRequest.state === "open" &&
+    (relations.includes("authored") || relations.includes("assigned")) &&
+    (pipeline === null || pipeline.status === "success") &&
+    !mergeRequest.hasConflicts &&
+    mergeRequest.unresolvedDiscussions === 0 &&
+    approvals.given >= Math.max(1, approvals.required)
+  );
+}
+
 export function matchesRelation(
   mergeRequest: { relations: readonly MergeRequestRelation[] },
   filter: MergeRequestRelationFilter,

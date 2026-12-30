@@ -12,7 +12,7 @@ See the merge requests of every application you work on in one place: what needs
 - Guide orders the diff into steps, cached per commit. In Guide and Changes, select lines to comment in GitLab, ask the linked agent or start a thread.
 - Changes: every changed file with a Viewed checkbox and progress on the row; a push that changes a viewed file flags it again.
 - Click a review comment to see it inline in the diff of the thread on that branch, then reply, resolve or hand it to the agent with Fix with agent. Click a job to read its log and ask the agent to fix it.
-- Watch a merge request: a new failed pipeline, a comment from someone else, conflicts or a merge wake the agent in its thread with the facts, a log excerpt and links. Start thread opens a thread for your own that has none.
+- Watch a merge request: a failed pipeline, someone's comment, conflicts, a ready to merge state or a merge wake its agent with facts, a log excerpt and links. Start thread opens a thread for your own that has none.
 - Type `!` in any composer to attach a merge request with its pipeline and discussions.
 - Live updates: a sync every 2, 5 or 15 minutes, running pipelines every 30 seconds.
 

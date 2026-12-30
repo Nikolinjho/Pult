@@ -440,6 +440,94 @@ describe("наблюдение за merge request", () => {
     expect(env.sent).toHaveLength(2);
   });
 
+  it("сообщает о готовности к мержу один раз и снова после её потери", async () => {
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    mr(482).discussions[0]!.notes[0]!.resolved = true;
+    touch(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+
+    mr(482).approvedBy.push("dev-b");
+    await env.sync();
+    touch(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(1);
+    expect(env.sent[0]!.threadId).toBe("thr_payment");
+    expect(env.sent[0]!.text).toContain("shop/storefront!482 · ready to merge");
+    expect(env.sent[0]!.text).toContain(
+      "Current state: the pipeline succeeded, 1 approval, no conflicts, no unresolved threads.",
+    );
+    expect(env.sent[0]!.text).toContain("Do not merge it yourself.");
+    expect(env.sent[0]!.text).not.toContain("address them on this branch");
+
+    mr(482).pipeline = { id: 906, status: "running" };
+    touch(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(1);
+    mr(482).pipeline = { id: 906, status: "success" };
+    touch(482);
+    await env.sync();
+    expect(env.sent).toHaveLength(2);
+    expect(env.sent[1]!.text).toContain("ready to merge");
+  });
+
+  it.each<[string, (target: FakeMergeRequest) => void]>([
+    ["draft", (target) => (target.draft = true)],
+    ["с конфликтами", (target) => (target.hasConflicts = true)],
+    [
+      "без всех обязательных апрувов",
+      (target) => (target.approvalsRequired = 2),
+    ],
+    ["без апрувов", (target) => (target.approvedBy = [])],
+    [
+      "с незавершённым пайплайном",
+      (target) => (target.pipeline = { id: 906, status: "running" }),
+    ],
+    [
+      "с отменённым пайплайном",
+      (target) => (target.pipeline = { id: 906, status: "canceled" }),
+    ],
+    [
+      "с открытым обсуждением",
+      (target) => (target.discussions[0]!.notes[0]!.resolved = false),
+    ],
+  ])("не считает готовым MR %s", async (_name, block) => {
+    const target = mr(482);
+    target.discussions[0]!.notes[0]!.resolved = true;
+    const env = await setup();
+    await env.watch(env.key("shop/storefront", 482), "thr_payment");
+    target.approvedBy.push("dev-b");
+    block(target);
+    touch(482);
+    await env.sync();
+    expect(
+      env.sent.filter((message) => message.text.includes("ready to merge")),
+    ).toEqual([]);
+  });
+
+  it("не будит агента, если MR был готов до начала наблюдения", async () => {
+    mr(479).approvedBy.push("dev-b");
+    const env = await setup();
+    await env.watch(env.key("backend/api", 479), "thr_api");
+    touch(479);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+  });
+
+  it("не сообщает о готовности чужого MR на ревью и не запускает ради неё тред", async () => {
+    const env = await setup();
+    await env.startThreads("backend/api");
+    await env.watch(env.key("shop/storefront", 490), "thr_review");
+    mr(490).approvedBy.push("dev-b");
+    mr(479).approvedBy.push("dev-b");
+    touch(490);
+    touch(479);
+    await env.sync();
+    expect(env.sent).toHaveLength(0);
+    expect(env.spawned).toHaveLength(0);
+  });
+
   it("сообщает о слиянии один раз", async () => {
     const env = await setup();
     await env.watch(env.key("shop/storefront", 482), "thr_payment");

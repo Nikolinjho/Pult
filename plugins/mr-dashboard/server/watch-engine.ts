@@ -14,7 +14,7 @@ import {
   type DiscussionNote,
 } from "./gitlab-api.js";
 import { isOlderThan, reportedFailedJobs } from "../merge-request-view.js";
-import { parseMergeRequestKey } from "./model.js";
+import { isReadyToMerge, parseMergeRequestKey } from "./model.js";
 import { cleanJobLog } from "./job-log.js";
 import type { SourceSession, SyncEngine } from "./sync.js";
 import {
@@ -77,6 +77,7 @@ interface Snapshot {
   pipeline: PipelineSummary | null;
   hasConflicts: boolean;
   sourceBranch: string;
+  readyToMerge: boolean | null;
 }
 
 export interface WatchEngine {
@@ -242,6 +243,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       pipeline: mergeRequest.pipeline,
       hasConflicts: mergeRequest.hasConflicts,
       sourceBranch: mergeRequest.sourceBranch,
+      readyToMerge: isReadyToMerge(mergeRequest),
     };
   }
 
@@ -267,6 +269,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       pipeline: single.enrichment.pipeline,
       hasConflicts: single.enrichment.hasConflicts,
       sourceBranch: single.item.source_branch,
+      readyToMerge: single.enrichment.state === "open" ? null : false,
     };
   }
 
@@ -282,6 +285,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       notesCheckedFor,
       hasConflicts: snapshot.hasConflicts,
       merged: snapshot.state === "merged",
+      readyToMerge: snapshot.readyToMerge,
     };
   }
 
@@ -427,6 +431,8 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       snapshot.state !== "merged"
     )
       events.push({ kind: "conflicts" });
+    if (snapshot.readyToMerge === true && facts.readyToMerge === false)
+      events.push({ kind: "ready_to_merge" });
     if (snapshot.state === "merged" && !facts.merged)
       events.push({ kind: "merged" });
 
@@ -439,6 +445,7 @@ export function createWatchEngine(options: WatchEngineOptions): WatchEngine {
       notesCheckedFor: snapshot.updatedAt,
       hasConflicts: snapshot.hasConflicts,
       merged: facts.merged || snapshot.state === "merged",
+      readyToMerge: snapshot.readyToMerge ?? facts.readyToMerge,
     };
 
     if (pipeline?.status === "success") {

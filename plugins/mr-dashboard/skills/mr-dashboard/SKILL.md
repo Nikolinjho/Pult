@@ -271,11 +271,17 @@ pult mr unwatch <ref> [--json]
 Watching sends one message to the linked thread, which wakes its agent, when
 the merge request gets a new failed pipeline (failed jobs outside hidden
 pipeline stages, or the hidden-stage jobs when only they failed, the end of the
-first failed job's log, links), a new comment from someone else, conflicts, or is
-merged. Each pipeline id and comment id is reported once, also after a
-restart; events from before the watch started are not reported to an existing
-thread.
+first failed job's log, links), a new comment from someone else, conflicts,
+becomes ready to merge, or is merged. Each pipeline id and comment id is
+reported once, also after a restart; events from before the watch started are
+not reported to an existing thread.
 
+- A merge request you authored or are assigned to is ready to merge when it is
+  not a draft, its pipeline succeeded or it has none, it has no conflicts and no
+  unresolved threads, and it has at least one approval and all approvals that
+  GitLab requires. The update comes once, and again only after the merge request
+  stopped being ready, for example after a push. Tell the user that it is ready.
+  Do not merge it. This update alone does not start a thread.
 - Without `--thread`, updates go to the newest thread whose environment is on
   the merge request's source branch in that application.
 - An application with `--watch-default on` watches its merge requests that

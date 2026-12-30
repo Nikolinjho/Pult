@@ -34,10 +34,15 @@ export interface MergedEvent {
   kind: "merged";
 }
 
+export interface ReadyToMergeEvent {
+  kind: "ready_to_merge";
+}
+
 export type WatchEvent =
   | FailedPipelineEvent
   | NotesEvent
   | ConflictsEvent
+  | ReadyToMergeEvent
   | MergedEvent;
 
 function clip(text: string, max: number): string {
@@ -72,6 +77,8 @@ function eventHeadline(event: WatchEvent): string {
         : `${event.notes.length} new comments`;
     case "conflicts":
       return "conflicts";
+    case "ready_to_merge":
+      return "ready to merge";
     case "merged":
       return "merged";
   }
@@ -142,6 +149,32 @@ function renderNotes(
   return lines;
 }
 
+function renderReadyToMerge(mergeRequest: CachedMergeRequest): string[] {
+  const { given, required } = mergeRequest.approvals;
+  const checks = [
+    mergeRequest.pipeline === null ? null : "the pipeline succeeded",
+    required > 0
+      ? `${given} of ${required} approvals`
+      : `${given} ${given === 1 ? "approval" : "approvals"}`,
+    "no conflicts",
+    "no unresolved threads",
+  ].filter((check) => check !== null);
+  return [
+    "### Ready to merge",
+    `Current state: ${checks.join(", ")}.`,
+    "The user decides when to merge. Do not merge it yourself.",
+  ];
+}
+
+function closingLine(ref: string, events: readonly WatchEvent[]): string {
+  const details = `Details: \`pult mr show ${ref}\``;
+  if (events.every((event) => event.kind === "merged"))
+    return `You are watching this merge request. Wrap up the work on this branch if anything is left. ${details}.`;
+  if (events.every((event) => event.kind === "ready_to_merge"))
+    return `You are watching this merge request. Tell the user in one short message that it is ready to merge, with its link. Do not run checks and do not change the branch. ${details}.`;
+  return `You are watching this merge request. Look into these updates and address them on this branch. ${details}, job logs: \`pult mr log ${ref} <job>\`.`;
+}
+
 export function renderWatchMessage(
   mergeRequest: CachedMergeRequest,
   events: readonly WatchEvent[],
@@ -177,6 +210,9 @@ export function renderWatchMessage(
           `The branch now conflicts with ${mergeRequest.targetBranch}.`,
         ]);
         break;
+      case "ready_to_merge":
+        sections.push(renderReadyToMerge(mergeRequest));
+        break;
       case "merged":
         sections.push([
           "### Merged",
@@ -185,10 +221,6 @@ export function renderWatchMessage(
         break;
     }
   }
-  sections.push([
-    events.every((event) => event.kind === "merged")
-      ? `You are watching this merge request. Wrap up the work on this branch if anything is left. Details: \`pult mr show ${ref}\`.`
-      : `You are watching this merge request. Look into these updates and address them on this branch. Details: \`pult mr show ${ref}\`, job logs: \`pult mr log ${ref} <job>\`.`,
-  ]);
+  sections.push([closingLine(ref, events)]);
   return sections.map((section) => section.join("\n")).join("\n\n");
 }
