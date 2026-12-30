@@ -1808,6 +1808,53 @@ describe("pi delta translation equivalence", () => {
     expect(events).toEqual([]);
   });
 
+  it("складывает расход всех ответов хода и не повторяет его при settlementOnly", () => {
+    const harness = createHarness();
+    harness.translate(loadFixture("agent-start.json"));
+    const responses = [3_534, 3_645, 3_711, 3_729].map((totalTokens) => ({
+      role: "assistant",
+      content: [],
+      usage: {
+        input: totalTokens - 30,
+        output: 10,
+        cacheRead: 20,
+        totalTokens,
+      },
+    }));
+    const usageOf = (events: ThreadEvent[]) =>
+      events.flatMap((event) =>
+        event.type === "thread/tokenUsage/updated" ? [event.tokenUsage] : [],
+      );
+
+    const reported = usageOf(
+      harness.translate({
+        type: "agent_end",
+        messages: responses,
+        deferSettlement: true,
+      }),
+    );
+    const settled = usageOf(
+      harness.translate({
+        type: "agent_end",
+        messages: responses,
+        settlementOnly: true,
+      }),
+    );
+
+    expect(reported).toMatchObject([
+      {
+        last: {
+          totalTokens: 14_619,
+          inputTokens: 14_499,
+          cacheReadInputTokens: 80,
+          outputTokens: 40,
+        },
+        total: { totalTokens: 14_619 },
+      },
+    ]);
+    expect(settled).toEqual([]);
+  });
+
   it.each([
     [{}, {}],
     [{ cacheRead: 0 }, { cacheReadInputTokens: 0 }],

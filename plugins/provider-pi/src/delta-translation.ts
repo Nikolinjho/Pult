@@ -551,16 +551,14 @@ export function createPiDeltaTranslator(
     const thinkingIndexes = openThinkingStreams.get(streamKey) ?? [];
     openThinkingStreams.delete(streamKey);
     return [
-      ...[...thinkingIndexes].map(
-        (contentIndex): ThreadDelta => ({
-          kind: "item.textClose",
-          key: {
-            channel: thinkingStreamChannel(contentIndex),
-            ...parentRefField,
-          },
-          channel: "reasoningText",
-        }),
-      ),
+      ...[...thinkingIndexes].map((contentIndex): ThreadDelta => ({
+        kind: "item.textClose",
+        key: {
+          channel: thinkingStreamChannel(contentIndex),
+          ...parentRefField,
+        },
+        channel: "reasoningText",
+      })),
       {
         kind: "item.textClose",
         key: { channel: ASSISTANT_STREAM_KEY, ...parentRefField },
@@ -990,7 +988,7 @@ export function createPiDeltaTranslator(
         }
         const usage = piEvent.data.settlementOnly
           ? undefined
-          : toAssistantUsageBreakdown(lastAssistant);
+          : sumAssistantUsage(piEvent.data.messages);
         if (usage && !(settlementError && usage.totalTokens === 0)) {
           const threadKey = context?.threadId ?? "";
           const total = addTokenUsage(
@@ -1307,10 +1305,25 @@ function toPromptCacheTtlMs(
   return undefined;
 }
 
+function sumAssistantUsage(
+  messages: PiConversationMessage[],
+): ThreadEventTokenUsageBreakdown | undefined {
+  let sum: ThreadEventTokenUsageBreakdown | undefined;
+  for (const message of messages) {
+    const parsed = piAssistantMessageSchema.safeParse(message);
+    const usage = parsed.success
+      ? toAssistantUsageBreakdown(parsed.data)
+      : undefined;
+    if (usage === undefined) continue;
+    sum = sum === undefined ? usage : addTokenUsage(sum, usage);
+  }
+  return sum;
+}
+
 function toAssistantUsageBreakdown(
-  lastAssistant: PiAssistantMessage | undefined,
-) {
-  const typedUsage = lastAssistant?.usage;
+  message: PiAssistantMessage,
+): ThreadEventTokenUsageBreakdown | undefined {
+  const typedUsage = message.usage;
   if (!typedUsage) return undefined;
 
   const inputTokens = toNonNegativeNumber(typedUsage.input);
