@@ -1,6 +1,7 @@
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import { z } from "zod";
 import {
+  automationRetryDelayMs,
   claimAutomationScheduledRun,
   closeAutomationRun,
   listAutomationRuns,
@@ -62,8 +63,21 @@ function buildScheduleFailureHandler(
   };
 }
 
+function isQuickRetry(
+  automation: AutomationRow,
+  failedRun: AutomationRunRow & { finishedAt: number },
+): boolean {
+  return (
+    automation.targetThreadId === null &&
+    automation.updatedAt <= failedRun.finishedAt &&
+    automation.nextRunAt ===
+      failedRun.finishedAt +
+        automationRetryDelayMs(automation.consecutiveFailures)
+  );
+}
+
 async function readFailedRunHandoff(
-  pult: RetryHandoffApi & Pick<PultPluginApi, "log">,
+  pult: RetryHandoffApi,
   db: Db,
   args: { automation: AutomationRow; now: number },
 ): Promise<RetryHandoff> {
@@ -78,8 +92,9 @@ async function readFailedRunHandoff(
     latestRun.threadId === null ||
     latestRun.finishedAt === null
   ) {
-    return { kind: "re-run" };
+    return { kind: "re-run", failedTurn: null };
   }
+  const { finishedAt } = latestRun;
   let handoff: RetryHandoff;
   try {
     handoff = await readRetryHandoff(pult, {
@@ -94,14 +109,21 @@ async function readFailedRunHandoff(
     handoff =
       args.now - latestRun.finishedAt < RETRY_DECISION_WAIT_MS
         ? { kind: "wait" }
-        : { kind: "re-run" };
+        : { kind: "re-run", failedTurn: null };
   }
-  return handoff.kind === "stand-down"
-    ? {
+  switch (handoff.kind) {
+    case "stand-down":
+      return {
         kind: "stand-down",
         reason: `failed run ${latestRun.id} is not re-run: ${handoff.reason}`,
-      }
-    : handoff;
+      };
+    case "wait":
+      return handoff;
+    case "re-run":
+      return isQuickRetry(args.automation, { ...latestRun, finishedAt })
+        ? handoff
+        : { kind: "re-run", failedTurn: null };
+  }
 }
 
 async function processDueAutomation(
@@ -181,7 +203,7 @@ async function processDueAutomation(
           automation: args.automation,
           now: args.now,
         })
-      : { kind: "re-run" };
+      : { kind: "re-run", failedTurn: null };
   if (handoff.kind === "wait") return;
   const claim = claimAutomationScheduledRun(db, {
     automationId: args.automation.id,
@@ -204,6 +226,9 @@ async function processDueAutomation(
       automation: args.automation,
       run: claim.run,
       execution,
+      ...(handoff.kind === "re-run" && handoff.failedTurn !== null
+        ? { failedTurn: handoff.failedTurn }
+        : {}),
       onFailure,
     });
   } else {
@@ -247,12 +272,13 @@ export async function sweepDueAutomations(
     pluginDataDir: string;
     serverHostId: string | null;
     scriptRuns: ScriptRunScope;
+    isHostAwake: (now: number) => Promise<boolean>;
     now?: number;
   },
 ): Promise<void> {
   const now = args.now ?? Date.now();
   const due = listDueAutomations(db, { now, limit: DUE_AUTOMATION_BATCH_SIZE });
-  if (due.length === 0) return;
+  if (due.length === 0 || !(await args.isHostAwake(now))) return;
   const agentHostsAvailable = await hasConnectedHost(pult);
   const resolveWorkingDirectory = createScriptWorkingDirectoryResolver({
     sdk: pult.sdk,

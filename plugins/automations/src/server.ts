@@ -1,5 +1,6 @@
 import type { PultPluginApi } from "@pult/plugin-sdk";
 import { listRunningAutomationRuns, migrations } from "./data.js";
+import { createHostWakeCheck } from "./host-wake.js";
 import { ingestLegacyImport } from "./legacy-import.js";
 import { pluginDataDirFromDb } from "./path.js";
 import { automationRpcContract, createRpcHandlers } from "./rpc.js";
@@ -35,6 +36,7 @@ export default async function plugin(pult: PultPluginApi) {
     settleAutomationRunsForThread(pult, db, event);
   });
 
+  const isHostAwake = createHostWakeCheck({ log: pult.log });
   pult.background.service("automation-sweep", {
     async start(signal) {
       let uncheckedRuns: ReadonlySet<string> = new Set(
@@ -55,6 +57,7 @@ export default async function plugin(pult: PultPluginApi) {
             pluginDataDir,
             serverHostId,
             scriptRuns,
+            isHostAwake,
           });
         } catch (error) {
           pult.log.error(`Automation sweep failed: ${errorMessage(error)}`);

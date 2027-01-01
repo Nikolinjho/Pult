@@ -84,7 +84,10 @@ type ServiceApi = Pick<PultPluginApi, "realtime" | "log"> & {
     system: { config(): Promise<{ primaryHostId: string | null }> };
     projects: Pick<PultPluginApi["sdk"]["projects"], "get" | "list">;
     providers: Pick<PultPluginApi["sdk"]["providers"], "list">;
-    threads: Pick<PultPluginApi["sdk"]["threads"], "get" | "send" | "spawn">;
+    threads: Pick<
+      PultPluginApi["sdk"]["threads"],
+      "get" | "retry" | "send" | "spawn"
+    >;
   };
 };
 

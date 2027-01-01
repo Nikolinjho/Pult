@@ -18,6 +18,7 @@ import {
   type Db,
 } from "./data.js";
 import { publishAutomationChange } from "./realtime.js";
+import type { FailedTurn } from "./retry-handoff.js";
 import {
   executeStoredScript,
   mapScriptResultToRun,
@@ -33,6 +34,8 @@ import type {
   ScriptWorkingDirectoryResolver,
 } from "./working-directory.js";
 
+export const AUTOMATION_RETRY_REASON = "Automation run failed";
+
 type RunFailureHandler = (error: unknown) => void;
 type AgentThreadsSdk = {
   get(
@@ -40,6 +43,9 @@ type AgentThreadsSdk = {
   ): Promise<unknown>;
   send(
     args: Parameters<PultPluginApi["sdk"]["threads"]["send"]>[0],
+  ): Promise<unknown>;
+  retry(
+    args: Parameters<PultPluginApi["sdk"]["threads"]["retry"]>[0],
   ): Promise<unknown>;
   spawn(
     args: Parameters<PultPluginApi["sdk"]["threads"]["spawn"]>[0],
@@ -153,6 +159,7 @@ interface AgentRunArgs {
   run: AutomationRunRow;
   execution: Extract<AutomationExecution, { mode: "agent" }>;
   event?: AutomationEvent;
+  failedTurn?: FailedTurn;
   onFailure: RunFailureHandler;
 }
 
@@ -166,6 +173,17 @@ export async function executeAgentRun(
       await reuseTargetThreadForRun(pult, db, {
         ...args,
         targetThreadId: args.automation.targetThreadId,
+      });
+      return;
+    }
+    if (args.failedTurn !== undefined) {
+      setAutomationRunThread(db, {
+        runId: args.run.id,
+        threadId: args.failedTurn.threadId,
+      });
+      await pult.sdk.threads.retry({
+        ...args.failedTurn,
+        reason: AUTOMATION_RETRY_REASON,
       });
       return;
     }
@@ -404,7 +422,9 @@ function settledRunOutcome(
     case "failed":
       return { status: "failed", error: event.error ?? "Turn failed" };
     case "cancelled":
-      return event.entry.originPluginId === pluginId
+      return event.entry.originPluginId === pluginId ||
+        (event.entry.payload.kind === "retry" &&
+          event.entry.payload.reason === AUTOMATION_RETRY_REASON)
         ? {
             status: "skipped",
             skipReason: "cancelled: its message was deleted before it ran",

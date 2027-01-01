@@ -180,6 +180,7 @@ async function setup() {
       pluginDataDir: dir,
       serverHostId: "host_server",
       scriptRuns,
+      isHostAwake: async () => true,
     });
   }
 

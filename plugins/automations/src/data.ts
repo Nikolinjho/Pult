@@ -263,7 +263,7 @@ export const INITIAL_EVENT_CHECK: AutomationEventCheck = {
   limitReached: false,
 };
 
-function automationRetryDelayMs(consecutiveFailures: number): number {
+export function automationRetryDelayMs(consecutiveFailures: number): number {
   const exponent = Math.max(0, consecutiveFailures - 1);
   return AUTOMATION_RETRY_BASE_MS * 2 ** exponent;
 }

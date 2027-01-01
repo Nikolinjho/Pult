@@ -241,6 +241,9 @@ function createAutomationServicePult() {
         send: async () => {
           throw new Error("not expected");
         },
+        retry: async () => {
+          throw new Error("not expected");
+        },
         spawn: async () => {
           throw new Error("not expected");
         },
@@ -378,6 +381,9 @@ describe("startup reconciliation", () => {
             list: async () => [],
             experimental_listPluginMetadata: async () => ({ threads: [] }),
             send: async () => {
+              throw new Error("not expected");
+            },
+            retry: async () => {
               throw new Error("not expected");
             },
             spawn: async () => {
@@ -919,6 +925,9 @@ describe("automation data access", () => {
             send: async () => {
               throw new Error("not expected");
             },
+            retry: async () => {
+              throw new Error("not expected");
+            },
             spawn: async () => {
               throw new Error("not expected");
             },
@@ -956,6 +965,7 @@ describe("automation data access", () => {
         pluginDataDir: "/tmp",
         serverHostId: "host_server",
         scriptRuns: createScriptRunScope(),
+        isHostAwake: async () => true,
         now: 1000,
       });
 
@@ -1372,6 +1382,9 @@ describe("automation service", () => {
             throw new Error("not expected");
           },
           send: async () => {
+            throw new Error("not expected");
+          },
+          retry: async () => {
             throw new Error("not expected");
           },
           spawn: async () => {

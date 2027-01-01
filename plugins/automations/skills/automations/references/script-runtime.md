@@ -83,6 +83,10 @@ a `[pult] warning:` line. A later `pult` call then fails normally.
 
 - An automation has at most one active run. A duplicate tick or manual request
   uses the active run.
+- On macOS, scheduled runs and event checks wait while the Pult server's Mac
+  sleeps. Short background wakes do not start them. They start after the Mac is
+  fully awake for one minute. A schedule that was due several times during sleep
+  runs once. A manual run starts at once.
 - Failed recurring runs retry after 30 seconds and then 60 seconds, but never
   later than the next scheduled run. After two retries, a failing automation
   waits for its next scheduled run. A failing run never pauses the automation;
@@ -94,6 +98,10 @@ a `[pult] warning:` line. A later `pult` call then fails normally.
   retry as skipped and waits for its next scheduled run. It runs the quick retry
   itself only when nobody else retries the turn, for example after a failure
   provider retry does not handle or when that plugin is disabled.
+- A quick retry repeats the failed turn in the thread of the failed run. It
+  starts a new thread when that thread is gone or archived. It also starts a new
+  thread when the thread has no failed turn, or when the automation changed
+  after the failure. The next scheduled run starts its own thread.
 - A successful or skipped run clears the failure count. A resume command also
   clears the count.
 - An unavailable target thread disables every enabled automation that targets

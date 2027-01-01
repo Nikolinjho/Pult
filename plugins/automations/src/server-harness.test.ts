@@ -10,6 +10,7 @@ import {
   type FakePluginHost,
 } from "@pult/plugin-sdk/testing";
 import { createScriptRunScope } from "./script-runner.js";
+import { AUTOMATION_RETRY_REASON } from "./run.js";
 import plugin from "./server.js";
 import { createAutomationService } from "./service.js";
 import {
@@ -21,6 +22,11 @@ import {
   automationRunRpcResponseSchema,
   type AutomationRunResponse,
 } from "./rpc-types.js";
+
+const hostWake = vi.hoisted(() => ({ awake: true }));
+vi.mock("./host-wake.js", () => ({
+  createHostWakeCheck: () => async () => hostWake.awake,
+}));
 
 function observeCompletedRun(host: FakePluginHost, automationId: string) {
   const { harness } = host;
@@ -227,6 +233,14 @@ async function bootAutomationsPlugin(
         },
         async send() {
           return { ok: true };
+        },
+        async retry() {
+          return {
+            ok: true,
+            delivery: "sent",
+            turnRequestId: FAILED_REQUEST_ID,
+            attempt: 2,
+          } as never;
         },
         async spawn() {
           return {
@@ -526,6 +540,7 @@ describe("события в CLI", () => {
 describe("automations server plugin harness", () => {
   afterEach(() => {
     vi.useRealTimers();
+    hostWake.awake = true;
   });
 
   it("boots through server.ts and registers rpc, cli, thread events, and sweep service", async () => {
@@ -2520,7 +2535,21 @@ describe("automations server plugin harness", () => {
       });
       const runs = await listRuns(harness, automation.id);
 
-      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(reRuns ? 2 : 1);
+      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
+      expect(harness.sdk.callsTo("threads.retry")).toEqual(
+        reRuns
+          ? [
+              [
+                {
+                  threadId: "thr_spawned",
+                  turnRequestId: FAILED_REQUEST_ID,
+                  reason: AUTOMATION_RETRY_REASON,
+                },
+              ],
+            ]
+          : [],
+      );
+      if (reRuns) expect(runs[0]?.threadId).toBe("thr_spawned");
       expect(runs.map((run) => run.status)).toEqual([
         reRuns ? "running" : "skipped",
         "failed",
@@ -2584,12 +2613,12 @@ describe("automations server plugin harness", () => {
     });
 
     await sweepAt(harness, "2026-01-01T01:01:10.000Z", async () => {
-      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(2);
+      expect(harness.sdk.callsTo("threads.retry")).toHaveLength(1);
     });
     const runs = await listRuns(harness, automation.id);
 
     expect(runs.map((run) => run.status)).toEqual(["running", "failed"]);
-    expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(2);
+    expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
     await harness.dispose();
   });
 
@@ -2615,11 +2644,184 @@ describe("automations server plugin harness", () => {
     expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
 
     await sweepAt(harness, "2026-01-01T01:01:10.000Z", async () => {
-      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(2);
+      expect(harness.sdk.callsTo("threads.retry")).toHaveLength(1);
     });
     expect(
       (await listRuns(harness, automation.id)).map((run) => run.status),
     ).toEqual(["running", "failed"]);
+    await harness.dispose();
+  });
+
+  it("повторяет оба раза в одном треде, а по расписанию создаёт новый", async () => {
+    const { harness } = await bootAutomationsPlugin();
+    const automation = await failScheduledRun(harness);
+    const failed = {
+      status: "error",
+      queuedRetryReason: null,
+      latestRequest: { requestId: FAILED_REQUEST_ID },
+      providerRetry: "absent",
+    } as const;
+    stubFailedThread(harness, failed);
+    const failThread = () =>
+      harness.emitThreadEvent("thread.failed", {
+        thread: makeThreadResponse({
+          id: "thr_spawned",
+          projectId: PROJECT_ID,
+        }),
+        error: "Provider unavailable",
+      });
+
+    await sweepAt(harness, "2026-01-01T01:00:40.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.retry")).toHaveLength(1);
+    });
+    await failThread();
+    stubFailedThread(harness, {
+      ...failed,
+      latestRequest: {
+        requestId: "creq_retry",
+        retryOfRequestId: FAILED_REQUEST_ID,
+        retryAttempt: 2,
+      },
+    });
+    await sweepAt(harness, "2026-01-01T01:01:45.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.retry")).toHaveLength(2);
+    });
+    await failThread();
+    expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
+    expect(
+      (await listRuns(harness, automation.id)).map((run) => [
+        run.status,
+        run.threadId,
+      ]),
+    ).toEqual([
+      ["failed", "thr_spawned"],
+      ["failed", "thr_spawned"],
+      ["failed", "thr_spawned"],
+    ]);
+
+    await sweepAt(harness, "2026-01-01T02:00:05.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(2);
+    });
+    expect(harness.sdk.callsTo("threads.retry")).toHaveLength(2);
+    await harness.dispose();
+  });
+
+  it("создаёт новый тред, если после сбоя изменили задание", async () => {
+    const { harness } = await bootAutomationsPlugin();
+    const automation = await failScheduledRun(harness);
+    stubFailedThread(harness, {
+      status: "error",
+      queuedRetryReason: null,
+      latestRequest: { requestId: FAILED_REQUEST_ID },
+      providerRetry: "absent",
+    });
+    vi.setSystemTime(new Date("2026-01-01T01:00:20.000Z"));
+    await harness.callRpc("automations_update", {
+      projectId: PROJECT_ID,
+      automationId: automation.id,
+      execution: { ...agentExecution(), prompt: "summarize the archive" },
+    });
+
+    await sweepAt(harness, "2026-01-01T01:00:40.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(2);
+    });
+    expect(harness.sdk.callsTo("threads.spawn")[1]?.[0]).toMatchObject({
+      prompt: expect.stringContaining("summarize the archive"),
+    });
+    expect(harness.sdk.callsTo("threads.retry")).toHaveLength(0);
+    await harness.dispose();
+  });
+
+  it("закрывает запуск, если его повтор удалили из очереди", async () => {
+    const { harness } = await bootAutomationsPlugin();
+    const automation = await failScheduledRun(harness);
+    stubFailedThread(harness, {
+      status: "error",
+      queuedRetryReason: null,
+      latestRequest: { requestId: FAILED_REQUEST_ID },
+      providerRetry: "absent",
+    });
+    await sweepAt(harness, "2026-01-01T01:00:40.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.retry")).toHaveLength(1);
+    });
+    const cancelRetry = (reason: string) =>
+      harness.emitThreadEvent("experimental_thread.settled", {
+        outcome: "cancelled",
+        thread: makeThreadResponse({
+          id: "thr_spawned",
+          projectId: PROJECT_ID,
+        }),
+        entry: makeQueueEntry({
+          threadId: "thr_spawned",
+          payload: {
+            kind: "retry",
+            retryOfTurnRequestId: FAILED_REQUEST_ID as never,
+            attempt: 2,
+            reason,
+          },
+        }),
+      });
+
+    await cancelRetry("Rate limited");
+    expect((await listRuns(harness, automation.id))[0]?.status).toBe("running");
+    await cancelRetry(AUTOMATION_RETRY_REASON);
+    expect((await listRuns(harness, automation.id))[0]).toMatchObject({
+      status: "skipped",
+      skipReason: "cancelled: its message was deleted before it ran",
+    });
+    await harness.dispose();
+  });
+
+  it("ждёт пробуждения компьютера и запускает пропущенное один раз", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+    const { harness } = await bootAutomationsPlugin();
+    const automation = await createAgentAutomation(harness, {
+      name: "Morning brief",
+      trigger: { triggerType: "schedule", cron: "0 * * * *", timezone: "UTC" },
+    });
+    const nextRunAt = async () =>
+      automationDetailResponseSchema.parse(
+        await harness.callRpc("automations_get", {
+          projectId: PROJECT_ID,
+          automationId: automation.id,
+        }),
+      ).nextRunAt;
+
+    hostWake.awake = false;
+    for (const at of ["2026-01-01T01:00:05.000Z", "2026-01-01T02:30:00.000Z"]) {
+      vi.setSystemTime(new Date(at));
+      const sweep = harness.runService("automation-sweep");
+      await vi.advanceTimersByTimeAsync(0);
+      sweep.controller.abort();
+      await sweep.done;
+    }
+    expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(0);
+    expect(await listRuns(harness, automation.id)).toEqual([]);
+    expect(await nextRunAt()).toBe(Date.parse("2026-01-01T01:00:00.000Z"));
+
+    hostWake.awake = true;
+    await sweepAt(harness, "2026-01-01T03:10:00.000Z", async () => {
+      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1);
+    });
+    expect(await listRuns(harness, automation.id)).toHaveLength(1);
+    expect(await nextRunAt()).toBe(Date.parse("2026-01-01T04:00:00.000Z"));
+    await harness.dispose();
+  });
+
+  it("запускает вручную, даже когда компьютер спит", async () => {
+    const { harness } = await bootAutomationsPlugin();
+    const automation = await createAgentAutomation(harness);
+    hostWake.awake = false;
+
+    await harness.callRpc("automations_run", {
+      projectId: PROJECT_ID,
+      automationId: automation.id,
+    });
+
+    await vi.waitFor(() =>
+      expect(harness.sdk.callsTo("threads.spawn")).toHaveLength(1),
+    );
     await harness.dispose();
   });
 
